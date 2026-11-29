@@ -153,7 +153,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -175,6 +174,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-yes">18x</span>
@@ -227,13 +227,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { TutorUmlDiagram } from "@shared/tutor-uml";
-import { TUTOR_GRAPHIC_RENDER_FAILED } from "@shared/tutor-graphics";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { acceptTutorUmlImage } from "@/lib/tutor-uml-image";
 import { reportTutorGraphic } from "@/lib/tutor-diagnostics";
+import { useTutorStrings } from "@/lib/tutor-strings";
 &nbsp;
-const DIAGRAM_LABELS = { activity: "Aktivitätsdiagramm", class: "Klassendiagramm", sequence: "Sequenzdiagramm" } as const;
 const SCROLL_STEPS = new Map&lt;string, ScrollToOptions&gt;([
   ["ArrowLeft", { left: -40, top: 0 }], ["ArrowRight", { left: 40, top: 0 }],
   ["ArrowUp", { left: 0, top: -40 }], ["ArrowDown", { left: 0, top: 40 }],
@@ -256,6 +255,7 @@ function scrollImage(event: KeyboardEvent&lt;HTMLElement&gt;, viewport: HTMLElem
 &nbsp;
 /** The same short-lived image is used in the question and in its keyboard-accessible zoom. */
 export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorUmlDiagram; readonly subject: object }) {
+  const t = useTutorStrings();
   const [resource, setResource] = useState&lt;{ url: string; subject: object; image: TutorUmlDiagram["image"] } | null&gt;(null);
   const [failed, setFailed] = useState&lt;object | null&gt;(null);
   const [open, setOpen] = useState(false);
@@ -285,21 +285,21 @@ export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorU
     setResource({ url, subject, image });
     return () =&gt; URL.revokeObjectURL(url);
   }, [image, subject]);
-  if (failed === subject) return &lt;output className="mt-2 block text-ui-sm text-muted-foreground"&gt;{TUTOR_GRAPHIC_RENDER_FAILED}&lt;/output&gt;;
+  if (failed === subject) return &lt;output className="mt-2 block text-ui-sm text-muted-foreground"&gt;{t.question.graphicRenderFailed}&lt;/output&gt;;
   if (resource?.subject !== subject || resource?.image !== image || !image) return null;
-  const description = `${DIAGRAM_LABELS[diagram.kind]}: ${diagram.purpose}`;
-  const picture = (zoom: boolean) =&gt; &lt;section ref={zoom ? zoomViewport : imageViewport} id={zoom ? undefined : viewportId} aria-label={zoom ? "Vergrößerte UML-Grafik, scrollbar" : "UML-Grafik, scrollbar"} aria-describedby={keyboardHelpId} tabIndex={-1} className={`${zoom ? "max-h-[70vh]" : "max-h-96"} min-w-0 overflow-auto rounded border bg-white`}&gt;
+  const description = `${t.uml.diagrams[diagram.kind]}: ${diagram.purpose}`;
+  const picture = (zoom: boolean) =&gt; &lt;section ref={zoom ? zoomViewport : imageViewport} id={zoom ? undefined : viewportId} aria-label={zoom ? t.uml.zoomedViewport : t.uml.viewport} aria-describedby={keyboardHelpId} tabIndex={-1} className={`${zoom ? "max-h-[70vh]" : "max-h-96"} min-w-0 overflow-auto rounded border bg-white`}&gt;
     &lt;img src={resource.url} alt={description} width={image.width} height={image.height} style={{ width: `calc(${image.width}px * max(1, var(--ui-font-scale, 1)))`, height: "auto", maxWidth: "none" }}
       onLoad={() =&gt; { if (reported.current !== resource) { reported.current = resource; reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "rendered", bytes: image.bytes, width: image.width, height: image.height }); } }}
       onError={() =&gt; { setFailed(subject); setOpen(false); reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "failed", reason: "renderer-failed" }); }} /&gt;
   &lt;/section&gt;;
   return &lt;div className="mt-4 min-w-0" data-testid="tutor-uml"&gt;
     {picture(false)}
-    &lt;span id={keyboardHelpId} className="sr-only"&gt;Mit den Pfeiltasten die Grafik verschieben; Pos1 zum Anfang, Ende zum Ende.&lt;/span&gt;
-    &lt;Button ref={trigger} aria-controls={viewportId} aria-describedby={keyboardHelpId} onKeyDown={(event) =&gt; scrollImage(event, imageViewport.current)} type="button" variant="outline" className="mt-2 h-auto whitespace-normal py-1" onClick={() =&gt; setOpen(true)}&gt;UML-Grafik vergrößern&lt;/Button&gt;
+    &lt;span id={keyboardHelpId} className="sr-only"&gt;{t.uml.keyboardHelp}&lt;/span&gt;
+    &lt;Button ref={trigger} aria-controls={viewportId} aria-describedby={keyboardHelpId} onKeyDown={(event) =&gt; scrollImage(event, imageViewport.current)} type="button" variant="outline" className="mt-2 h-auto whitespace-normal py-1" onClick={() =&gt; setOpen(true)}&gt;{t.uml.zoom}&lt;/Button&gt;
     &lt;Dialog open={open} onOpenChange={setOpen}&gt;
       &lt;DialogContent onOpenAutoFocus={(event) =&gt; { event.preventDefault(); zoomViewport.current?.focus(); }} onKeyDown={(event) =&gt; scrollImage(event, zoomViewport.current)} className="max-h-[95dvh] w-[calc(100%-2rem)] max-w-[95vw] min-w-0" onCloseAutoFocus={(event) =&gt; { event.preventDefault(); trigger.current?.focus(); }}&gt;
-        &lt;DialogTitle&gt;UML-Grafik zur aktuellen Frage&lt;/DialogTitle&gt;
+        &lt;DialogTitle&gt;{t.uml.dialogTitle}&lt;/DialogTitle&gt;
         &lt;DialogDescription&gt;{diagram.purpose}&lt;/DialogDescription&gt;
         {picture(true)}
       &lt;/DialogContent&gt;
@@ -313,7 +313,7 @@ export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorU
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T15:00:04.900Z
+                at 2026-11-29T15:04:52.743Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

@@ -167,7 +167,10 @@
 <a name='L102'></a><a href='#L102'>102</a>
 <a name='L103'></a><a href='#L103'>103</a>
 <a name='L104'></a><a href='#L104'>104</a>
-<a name='L105'></a><a href='#L105'>105</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -192,7 +195,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -202,19 +205,19 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
-<span class="cline-any cline-yes">588x</span>
-<span class="cline-any cline-yes">588x</span>
-<span class="cline-any cline-yes">588x</span>
+<span class="cline-any cline-yes">601x</span>
+<span class="cline-any cline-yes">601x</span>
+<span class="cline-any cline-yes">601x</span>
+<span class="cline-any cline-yes">601x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
-<span class="cline-any cline-yes">92x</span>
+<span class="cline-any cline-yes">601x</span>
+<span class="cline-any cline-yes">95x</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
+<span class="cline-any cline-yes">601x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
@@ -222,6 +225,7 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -248,7 +252,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
+<span class="cline-any cline-yes">601x</span>
 <span class="cline-any cline-yes">13x</span>
 <span class="cline-any cline-yes">13x</span>
 <span class="cline-any cline-yes">13x</span>
@@ -260,21 +264,22 @@
 <span class="cline-any cline-yes">12x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
+<span class="cline-any cline-yes">601x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
-<span class="cline-any cline-yes">128x</span>
+<span class="cline-any cline-yes">601x</span>
+<span class="cline-any cline-yes">131x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
+<span class="cline-any cline-yes">601x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">588x</span>
+<span class="cline-any cline-yes">601x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useCallback, useEffect, useRef, useState } from "react";
 import { tutorStartAspectsResponseSchema, type TutorStartAspects } from "@shared/tutor";
 import { ensureExternalExamplesCatalog, resolveTutorCourseContent } from "@/lib/external-examples";
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
+import { tutorLanguageRequestField } from "@/lib/tutor-language";
 &nbsp;
 /** What the start screen knows about the aspects a new learning round can start with. */
 export type TutorStartAspectsState =
@@ -334,6 +339,7 @@ export function useTutorStartAspects(graphicsProfile: () =&gt; string | undefine
           ...sketch,
           ...(profile ? <span class="branch-0 cbranch-no" title="branch not covered" >{ graphicsProfile: profile } : {</span>}),
           ...aspectPlanningRequestField(),
+          ...tutorLanguageRequestField(),
           ...(courseContent ? <span class="branch-0 cbranch-no" title="branch not covered" >{ courseContent } : {</span>}),
         }),
       });
@@ -353,7 +359,7 @@ export function useTutorStartAspects(graphicsProfile: () =&gt; string | undefine
   }, [graphicsProfile]);
 &nbsp;
   const lookUp = useCallback((sketch: TutorStartAspectsSketch, force: boolean) =&gt; {
-    const key = JSON.stringify([sketch, aspectPlanningRequestField()]);
+    const key = JSON.stringify([sketch, aspectPlanningRequestField(), tutorLanguageRequestField()]);
     lastSketch.current = sketch;
     if (!force &amp;&amp; key === lastKey.current) return;
     lastKey.current = key;
@@ -382,7 +388,7 @@ export function useTutorStartAspects(graphicsProfile: () =&gt; string | undefine
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T15:00:04.900Z
+                at 2026-11-29T15:04:52.743Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

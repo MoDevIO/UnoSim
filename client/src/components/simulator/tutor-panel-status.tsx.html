@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">88.23% </span>
+                <span class="strong">86.66% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>15/17</span>
+                <span class='fraction'>13/15</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">87.5% </span>
+                <span class="strong">85.71% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>14/16</span>
+                <span class='fraction'>12/14</span>
             </div>
         
             
@@ -149,24 +149,8 @@
 <a name='L84'></a><a href='#L84'>84</a>
 <a name='L85'></a><a href='#L85'>85</a>
 <a name='L86'></a><a href='#L86'>86</a>
-<a name='L87'></a><a href='#L87'>87</a>
-<a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a>
-<a name='L91'></a><a href='#L91'>91</a>
-<a name='L92'></a><a href='#L92'>92</a>
-<a name='L93'></a><a href='#L93'>93</a>
-<a name='L94'></a><a href='#L94'>94</a>
-<a name='L95'></a><a href='#L95'>95</a>
-<a name='L96'></a><a href='#L96'>96</a>
-<a name='L97'></a><a href='#L97'>97</a>
-<a name='L98'></a><a href='#L98'>98</a>
-<a name='L99'></a><a href='#L99'>99</a>
-<a name='L100'></a><a href='#L100'>100</a>
-<a name='L101'></a><a href='#L101'>101</a>
-<a name='L102'></a><a href='#L102'>102</a>
-<a name='L103'></a><a href='#L103'>103</a>
-<a name='L104'></a><a href='#L104'>104</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L87'></a><a href='#L87'>87</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -196,14 +180,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -220,18 +196,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">105x</span>
 <span class="cline-any cline-yes">105x</span>
 <span class="cline-any cline-yes">13x</span>
 <span class="cline-any cline-yes">13x</span>
@@ -241,6 +206,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">105x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">105x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -271,8 +237,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TutorFailedRequestKind, TutorPanelState, TutorRequestKind } from "@/hooks/use-tutor";
+import type { TutorPanelState } from "@/hooks/use-tutor";
 import { getStatusTextClass } from "@/lib/status-semantics";
+import { useTutorStrings } from "@/lib/tutor-strings";
 import type { TutorSupportAction } from "@shared/tutor";
 &nbsp;
 type TutorWayOut = "retry" | "model" | "access" | "new-round";
@@ -299,19 +266,6 @@ function tutorWayOut(code: string | null): TutorWayOut | null {
   }
 }
 &nbsp;
-const WAY_OUT_LABELS: Record&lt;TutorWayOut, string&gt; = {
-  retry: "Erneut versuchen",
-  model: "Modell wählen",
-  access: "Zugang prüfen",
-  "new-round": "Neue Lernrunde starten",
-};
-&nbsp;
-export const PENDING_LABELS: Record&lt;TutorRequestKind, string&gt; = {
-  question: "Tutor erstellt eine Frage …",
-  answer: "Tutor prüft deine Eingabe …",
-  support: "Tutor bereitet die Hilfe vor …",
-};
-&nbsp;
 /** The panel's actions on the learner's behalf; each one is a deliberate request (LearningQuestions 10.7, 10.10). */
 export interface TutorPanelActions {
   readonly startQuestion: () =&gt; void;
@@ -327,14 +281,8 @@ export interface TutorPanelActions {
   readonly retry: (() =&gt; void) | null;
 }
 &nbsp;
-/** What sends the current inputs instead, once they changed since the failure; the models need no such hint. */
-const SEND_CURRENT: Record&lt;Exclude&lt;TutorFailedRequestKind, "models"&gt;, string&gt; = {
-  question: "Dein Code hat sich seit dem Fehler geändert. „Frage starten“ fragt zum aktuellen Code.",
-  answer: "Code oder Antwort haben sich seit dem Fehler geändert. „Senden“ schickt die aktuelle Fassung.",
-  support: "Dein Code hat sich seit dem Fehler geändert. Die Hilfe fragt dann zum aktuellen Code.",
-};
-&nbsp;
 export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPanelState; readonly actions: TutorPanelActions }) {
+  const t = useTutorStrings();
   if (!tutor.error) return null;
   const wayOut = tutorWayOut(tutor.errorCode);
   const run: Record&lt;TutorWayOut, (() =&gt; void) | null&gt; = {
@@ -344,8 +292,9 @@ export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPane
     "new-round": tutor.capabilities.canUseTutor &amp;&amp; tutor.credential.trim() ? actions.startNewRound : <span class="branch-1 cbranch-no" title="branch not covered" >null,</span>
   };
   const handler = wayOut ? run[wayOut] : null;
+  // What sends the current inputs instead, once they changed since the failure; the models need no such hint.
   const outdated = wayOut === "retry" &amp;&amp; !handler &amp;&amp; tutor.failedRequest &amp;&amp; tutor.failedRequest !== "models"
-    ? SEND_CURRENT[tutor.failedRequest]
+    ? t.sendCurrent[tutor.failedRequest]
     : null;
   return (
     &lt;div className="flex flex-col items-start gap-2" data-testid="tutor-error"&gt;
@@ -353,7 +302,7 @@ export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPane
       {outdated &amp;&amp; &lt;p className="text-ui-sm text-muted-foreground" data-testid="tutor-error-outdated"&gt;{outdated}&lt;/p&gt;}
       {wayOut &amp;&amp; handler &amp;&amp; (
         &lt;Button type="button" variant="outline" size="sm" disabled={tutor.isLoading} onClick={handler} data-testid="tutor-error-action"&gt;
-          {WAY_OUT_LABELS[wayOut]}
+          {t.wayOut[wayOut]}
         &lt;/Button&gt;
       )}
     &lt;/div&gt;
@@ -379,7 +328,7 @@ export function TutorPending({ tutor, label }: { readonly tutor: TutorPanelState
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T15:00:04.900Z
+                at 2026-11-29T15:04:52.743Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
