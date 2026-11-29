@@ -1,6 +1,6 @@
 import type { TutorLanguage } from "@shared/tutor-language";
 import { TUTOR_CORE_STRINGS, type TutorCoreStrings } from "./tutor-core-strings";
-import { readTutorLanguage, useTutorLanguage } from "./tutor-language";
+import { useTutorLanguage } from "./tutor-language";
 
 type Count = (count: number) => string;
 
@@ -377,11 +377,6 @@ const STRINGS: Readonly<Record<TutorLanguage, TutorStrings>> = {
   de: { ...TUTOR_CORE_STRINGS.de, ...DE },
   en: { ...TUTOR_CORE_STRINGS.en, ...EN },
 };
-
-/** The Tutor texts of a language; without one, of the language chosen right now (for code outside React). */
-export function tutorStrings(language: TutorLanguage = readTutorLanguage()): TutorStrings {
-  return STRINGS[language];
-}
 
 /** The Tutor texts, re-rendering when the learner switches the language. */
 export function useTutorStrings(): TutorStrings {

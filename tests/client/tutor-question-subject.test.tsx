@@ -1,8 +1,18 @@
-import { render } from "@testing-library/react";
+import { render, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { questionSubject } from "@/components/simulator/tutor-learning-step";
 import { TutorText } from "@/components/simulator/tutor-text";
-import { tutorStrings } from "@/lib/tutor-strings";
+import type { TutorLanguage } from "@shared/tutor-language";
+import { writeTutorLanguage } from "@/lib/tutor-language";
+import { useTutorStrings } from "@/lib/tutor-strings";
+
+/** The Tutor texts of a language, as a component reads them. */
+function tutorStrings(language: TutorLanguage) {
+  writeTutorLanguage(language);
+  const strings = renderHook(() => useTutorStrings()).result.current;
+  writeTutorLanguage("de");
+  return strings;
+}
 
 const de = tutorStrings("de");
 
