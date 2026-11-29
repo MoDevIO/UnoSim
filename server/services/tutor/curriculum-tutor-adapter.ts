@@ -204,7 +204,7 @@ export class CurriculumTutorAdapter implements TutorPlanningExtension {
 
   /** Runs one step of the aspect flow on the session state; null when the flow is not in charge of this sketch. */
   private aspects<T>(
-    input: { readonly code: string; readonly exampleId?: string; readonly courseContent?: TutorPlanningContentContext },
+    input: { readonly code: string; readonly exampleId?: string; readonly courseContent?: TutorPlanningContentContext; readonly difficulty?: TutorDifficulty },
     step: (flow: AspectFlowInput) => T | null,
   ): T | null {
     const snapshot = input.courseContent;
@@ -215,7 +215,7 @@ export class CurriculumTutorAdapter implements TutorPlanningExtension {
       const state = snapshot.progressionState ?? createTutorProgressionState(snapshot.revision);
       if (state.revision !== snapshot.revision) resetTutorProgressionState(state, snapshot.revision);
       const annotation = (snapshot.exampleId ?? input.exampleId) === undefined ? undefined : snapshot.exampleTutorAnnotation;
-      return step({ code: input.code, state, definitions, revision: snapshot.revision, strategy: this.resolveSnapshotStrategy(snapshot, undefined, "LEARN"), ...(annotation?.aspects ? { preferredAspects: annotation.aspects } : {}), ...(snapshot.diagrams ? { diagrams: true } : {}) });
+      return step({ code: input.code, state, definitions, revision: snapshot.revision, strategy: this.resolveSnapshotStrategy(snapshot, undefined, "LEARN"), ...(annotation?.aspects ? { preferredAspects: annotation.aspects } : {}), ...(snapshot.diagrams ? { diagrams: true } : {}), ...(input.difficulty === undefined ? {} : { difficulty: input.difficulty }) });
     } catch (error) {
       this.logger.warn(`Aspect planning failed; continuing without a plan: ${describeError(error)}`);
       return null;

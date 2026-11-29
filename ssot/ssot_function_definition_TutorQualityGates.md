@@ -253,7 +253,11 @@ With the switch on and aspect files present:
 2. **Planning.** The planner is deterministic: the same sketch, answers and
    ratings give the same sequence of aspect, level, assignment and site.
    - The first question of a session probes the heaviest aspect with
-     assignments on level 2 (explain).
+     assignments on the level the learner's difficulty asks for
+     (LearningQuestions 3.7): level 1 (recognize) up to 30, level 2
+     (explain) up to 50, level 3 (predict) above. Level 4 (change) is not an
+     entry level; it stays the deepening after an aspect was shown. A
+     request without a difficulty starts on level 2.
    - A rating of 4 or 5 raises the level by one; on level 3 or 4 the aspect
      counts as shown. A rating of 3 keeps the level and takes another site,
      or another assignment when no other site fits. A rating of 1 or 2 keeps
@@ -292,6 +296,9 @@ With the switch on and aspect files present:
      diagram.
    - A new aspect starts on level 3 when the mean of the last three ratings
      is at least 4, on level 1 when it is at most 2, otherwise on level 2.
+     Once ratings exist they decide and the difficulty no longer does: the
+     client adapts the difficulty from the same ratings, so using both would
+     count a rating twice.
    - Clarification, hints, reference answers and skipping add no rating; a
      skipped question counts for the cap.
    - The Topic catalog does not plan. A teacher's focus runs first; the
