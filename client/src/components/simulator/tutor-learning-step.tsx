@@ -95,7 +95,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
               type="button"
               variant="ghost"
               size="icon"
-              className="text-foreground [&_svg]:!h-5 [&_svg]:!w-5"
+              className="text-foreground [&_svg]:h-5! [&_svg]:w-5!"
               aria-label={t.composer.help}
               aria-expanded={helpOpen}
               aria-controls={helpId}
@@ -106,7 +106,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
             </Button>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-full left-0 z-10 mb-1 hidden whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-ui-xs text-popover-foreground shadow-md group-hover:block group-has-[:focus-visible]:block"
+              className="pointer-events-none absolute bottom-full left-0 z-10 mb-1 hidden whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-ui-xs text-popover-foreground shadow-md group-hover:block group-has-focus-visible:block"
             >
               {t.composer.help}
             </span>
@@ -144,7 +144,7 @@ function TutorContinue({ onContinue }: { readonly onContinue: () => void }) {
         ref={buttonRef}
         type="button"
         onClick={onContinue}
-        className="multiline-btn h-auto min-h-[var(--ui-button-height)] max-w-full whitespace-normal break-words py-1 text-left"
+        className="multiline-btn h-auto min-h-(--ui-button-height) max-w-full whitespace-normal wrap-break-word py-1 text-left"
         data-testid="tutor-continue"
       >
         {t.question.continue}
