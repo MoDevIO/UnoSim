@@ -50,6 +50,7 @@ import {
   aspectAnsweredPlan, aspectFlowApplies, aspectOffer, aspectFollowupPlan, aspectLeaveQuestion, aspectQuestionGraphic, aspectRetryPlan, aspectStartPlan, type AspectFlowInput,
 } from "./curriculum/aspect-flow";
 import type { AspectDefinition } from "./curriculum/aspect-schema";
+import { inEveryTutorLanguage, tutorServerText } from "./tutor-language";
 
 /**
  * Course Content reaches the adapter only as the context passed into each
@@ -721,7 +722,12 @@ function expansionQuestionId(targetTopicId: string): string {
 }
 
 function expansionQuestionText(objective: string): string {
-  return `Welche kleine, direkt am aktuellen Sketch prüfbare Erweiterung würdest du als Nächstes selbst umsetzen, um dieses Lernziel zu bearbeiten: „${objective}“, und woran würdest du ihre Wirkung erkennen?`;
+  return tutorServerText().expansionQuestion(objective);
+}
+
+/** Whether the text is the extension question for this objective, in any Tutor language. */
+function isExpansionQuestion(objective: string, question: string): boolean {
+  return inEveryTutorLanguage((texts) => texts.expansionQuestion(objective)).includes(question);
 }
 
 // The dialog request carries only the text of the answered question, not its ID.
@@ -732,7 +738,7 @@ function answeredExpansionTarget(topic: CurriculumTopic, state: TutorProgression
   if (topic.schemaVersion === 1 || !topic.extensions) return undefined;
   const delivered = new Set(state.usedExpansionTargetTopicIds[topic.id] ?? []);
   return topic.extensions.find(({ topic: targetTopicId, objective }) =>
-    delivered.has(targetTopicId) && expansionQuestionText(objective) === currentQuestion,
+    delivered.has(targetTopicId) && isExpansionQuestion(objective, currentQuestion),
   )?.topic;
 }
 
@@ -758,7 +764,7 @@ function buildExpansionPlan(context: AdapterContext, phase: DidacticPhase, expan
     topicId: context.topic.id,
     topicTitle: context.topic.title,
     conceptId: questionId,
-    conceptTitle: "Eigene Erweiterung",
+    conceptTitle: tutorServerText().expansionTitle,
     objective: expansionBrief.objective,
     questionId,
     questionKind: "transfer",

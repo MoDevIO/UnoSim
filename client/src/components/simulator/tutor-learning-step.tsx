@@ -1,5 +1,4 @@
 import { TutorUmlPreview } from "./tutor-uml-preview";
-import { TUTOR_GRAPHIC_UNAVAILABLE } from "@shared/tutor-graphics";
 import { MermaidPreview } from "./tutor-mermaid-preview";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ArrowRight, ArrowUp, CircleHelp } from "lucide-react";
@@ -7,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import type { TutorPanelState, TutorTranscriptEntry } from "@/hooks/use-tutor";
 import type { TutorAspectChoice, TutorFocusProgress, TutorResponse, TutorSupportState } from "@shared/tutor";
 import { readTutorAspectPlanning } from "@/lib/tutor-aspect-preference";
+import { type TutorStrings, useTutorStrings } from "@/lib/tutor-strings";
 import { startAspectFocus } from "@/hooks/use-tutor-start-aspects";
 import { TutorEntry, TutorHelpOffer } from "./tutor-dialog-parts";
-import { PENDING_LABELS, TutorErrorNotice, TutorPending, type TutorPanelActions } from "./tutor-panel-status";
+import { TutorErrorNotice, TutorPending, type TutorPanelActions } from "./tutor-panel-status";
 import { TutorText, TutorTransparencyNote } from "./tutor-text";
 
 /** The question an entry belongs to; it tells the current question's steps from the previous question's. */
@@ -18,7 +18,7 @@ function entryQuestion(entry: TutorTranscriptEntry): string {
 }
 
 /** A help that the server unlocked with the latest step, so the learner learns of it once (LearningQuestions 10.7). */
-function useUnlockNotice(support: TutorSupportState | null): string | null {
+function useUnlockNotice(support: TutorSupportState | null, t: TutorStrings): string | null {
   const previous = useRef(support);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -30,13 +30,12 @@ function useUnlockNotice(support: TutorSupportState | null): string | null {
       return;
     }
     const unlocked = [
-      !before.canSkip && support.canSkip ? "„Frage überspringen“" : null,
-      !before.canRevealReference && support.canRevealReference && support.referenceAvailable ? "„Musterantwort ansehen“" : null,
+      !before.canSkip && support.canSkip ? t.help.skip : null,
+      !before.canRevealReference && support.canRevealReference && support.referenceAvailable ? t.help.reveal : null,
     ].filter((item): item is string => item !== null);
-    setNotice(unlocked.length > 0
-      ? `Neu in der Hilfe zur aktuellen Frage: ${unlocked.join(" und ")}. Du entscheidest selbst, ob du es nutzt.`
-      : null);
-  }, [support]);
+    setNotice(unlocked.length > 0 ? t.composer.unlocked(unlocked) : null);
+    // A language switch alone re-runs this with the same support and changes nothing; the next notice is in the new language.
+  }, [support, t]);
   return notice;
 }
 
@@ -47,6 +46,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
   readonly pendingLabel: string;
   readonly canRequest: boolean;
 }) {
+  const t = useTutorStrings();
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const helpId = useId();
   const [helpOpen, setHelpOpen] = useState(false);
@@ -84,9 +84,9 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
         rows={2}
         maxLength={2_000}
         disabled={tutor.isLoading || !tutor.capabilities.canUseTutor}
-        placeholder="Antwort oder Rückfrage …"
+        placeholder={t.composer.placeholder}
         className="block min-h-16 max-h-40 min-w-0 w-full resize-none overflow-y-hidden rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
-        aria-label="Deine Antwort oder Rückfrage"
+        aria-label={t.composer.label}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         {tutor.support ? (
@@ -96,7 +96,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
               variant="ghost"
               size="icon"
               className="text-foreground [&_svg]:!h-5 [&_svg]:!w-5"
-              aria-label="Hilfe zur aktuellen Frage"
+              aria-label={t.composer.help}
               aria-expanded={helpOpen}
               aria-controls={helpId}
               onClick={() => setHelpOpen((open) => !open)}
@@ -108,13 +108,13 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
               aria-hidden="true"
               className="pointer-events-none absolute bottom-full left-0 z-10 mb-1 hidden whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-ui-xs text-popover-foreground shadow-md group-hover:block group-has-[:focus-visible]:block"
             >
-              Hilfe zur aktuellen Frage
+              {t.composer.help}
             </span>
           </div>
         ) : <span />}
         <TutorPending tutor={tutor} label={pendingLabel} />
         <Button type="button" onClick={actions.submitAnswer} disabled={!canSend} data-testid="tutor-send-answer">
-          Senden
+          {t.composer.send}
           <ArrowUp aria-hidden="true" />
         </Button>
       </div>
@@ -132,6 +132,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
  * (review of 2356be848, R2).
  */
 function TutorContinue({ onContinue }: { readonly onContinue: () => void }) {
+  const t = useTutorStrings();
   const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     buttonRef.current?.focus({ preventScroll: true });
@@ -146,7 +147,7 @@ function TutorContinue({ onContinue }: { readonly onContinue: () => void }) {
         className="multiline-btn h-auto min-h-[var(--ui-button-height)] max-w-full whitespace-normal break-words py-1 text-left"
         data-testid="tutor-continue"
       >
-        Weiter zur nächsten Frage
+        {t.question.continue}
         <ArrowRight aria-hidden="true" />
       </Button>
     </div>
@@ -175,18 +176,18 @@ function useFeedbackInView(stepRef: RefObject<HTMLDivElement | null>, awaitingNe
 }
 
 /** Why the learner cannot choose an aspect right now; undefined when the choice is open. */
-function aspectChoiceNote(question: Pick<TutorResponse, "aspectChoices">, focusProgress: TutorFocusProgress | null): string | undefined {
-  if (!question.aspectChoices) return "Für diesen Sketch gibt es keine Aspekte in den Kursinhalten.";
-  if (question.aspectChoices.length === 0) return "Im Sketch ist noch kein Aspekt erkennbar.";
-  if (focusProgress?.state === "active") return "Erst die Fragen der Lehrkraft, danach kannst du einen Aspekt wählen.";
+function aspectChoiceNote(question: Pick<TutorResponse, "aspectChoices">, focusProgress: TutorFocusProgress | null, t: TutorStrings): string | undefined {
+  if (!question.aspectChoices) return t.aspects.noneInCourse;
+  if (question.aspectChoices.length === 0) return t.aspects.noneInSketch;
+  if (focusProgress?.state === "active") return t.aspects.teacherFirst;
   return undefined;
 }
 
 /** Why the start screen offers no aspect; undefined while the choice is open or still looked up. */
-function startAspectNote(state: TutorPanelState["startAspects"]): string | undefined {
-  if (state.status === "failed") return "Die Aspekte des Sketches lassen sich gerade nicht ermitteln.";
+function startAspectNote(state: TutorPanelState["startAspects"], t: TutorStrings): string | undefined {
+  if (state.status === "failed") return t.aspects.lookupFailed;
   if (state.status !== "ready") return undefined;
-  return aspectChoiceNote(state.aspects, state.aspects.focusProgress ?? null);
+  return aspectChoiceNote(state.aspects, state.aspects.focusProgress ?? null, t);
 }
 
 /**
@@ -202,11 +203,12 @@ function TutorAspectChooser({ choices, focus, disabled, note, onChoose }: {
   readonly note?: string;
   readonly onChoose: (aspectId: string | null) => void;
 }) {
+  const t = useTutorStrings();
   const id = useId();
   const noteId = useId();
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" data-testid="tutor-aspect-choice">
-      <label htmlFor={id} className="shrink-0 text-ui-xs font-semibold text-muted-foreground">Vertiefen</label>
+      <label htmlFor={id} className="shrink-0 text-ui-xs font-semibold text-muted-foreground">{t.aspects.label}</label>
       <select
         id={id}
         value={note ? "" : focus ?? ""}
@@ -215,7 +217,7 @@ function TutorAspectChooser({ choices, focus, disabled, note, onChoose }: {
         onChange={(event) => onChoose(event.target.value || null)}
         className="w-auto min-w-0 max-w-full rounded-md border border-input bg-background px-2 py-0.5 text-ui-xs text-foreground disabled:opacity-60"
       >
-        <option value="">Automatik</option>
+        <option value="">{t.aspects.automatic}</option>
         {!note && choices.map(({ id: aspectId, title, state }) => (
           <option key={aspectId} value={aspectId}>{state === "shown" ? `${title} ✓` : title}</option>
         ))}
@@ -225,17 +227,18 @@ function TutorAspectChooser({ choices, focus, disabled, note, onChoose }: {
   );
 }
 
-const LEVEL_NAMES: Readonly<Record<string, string>> = { "level-1": "Erkennen", "level-2": "Erklären", "level-3": "Vorhersagen", "level-4": "Verändern" };
-
 /**
  * What the question is about, as its heading: the topic, and for a question of the aspect flow its level
  * ("Verzweigungen · Stufe 3 von 4: Vorhersagen"). Undefined for a question without learning context.
  */
-export function questionSubject(question: { readonly topic?: string; readonly topicId?: string; readonly indicatorId?: string }): string | undefined {
+export function questionSubject(
+  question: { readonly topic?: string; readonly topicId?: string; readonly indicatorId?: string },
+  t: TutorStrings,
+): string | undefined {
   const topic = question.topic?.trim();
   if (!topic || !question.topicId) return undefined;
-  const level = question.indicatorId ? LEVEL_NAMES[question.indicatorId] : undefined;
-  return level && question.indicatorId ? `${topic} · Stufe ${question.indicatorId.slice(-1)} von 4: ${level}` : topic;
+  const level = question.indicatorId ? t.aspects.levels[question.indicatorId] : undefined;
+  return level && question.indicatorId ? t.aspects.subject(topic, question.indicatorId.slice(-1), level) : topic;
 }
 
 /**
@@ -249,36 +252,37 @@ function TutorQuestionStep({ tutor, actions, pendingLabel, canRequest }: {
   readonly pendingLabel: string;
   readonly canRequest: boolean;
 }) {
+  const t = useTutorStrings();
   const headingId = useId();
   const stepRef = useRef<HTMLDivElement>(null);
-  const unlockNotice = useUnlockNotice(tutor.support);
+  const unlockNotice = useUnlockNotice(tutor.support, t);
   useFeedbackInView(stepRef, tutor.awaitingNext);
   const question = tutor.question!;
   const last = tutor.transcript.at(-1);
   const currentEntry = last && entryQuestion(last) === question.question ? last : null;
   // An answer's feedback stays with its question until `Weiter`; only a skipped question is noted above the next one.
   const skippedEntry = last && !currentEntry && last.kind === "skip" ? last : null;
-  const subject = questionSubject(question);
-  let questionHeading = subject ?? "Aktuelle Frage";
-  if (tutor.awaitingNext) questionHeading = subject ? `Beantwortet · ${subject}` : "Beantwortete Frage";
-  else if (question.responseStyle === "philosophical") questionHeading = "Nachdenkliche Frage";
+  const subject = questionSubject(question, t);
+  let questionHeading = subject ?? t.question.current;
+  if (tutor.awaitingNext) questionHeading = subject ? t.question.answeredSubject(subject) : t.question.answered;
+  else if (question.responseStyle === "philosophical") questionHeading = t.question.reflective;
 
   return (
     <>
       {skippedEntry && (
-        <section aria-label="Vorige Frage" className="flex flex-col gap-2 border-b border-border pb-4" data-testid="tutor-previous-feedback">
+        <section aria-label={t.question.previous} className="flex flex-col gap-2 border-b border-border pb-4" data-testid="tutor-previous-feedback">
           <TutorEntry entry={skippedEntry} placement="previous" />
         </section>
       )}
       {readTutorAspectPlanning() && (
-        <TutorAspectChooser choices={question.aspectChoices ?? []} focus={tutor.aspectFocus} disabled={tutor.isLoading} note={aspectChoiceNote(question, tutor.focusProgress)} onChoose={actions.chooseAspect} />
+        <TutorAspectChooser choices={question.aspectChoices ?? []} focus={tutor.aspectFocus} disabled={tutor.isLoading} note={aspectChoiceNote(question, tutor.focusProgress, t)} onChoose={actions.chooseAspect} />
       )}
       <section aria-labelledby={headingId} data-testid="tutor-question" className="min-w-0">
         <h3 id={headingId} className="text-ui-xs font-semibold text-muted-foreground">{questionHeading}</h3>
         <p className="mt-1 font-medium leading-relaxed text-foreground"><TutorText text={question.question} /></p>
         {question.diagram && <TutorUmlPreview diagram={question.diagram} subject={question} />}
         {!question.diagram && question.mermaid && <MermaidPreview source={question.mermaid} subject={question} showFailure={question.graphicStatus === "provided"} />}
-        {question.graphicStatus === "unavailable" && <output className="mt-2 block text-ui-sm text-muted-foreground">{TUTOR_GRAPHIC_UNAVAILABLE}</output>}
+        {question.graphicStatus === "unavailable" && <output className="mt-2 block text-ui-sm text-muted-foreground">{t.question.graphicUnavailable}</output>}
       </section>
       {/* Present before the feedback arrives, so that screen readers announce it with its rating. */}
       <div ref={stepRef} aria-live="polite" data-testid="tutor-current-step">
@@ -301,7 +305,8 @@ export function TutorLearningStep({ tutor, actions }: {
   readonly tutor: TutorPanelState;
   readonly actions: TutorPanelActions;
 }) {
-  const pendingLabel = PENDING_LABELS[tutor.pendingRequest];
+  const t = useTutorStrings();
+  const pendingLabel = t.pending[tutor.pendingRequest];
   const scrollRef = useRef<HTMLDivElement>(null);
   const credentialConfigured = tutor.credential.trim().length > 0;
   const canRequest = tutor.capabilities.canUseTutor && credentialConfigured;
@@ -318,15 +323,15 @@ export function TutorLearningStep({ tutor, actions }: {
       {/* While the floating navigation is shown (phone, tablet), it stays beside the text and `Weiter`, never over them. */}
       <div className="flex min-w-0 w-full flex-col gap-5 pr-(--ui-floating-nav-inset)">
         {!tutor.capabilities.canUseTutor && (
-          <output className="text-ui-sm text-muted-foreground" aria-live="polite">Serververbindung erforderlich</output>
+          <output className="text-ui-sm text-muted-foreground" aria-live="polite">{t.panel.serverRequired}</output>
         )}
 
         {!credentialConfigured && (
           <div className="flex flex-col items-start gap-3" data-testid="tutor-setup">
-            <p className="text-foreground">Der Tutor stellt dir Fragen zu deinem Sketch und gibt dir Rückmeldung zu deinen Antworten.</p>
+            <p className="text-foreground">{t.start.intro}</p>
             <TutorTransparencyNote provider={tutor.config.provider} />
             <Button type="button" onClick={actions.openSettings} disabled={!tutor.capabilities.canConfigureTutor} data-testid="tutor-setup-action">
-              Tutor einrichten
+              {t.start.setUp}
             </Button>
           </div>
         )}
@@ -338,14 +343,14 @@ export function TutorLearningStep({ tutor, actions }: {
                 choices={tutor.startAspects.status === "ready" ? tutor.startAspects.aspects.aspectChoices ?? [] : []}
                 focus={startAspectFocus(tutor.startAspects, tutor.aspectFocus) ?? null}
                 disabled={tutor.isLoading || tutor.startAspects.status !== "ready"}
-                note={startAspectNote(tutor.startAspects)}
+                note={startAspectNote(tutor.startAspects, t)}
                 onChoose={actions.chooseAspect}
               />
             )}
             {last && <TutorEntry entry={last} placement="previous" />}
             {tutor.completed ? (
               <output className="text-foreground" aria-live="polite" data-testid="tutor-completed">
-                Es ist keine weitere Frage offen. Mit einer neuen Lernrunde geht es weiter.
+                {t.start.completed}
               </output>
             ) : (
               <TutorTransparencyNote provider={tutor.config.provider} />
@@ -356,7 +361,7 @@ export function TutorLearningStep({ tutor, actions }: {
               disabled={tutor.isLoading || !canRequest}
               data-testid="tutor-start-question"
             >
-              {tutor.completed ? "Neue Lernrunde starten" : "Frage starten"}
+              {tutor.completed ? t.panel.newRound : t.start.startQuestion}
             </Button>
             <TutorPending tutor={tutor} label={pendingLabel} />
             <TutorErrorNotice tutor={tutor} actions={actions} />

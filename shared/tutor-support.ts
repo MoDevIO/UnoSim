@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TUTOR_LANGUAGES } from "./tutor-language";
 import { boardIdSchema } from "./boards";
 import { INPUT_LIMITS } from "./input-limits";
 import { projectFilesRequestFields, rejectEntryHeaderCollision } from "./schema";
@@ -57,6 +58,8 @@ export const tutorSupportRequestSchema = z
     aspectFocus: tutorAspectFocusRequestSchema,
     /** Sent only as false: the learner switched planning by the aspects of the sketch off. */
     aspectPlanning: z.literal(false).optional(),
+    /** Sent only when the learner chose a Tutor language other than the default German. */
+    language: z.enum(TUTOR_LANGUAGES).optional(),
     /** With `skip` and a chosen `aspectFocus`: the learner changed the aspect, so the question may be left at once. */
     refocus: z.literal(true).optional(),
   })

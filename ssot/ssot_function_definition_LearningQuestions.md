@@ -1726,6 +1726,33 @@ Das Zurücksetzen selbst darf keine automatische neue LLM-Anfrage auslösen. `Ne
 ist die bewusste Nutzeraktion, die nach dem Zurücksetzen die erste Frage der neuen Runde anfordert;
 Umschalten der Tutor-Ansicht, ein Projektwechsel oder das Laden eines Beispiels setzen zurück, ohne eine Frage anzufordern.
 
+### 10.11 Tutor-Sprache
+
+Die Oberfläche von UnoSim ist englisch; nur der Tutor spricht in der Sprache,
+die der Lernende in den `Einstellungen` unter **Sprache / Language** wählt:
+Deutsch (Standard) oder Englisch. Die Bezeichnung ist zweisprachig und jede
+Option steht in ihrer eigenen Sprache, damit sie auch ohne Kenntnis der
+aktuellen Sprache auffindbar ist.
+
+- Die Wahl gilt sofort für alle Texte des Tutor-Panels und ab der nächsten
+  Anfrage für alles, was der Tutor erzeugt. Sie wird im Browser gespeichert
+  (`localStorage`) und bleibt über einen Reload erhalten; Frage, Entwurf und
+  Verlauf bleiben beim Umschalten unverändert.
+- Eine Anfrage sendet `language` nur, wenn nicht Deutsch gewählt ist. Der
+  Server setzt die Sprache einmal je Anfrage; ohne Angabe gilt Deutsch, eine
+  unbekannte Sprache lehnt das Request-Schema ab.
+- Die Anweisungen an das Modell bleiben deutsch. Für Englisch erhält der
+  System-Prompt eine zusätzliche Sprachanweisung (Teil der Prompt-Revision);
+  Feedback, Fragen, Erklärungen und Hinweise des Modells sind dann englisch.
+- Texte, die die Anwendung selbst formuliert (Rückweg nach themenfremden
+  Antworten, Bewertung gegen die geprüfte Musterantwort, Hinweis-Präfix,
+  Erweiterungsfrage), liegen in beiden Sprachen vor. Eine solche Frage wird in
+  jeder Sprache wiedererkannt, auch wenn zwischen Frage und Antwort
+  umgeschaltet wurde.
+- Kursinhalte bleiben in ihrer Sprache (`locale`): Fragetexte des Curriculums,
+  Aspekt- und Konzepttitel sowie der Fokus der Lehrkraft erscheinen auch bei
+  Englisch wörtlich. Englische Kursinhalte sind ein eigener späterer Schritt.
+
 ---
 
 ## 11. Request-Flow

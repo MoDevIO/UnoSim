@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TUTOR_LANGUAGES } from "./tutor-language";
 import { boardIdSchema } from "./boards";
 import { INPUT_LIMITS } from "./input-limits";
 import { projectFilesRequestFields, rejectEntryHeaderCollision } from "./schema";
@@ -31,6 +32,8 @@ export const tutorQuestionRequestSchema = z
     aspectFocus: tutorAspectFocusRequestSchema,
     /** Sent only as false: the learner switched planning by the aspects of the sketch off. */
     aspectPlanning: z.literal(false).optional(),
+    /** Sent only when the learner chose a Tutor language other than the default German. */
+    language: z.enum(TUTOR_LANGUAGES).optional(),
     /** Opts into the learning-support cycle (LearningQuestions 3.10); the response then carries `support`. */
     learningSupport: z.literal(true).optional(),
   })
@@ -47,6 +50,8 @@ export const tutorStartAspectsRequestSchema = z
     courseContent: tutorCourseContentContextSchema.optional(),
     /** Sent only as false: the learner switched planning by the aspects of the sketch off. */
     aspectPlanning: z.literal(false).optional(),
+    /** Sent only when the learner chose a Tutor language other than the default German. */
+    language: z.enum(TUTOR_LANGUAGES).optional(),
   })
   .strict()
   .superRefine(rejectEntryHeaderCollision);
@@ -74,6 +79,8 @@ export const tutorDialogRequestSchema = z
     aspectFocus: tutorAspectFocusRequestSchema,
     /** Sent only as false: the learner switched planning by the aspects of the sketch off. */
     aspectPlanning: z.literal(false).optional(),
+    /** Sent only when the learner chose a Tutor language other than the default German. */
+    language: z.enum(TUTOR_LANGUAGES).optional(),
     // Compatibility rule (LearningQuestions 9.1): without these three fields the dialog keeps the MVP behavior.
     supportSession: tutorSupportBindingFields.supportSession.optional(),
     questionHandle: tutorSupportBindingFields.questionHandle.optional(),

@@ -5,14 +5,20 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { TutorPanelState } from "@/hooks/use-tutor";
 import { getStatusTextClass } from "@/lib/status-semantics";
 import { readTutorAspectPlanning, writeTutorAspectPlanning } from "@/lib/tutor-aspect-preference";
+import { useTutorLanguage, writeTutorLanguage } from "@/lib/tutor-language";
+import { useTutorStrings } from "@/lib/tutor-strings";
+import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
 import { TutorTransparencyNote } from "./tutor-text";
 
 const FIELD = "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring";
 const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
 
+/** Each language in its own words, so that a learner who does not read the current one still finds theirs. */
+const LANGUAGE_NAMES: Readonly<Record<TutorLanguage, string>> = { de: "Deutsch", en: "English" };
+
 /**
- * Access, model, difficulty (LearningQuestions 10.8, 10.9) and planning by aspects; loaded when the learner opens it, the page's
- * start does not need it. Opening and leaving it keep the question, the draft and the history.
+ * Language, access, model, difficulty (LearningQuestions 10.8, 10.9) and planning by aspects; loaded when the learner opens it,
+ * the page's start does not need it. Opening and leaving it keep the question, the draft and the history.
  */
 export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
   readonly tutor: TutorPanelState;
@@ -20,6 +26,8 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
   /** Whether leaving returns to an open question; the back action then says so. */
   readonly hasQuestion?: boolean;
 }) {
+  const t = useTutorStrings();
+  const language = useTutorLanguage();
   const serverMissing = !tutor.capabilities.canUseTutor;
   const [aspectPlanning, setAspectPlanning] = useState(readTutorAspectPlanning);
   return (
@@ -27,18 +35,31 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
       <div>
         <Button type="button" variant="outline" size="sm" onClick={onApply} data-testid="tutor-settings-back">
           <ArrowLeft aria-hidden="true" />
-          {hasQuestion ? "Zurück zur Frage" : "Zurück"}
+          {hasQuestion ? t.settings.backToQuestion : t.settings.back}
         </Button>
       </div>
-      <h2 className="mt-4 font-semibold text-foreground">Einstellungen</h2>
+      <h2 className="mt-4 font-semibold text-foreground">{t.settings.title}</h2>
       {serverMissing && (
-        <output className="mt-2 text-ui-sm text-muted-foreground" aria-live="polite">Serververbindung erforderlich</output>
+        <output className="mt-2 text-ui-sm text-muted-foreground" aria-live="polite">{t.panel.serverRequired}</output>
       )}
       <TutorTransparencyNote provider={tutor.config.provider} className="mt-2" />
 
       <div className="mt-4 flex w-full max-w-xl flex-col gap-4">
         <div>
-          <label htmlFor="tutor-api-key" className={FIELD_LABEL}>API-Key</label>
+          <label htmlFor="tutor-language" className={FIELD_LABEL}>{t.settings.language}</label>
+          <select
+            id="tutor-language"
+            value={language}
+            onChange={(event) => { if (isTutorLanguage(event.target.value)) writeTutorLanguage(event.target.value); }}
+            className={FIELD}
+            data-testid="tutor-language"
+          >
+            {TUTOR_LANGUAGES.map((option) => <option key={option} value={option} lang={option}>{LANGUAGE_NAMES[option]}</option>)}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="tutor-api-key" className={FIELD_LABEL}>{t.settings.apiKey}</label>
           <div className="mt-1 flex flex-wrap gap-2">
             <input
               id="tutor-api-key"
@@ -46,43 +67,43 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
               value={tutor.credential}
               onChange={(event) => tutor.setCredential(event.target.value)}
               disabled={!tutor.capabilities.canConfigureTutor}
-              title={tutor.capabilities.canConfigureTutor ? undefined : "Serververbindung erforderlich"}
+              title={tutor.capabilities.canConfigureTutor ? undefined : t.panel.serverRequired}
               autoComplete="off"
               spellCheck={false}
               className="min-w-0 flex-1 basis-48 rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
             />
             {tutor.credential.length > 0 && (
               <Button type="button" variant="outline" size="sm" onClick={tutor.clearCredential} data-testid="tutor-clear-key">
-                Key löschen
+                {t.settings.clearKey}
               </Button>
             )}
           </div>
-          <p className="mt-1 text-ui-xs text-muted-foreground">Der Key bleibt nur in diesem Browser-Tab und wird nicht gespeichert.</p>
+          <p className="mt-1 text-ui-xs text-muted-foreground">{t.settings.keyNote}</p>
         </div>
 
         <div>
-          <label htmlFor="tutor-model" className={FIELD_LABEL}>Modell</label>
+          <label htmlFor="tutor-model" className={FIELD_LABEL}>{t.settings.model}</label>
           <select
             id="tutor-model"
             value={tutor.selectedModel}
             onChange={(event) => tutor.setSelectedModel(event.target.value)}
             disabled={tutor.modelsLoading || serverMissing}
-            title={serverMissing ? "Serververbindung erforderlich" : undefined}
+            title={serverMissing ? t.panel.serverRequired : undefined}
             className={FIELD}
           >
-            <option value="auto">Automatisch</option>
+            <option value="auto">{t.settings.automatic}</option>
             {tutor.availableModels.map((model) => <option key={model} value={model}>{model}</option>)}
           </select>
           {tutor.lastUsedModel && (
             <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-model-in-use">
-              Letzte Antwort von {tutor.lastUsedModel}
-              {tutor.selectedModel === "auto" ? " (von „Automatisch“ gewählt)" : ""}
+              {t.settings.lastAnswerFrom(tutor.lastUsedModel)}
+              {tutor.selectedModel === "auto" ? t.settings.chosenByAutomatic : ""}
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="tutor-difficulty" className={FIELD_LABEL}>Startschwierigkeit (1–100)</label>
+          <label htmlFor="tutor-difficulty" className={FIELD_LABEL}>{t.settings.difficulty}</label>
           <input
             id="tutor-difficulty"
             type="number"
@@ -92,10 +113,10 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
             value={tutor.configuredDifficulty ?? 30}
             onChange={(event) => tutor.setConfiguredDifficulty(Number(event.target.value))}
             className={FIELD}
-            title="Startschwierigkeit einer Lernrunde: 1 sehr leicht, 100 sehr schwer"
+            title={t.settings.difficultyTitle}
           />
           <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-effective-difficulty">
-            Aktuelle Schwierigkeit dieser Lernrunde: {tutor.effectiveDifficulty} von 100. Der Tutor passt sie nach bewerteten Antworten an.
+            {t.settings.effectiveDifficulty(tutor.effectiveDifficulty)}
           </p>
         </div>
 
@@ -111,17 +132,17 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
               aria-describedby="tutor-aspect-planning-help"
               data-testid="tutor-aspect-planning"
             />
-            <label htmlFor="tutor-aspect-planning" className={FIELD_LABEL}>Nach Aspekten des Sketches fragen</label>
+            <label htmlFor="tutor-aspect-planning" className={FIELD_LABEL}>{t.settings.aspectPlanning}</label>
           </div>
           <p id="tutor-aspect-planning-help" className="mt-1 text-ui-xs text-muted-foreground">
-            Der Tutor wählt seine Fragen nach den Aspekten des Sketches, etwa Variablen, Verzweigungen oder Schleifen, und bietet sie zur Auswahl an. Ausgeschaltet fragt er nach den Themen der Kursinhalte. Gilt ab der nächsten Frage.
+            {t.settings.aspectPlanningHelp}
           </p>
         </div>
 
         {tutor.error && <p className={`text-ui-sm ${getStatusTextClass("error")}`} role="alert">{tutor.error}</p>}
 
         <Button type="button" className="w-full sm:w-auto sm:self-start" onClick={onApply} data-testid="tutor-apply-key">
-          Übernehmen
+          {t.settings.apply}
         </Button>
       </div>
     </div>

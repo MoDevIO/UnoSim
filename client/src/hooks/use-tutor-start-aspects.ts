@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { tutorStartAspectsResponseSchema, type TutorStartAspects } from "@shared/tutor";
 import { ensureExternalExamplesCatalog, resolveTutorCourseContent } from "@/lib/external-examples";
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
+import { tutorLanguageRequestField } from "@/lib/tutor-language";
 
 /** What the start screen knows about the aspects a new learning round can start with. */
 export type TutorStartAspectsState =
@@ -61,6 +62,7 @@ export function useTutorStartAspects(graphicsProfile: () => string | undefined, 
           ...sketch,
           ...(profile ? { graphicsProfile: profile } : {}),
           ...aspectPlanningRequestField(),
+          ...tutorLanguageRequestField(),
           ...(courseContent ? { courseContent } : {}),
         }),
       });
@@ -80,7 +82,7 @@ export function useTutorStartAspects(graphicsProfile: () => string | undefined, 
   }, [graphicsProfile]);
 
   const lookUp = useCallback((sketch: TutorStartAspectsSketch, force: boolean) => {
-    const key = JSON.stringify([sketch, aspectPlanningRequestField()]);
+    const key = JSON.stringify([sketch, aspectPlanningRequestField(), tutorLanguageRequestField()]);
     lastSketch.current = sketch;
     if (!force && key === lastKey.current) return;
     lastKey.current = key;
