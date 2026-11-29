@@ -1,3 +1,5 @@
+import { useTutorStrings } from "@/lib/tutor-strings";
+
 /** A teacher writes code terms in backticks. */
 export function TutorText({ text }: { readonly text: string }) {
   let offset = 0;
@@ -19,11 +21,10 @@ function providerName(provider: string): string {
  * the transmission of the current sketch, and that the access is the learner's personal one.
  */
 export function TutorTransparencyNote({ provider, className = "" }: { readonly provider: string; readonly className?: string }) {
-  const name = providerName(provider);
+  const t = useTutorStrings();
   return (
     <p className={`text-ui-sm text-muted-foreground ${className}`} data-testid="tutor-transparency">
-      Der Tutor nutzt {name} mit deinem persönlichen API-Key. Für Fragen, Rückmeldungen und Hilfen wird dein
-      aktueller Sketch an {name} übertragen.
+      {t.start.transparency(providerName(provider))}
     </p>
   );
 }

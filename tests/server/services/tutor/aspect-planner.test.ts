@@ -19,8 +19,8 @@ function session(code = TEMPERATURE_CONTROLLER) {
 }
 
 /** Plans a question, rates its answer, and returns the step that was asked. */
-function ask(state: AspectSessionState, aspects: ReturnType<typeof detectAspects>, rating?: number): AspectStep | null {
-  const step = planNext(state, aspects, definitions);
+function ask(state: AspectSessionState, aspects: ReturnType<typeof detectAspects>, rating?: number, difficulty?: number): AspectStep | null {
+  const step = planNext(state, aspects, definitions, [], difficulty);
   if (step && rating !== undefined) recordAnswer(state, rating, { closeAfterWeak: true });
   return step;
 }
@@ -70,6 +70,25 @@ describe("aspect planner", () => {
     const step = ask(state, aspects);
     expect(step).toMatchObject({ aspect: { id: "branching" }, level: 2 });
     expect(step?.fallbackQuestion).toContain(`\`${step?.site.code}\``);
+  });
+
+  it("starts a new aspect on the level the learner's difficulty asks for (LearningQuestions 3.7)", () => {
+    const entry = (difficulty: number) => {
+      const { state, aspects } = session();
+      return ask(state, aspects, undefined, difficulty);
+    };
+    expect([1, 30, 31, 50, 51, 100].map((difficulty) => entry(difficulty)?.level)).toEqual([1, 1, 2, 2, 3, 3]);
+    // The same aspect and site, asked on another level.
+    expect(entry(1)).toMatchObject({ aspect: { id: "branching" }, assignment: { level: 1 } });
+    expect(entry(100)).toMatchObject({ aspect: { id: "branching" }, assignment: { level: 3 } });
+  });
+
+  it("lets the ratings decide the next aspect's level once there are any, whatever the difficulty", () => {
+    const { state, aspects } = session();
+    ask(state, aspects, 1, 100);
+    ask(state, aspects, 1, 100);
+    setFocus(state, "variables");
+    expect(ask(state, aspects, undefined, 100)).toMatchObject({ aspect: { id: "variables" }, level: 1 });
   });
 
   it("is deterministic: the same ratings give the same sequence", () => {

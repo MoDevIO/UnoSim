@@ -794,6 +794,8 @@ Session setzt ausschließlich `effectiveDifficulty` wieder auf `configuredDiffic
 Präferenz bleibt unverändert.
 
 Die Skala beschreibt ausschließlich die relative didaktische Schwierigkeit der nächsten Lernfrage bzw. Folgefrage im Verhältnis zum aktuellen Sketch und Lernstand. Sie ist kein Prüfungsniveau und keine Benotung.
+
+Im Aspekt-Ablauf wählt die Schwierigkeit die Einstiegsstufe eines neuen Aspekts, solange es noch keine Bewertungen gibt: Stufe 1 (Erkennen) bis `30`, Stufe 2 (Erklären) bis `50`, darüber Stufe 3 (Vorhersagen). Danach entscheiden die Bewertungen (TutorQualityGates, Abschnitt Planning). Die Formulierung der Frage kalibriert das Modell weiterhin am Schwierigkeitswert.
 Der jeweils effektive Wert wird beim Erzeugen der nächsten Lernfrage und bei jeder Folgefrage an den Tutor-Service übergeben, serverseitig validiert und im serverseitigen Prompt berücksichtigt.
 Nach normalen, bewerteten Antworten darf das Frontend `effectiveDifficulty` deterministisch aus den letzten bis zu vier Bewertungen anpassen. Schwache Antworten senken die Schwierigkeit kontrolliert, sehr gute Antworten erhöhen sie kontrolliert. Pro Schritt ist die Änderung auf `-6..+4` begrenzt, bleibt innerhalb `1..100` und ist keine Bewertung der Person.
 Die Verarbeitung erfolgt in dieser Reihenfolge: Antwort bewerten, `effectiveDifficulty` adaptiv
@@ -1723,6 +1725,33 @@ Sie umfasst höchstens das definierte Sliding Window und enthält keine Credenti
 Das Zurücksetzen selbst darf keine automatische neue LLM-Anfrage auslösen. `Neue Lernrunde starten`
 ist die bewusste Nutzeraktion, die nach dem Zurücksetzen die erste Frage der neuen Runde anfordert;
 Umschalten der Tutor-Ansicht, ein Projektwechsel oder das Laden eines Beispiels setzen zurück, ohne eine Frage anzufordern.
+
+### 10.11 Tutor-Sprache
+
+Die Oberfläche von UnoSim ist englisch; nur der Tutor spricht in der Sprache,
+die der Lernende in den `Einstellungen` unter **Sprache / Language** wählt:
+Deutsch (Standard) oder Englisch. Die Bezeichnung ist zweisprachig und jede
+Option steht in ihrer eigenen Sprache, damit sie auch ohne Kenntnis der
+aktuellen Sprache auffindbar ist.
+
+- Die Wahl gilt sofort für alle Texte des Tutor-Panels und ab der nächsten
+  Anfrage für alles, was der Tutor erzeugt. Sie wird im Browser gespeichert
+  (`localStorage`) und bleibt über einen Reload erhalten; Frage, Entwurf und
+  Verlauf bleiben beim Umschalten unverändert.
+- Eine Anfrage sendet `language` nur, wenn nicht Deutsch gewählt ist. Der
+  Server setzt die Sprache einmal je Anfrage; ohne Angabe gilt Deutsch, eine
+  unbekannte Sprache lehnt das Request-Schema ab.
+- Die Anweisungen an das Modell bleiben deutsch. Für Englisch erhält der
+  System-Prompt eine zusätzliche Sprachanweisung (Teil der Prompt-Revision);
+  Feedback, Fragen, Erklärungen und Hinweise des Modells sind dann englisch.
+- Texte, die die Anwendung selbst formuliert (Rückweg nach themenfremden
+  Antworten, Bewertung gegen die geprüfte Musterantwort, Hinweis-Präfix,
+  Erweiterungsfrage), liegen in beiden Sprachen vor. Eine solche Frage wird in
+  jeder Sprache wiedererkannt, auch wenn zwischen Frage und Antwort
+  umgeschaltet wurde.
+- Kursinhalte bleiben in ihrer Sprache (`locale`): Fragetexte des Curriculums,
+  Aspekt- und Konzepttitel sowie der Fokus der Lehrkraft erscheinen auch bei
+  Englisch wörtlich. Englische Kursinhalte sind ein eigener späterer Schritt.
 
 ---
 

@@ -13,6 +13,8 @@ import { setFocus } from "../../../../server/services/tutor/curriculum/aspect-pl
 import { runTutorQualityScenario } from "./support/tutor-quality-scenario-runner";
 
 const revision = "4".repeat(40);
+/** A difficulty that starts a new aspect on level 2 (explain), the level these scenarios walk up from. */
+const EXPLAIN = 40;
 const catalogTopic = validateCurriculumTopic(curriculumTopicSchema.parse(parseYaml(fixtureText("tutor-quality/TQ-REG-003-variables-and-serial.yaml"))));
 
 function courseContent(withAspects = true, aspectIds?: readonly string[]): TutorPlanningContentContext & { progressionState: NonNullable<TutorPlanningContentContext["progressionState"]> } {
@@ -30,12 +32,12 @@ const NAMED = "Was geschieht in `loop()` mit den Anweisungen nach dem `if`, wenn
 const UNNAMED = "Was geschieht nach der ersten Verzweigung, wenn die Bedingung erfüllt ist?";
 
 function initial(content: TutorPlanningContentContext, question: string, aspectPlanning = true) {
-  return runTutorQualityScenario({ id: "aspect/initial", code: TEMPERATURE_CONTROLLER, action: { kind: "initial" }, provider: { kind: "result", result: { question } }, courseContent: content, aspectPlanning });
+  return runTutorQualityScenario({ id: "aspect/initial", code: TEMPERATURE_CONTROLLER, action: { kind: "initial" }, provider: { kind: "result", result: { question } }, courseContent: content, aspectPlanning, difficulty: EXPLAIN });
 }
 
 function answer(content: TutorPlanningContentContext, question: string, rating: number, next: string, history: readonly TutorDialogTurn[] = []) {
   return runTutorQualityScenario({
-    id: "aspect/dialog", code: TEMPERATURE_CONTROLLER, courseContent: content, aspectPlanning: true,
+    id: "aspect/dialog", code: TEMPERATURE_CONTROLLER, courseContent: content, aspectPlanning: true, difficulty: EXPLAIN,
     action: { kind: "dialog", question, answer: "Eine Antwort mit Bezug auf loop() und raw.", history },
     provider: { kind: "result", result: { question: next, feedback: "Rückmeldung.", answerRating: rating } },
   });
@@ -172,14 +174,24 @@ describe("aspect flow in the Tutor service", () => {
     });
   });
 
+  it("starts the first aspect on the level the request's difficulty asks for", async () => {
+    const levelAt = async (difficulty: number) => {
+      const plan = await new CurriculumTutorAdapter().planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty, courseContent: courseContent() });
+      if (!plan || "kind" in plan) throw new Error("plan expected");
+      return [plan.topicId, plan.assignment?.level, plan.questionKind];
+    };
+    expect(await levelAt(1)).toEqual(["aspect-branching", 1, "recall"]);
+    expect(await levelAt(100)).toEqual(["aspect-branching", 3, "prediction"]);
+  });
+
   it("names the site for the diagram only when the assignment asks for one", async () => {
     const adapter = new CurriculumTutorAdapter();
     const content = { ...courseContent(), diagrams: true };
-    const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: 30, courseContent: content });
+    const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: EXPLAIN, courseContent: content });
     if (!plan || "kind" in plan) throw new Error("plan expected");
     // The first question explains a branch: its diagram would show the answer.
     expect(adapter.questionGraphic({ code: TEMPERATURE_CONTROLLER, currentQuestion: plan.question, courseContent: content })).toBeUndefined();
-    const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: plan.question, rating: 5, difficulty: 30, courseContent: content });
+    const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: plan.question, rating: 5, difficulty: EXPLAIN, courseContent: content });
     if (!next || "kind" in next) throw new Error("follow-up expected");
     expect(next.assignment?.graphic).toBeDefined();
     expect(adapter.questionGraphic({ code: TEMPERATURE_CONTROLLER, currentQuestion: next.question, courseContent: content })).toEqual({ kind: next.assignment?.graphic, siteCode: next.assignment?.site.code });
@@ -201,14 +213,14 @@ describe("aspect flow in the Tutor service", () => {
   it("offers the sketch's aspects for the learner to choose and names the chosen one", async () => {
     const adapter = new CurriculumTutorAdapter();
     const content = courseContent();
-    const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: 30, courseContent: content });
+    const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: EXPLAIN, courseContent: content });
     if (!plan || "kind" in plan) throw new Error("plan expected");
     expect(plan.aspectChoices?.map(({ id, state }) => `${id}:${state}`)).toEqual(["branching:open", "variables:open"]);
     expect(plan.aspectFocus).toBeUndefined();
     const aspects = content.progressionState.aspects;
     if (!aspects) throw new Error("aspect state expected");
     setFocus(aspects, "variables");
-    const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: plan.question, rating: 5, difficulty: 30, courseContent: content });
+    const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: plan.question, rating: 5, difficulty: EXPLAIN, courseContent: content });
     if (!next || "kind" in next) throw new Error("follow-up expected");
     expect([next.topicId, next.aspectFocus]).toEqual(["aspect-variables", "variables"]);
   });
@@ -216,7 +228,7 @@ describe("aspect flow in the Tutor service", () => {
   it("asks the aspects a teacher listed for the Example first", async () => {
     const adapter = new CurriculumTutorAdapter();
     const content = { ...courseContent(), exampleId: "temperaturregler", exampleTutorAnnotation: { schemaVersion: 2 as const, aspects: ["variables"] } };
-    const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: 30, courseContent: content });
+    const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: EXPLAIN, courseContent: content });
     if (!plan || "kind" in plan) throw new Error("plan expected");
     expect(plan.topicId).toBe("aspect-variables");
   });
@@ -225,9 +237,9 @@ describe("aspect flow in the Tutor service", () => {
     const adapter = new CurriculumTutorAdapter();
     const followUp = async (diagrams: boolean) => {
       const content = { ...courseContent(), ...(diagrams ? { diagrams: true } : {}) };
-      const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: 30, courseContent: content });
+      const plan = await adapter.planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: EXPLAIN, courseContent: content });
       if (!plan || "kind" in plan) throw new Error("plan expected");
-      const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: plan.question, rating: 5, difficulty: 30, courseContent: content });
+      const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: plan.question, rating: 5, difficulty: EXPLAIN, courseContent: content });
       if (!next || "kind" in next) throw new Error("follow-up expected");
       return { next, graphic: adapter.questionGraphic({ code: TEMPERATURE_CONTROLLER, currentQuestion: next.question, courseContent: content }) };
     };
@@ -250,7 +262,7 @@ describe("aspect flow in the Tutor service", () => {
       return { ...courseContent(true, ids), ...(diagrams ? { diagrams: true } : {}) };
     };
     const start = async (code: string, context: ReturnType<typeof content>) => {
-      const plan = await new CurriculumTutorAdapter().planInitial({ code, history: [], difficulty: 30, courseContent: context });
+      const plan = await new CurriculumTutorAdapter().planInitial({ code, history: [], difficulty: EXPLAIN, courseContent: context });
       if (!plan || "kind" in plan) throw new Error("plan expected");
       return plan;
     };
@@ -272,7 +284,7 @@ describe("aspect flow in the Tutor service", () => {
       const hidden = await start(TEMPERATURE_CONTROLLER, content(["branching", "diagrams"], false));
       expect(hidden.aspectChoices?.map(({ id }) => id)).toEqual(["branching"]);
       // Without another aspect the diagram aspect still waits for the learner's choice.
-      const alone = await new CurriculumTutorAdapter().planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: 30, courseContent: content(["diagrams"]) });
+      const alone = await new CurriculumTutorAdapter().planInitial({ code: TEMPERATURE_CONTROLLER, history: [], difficulty: EXPLAIN, courseContent: content(["diagrams"]) });
       expect(alone).toMatchObject({ kind: "blocked", progressionBlockedReason: "content-exhausted" });
     });
 
@@ -320,7 +332,7 @@ describe("aspect flow in the Tutor service", () => {
       let question = first.question;
       const seen: string[] = [];
       for (let turn = 0; turn < 4; turn++) {
-        const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: question, rating: 5, difficulty: 30, courseContent: context });
+        const next = await adapter.planFollowup({ code: TEMPERATURE_CONTROLLER, history: [], currentQuestion: question, rating: 5, difficulty: EXPLAIN, courseContent: context });
         if (!next || "kind" in next || next.topicId !== "aspect-diagrams") break;
         expect(adapter.questionGraphic({ code: TEMPERATURE_CONTROLLER, currentQuestion: next.question, courseContent: context })?.kind).toBe(next.assignment?.graphic);
         expect(next.assignment?.graphic).toBeDefined();

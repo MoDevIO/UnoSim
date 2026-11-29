@@ -1,3 +1,5 @@
+import { type TutorCoreStrings, tutorCoreStrings } from "./tutor-core-strings";
+
 export type TutorQuestionVisualState =
   | "idle"
   | "generating"
@@ -12,6 +14,8 @@ export interface TutorQuestionVisualInput {
   readonly question: unknown;
   readonly isLoading: boolean;
   readonly error: string | null;
+  /** The labels in the Tutor language; the one chosen right now when left out. */
+  readonly labels?: TutorCoreStrings["status"];
 }
 
 export interface TutorQuestionVisualTreatment {
@@ -27,6 +31,7 @@ export function getTutorQuestionVisualState({
   question,
   isLoading,
   error,
+  labels = tutorCoreStrings().status,
 }: TutorQuestionVisualInput): TutorQuestionVisualTreatment {
   let state: TutorQuestionVisualState;
   if (error) {
@@ -45,35 +50,35 @@ export function getTutorQuestionVisualState({
     case "generating":
       return {
         state,
-        label: "Tutor erstellt eine Frage",
+        label: labels.generating,
         status: "bright",
         animation: state,
       };
     case "waiting":
       return {
         state,
-        label: "Tutor wartet auf deine Antwort",
+        label: labels.waiting,
         status: "bright",
         animation: state,
       };
     case "evaluating":
       return {
         state,
-        label: "Tutor bearbeitet deine Anfrage",
+        label: labels.evaluating,
         status: "bright",
         animation: state,
       };
     case "error":
       return {
         state,
-        label: "Tutor-Fehler",
+        label: labels.error,
         status: "error",
         animation: state,
       };
     case "idle":
       return {
         state,
-        label: tutorReady ? "Tutor bereit" : "Tutor nicht eingerichtet",
+        label: tutorReady ? labels.ready : labels.notSetUp,
         status: "bright",
       };
   }

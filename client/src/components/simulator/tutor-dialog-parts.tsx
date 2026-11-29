@@ -9,6 +9,7 @@ import {
   type TutorSupportAction,
   type TutorSupportState,
 } from "@shared/tutor";
+import { type TutorStrings, useTutorStrings } from "@/lib/tutor-strings";
 import { TutorText } from "./tutor-text";
 
 const LABEL = "text-ui-xs font-medium text-muted-foreground";
@@ -23,8 +24,9 @@ const HELP_ACTION = "multiline-btn h-auto min-h-[var(--ui-button-height)] max-w-
 type TutorEntryPlacement = "history" | "current" | "previous";
 
 function Stars({ rating }: { readonly rating: TutorAnswerRating }) {
+  const t = useTutorStrings();
   return (
-    <span className="text-rating" aria-label={`Verständnisbewertung ${rating} von 5`} data-testid="tutor-answer-rating">
+    <span className="text-rating" aria-label={t.entry.ratingLabel(rating)} data-testid="tutor-answer-rating">
       {"★".repeat(rating)}{"☆".repeat(5 - rating)}
     </span>
   );
@@ -48,26 +50,27 @@ function QuestionReference({ question, label }: { readonly question: string; rea
 }
 
 function TurnEntry({ entry, placement }: { readonly entry: Extract<TutorTranscriptContent, { kind: "turn" }>; readonly placement: TutorEntryPlacement }) {
+  const t = useTutorStrings();
   const { turn, assisted } = entry;
-  const heading = turn.responseStyle === "philosophical" ? "Nachdenkliche Rückmeldung" : "Rückmeldung";
+  const heading = turn.responseStyle === "philosophical" ? t.entry.reflectiveFeedback : t.entry.feedback;
   // An answer after the reference answer is not rated (R-SUP-5), whatever the response carried.
   const rating = assisted ? undefined : turn.answerRating;
   return (
     <div className="flex flex-col gap-3" data-testid={placement === "history" ? "tutor-history-turn" : "tutor-step-feedback"}>
       {placement === "history" && (
         <div>
-          <p className={LABEL}>Frage</p>
+          <p className={LABEL}>{t.question.question}</p>
           <p className="mt-1 leading-relaxed text-foreground"><TutorText text={turn.question} /></p>
         </div>
       )}
-      {placement === "previous" && <QuestionReference label="Vorige Frage" question={turn.question} />}
-      <LearnerText label="Deine Antwort" text={turn.answer} />
+      {placement === "previous" && <QuestionReference label={t.question.previous} question={turn.question} />}
+      <LearnerText label={t.entry.yourAnswer} text={turn.answer} />
       {(turn.feedback || assisted || rating !== undefined) && (
         <div data-testid="tutor-history-feedback">
           <p className={`flex flex-wrap items-center gap-x-2 ${LABEL}`}>
             {heading}
             {rating !== undefined && <Stars rating={rating} />}
-            {assisted && <span data-testid="tutor-assisted-answer">nach der Musterantwort, unbewertet</span>}
+            {assisted && <span data-testid="tutor-assisted-answer">{t.entry.assisted}</span>}
           </p>
           {turn.feedback && <p className="mt-1 leading-relaxed text-foreground"><TutorText text={turn.feedback} /></p>}
         </div>
@@ -77,21 +80,22 @@ function TurnEntry({ entry, placement }: { readonly entry: Extract<TutorTranscri
 }
 
 function ReferenceEntry({ entry }: { readonly entry: Extract<TutorTranscriptContent, { kind: "reference" }> }) {
+  const t = useTutorStrings();
   const { reference } = entry;
   return (
     <div className="border-l-2 border-dashed border-border pl-3" data-testid="tutor-reference">
-      <p className={LABEL}>Musterantwort · als Lösungshilfe genutzt</p>
+      <p className={LABEL}>{t.entry.referenceUsed}</p>
       {reference.status === "available" ? (
         <>
           <p className="mt-1 font-medium leading-relaxed text-foreground"><TutorText text={reference.answer} /></p>
-          {reference.assumptions && <p className="mt-1 text-ui-xs text-muted-foreground">Annahmen: {reference.assumptions.join(", ")}</p>}
+          {reference.assumptions && <p className="mt-1 text-ui-xs text-muted-foreground">{t.entry.assumptions}: {reference.assumptions.join(", ")}</p>}
           <p className="mt-1 leading-relaxed text-foreground"><TutorText text={reference.explanation} /></p>
         </>
       ) : (
         <p className="mt-1 leading-relaxed text-foreground" data-testid="tutor-reference-unavailable">
           {reference.reason === "not-applicable"
-            ? "Die geprüfte Musterantwort passt nicht mehr zum aktuellen Code, deshalb wird keine angezeigt."
-            : "Für diese Frage liegt keine geprüfte Musterantwort vor, deshalb wird keine angezeigt."}
+            ? t.entry.referenceNotApplicable
+            : t.entry.referenceMissing}
         </p>
       )}
     </div>
@@ -100,13 +104,14 @@ function ReferenceEntry({ entry }: { readonly entry: Extract<TutorTranscriptCont
 
 /** One entry of the dialog; clarifications, hints, reference answers and skips are never rated. */
 export function TutorEntry({ entry, placement }: { readonly entry: TutorTranscriptContent; readonly placement: TutorEntryPlacement }) {
+  const t = useTutorStrings();
   switch (entry.kind) {
     case "turn":
       return <TurnEntry entry={entry} placement={placement} />;
     case "skip":
       return (
         <p className="text-ui-sm text-muted-foreground" data-testid="tutor-skip-note">
-          {placement === "previous" ? "Vorige Frage übersprungen, unbewertet: " : "Frage übersprungen, unbewertet: "}
+          {placement === "previous" ? t.entry.skippedPrevious : t.entry.skipped}
           <TutorText text={entry.question} />
         </p>
       );
@@ -116,10 +121,10 @@ export function TutorEntry({ entry, placement }: { readonly entry: TutorTranscri
     case "hint":
       return (
         <div className="flex flex-col gap-3" data-testid={entry.kind === "clarification" ? "tutor-clarification" : "tutor-hint"}>
-          {placement === "history" && <QuestionReference label="Frage" question={entry.question} />}
-          {entry.learnerText && <LearnerText label="Deine Rückfrage" text={entry.learnerText} />}
+          {placement === "history" && <QuestionReference label={t.question.question} question={entry.question} />}
+          {entry.learnerText && <LearnerText label={t.entry.yourQuestion} text={entry.learnerText} />}
           <div>
-            <p className={LABEL}>{entry.kind === "clarification" ? "Erklärung der Frage · unbewertet" : "Hinweis · unbewertet"}</p>
+            <p className={LABEL}>{entry.kind === "clarification" ? t.entry.clarification : t.entry.hint}</p>
             <p className="mt-1 leading-relaxed text-foreground"><TutorText text={entry.text} /></p>
           </div>
         </div>
@@ -128,12 +133,11 @@ export function TutorEntry({ entry, placement }: { readonly entry: TutorTranscri
 }
 
 /** Says who is asking and how far the learner got, in the words of the learner, not of the planner. */
-export function tutorFocusStatusText(focus: TutorFocusProgress | null): string {
-  if (!focus) return "Freier Tutor: Die Fragen beziehen sich auf deinen aktuellen Sketch.";
-  const understood = `${focus.understoodAreas} von ${focus.totalAreas} Bereichen verstanden`;
-  if (focus.state === "active") return `Fokus der Lehrkraft: ${understood}`;
-  if (focus.state !== "open") return `Fokus der Lehrkraft ${focus.state === "paused" ? "pausiert" : "abgeschlossen"}`;
-  return `Fragen der Lehrkraft ausgeschöpft: ${understood}. Offen: ${focus.openAreas.join(", ")}`;
+function tutorFocusStatusText(focus: TutorFocusProgress | null, t: TutorStrings): string {
+  if (!focus) return t.focus.free;
+  if (focus.state === "active") return t.focus.active(focus.understoodAreas, focus.totalAreas);
+  if (focus.state !== "open") return focus.state === "paused" ? t.focus.paused : t.focus.done;
+  return t.focus.exhausted(focus.understoodAreas, focus.totalAreas, focus.openAreas.join(", "));
 }
 
 /** Earlier questions, answers with their rating, the learning state and the session rating (LearningQuestions 10.7). */
@@ -150,24 +154,24 @@ export function TutorHistoryView({
   readonly ratedAnswerCount: number;
   readonly onBack: () => void;
 }) {
+  const t = useTutorStrings();
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 text-left pr-[calc(1rem+var(--ui-floating-nav-inset))]" data-testid="tutor-history-view">
       <div>
         <Button type="button" variant="outline" size="sm" onClick={onBack} data-testid="tutor-back-to-question">
           <ArrowLeft aria-hidden="true" />
-          Zurück zur Frage
+          {t.historyView.back}
         </Button>
       </div>
-      <h2 className="mt-4 font-semibold text-foreground">Verlauf</h2>
-      <p className="mt-2 text-ui-sm text-muted-foreground" data-testid="tutor-focus-status">{tutorFocusStatusText(focusProgress)}</p>
+      <h2 className="mt-4 font-semibold text-foreground">{t.historyView.title}</h2>
+      <p className="mt-2 text-ui-sm text-muted-foreground" data-testid="tutor-focus-status">{tutorFocusStatusText(focusProgress, t)}</p>
       {sessionRating !== null && (
         <p className="mt-1 text-ui-sm text-muted-foreground" data-testid="tutor-session-rating">
-          Durchschnitt der Verständnisbewertung: {sessionRating.toLocaleString("de-DE", { maximumFractionDigits: 1 })} von 5
-          {` aus ${ratedAnswerCount} ${ratedAnswerCount === 1 ? "bewerteten Antwort" : "bewerteten Antworten"}`}
+          {t.historyView.average(sessionRating.toLocaleString(t.historyView.locale, { maximumFractionDigits: 1 }), ratedAnswerCount)}
         </p>
       )}
       {transcript.length === 0 ? (
-        <p className="mt-4 text-ui-sm text-muted-foreground">Noch keine früheren Schritte.</p>
+        <p className="mt-4 text-ui-sm text-muted-foreground">{t.historyView.empty}</p>
       ) : (
         <ol className="mt-4 flex flex-col">
           {transcript.map((entry) => (
@@ -182,22 +186,20 @@ export function TutorHistoryView({
 }
 
 /** The rule and the current state behind each further help, on request only (LearningQuestions 10.7). */
-function revealRule(support: TutorSupportState): string {
+function revealRule(support: TutorSupportState, t: TutorStrings): string {
   // Whether a reviewed reference fits does not depend on the attempts: no promise of one that does not exist (review R2).
-  if (!support.referenceAvailable) {
-    return "Musterantwort: Für diese Frage und deinen aktuellen Code liegt keine geprüfte Musterantwort vor, auch nicht nach weiteren Antworten.";
-  }
+  if (!support.referenceAvailable) return t.help.referenceNone;
   if (!support.canRevealReference) {
     const left = Math.max(0, TUTOR_REFERENCE_AFTER_ANSWER_ATTEMPTS - support.answerAttempts);
-    return `Musterantwort: nach ${TUTOR_REFERENCE_AFTER_ANSWER_ATTEMPTS} eigenen Antworten auf diese Frage (noch ${left}). Eine richtige Antwort wird sofort anerkannt.`;
+    return t.help.referenceAfter(TUTOR_REFERENCE_AFTER_ANSWER_ATTEMPTS, left);
   }
-  return "Musterantwort: freigeschaltet. Sie erscheint nur auf deinen Wunsch und gilt als Lösungshilfe.";
+  return t.help.referenceUnlocked;
 }
 
-function skipRule(support: TutorSupportState): string {
-  if (support.canSkip) return "Überspringen: freigeschaltet. Die Frage wird dann nicht bewertet.";
+function skipRule(support: TutorSupportState, t: TutorStrings): string {
+  if (support.canSkip) return t.help.skipUnlocked;
   const left = Math.max(0, TUTOR_SKIP_AFTER_CLARIFICATIONS - support.clarifications);
-  return `Überspringen: nach ${TUTOR_SKIP_AFTER_CLARIFICATIONS} Erklärungen der Frage (noch ${left}). Hinweise zählen nicht dazu.`;
+  return t.help.skipAfter(TUTOR_SKIP_AFTER_CLARIFICATIONS, left);
 }
 
 /**
@@ -210,37 +212,37 @@ export function TutorHelpOffer({ id, support, busy, onAction }: {
   readonly busy: boolean;
   readonly onAction: (action: TutorSupportAction) => void;
 }) {
+  const t = useTutorStrings();
   const canReveal = support.canRevealReference && support.referenceAvailable;
   return (
-    <section id={id} aria-label="Hilfe zur aktuellen Frage" className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-3" data-testid="tutor-support-actions">
+    <section id={id} aria-label={t.composer.help} className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-3" data-testid="tutor-support-actions">
       <div className="flex min-w-0 flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" className={HELP_ACTION} disabled={busy} onClick={() => onAction("clarify")} data-testid="tutor-action-clarify">
-          Frage erklären
+          {t.help.clarify}
         </Button>
         <Button type="button" size="sm" variant="outline" className={HELP_ACTION} disabled={busy} onClick={() => onAction("hint")} data-testid="tutor-action-hint">
-          Hinweis geben
+          {t.help.hint}
         </Button>
         {support.canSkip && (
           <Button type="button" size="sm" variant="outline" className={HELP_ACTION} disabled={busy} onClick={() => onAction("skip")} data-testid="tutor-action-skip">
-            Frage überspringen
+            {t.help.skip}
           </Button>
         )}
         {canReveal && (
           <Button type="button" size="sm" variant="outline" className={HELP_ACTION} disabled={busy} onClick={() => onAction("reveal")} data-testid="tutor-action-reveal">
-            Musterantwort ansehen
+            {t.help.reveal}
           </Button>
         )}
       </div>
       <details className="text-ui-sm text-muted-foreground" data-testid="tutor-support-rules">
         <summary className="cursor-pointer rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-          Wann gibt es weitere Hilfen?
+          {t.help.rulesSummary}
         </summary>
-        <p className="mt-2">Erklärungen und Hinweise werden nicht bewertet. Du kannst jederzeit weiter selbst antworten.</p>
-        <p className="mt-1" data-testid="tutor-skip-reason">{skipRule(support)}</p>
-        <p className="mt-1" data-testid="tutor-reveal-reason">{revealRule(support)}</p>
+        <p className="mt-2">{t.help.rulesIntro}</p>
+        <p className="mt-1" data-testid="tutor-skip-reason">{skipRule(support, t)}</p>
+        <p className="mt-1" data-testid="tutor-reveal-reason">{revealRule(support, t)}</p>
         <p className="mt-1" data-testid="tutor-support-status">
-          Bisher: {support.answerAttempts} eigene {support.answerAttempts === 1 ? "Antwort" : "Antworten"}, {support.clarifications} {support.clarifications === 1 ? "Erklärung" : "Erklärungen"} der Frage
-          {support.referenceShown ? ", Musterantwort angesehen" : ""}.
+          {t.help.soFar(support.answerAttempts, support.clarifications, support.referenceShown)}
         </p>
       </details>
     </section>

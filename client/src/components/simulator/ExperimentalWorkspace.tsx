@@ -29,6 +29,7 @@ import { ensureExternalExamplesCatalog } from "@/lib/external-examples";
 import { startAspectFocus } from "@/hooks/use-tutor-start-aspects";
 import { readTutorAspectPlanning } from "@/lib/tutor-aspect-preference";
 import { getTutorQuestionVisualState } from "@/lib/tutor-visual-state";
+import { useTutorCoreStrings } from "@/lib/tutor-core-strings";
 import { getStatusTextClass } from "@/lib/status-semantics";
 import {
   getWorkspaceDefaultSizes,
@@ -190,7 +191,9 @@ export function WorkspaceVisibilityControls({
 type TutorView = "step" | "history" | "settings";
 
 function TutorStatusIcon({ tutor, tutorReady }: { readonly tutor?: TutorPanelState; readonly tutorReady: boolean }) {
+  const t = useTutorCoreStrings();
   const visual = getTutorQuestionVisualState({
+    labels: t.status,
     tutorReady,
     // The answered question waits for `Weiter`, not for an answer.
     question: tutor && !tutor.awaitingNext ? tutor.question : null,
@@ -212,6 +215,7 @@ function TutorMenu({ tutor, tutorReady, onSettings, onNewRound }: {
   readonly onSettings: () => void;
   readonly onNewRound: () => void;
 }) {
+  const t = useTutorCoreStrings();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -221,8 +225,8 @@ function TutorMenu({ tutor, tutorReady, onSettings, onNewRound }: {
           variant="ghost"
           size="icon"
           className="text-foreground hover:border-transparent"
-          aria-label="Weitere Tutor-Aktionen"
-          title="Weitere Tutor-Aktionen"
+          aria-label={t.panel.moreActions}
+          title={t.panel.moreActions}
           data-testid="tutor-menu"
         >
           <Ellipsis aria-hidden="true" />
@@ -231,7 +235,7 @@ function TutorMenu({ tutor, tutorReady, onSettings, onNewRound }: {
       <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
         <DropdownMenuItem onSelect={onSettings} disabled={!tutor.capabilities.canConfigureTutor} data-testid="tutor-api-key-action">
           <Settings aria-hidden="true" />
-          Einstellungen
+          {t.panel.settings}
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={onNewRound}
@@ -241,8 +245,8 @@ function TutorMenu({ tutor, tutorReady, onSettings, onNewRound }: {
         >
           <MessageCirclePlus aria-hidden="true" className="mt-0.5" />
           <span className="flex flex-col whitespace-normal">
-            <span>Neue Lernrunde starten</span>
-            <span className="text-ui-xs text-muted-foreground">Beendet die aktuelle Frage und setzt Verlauf und Lernstand zurück.</span>
+            <span>{t.panel.newRound}</span>
+            <span className="text-ui-xs text-muted-foreground">{t.panel.newRoundDescription}</span>
           </span>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -266,6 +270,7 @@ function TutorPlaceholder({
   readonly tutor?: TutorPanelState;
   readonly debugMode?: boolean;
 }) {
+  const t = useTutorCoreStrings();
   const [view, setView] = useState<TutorView>("step");
   const tutorReady = tutor ? canTutorRequest(tutor) : false;
   const tutorIdentityClassName = getStatusTextClass(tutorReady ? "success" : "idle");
@@ -319,7 +324,7 @@ function TutorPlaceholder({
                 <span
                   className="max-w-32 truncate text-ui-xs text-muted-foreground"
                   data-testid="tutor-last-used-model"
-                  title={`Zuletzt verwendetes Modell: ${tutor.lastUsedModel}`}
+                  title={t.panel.lastUsedModel(tutor.lastUsedModel)}
                 >
                   {tutor.lastUsedModel}
                 </span>
@@ -335,7 +340,7 @@ function TutorPlaceholder({
                   data-testid="tutor-history-action"
                 >
                   <History aria-hidden="true" />
-                  Verlauf
+                  {t.panel.history}
                 </Button>
               )}
               <TutorMenu tutor={tutor} tutorReady={tutorReady} onSettings={actions.openSettings} onNewRound={actions.startNewRound} />
@@ -479,9 +484,9 @@ export function ExperimentalWorkspace({
       {visibleColumns.length === 0 ? (
         <div className="flex flex-1 items-center justify-center p-6" data-testid="workspace-empty-state">
           <div className="max-w-lg rounded-lg border border-dashed border-border p-8 text-center">
-            <h2 className="text-lg font-semibold">Keine Ansicht geöffnet</h2>
+            <h2 className="text-lg font-semibold">No view open</h2>
             <p className="mt-2 text-ui-sm text-muted-foreground">
-              Blende mindestens einen Workspace-Bereich ein, um weiterzuarbeiten.
+              Show at least one workspace area to continue.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {(["code", "simulation", "tutor"] as WorkspaceColumn[]).map((column) => (

@@ -1,4 +1,4 @@
-import type { TutorAnswerRating } from "@shared/tutor";
+import type { TutorAnswerRating, TutorDifficulty } from "@shared/tutor";
 import { namesAssignmentSite } from "../assignment-prompt";
 import type { StrategyResolution } from "../strategy/effective-tutor-strategy";
 import type { TutorAspectChoice, TutorPlan, TutorPlanningBlocked } from "../tutor-planning";
@@ -24,6 +24,8 @@ export interface AspectFlowInput {
   readonly preferredAspects?: readonly string[];
   /** The request can show a diagram the application builds; without it no find-the-error question is asked. */
   readonly diagrams?: boolean;
+  /** The learner's current difficulty; it sets the level a new aspect starts on until ratings exist. */
+  readonly difficulty?: TutorDifficulty;
 }
 
 const QUESTION_KIND: Readonly<Record<AspectLevel, TutorPlan["questionKind"]>> = { 1: "recall", 2: "concept", 3: "prediction", 4: "transfer" };
@@ -131,11 +133,11 @@ function exhausted(input: AspectFlowInput): TutorPlanningBlocked {
 
 function next(input: AspectFlowInput, session: AspectSessionState, aspects: readonly DetectedAspect[]): TutorPlan | TutorPlanningBlocked {
   const planned = plannable(input, session, aspects);
-  let step = planNext(session, planned, drawable(input), input.preferredAspects);
+  let step = planNext(session, planned, drawable(input), input.preferredAspects, input.difficulty);
   if (step?.assignment.graphic === "activity-error" && activityErrorNote(input.code, step.site.code) === undefined) {
     // This statement cannot be drawn: the question is withdrawn uncounted and the flow plans without such assignments.
     withdraw(session);
-    step = planNext(session, planned, drawable({ ...input, diagrams: false }), input.preferredAspects);
+    step = planNext(session, planned, drawable({ ...input, diagrams: false }), input.preferredAspects, input.difficulty);
   }
   return step ? toPlan(input, step, choices(input, session, aspects)) : exhausted(input);
 }
