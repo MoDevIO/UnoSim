@@ -791,12 +791,12 @@ const keyOf = (entry: LibraryRequirement) =&gt; `${entry.name}@${entry.version}`
 function unsupportedText(label: string, statement: CompatibilityStatement): string | undefined {
   if (statement.status !== "unsupported") return undefined;
   const reason = statement.reason ? ` – ${statement.reason}` : <span class="branch-1 cbranch-no" title="branch not covered" >"";</span>
-  return `${label}: nicht unterstützt${reason}`;
+  return `${label}: not supported${reason}`;
 }
 &nbsp;
 /** The project status of a list entry, matched by name and exact version. */
 function entryBadges(entry: LibraryListEntry): string[] {
-  return [entry.inProject ? "Im Projekt" : undefined, entry.available ? undefined : "Nicht verfügbar"].filter((badge): badge is string =&gt; badge !== undefined);
+  return [entry.inProject ? "In project" : undefined, entry.available ? undefined : "Not available"].filter((badge): badge is string =&gt; badge !== undefined);
 }
 &nbsp;
 function matches(entry: LibraryListEntry, query: string): boolean {
@@ -807,7 +807,7 @@ function matches(entry: LibraryListEntry, query: string): boolean {
 /**
  * The Libraries dialog (SSOT Libraries §5): one list of the offered packages
  * and the required versions missing here, its search, details with
- * compatibility, and "Einbinden". Opening, searching and selecting change
+ * compatibility, and "Include". Opening, searching and selecting change
  * neither source nor selection.
  */
 export function LibrariesDialog({
@@ -827,7 +827,7 @@ export function LibrariesDialog({
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState&lt;string | undefined&gt;();
   const [pendingExample, setPendingExample] = useState&lt;string | undefined&gt;();
-  // "Minimalbeispiel öffnen" that asked; Abbrechen returns the focus to it.
+  // "Open minimal example" that asked; Cancel returns the focus to it.
   const exampleTrigger = useRef&lt;HTMLElement | null&gt;(null);
 &nbsp;
   const entries = useMemo(() =&gt; libraryListEntries(catalog.packages, libraries), [catalog.packages, libraries]);
@@ -858,8 +858,8 @@ export function LibrariesDialog({
           &lt;div className="flex min-h-0 min-w-0 flex-col gap-2"&gt;
             &lt;Input
               type="search"
-              aria-label="Bibliotheken durchsuchen"
-              placeholder="Name oder Beschreibung"
+              aria-label="Search libraries"
+              placeholder="Name or description"
               value={query}
               onChange={(event) =&gt; setQuery(event.target.value)}
               className="w-full shrink-0"
@@ -886,13 +886,13 @@ export function LibrariesDialog({
             }}
           &gt;
             &lt;AlertDialogHeader&gt;
-              &lt;AlertDialogTitle&gt;Aktuellen Sketch ersetzen?&lt;/AlertDialogTitle&gt;
+              &lt;AlertDialogTitle&gt;Replace current sketch?&lt;/AlertDialogTitle&gt;
               &lt;AlertDialogDescription&gt;
-                Das Minimalbeispiel ersetzt die aktuellen Dateien und die Bibliotheksauswahl. Ein laufender Sketch wird beendet.
+                The minimal example replaces the current files and the library selection. A running sketch is stopped.
               &lt;/AlertDialogDescription&gt;
             &lt;/AlertDialogHeader&gt;
             &lt;AlertDialogFooter&gt;
-              &lt;AlertDialogCancel onClick={() =&gt; setPendingExample(undefined)}&gt;Abbrechen&lt;/AlertDialogCancel&gt;
+              &lt;AlertDialogCancel onClick={() =&gt; setPendingExample(undefined)}&gt;Cancel&lt;/AlertDialogCancel&gt;
               &lt;AlertDialogAction
                 onClick={() =&gt; {
                   const exampleId = pendingExample;
@@ -904,7 +904,7 @@ export function LibrariesDialog({
                   }
                 }}
               &gt;
-                Ersetzen
+                Replace
               &lt;/AlertDialogAction&gt;
             &lt;/AlertDialogFooter&gt;
           &lt;/AlertDialogContent&gt;
@@ -926,17 +926,17 @@ interface LibraryListProps {
 function LibraryList({ catalog, query, entries, listed, selectedKey, onSelect }: LibraryListProps) {
   const message = (text: string) =&gt; &lt;p className="p-2 text-ui-sm text-muted-foreground"&gt;{text}&lt;/p&gt;;
 &nbsp;
-  if (catalog.status === "loading") return message("Bibliotheken werden geladen …");
+  if (catalog.status === "loading") return message("Loading libraries …");
   if (catalog.status === "error") {
     return (
       &lt;div className="flex flex-col items-start gap-2 p-2"&gt;
-        &lt;p className="text-ui-sm text-status-error"&gt;Bibliotheken konnten nicht geladen werden. Die Projektauswahl bleibt erhalten.&lt;/p&gt;
-        &lt;Button size="sm" variant="outline" onClick={() =&gt; void catalog.retry()}&gt;Erneut versuchen&lt;/Button&gt;
+        &lt;p className="text-ui-sm text-status-error"&gt;Libraries could not be loaded. The project selection is kept.&lt;/p&gt;
+        &lt;Button size="sm" variant="outline" onClick={() =&gt; void catalog.retry()}&gt;Try again&lt;/Button&gt;
       &lt;/div&gt;
     );
   }
-  if (entries.length === 0) return message("Dieser Server bietet keine Bibliotheken an.");
-  if (listed.length === 0) return message(`Keine Treffer für „${query.trim()}“.`);
+  if (entries.length === 0) return message("This server offers no libraries.");
+  if (listed.length === 0) return message(`No matches for “${query.trim()}”.`);
   return (
     &lt;ul className="flex flex-col gap-1"&gt;
       {listed.map((entry) =&gt; (
@@ -945,7 +945,7 @@ function LibraryList({ catalog, query, entries, listed, selectedKey, onSelect }:
             selected={selectedKey === keyOf(entry)}
             onSelect={() =&gt; onSelect(keyOf(entry))}
             title={`${entry.name} ${entry.version}`}
-            detail={entry.offered?.description ?? "Auf diesem Server nicht angeboten"}
+            detail={entry.offered?.description ?? "Not offered on this server"}
             badges={entryBadges(entry)}
           /&gt;
         &lt;/li&gt;
@@ -986,7 +986,7 @@ function PackageDetails({ entry, boardId, runtime, libraries, activeFile, onIncl
   const examples = entry.examples.filter((example) =&gt; example.exampleId);
   const exampleTitleId = useId();
   const warnings = [
-    unsupportedText("Kompilierung", compileCompatibility(entry, boardId)),
+    unsupportedText("Compilation", compileCompatibility(entry, boardId)),
     runtime ? unsupportedText(`Simulation (${ENGINE_LABELS[runtime]})`, runtimeCompatibility(entry, boardId, runtime)) : <span class="branch-1 cbranch-no" title="branch not covered" >undefined,</span>
   ].filter((warning): warning is string =&gt; warning !== undefined);
 &nbsp;
@@ -995,8 +995,8 @@ function PackageDetails({ entry, boardId, runtime, libraries, activeFile, onIncl
       &lt;div className="flex flex-col items-start gap-1"&gt;
         &lt;h3 className="break-words text-ui-md font-semibold text-foreground"&gt;{entry.name} {entry.version}&lt;/h3&gt;
         &lt;p className="text-ui-xs text-muted-foreground"&gt;{entry.author}&lt;/p&gt;
-        {/* "✓ Bereits eingebunden" already says so; the list keeps its "Im Projekt". */}
-        {selected &amp;&amp; action !== "already-included" &amp;&amp; &lt;span data-testid="library-project-badge" className="rounded bg-muted px-1.5 text-ui-xs"&gt;Im Projekt&lt;/span&gt;}
+        {/* "✓ Already included" already says so; the list keeps its "In project". */}
+        {selected &amp;&amp; action !== "already-included" &amp;&amp; &lt;span data-testid="library-project-badge" className="rounded bg-muted px-1.5 text-ui-xs"&gt;In project&lt;/span&gt;}
       &lt;/div&gt;
       &lt;IncludeButton action={action} activeFile={activeFile} onInclude={() =&gt; onInclude(entry)} onInsertInclude={() =&gt; onInsertInclude(entry)} /&gt;
       &lt;p className="text-ui-sm text-foreground"&gt;{entry.description}&lt;/p&gt;
@@ -1006,7 +1006,7 @@ function PackageDetails({ entry, boardId, runtime, libraries, activeFile, onIncl
         &lt;/ul&gt;
       )}
       &lt;p className="text-ui-xs text-muted-foreground"&gt;
-        Lizenz {entry.license} · &lt;a className="underline" href={entry.documentationUrl} target="_blank" rel="noreferrer"&gt;Dokumentation&lt;/a&gt;
+        License {entry.license} · &lt;a className="underline" href={entry.documentationUrl} target="_blank" rel="noreferrer"&gt;Documentation&lt;/a&gt;
       &lt;/p&gt;
       {examples.length &gt; 0 &amp;&amp; (
         &lt;div className="flex flex-col gap-2"&gt;
@@ -1018,7 +1018,7 @@ function PackageDetails({ entry, boardId, runtime, libraries, activeFile, onIncl
                 aria-describedby={examples.length &gt; 1 ? `${exampleTitleId}-${index}` : undefined}
                 onClick={(event) =&gt; example.exampleId &amp;&amp; onRequestExample(example.exampleId, event.currentTarget)}
               &gt;
-                Minimalbeispiel öffnen
+                Open minimal example
               &lt;/Button&gt;
               {/* A single example needs no title; several are told apart by theirs. */}
               {examples.length &gt; 1 &amp;&amp; &lt;span id={`${exampleTitleId}-${index}`} className="min-w-0 break-words text-ui-xs text-muted-foreground"&gt;{example.title}&lt;/span&gt;}
@@ -1037,7 +1037,7 @@ function IncludeButton(props: {
   readonly onInsertInclude: () =&gt; void;
 }) {
   <span class="missing-if-branch" title="if path not taken" >I</span>if (!props.action) {
-<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-ui-xs text-muted-foreground"&gt;Öffne eine .ino- oder .h-Datei, um die Bibliothek einzubinden.&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-ui-xs text-muted-foreground"&gt;Open an .ino or .h file to include the library.&lt;/p&gt;;</span>
   }
   const withTarget = (action: ReactNode) =&gt; (
     &lt;div className="flex min-w-0 flex-col items-start gap-1"&gt;
@@ -1047,28 +1047,28 @@ function IncludeButton(props: {
   );
   switch (props.action) {
     case "include":
-      return withTarget(&lt;Button size="sm" onClick={props.onInclude}&gt;Einbinden&lt;/Button&gt;);
+      return withTarget(&lt;Button size="sm" onClick={props.onInclude}&gt;Include&lt;/Button&gt;);
     case "insert-include":
-      return withTarget(&lt;Button size="sm" onClick={props.onInsertInclude}&gt;Include einfügen&lt;/Button&gt;);
+      return withTarget(&lt;Button size="sm" onClick={props.onInsertInclude}&gt;Insert include&lt;/Button&gt;);
     case "already-included":
       // Nothing changes any more, so no target file.
       return (
         &lt;output className="flex items-center gap-1 text-ui-sm font-medium text-foreground"&gt;
           &lt;Check aria-hidden className="h-4 w-4 shrink-0 text-status-success" /&gt;
-          Bereits eingebunden
+          Already included
         &lt;/output&gt;
       );
 <span class="branch-3 cbranch-no" title="branch not covered" >    case "other-version":</span>
-<span class="cstat-no" title="statement not covered" >      return &lt;p className="text-ui-xs text-muted-foreground"&gt;Das Projekt legt eine andere Version dieser Bibliothek fest.&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >      return &lt;p className="text-ui-xs text-muted-foreground"&gt;The project specifies a different version of this library.&lt;/p&gt;;</span>
 <span class="branch-4 cbranch-no" title="branch not covered" >    case "unavailable":</span>
-<span class="cstat-no" title="statement not covered" >      return &lt;p className="text-ui-xs text-muted-foreground"&gt;Nicht verfügbar auf diesem Server.&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >      return &lt;p className="text-ui-xs text-muted-foreground"&gt;Not available on this server.&lt;/p&gt;;</span>
   }
 }
 &nbsp;
-/** The file "Einbinden" changes: its name, and the full path on request when it lies in a folder. */
+/** The file "Include" changes: its name, and the full path on request when it lies in a folder. */
 function TargetFile({ path }: { readonly path: string }) {
   const name = path.slice(path.lastIndexOf("/") + 1);
-  const label = &lt;&gt;Zieldatei: &lt;strong className="font-medium text-foreground"&gt;{name}&lt;/strong&gt;&lt;/&gt;;
+  const label = &lt;&gt;Target file: &lt;strong className="font-medium text-foreground"&gt;{name}&lt;/strong&gt;&lt;/&gt;;
   if (name === path) return &lt;p className="break-all text-ui-xs text-muted-foreground"&gt;{label}&lt;/p&gt;;
   return (
     &lt;details className="min-w-0 max-w-full text-ui-xs text-muted-foreground"&gt;
@@ -1079,12 +1079,12 @@ function TargetFile({ path }: { readonly path: string }) {
 }
 &nbsp;
 function MissingDetails({ entry }: { readonly entry: LibraryListEntry }) {
-  const reason = entry.offered?.unavailableReason ?? `Version ${entry.version} wird auf diesem Server nicht angeboten. Eine andere Version wird nicht ersatzweise verwendet.`;
+  const reason = entry.offered?.unavailableReason ?? `Version ${entry.version} is not offered on this server. No other version is used in its place.`;
   return (
     &lt;section aria-label={`${entry.name} ${entry.version}`} className="flex flex-col gap-2"&gt;
       &lt;h3 className="break-words text-ui-md font-semibold text-foreground"&gt;{entry.name} {entry.version}&lt;/h3&gt;
-      {entry.inProject &amp;&amp; &lt;span className="w-fit rounded bg-muted px-1.5 text-ui-xs"&gt;Im Projekt&lt;/span&gt;}
-      &lt;p className="text-ui-sm font-medium text-status-error"&gt;Nicht verfügbar&lt;/p&gt;
+      {entry.inProject &amp;&amp; &lt;span className="w-fit rounded bg-muted px-1.5 text-ui-xs"&gt;In project&lt;/span&gt;}
+      &lt;p className="text-ui-sm font-medium text-status-error"&gt;Not available&lt;/p&gt;
       &lt;p className="text-ui-xs text-muted-foreground"&gt;{reason}&lt;/p&gt;
     &lt;/section&gt;
   );
@@ -1096,7 +1096,7 @@ function MissingDetails({ entry }: { readonly entry: LibraryListEntry }) {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T15:04:52.743Z
+                at 2026-11-29T15:10:25.071Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
