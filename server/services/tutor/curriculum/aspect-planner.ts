@@ -1,3 +1,4 @@
+import type { TutorDifficulty } from "@shared/tutor";
 import type { AspectSite, DetectedAspect } from "./aspect-detector";
 import { fillFallback, type AspectAssignment, type AspectDefinition, type AspectLevel } from "./aspect-schema";
 import {
@@ -55,20 +56,32 @@ export function syncSketch(state: AspectSessionState, aspects: readonly Detected
   state.sketchSiteIds = now;
 }
 
-function entryLevel(state: AspectSessionState, aspectId: string): { level: AspectLevel; confirming: boolean } {
+/**
+ * The level the learner's difficulty asks for (LearningQuestions 3.7): recognizing and simple use up to 30,
+ * explaining a relation up to 50, beyond that predicting. Changing the code stays the deepening after an
+ * aspect was shown. Without a difficulty the flow starts on level 2.
+ */
+function difficultyEntryLevel(difficulty?: TutorDifficulty): AspectLevel {
+  if (difficulty === undefined) return 2;
+  if (difficulty <= 30) return 1;
+  return difficulty <= 50 ? 2 : 3;
+}
+
+/** Ratings decide once there are any; before that the learner's difficulty does. */
+function entryLevel(state: AspectSessionState, aspectId: string, difficulty?: TutorDifficulty): { level: AspectLevel; confirming: boolean } {
   if (competenceOf(state, aspectId).shown) return { level: 3, confirming: true };
   const recent = state.recentRatings.slice(-RECENT_RATINGS);
-  if (!state.started || recent.length === 0) return { level: 2, confirming: false };
+  if (!state.started || recent.length === 0) return { level: difficultyEntryLevel(difficulty), confirming: false };
   const mean = recent.reduce((sum, rating) => sum + rating, 0) / recent.length;
   if (mean >= 4) return { level: 3, confirming: false };
   if (mean <= 2) return { level: 1, confirming: false };
   return { level: 2, confirming: false };
 }
 
-function progressOf(state: AspectSessionState, aspectId: string): AspectProgress {
+function progressOf(state: AspectSessionState, aspectId: string, difficulty?: TutorDifficulty): AspectProgress {
   const existing = state.progress[aspectId];
   if (existing) return existing;
-  const { level, confirming } = entryLevel(state, aspectId);
+  const { level, confirming } = entryLevel(state, aspectId, difficulty);
   const created: AspectProgress = {
     asked: 0, ratings: [], nextLevel: level, levelRose: false, shownHere: false, deepeningAsked: false, confirming, usedAssignmentIds: [], usedSiteIds: [], done: false,
   };
@@ -169,7 +182,9 @@ export function openStep(state: AspectSessionState, aspects: readonly DetectedAs
  * Plans the next question and marks it as open. An open question is returned unchanged. Null means that
  * every aspect with assignments has been handled on this sketch.
  */
-export function planNext(state: AspectSessionState, aspects: readonly DetectedAspect[], definitions: readonly AspectDefinition[], preferred: readonly string[] = []): AspectStep | null {
+export function planNext(
+  state: AspectSessionState, aspects: readonly DetectedAspect[], definitions: readonly AspectDefinition[], preferred: readonly string[] = [], difficulty?: TutorDifficulty,
+): AspectStep | null {
   const stillOpen = openStep(state, aspects, definitions);
   if (stillOpen) return stillOpen;
   state.open = undefined;
@@ -183,7 +198,7 @@ export function planNext(state: AspectSessionState, aspects: readonly DetectedAs
   const first = [...new Set(wanted)].flatMap((id) => available.filter(({ detected }) => detected.id === id));
   const candidates = [...first, ...available.filter((entry) => !first.includes(entry))];
   for (const { detected, definition } of candidates) {
-    const progress = progressOf(state, detected.id);
+    const progress = progressOf(state, detected.id, difficulty);
     const level = nextLevelFor(progress);
     const found = level === null ? null : pick(definition, detected.sites, progress, level);
     if (!found) {
