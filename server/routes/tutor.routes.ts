@@ -5,6 +5,8 @@ import {
 } from "../services/tutor/uml/service";
 import type { RequestIdentity } from "../security/access-control";
 import { tutorDiagnosticMiddleware } from "./tutor-diagnostics";
+import { withTutorLanguage } from "../services/tutor/tutor-language";
+import { isTutorLanguage } from "@shared/tutor-language";
 import type { Express } from "express";
 import {
   tutorDialogRequestSchema,
@@ -127,6 +129,11 @@ export function registerTutorRoutes(
     res.once("close", release);
   });
   app.use("/api/tutor", tutorDiagnosticMiddleware);
+  // The learner's Tutor language for everything this request generates or words itself; German when not sent.
+  app.use("/api/tutor", (req, _res, next) => {
+    const language: unknown = req.body?.language;
+    withTutorLanguage(isTutorLanguage(language) ? language : undefined, next);
+  });
 
   app.post("/api/tutor/question", async (req, res) => {
     const signal = bindRequestAbortSignal(req, res);

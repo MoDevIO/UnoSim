@@ -1,7 +1,8 @@
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TutorFailedRequestKind, TutorPanelState, TutorRequestKind } from "@/hooks/use-tutor";
+import type { TutorPanelState } from "@/hooks/use-tutor";
 import { getStatusTextClass } from "@/lib/status-semantics";
+import { useTutorStrings } from "@/lib/tutor-strings";
 import type { TutorSupportAction } from "@shared/tutor";
 
 type TutorWayOut = "retry" | "model" | "access" | "new-round";
@@ -28,19 +29,6 @@ function tutorWayOut(code: string | null): TutorWayOut | null {
   }
 }
 
-const WAY_OUT_LABELS: Record<TutorWayOut, string> = {
-  retry: "Erneut versuchen",
-  model: "Modell wählen",
-  access: "Zugang prüfen",
-  "new-round": "Neue Lernrunde starten",
-};
-
-export const PENDING_LABELS: Record<TutorRequestKind, string> = {
-  question: "Tutor erstellt eine Frage …",
-  answer: "Tutor prüft deine Eingabe …",
-  support: "Tutor bereitet die Hilfe vor …",
-};
-
 /** The panel's actions on the learner's behalf; each one is a deliberate request (LearningQuestions 10.7, 10.10). */
 export interface TutorPanelActions {
   readonly startQuestion: () => void;
@@ -56,14 +44,8 @@ export interface TutorPanelActions {
   readonly retry: (() => void) | null;
 }
 
-/** What sends the current inputs instead, once they changed since the failure; the models need no such hint. */
-const SEND_CURRENT: Record<Exclude<TutorFailedRequestKind, "models">, string> = {
-  question: "Dein Code hat sich seit dem Fehler geändert. „Frage starten“ fragt zum aktuellen Code.",
-  answer: "Code oder Antwort haben sich seit dem Fehler geändert. „Senden“ schickt die aktuelle Fassung.",
-  support: "Dein Code hat sich seit dem Fehler geändert. Die Hilfe fragt dann zum aktuellen Code.",
-};
-
 export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPanelState; readonly actions: TutorPanelActions }) {
+  const t = useTutorStrings();
   if (!tutor.error) return null;
   const wayOut = tutorWayOut(tutor.errorCode);
   const run: Record<TutorWayOut, (() => void) | null> = {
@@ -73,8 +55,9 @@ export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPane
     "new-round": tutor.capabilities.canUseTutor && tutor.credential.trim() ? actions.startNewRound : null,
   };
   const handler = wayOut ? run[wayOut] : null;
+  // What sends the current inputs instead, once they changed since the failure; the models need no such hint.
   const outdated = wayOut === "retry" && !handler && tutor.failedRequest && tutor.failedRequest !== "models"
-    ? SEND_CURRENT[tutor.failedRequest]
+    ? t.sendCurrent[tutor.failedRequest]
     : null;
   return (
     <div className="flex flex-col items-start gap-2" data-testid="tutor-error">
@@ -82,7 +65,7 @@ export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPane
       {outdated && <p className="text-ui-sm text-muted-foreground" data-testid="tutor-error-outdated">{outdated}</p>}
       {wayOut && handler && (
         <Button type="button" variant="outline" size="sm" disabled={tutor.isLoading} onClick={handler} data-testid="tutor-error-action">
-          {WAY_OUT_LABELS[wayOut]}
+          {t.wayOut[wayOut]}
         </Button>
       )}
     </div>

@@ -1,6 +1,8 @@
 import { TUTOR_UML_PROFILE } from "@shared/tutor-uml-profile";
 import { boundTutorUmlResponse, normalizeTutorUmlPayload } from "@/lib/tutor-uml-image";
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
+import { tutorLanguageRequestField } from "@/lib/tutor-language";
+import { tutorCoreStrings } from "@/lib/tutor-core-strings";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, reportTutorGraphic, reportTutorReviewAction, reportTutorReviewRatingSummary, reportTutorReviewReset, setTutorDiagnosticsAvailable, tutorDiagnosticFetch, tutorRequestTrace } from "@/lib/tutor-diagnostics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -152,27 +154,13 @@ const DEFAULT_CONFIG: TutorConfig = {
   provider: "kiconnect",
 };
 
-const ERROR_MESSAGES = new Map<string, string>([
-  ["CREDENTIAL_REQUIRED", "Trage zuerst deinen persönlichen Tutor-API-Key ein."],
-  ["CREDENTIAL_INVALID", "Der Tutor-Zugang wurde abgelehnt."],
-  ["PROVIDER_UNAVAILABLE", "Der Tutor-Dienst ist gerade nicht erreichbar."],
-  ["PROVIDER_TIMEOUT", "Der Tutor-Dienst hat zu lange nicht geantwortet."],
-  ["RATE_LIMITED", "Das Anfragelimit des Tutors ist erreicht. Bitte versuche es später erneut."],
-  ["MODEL_UNAVAILABLE", "Das gewählte Tutor-Modell ist nicht verfügbar."],
-  ["AUTO_MODEL_UNAVAILABLE", "Für „Automatisch“ ist kein freigegebenes Modell verfügbar. Wähle in den Einstellungen unter „Modell“ ein Modell."],
-  ["INVALID_PROVIDER_RESPONSE", "Der Tutor-Dienst hat eine ungültige Antwort geliefert."],
-  ["INVALID_REQUEST", "Die Tutor-Anfrage ist ungültig."],
-  ["COURSE_CONTENT_STALE", "Die Kursinhalte wurden aktualisiert. Lade das Beispiel über das Menü „Examples“ neu, um weiterzumachen."],
-  ["SUPPORT_LOCKED", "Diese Hilfe ist für die Frage noch nicht freigeschaltet."],
-  ["SUPPORT_CONFLICT", "Die Frage hat sich inzwischen geändert. Mach mit der aktuellen Frage weiter."],
-  ["SUPPORT_SESSION_INVALID", "Die Lernsitzung ist abgelaufen oder die Kursinhalte sind wieder verfügbar. Starte eine neue Lernrunde."],
-  ["NO_CODE", "Öffne zuerst einen Sketch mit Quellcode."],
-  ["NO_QUESTION", "Starte zuerst eine Lernfrage."],
-  ["NO_ANSWER", "Schreibe zuerst eine Antwort."],
-]);
-
-const GENERIC_FAILURE = "Die Tutor-Anfrage ist fehlgeschlagen.";
-const INVALID_RESPONSE = "Der Tutor-Dienst hat eine ungültige Antwort geliefert.";
+/** The learner's message for a failure code, in the Tutor language chosen when it occurred. */
+function errorMessage(code: string | undefined): string {
+  const errors = tutorCoreStrings().errors;
+  // Only an own text counts: a code like "toString" finds the prototype's function, not a message.
+  const known: unknown = code ? (errors as Readonly<Record<string, unknown>>)[code] : undefined;
+  return typeof known === "string" ? known : errors.generic;
+}
 
 /** A failed Tutor request with the code the panel uses to offer the matching way out (LearningQuestions 10.7). */
 class TutorRequestError extends Error {
@@ -183,7 +171,7 @@ class TutorRequestError extends Error {
 }
 
 function getErrorMessage(body: unknown): string {
-  return ERROR_MESSAGES.get(getErrorCode(body) ?? "") ?? GENERIC_FAILURE;
+  return errorMessage(getErrorCode(body));
 }
 
 function getErrorCode(body: unknown): string | undefined {
@@ -378,7 +366,7 @@ async function postDialogAnswer(body: Record<string, unknown>, signal: AbortSign
   if (signal.aborted) return null;
   if (!response.ok) throw getTutorFailure(payload);
   const parsed = tutorResponseSchema.safeParse(normalizeTutorUmlPayload(payload, graphicsProfile));
-  if (!parsed.success) { rejectTutorDiagnosticResponse(payload); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", INVALID_RESPONSE); }
+  if (!parsed.success) { rejectTutorDiagnosticResponse(payload); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", tutorCoreStrings().errors.invalidResponse); }
   bindTutorDiagnosticResponse(payload, parsed.data);
   return { data: parsed.data };
 }
@@ -452,10 +440,10 @@ export function useTutor(
   const error = failure?.message ?? null;
   const errorCode = failure?.code ?? null;
   const clearError = useCallback(() => setFailure(null), []);
-  const fail = useCallback((code: string) => setFailure({ message: ERROR_MESSAGES.get(code) ?? GENERIC_FAILURE, code }), []);
+  const fail = useCallback((code: string) => setFailure({ message: errorMessage(code), code }), []);
   const failWith = useCallback((requestError: unknown, request: TutorFailedRequest) => {
     if (requestError instanceof TutorRequestError) setFailure({ message: requestError.message, code: requestError.code, request });
-    else setFailure({ message: requestError instanceof Error ? requestError.message : GENERIC_FAILURE, code: null, request });
+    else setFailure({ message: requestError instanceof Error ? requestError.message : tutorCoreStrings().errors.generic, code: null, request });
   }, []);
   const canLoadConfigOnMount = useRef(capabilities.canUseTutor);
   const activeTutorRequests = useRef(new Set<AbortController>());
@@ -552,7 +540,7 @@ export function useTutor(
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) throw new TutorRequestError(getErrorCode(body) ?? null, getErrorMessage(body));
       const parsed = tutorModelsResponseSchema.safeParse(body);
-      if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", "Der Tutor-Dienst hat eine ungültige Modellliste geliefert."); }
+      if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", tutorCoreStrings().errors.invalidModelList); }
       bindTutorDiagnosticResponse(body, parsed.data);
       setAvailableModels(parsed.data.models);
       setSelectedModel((current) => current === "auto" || parsed.data.models.includes(current) ? current : "auto");
@@ -608,6 +596,7 @@ export function useTutor(
           ...(requestedModel ? { model: requestedModel } : {}),
           difficulty: requestDifficulty,
           ...aspectPlanningRequestField(),
+          ...tutorLanguageRequestField(),
         ...(graphicsProfile ? { graphicsProfile } : {}),
           // A new learning question starts a fresh didactic session (LearningQuestions SSOT 2.3).
           ...getCourseContentRequest(undefined, courseContent),
@@ -619,7 +608,7 @@ export function useTutor(
       if (controller.signal.aborted) return;
       if (!response.ok) throw getTutorFailure(body);
       const parsed = tutorResponseSchema.safeParse(normalizeTutorUmlPayload(body, graphicsProfile));
-      if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", INVALID_RESPONSE); }
+      if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", tutorCoreStrings().errors.invalidResponse); }
       bindTutorDiagnosticResponse(body, parsed.data);
       setQuestion(boundTutorUmlResponse(parsed.data, []));
       setSupport(parsed.data.support ?? null);
@@ -723,6 +712,7 @@ export function useTutor(
         ...(requestedModel ? { model: requestedModel } : {}),
         difficulty: effectiveDifficulty,
         ...aspectPlanningRequestField(),
+        ...tutorLanguageRequestField(),
         ...(graphicsProfile ? { graphicsProfile } : {}),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, false),
@@ -798,6 +788,7 @@ export function useTutor(
         ...(requestedModel ? { model: requestedModel } : {}),
         difficulty: effectiveDifficulty,
         ...aspectPlanningRequestField(),
+        ...tutorLanguageRequestField(),
         ...(graphicsProfile ? { graphicsProfile } : {}),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, refocusPending.current),

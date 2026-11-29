@@ -1,4 +1,5 @@
 import { normalizeTutorUmlPayload } from "./tutor-uml-image";
+import { tutorCoreStrings } from "./tutor-core-strings";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, tutorDiagnosticFetch } from "./tutor-diagnostics";
 import { tutorSupportResponseSchema, type TutorSupportResponse } from "@shared/tutor-support";
 import type { TutorResponse } from "@shared/tutor";
@@ -26,7 +27,7 @@ export async function sendTutorSupportAction(
   if (signal.aborted) return null;
   if (!response.ok) throw failure(payload);
   const parsed = tutorSupportResponseSchema.safeParse(typeof payload === "object" && payload !== null && "next" in payload ? { ...payload, next: normalizeTutorUmlPayload(payload.next, graphicsProfile) } : payload);
-  if (!parsed.success) { rejectTutorDiagnosticResponse(payload); throw new Error("Der Tutor-Dienst hat eine ungültige Antwort geliefert."); }
+  if (!parsed.success) { rejectTutorDiagnosticResponse(payload); throw new Error(tutorCoreStrings().errors.invalidResponse); }
   bindTutorDiagnosticResponse(payload, parsed.data);
   return parsed.data;
 }

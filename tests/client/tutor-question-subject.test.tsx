@@ -2,19 +2,26 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { questionSubject } from "@/components/simulator/tutor-learning-step";
 import { TutorText } from "@/components/simulator/tutor-text";
+import { tutorStrings } from "@/lib/tutor-strings";
+
+const de = tutorStrings("de");
 
 describe("heading of the Tutor question", () => {
   it("names aspect and level for a question of the aspect flow", () => {
-    expect(questionSubject({ topic: "Verzweigungen", topicId: "aspect-branching", indicatorId: "level-3" })).toBe("Verzweigungen · Stufe 3 von 4: Vorhersagen");
+    expect(questionSubject({ topic: "Verzweigungen", topicId: "aspect-branching", indicatorId: "level-3" }, de)).toBe("Verzweigungen · Stufe 3 von 4: Vorhersagen");
+  });
+
+  it("names the level in the Tutor language; the topic comes from the course content as it is", () => {
+    expect(questionSubject({ topic: "Verzweigungen", topicId: "aspect-branching", indicatorId: "level-3" }, tutorStrings("en"))).toBe("Verzweigungen · Level 3 of 4: Predict");
   });
 
   it("names the topic alone for a question of the Topic catalog", () => {
-    expect(questionSubject({ topic: "Serielle Ausgabe", topicId: "variables-and-serial", indicatorId: "names-output" })).toBe("Serielle Ausgabe");
+    expect(questionSubject({ topic: "Serielle Ausgabe", topicId: "variables-and-serial", indicatorId: "names-output" }, de)).toBe("Serielle Ausgabe");
   });
 
   it("has no subject without learning context", () => {
-    expect(questionSubject({ topic: "Vom Modell genannt" })).toBeUndefined();
-    expect(questionSubject({})).toBeUndefined();
+    expect(questionSubject({ topic: "Vom Modell genannt" }, de)).toBeUndefined();
+    expect(questionSubject({}, de)).toBeUndefined();
   });
 });
 

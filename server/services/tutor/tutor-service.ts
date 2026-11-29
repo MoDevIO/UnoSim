@@ -55,7 +55,7 @@ import {
   commitTutorProgressionState,
   type TutorProgressionState,
 } from "./curriculum/progression-state";
-import { RETURN_TO_SKETCH_PREFIX } from "./curriculum/learning-planner";
+import { inEveryTutorLanguage, languageAwareProvider, TUTOR_LANGUAGE_GUIDANCE, tutorServerText } from "./tutor-language";
 import type { ReferenceAnswer } from "./curriculum/reference-answer";
 import {
   applyReferenceGrade,
@@ -584,19 +584,22 @@ function buildPhilosophicalFallback(
   difficulty: TutorDifficulty,
   question?: string,
 ): TutorContentResult {
+  const text = tutorServerText();
+  const prefix = text.returnToSketchPrefix;
   const repeated = history.slice(-3).some((turn) => turn.responseStyle === "philosophical");
   const askedAgain = question?.trim();
-  const feedback = repeated
-    ? "Das führt noch nicht zum Sketch. Lass uns klären, was du wirklich verstehen möchtest."
-    : "Danke für deine Antwort, sie führt aber vom Sketch weg. Bleiben wir kurz bei ihm.";
-  let followUp = `${RETURN_TO_SKETCH_PREFIX}Welche konkrete Beobachtung kannst du dort machen?`;
-  if (repeated) followUp = "Welche konkrete Stelle im Sketch möchtest du jetzt wirklich verstehen?";
-  else if (askedAgain && askedAgain.length + RETURN_TO_SKETCH_PREFIX.length <= 2_000) followUp = askedAgain.startsWith(RETURN_TO_SKETCH_PREFIX) ? askedAgain : `${RETURN_TO_SKETCH_PREFIX}${askedAgain}`;
+  const feedback = repeated ? text.offTopicRepeatedFeedback : text.offTopicFeedback;
+  let followUp = `${prefix}${text.offTopicObservation}`;
+  if (repeated) followUp = text.offTopicRepeatedQuestion;
+  else if (askedAgain && askedAgain.length + prefix.length <= 2_000) {
+    const alreadyBack = inEveryTutorLanguage((texts) => texts.returnToSketchPrefix).some((candidate) => askedAgain.startsWith(candidate));
+    followUp = alreadyBack ? askedAgain : `${prefix}${askedAgain}`;
+  }
   return {
     responseStyle: "philosophical",
     feedback,
     question: followUp,
-    topic: "Lernfokus",
+    topic: text.offTopicTopic,
     difficulty,
   };
 }
@@ -691,7 +694,7 @@ function aspectChoiceFields({ aspectChoices, aspectFocus }: Pick<TutorPlan, "asp
 }
 
 function applyPlanningResult(result: TutorContentResult, plan: TutorPlan): TutorContentResult {
-  const scaffoldFeedback = plan.scaffold ? `Hinweis: ${plan.scaffold.hint}` : undefined;
+  const scaffoldFeedback = plan.scaffold ? `${tutorServerText().hintPrefix}${plan.scaffold.hint}` : undefined;
   let feedback = result.feedback;
   if (scaffoldFeedback) {
     feedback = result.feedback
@@ -971,11 +974,16 @@ export class TutorService {
    */
   private readonly sessionQueues = new WeakMap<TutorProgressionState, Promise<unknown>>();
 
+  /** Every generation goes through this provider, so each carries the language guidance of its request. */
+  private readonly provider: LLMProvider;
+
   constructor(
-    private readonly provider: LLMProvider,
+    provider: LLMProvider,
     private readonly planningExtension?: TutorPlanningExtension,
     private readonly umlOptions: Pick<Parameters<typeof prepareTutorUml>[1], "renderer" | "artifacts"> = {},
-  ) {}
+  ) {
+    this.provider = languageAwareProvider(provider);
+  }
 
   /** Tells the planner whether this request can show a diagram the application builds. */
   private async withDiagrams(courseContent: TutorPlanningContentContext | undefined, profile: TutorGraphicsProfile | undefined): Promise<TutorPlanningContentContext | undefined> {
@@ -1574,6 +1582,7 @@ export interface TutorPromptTemplateSources {
   readonly dialogGuidance: string;
   readonly supportGuidance: string;
   readonly assignmentGuidance?: string;
+  readonly languageGuidance?: string;
 }
 
 export function digestTutorPromptTemplates(sources: TutorPromptTemplateSources): string {
@@ -1628,6 +1637,7 @@ const TUTOR_PROMPT_TEMPLATE_SOURCES: TutorPromptTemplateSources = {
   supportGuidance: JSON.stringify(TUTOR_SUPPORT_GUIDANCE_TEXT),
   assignmentGuidance: JSON.stringify(TUTOR_ASSIGNMENT_GUIDANCE_TEXT),
   graphicsGuidance: JSON.stringify({ uml: TUTOR_UML_PROMPT_DIRECTIVES, umlOptional: UML_OPTIONAL_GUIDANCE, umlSources: UML_SOURCE_CONTEXT_GUIDANCE }),
+  languageGuidance: JSON.stringify(TUTOR_LANGUAGE_GUIDANCE),
 };
 
 export const TUTOR_PROMPT_REVISION = {
@@ -1654,7 +1664,8 @@ export const TUTOR_PROMPT_REVISION = {
   // v14/v15: a level 4 assignment with two parts names both in the question ("erstens", "zweitens").
   // v17: no graphics mode: the always-mode guidance and the graphic-only prompt are gone; the classic UML
   // proposal stays optional.
-  id: "tutor-prompts-v17",
+  // v18: a learner who chose English gets the learner texts in English; the instructions stay German.
+  id: "tutor-prompts-v18",
   sources: TUTOR_PROMPT_TEMPLATE_SOURCES,
   templateDigest: digestTutorPromptTemplates(TUTOR_PROMPT_TEMPLATE_SOURCES),
 } as const;

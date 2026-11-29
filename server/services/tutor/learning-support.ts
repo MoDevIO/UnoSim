@@ -1,6 +1,7 @@
 import type { TutorAnswerRating, TutorContentResult, TutorLearnerInput } from "@shared/tutor";
 import { INPUT_LIMITS } from "@shared/input-limits";
 import { TutorProviderError } from "./llm-provider";
+import { tutorServerText } from "./tutor-language";
 import {
   gradeAgainstReference,
   normalizeReferenceAnswer,
@@ -201,12 +202,12 @@ export function applyReferenceGrade(
 ): TutorContentResult {
   if (!reference || result.responseStyle !== "normal" || result.answerRating === undefined) return result;
   const grade = gradeAgainstReference(reference, answer);
-  if (grade === "accepted") return { ...result, answerRating: 5, feedback: "Richtig, das ist die gesuchte Antwort." };
+  if (grade === "accepted") return { ...result, answerRating: 5, feedback: tutorServerText().referenceAccepted };
   if (grade === "contradicted") {
     return {
       ...result,
       answerRating: Math.min(result.answerRating, 2) as TutorAnswerRating,
-      feedback: "Das ist noch nicht der gesuchte Wert. Werte den Ausdruck Schritt für Schritt mit den Werten aus, die die Frage festlegt.",
+      feedback: tutorServerText().referenceContradicted,
     };
   }
   return result;

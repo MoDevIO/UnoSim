@@ -7,6 +7,7 @@ import type {
 } from "./curriculum-schema";
 import { matchesFactRequirement, type SketchFacts } from "./sketch-facts";
 import type { EffectiveTutorStrategy } from "../strategy/effective-tutor-strategy";
+import { inEveryTutorLanguage } from "../tutor-language";
 
 export interface DidacticBrief {
   readonly topicId: string;
@@ -180,10 +181,11 @@ function buildPlan(
   };
 }
 
-/** The Tutor's way back to a question after an off-topic answer; the question itself stays the same. */
-export const RETURN_TO_SKETCH_PREFIX = "Zurück zum Sketch: ";
-
-const askedText = (question: string): string => question.startsWith(RETURN_TO_SKETCH_PREFIX) ? question.slice(RETURN_TO_SKETCH_PREFIX.length) : question;
+/** The asked question without the Tutor's way back after an off-topic answer, in whichever language it was asked. */
+function askedText(question: string): string {
+  const prefix = inEveryTutorLanguage((texts) => texts.returnToSketchPrefix).find((candidate) => question.startsWith(candidate));
+  return prefix ? question.slice(prefix.length) : question;
+}
 
 /**
  * The Topic question a dialog turn belongs to. The asked text decides: the turn comes from the browser, and
