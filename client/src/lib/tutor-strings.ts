@@ -173,7 +173,7 @@ const DE: TutorStepStrings = {
     label: "Deine Antwort oder Rückfrage",
     help: "Hilfe zur aktuellen Frage",
     send: "Senden",
-    unlocked: (actions) => `Neu in der Hilfe zur aktuellen Frage: ${actions.map((action) => `„${action}“`).join(" und ")}. Du entscheidest selbst, ob du es nutzt.`,
+    unlocked: (actions) => `Neu in der Hilfe zur aktuellen Frage: ${actions.map((action) => "„" + action + "“").join(" und ")}. Du entscheidest selbst, ob du es nutzt.`,
   },
   entry: {
     ratingLabel: (rating) => `Verständnisbewertung ${rating} von 5`,
@@ -295,7 +295,7 @@ const EN: TutorStepStrings = {
     label: "Your answer or follow-up question",
     help: "Help with the current question",
     send: "Send",
-    unlocked: (actions) => `New in the help for the current question: ${actions.map((action) => `“${action}”`).join(" and ")}. It is up to you whether you use it.`,
+    unlocked: (actions) => `New in the help for the current question: ${actions.map((action) => "“" + action + "”").join(" and ")}. It is up to you whether you use it.`,
   },
   entry: {
     ratingLabel: (rating) => `Understanding rating ${rating} of 5`,
