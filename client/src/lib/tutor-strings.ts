@@ -38,7 +38,6 @@ interface TutorStepStrings {
     readonly previous: string;
     readonly question: string;
     readonly continue: string;
-    readonly graphicUnavailable: string;
     readonly graphicRenderFailed: string;
   };
   readonly composer: {
@@ -165,7 +164,6 @@ const DE: TutorStepStrings = {
     previous: "Vorige Frage",
     question: "Frage",
     continue: "Weiter zur nächsten Frage",
-    graphicUnavailable: "Grafik konnte nicht bereitgestellt werden.",
     graphicRenderFailed: "Grafik konnte nicht dargestellt werden.",
   },
   composer: {
@@ -287,7 +285,6 @@ const EN: TutorStepStrings = {
     previous: "Previous question",
     question: "Question",
     continue: "Continue to next question",
-    graphicUnavailable: "The graphic could not be provided.",
     graphicRenderFailed: "The graphic could not be displayed.",
   },
   composer: {
