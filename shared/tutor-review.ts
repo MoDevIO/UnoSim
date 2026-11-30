@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { TUTOR_DIAGNOSTIC_REASONS } from "./tutor-diagnostic-vocabulary";
 import { boundedArray } from "./bounded-array";
 import { INPUT_LIMITS } from "./input-limits";
@@ -69,7 +69,7 @@ export const tutorReviewIncompleteReasonSchema = z.enum(
   TUTOR_REVIEW_INCOMPLETE_REASONS,
 );
 
-const text = (max: number) => z.string().max(max);
+const text = (max: number) => z.string().check(z.maxLength(max));
 /** The most characters a redacted text of at most `max` characters can have (see `redactTutorReviewText`). */
 export const tutorReviewRedactedChars = (max: number): number =>
   max * TUTOR_REVIEW_REDACTED.length;
@@ -77,90 +77,74 @@ export const tutorReviewRedactedChars = (max: number): number =>
  * A text after redaction, in every contract that carries one: server collector, transport, store and export.
  * Nothing is cut; the bound follows from the original limit.
  */
-const redacted = (max: number) => z.string().max(tutorReviewRedactedChars(max));
+const redacted = (max: number) => z.string().check(z.maxLength(tutorReviewRedactedChars(max)));
 const QUESTION_CHARS = 2_000;
 const FEEDBACK_CHARS = INPUT_LIMITS.tutor.maxFeedbackChars;
 const MERMAID_CHARS = 12_000;
 
-const draftEntrySchema = z
-  .object({
+const draftEntrySchema = z.strictObject({
     kind: z.literal("draft"),
-    attempt: z.number().int().min(0).max(1_000),
-    responseStyle: tutorResponseStyleSchema.optional(),
-    question: redacted(QUESTION_CHARS).optional(),
-    feedback: redacted(FEEDBACK_CHARS).optional(),
-    answerRating: z.number().int().min(1).max(5).optional(),
-    topic: redacted(120).optional(),
-    difficulty: z.number().int().min(1).max(100).optional(),
-    mermaid: redacted(MERMAID_CHARS).optional(),
-  })
-  .strict();
+    attempt: z.number().check(z.int(), z.gte(0), z.lte(1_000)),
+    responseStyle: z.optional(tutorResponseStyleSchema),
+    question: z.optional(redacted(QUESTION_CHARS)),
+    feedback: z.optional(redacted(FEEDBACK_CHARS)),
+    answerRating: z.optional(z.number().check(z.int(), z.gte(1), z.lte(5))),
+    topic: z.optional(redacted(120)),
+    difficulty: z.optional(z.number().check(z.int(), z.gte(1), z.lte(100))),
+    mermaid: z.optional(redacted(MERMAID_CHARS)),
+  });
 
-const decisionEntrySchema = z
-  .object({
+const decisionEntrySchema = z.strictObject({
     kind: z.literal("decision"),
     trigger: tutorReviewTriggerSchema,
     /** The question before and after this decision, where the decision replaced it. */
-    before: redacted(QUESTION_CHARS).optional(),
-    after: redacted(QUESTION_CHARS).optional(),
-  })
-  .strict();
+    before: z.optional(redacted(QUESTION_CHARS)),
+    after: z.optional(redacted(QUESTION_CHARS)),
+  });
 
-const outcomeEntrySchema = z
-  .object({
+const outcomeEntrySchema = z.strictObject({
     kind: z.literal("outcome"),
     followUpSource: z.enum(["planner", "provider", "application-fallback"]),
-    retained: z.boolean().optional(),
-    withoutProvider: z.boolean().optional(),
+    retained: z.optional(z.boolean()),
+    withoutProvider: z.optional(z.boolean()),
     question: redacted(QUESTION_CHARS),
     graphic: z.enum(["kept", "discarded", "none"]),
-  })
-  .strict();
+  });
 
-const classificationEntrySchema = z
-  .object({
+const classificationEntrySchema = z.strictObject({
     kind: z.literal("classification"),
     learnerInput: tutorLearnerInputSchema,
-  })
-  .strict();
+  });
 
-const factsEntrySchema = z
-  .object({
+const factsEntrySchema = z.strictObject({
     kind: z.literal("facts"),
     /** The deterministic sketch facts the prompt used, as JSON text; omitted with a reason when too large. */
-    json: redacted(TUTOR_REVIEW_LIMITS.factsChars).optional(),
-    omitted: z.literal("too-large").optional(),
-  })
-  .strict();
+    json: z.optional(redacted(TUTOR_REVIEW_LIMITS.factsChars)),
+    omitted: z.optional(z.literal("too-large")),
+  });
 
-const replayEntrySchema = z
-  .object({
+const replayEntrySchema = z.strictObject({
     kind: z.literal("replay"),
     reason: z.literal("support-cache"),
-  })
-  .strict();
+  });
 
-export const tutorReviewDiagramSchema = z
-  .object({
+export const tutorReviewDiagramSchema = z.strictObject({
     profile: z.literal("uml1-classic-v1"),
     kind: z.enum(["activity", "class", "sequence"]),
     purpose: redacted(320),
     proposalJson: redacted(16 * KIB),
-    rendererRevision: redacted(160).optional(),
-  })
-  .strict();
-const umlEntrySchema = z
-  .object({
+    rendererRevision: z.optional(redacted(160)),
+  });
+const umlEntrySchema = z.strictObject({
     kind: z.literal("uml"),
     profile: z.literal("uml1-classic-v1"),
     state: z.enum(["provided", "not-useful", "unavailable", "rejected"]),
     question: redacted(QUESTION_CHARS),
     promptRevision: z.literal("tutor-uml1-classic-v1-r3"),
-    rendererRevision: z.string().min(1).max(160),
-    reason: z.enum(TUTOR_DIAGNOSTIC_REASONS).optional(),
-    proposalJson: redacted(16 * KIB).optional(),
-  })
-  .strict();
+    rendererRevision: z.string().check(z.minLength(1), z.maxLength(160)),
+    reason: z.optional(z.enum(TUTOR_DIAGNOSTIC_REASONS)),
+    proposalJson: z.optional(redacted(16 * KIB)),
+  });
 export const tutorReviewServerEntrySchema = z.discriminatedUnion("kind", [
   draftEntrySchema,
   decisionEntrySchema,
@@ -175,39 +159,33 @@ export type TutorReviewServerEntry = z.infer<
 >;
 
 /** The rating and difficulty texts of one guidance revision, as the Tutor used them. */
-const guidanceTextsSchema = z
-  .object({
+const guidanceTextsSchema = z.strictObject({
     ratingRubric: text(4_000),
     difficultyGuidance: text(4_000),
-  })
-  .strict();
+  });
 
-const promptRevisionSchema = z
-  .object({
-    id: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,63}$/),
-    templateDigest: z.string().regex(/^[a-f0-9]{64}$/),
-  })
-  .strict();
+const promptRevisionSchema = z.strictObject({
+    id: z.string().check(z.regex(/^[a-z0-9][a-z0-9.-]{0,63}$/)),
+    templateDigest: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
+  });
 
 /** The server's `review` block of one request; it is attached to the outgoing response copy only. */
-export const tutorReviewEnvelopeSchema = z
-  .object({
+export const tutorReviewEnvelopeSchema = z.strictObject({
     version: z.literal(1),
     traceId: z.uuid(),
     requestId: z.uuid(),
     operation: z.enum(["question", "answer", "support", "models"]),
     promptRevision: promptRevisionSchema,
-    guidanceRevision: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,63}$/),
+    guidanceRevision: z.string().check(z.regex(/^[a-z0-9][a-z0-9.-]{0,63}$/)),
     /** The texts of `guidanceRevision`, so a review keeps the rules each request was rated with. */
     guidance: guidanceTextsSchema,
     entries: boundedArray(
       tutorReviewServerEntrySchema,
       TUTOR_REVIEW_LIMITS.serverEntries,
     ),
-    dropped: z.number().int().min(0).max(1_000_000),
-    sanitized: z.number().int().min(0).max(1_000_000),
-  })
-  .strict();
+    dropped: z.number().check(z.int(), z.gte(0), z.lte(1_000_000)),
+    sanitized: z.number().check(z.int(), z.gte(0), z.lte(1_000_000)),
+  });
 export type TutorReviewEnvelope = z.infer<typeof tutorReviewEnvelopeSchema>;
 
 // ---- Export ------------------------------------------------------------------------------------
@@ -215,177 +193,141 @@ export type TutorReviewEnvelope = z.infer<typeof tutorReviewEnvelopeSchema>;
 const isoTime = z.iso.datetime();
 const id = z.uuid();
 
-const contextSchema = z
-  .object({
+const contextSchema = z.strictObject({
     contextId: id,
-    board: boardIdSchema.optional(),
-    entryFile: redacted(INPUT_LIMITS.compile.maxHeaderNameChars).optional(),
+    board: z.optional(boardIdSchema),
+    entryFile: z.optional(redacted(INPUT_LIMITS.compile.maxHeaderNameChars)),
     code: redacted(INPUT_LIMITS.compile.maxCodeChars),
     headers: boundedArray(
-      z
-        .object({
+      z.strictObject({
           name: redacted(INPUT_LIMITS.compile.maxHeaderNameChars),
           content: redacted(INPUT_LIMITS.compile.maxHeaderContentChars),
-        })
-        .strict(),
+        }),
       INPUT_LIMITS.compile.maxHeaders,
     ),
-  })
-  .strict();
+  });
 
-const historyTurnSchema = z
-  .object({
+const historyTurnSchema = z.strictObject({
     question: redacted(QUESTION_CHARS),
     answer: redacted(INPUT_LIMITS.tutor.maxAnswerChars),
-    feedback: redacted(FEEDBACK_CHARS).optional(),
-    answerRating: z.number().int().min(1).max(5).optional(),
-    responseStyle: tutorResponseStyleSchema.optional(),
-  })
-  .strict();
+    feedback: z.optional(redacted(FEEDBACK_CHARS)),
+    answerRating: z.optional(z.number().check(z.int(), z.gte(1), z.lte(5))),
+    responseStyle: z.optional(tutorResponseStyleSchema),
+  });
 
 /**
  * A history entry kept verbatim: answered before the run began (`before-capture`), or matching more than one
  * recorded step so that no single step can stand for it (`ambiguous`).
  */
-const importedHistorySchema = historyTurnSchema
-  .extend({ importId: id, reason: z.enum(["before-capture", "ambiguous"]) })
-  .strict();
+const importedHistorySchema = z.strictObject({ ...historyTurnSchema.shape, importId: id, reason: z.enum(["before-capture", "ambiguous"]) });
 
 const historyRefSchema = z.union([
-  z.object({ stepId: id }).strict(),
-  z.object({ importId: id }).strict(),
+  z.strictObject({ stepId: id }),
+  z.strictObject({ importId: id }),
 ]);
 
-const requestSchema = z
-  .object({
+const requestSchema = z.strictObject({
     endpoint: z.enum(["question", "dialog", "support", "models"]),
-    action: z.enum(["clarify", "hint", "reveal", "skip"]).optional(),
-    askedQuestion: redacted(QUESTION_CHARS).optional(),
-    answer: redacted(INPUT_LIMITS.tutor.maxAnswerChars).optional(),
-    difficulty: z.number().int().min(1).max(100).optional(),
-    requestedModel: redacted(128).optional(),
-    graphicsProfile: z.literal("uml1-classic-v1").optional(),
-    courseContent: z
-      .object({
+    action: z.optional(z.enum(["clarify", "hint", "reveal", "skip"])),
+    askedQuestion: z.optional(redacted(QUESTION_CHARS)),
+    answer: z.optional(redacted(INPUT_LIMITS.tutor.maxAnswerChars)),
+    difficulty: z.optional(z.number().check(z.int(), z.gte(1), z.lte(100))),
+    requestedModel: z.optional(redacted(128)),
+    graphicsProfile: z.optional(z.literal("uml1-classic-v1")),
+    courseContent: z.optional(z.strictObject({
         repository: redacted(200),
         ref: redacted(200),
         revision: redacted(64),
-        exampleId: redacted(128).optional(),
-      })
-      .strict()
-      .optional(),
+        exampleId: z.optional(redacted(128)),
+      })),
     continuesCourseSession: z.boolean(),
     history: boundedArray(historyRefSchema, 64),
-  })
-  .strict();
+  });
 
 const referenceSchema = z.union([
-  z
-    .object({
+  z.strictObject({
       status: z.literal("available"),
       answer: redacted(300),
       explanation: redacted(1_500),
-      assumptions: boundedArray(redacted(160), 6).optional(),
-    })
-    .strict(),
-  z
-    .object({
+      assumptions: z.optional(boundedArray(redacted(160), 6)),
+    }),
+  z.strictObject({
       status: z.literal("unavailable"),
       reason: tutorReferenceUnavailableReasonSchema,
-    })
-    .strict(),
+    }),
 ]);
 
-const learningSchema = z
-  .object({
-    topicId: redacted(64).optional(),
-    conceptId: redacted(64).optional(),
-    questionId: redacted(64).optional(),
-    indicatorId: redacted(64).optional(),
-    questionKind: tutorQuestionKindSchema.optional(),
-    strategyId: redacted(64).optional(),
-    strategySource: tutorStrategySourceSchema.optional(),
-    contentRevision: redacted(64).optional(),
-    learningPhase: tutorLearningPhaseSchema.optional(),
-  })
-  .strict();
+const learningSchema = z.strictObject({
+    topicId: z.optional(redacted(64)),
+    conceptId: z.optional(redacted(64)),
+    questionId: z.optional(redacted(64)),
+    indicatorId: z.optional(redacted(64)),
+    questionKind: z.optional(tutorQuestionKindSchema),
+    strategyId: z.optional(redacted(64)),
+    strategySource: z.optional(tutorStrategySourceSchema),
+    contentRevision: z.optional(redacted(64)),
+    learningPhase: z.optional(tutorLearningPhaseSchema),
+  });
 
-const focusProgressSchema = z
-  .object({
+const focusProgressSchema = z.strictObject({
     state: tutorFocusProgressSchema.shape.state,
-    understoodAreas: z.number().int().min(0).max(8),
-    totalAreas: z.number().int().min(1).max(8),
+    understoodAreas: z.number().check(z.int(), z.gte(0), z.lte(8)),
+    totalAreas: z.number().check(z.int(), z.gte(1), z.lte(8)),
     openAreas: boundedArray(redacted(160), 8),
-  })
-  .strict();
+  });
 
-const responseSchema = z
-  .object({
-    responseStyle: tutorResponseStyleSchema.optional(),
-    question: redacted(QUESTION_CHARS).optional(),
-    feedback: redacted(FEEDBACK_CHARS).optional(),
-    answerRating: z.number().int().min(1).max(5).optional(),
-    learnerInput: tutorLearnerInputSchema.optional(),
-    questionStatus: z.enum(["open", "closed"]).optional(),
-    topic: redacted(120).optional(),
-    difficulty: z.number().int().min(1).max(100).optional(),
-    mermaid: redacted(MERMAID_CHARS).optional(),
-    graphicStatus: z.enum(["provided", "unavailable", "not-useful"]).optional(),
-    diagram: tutorReviewDiagramSchema.optional(),
-    model: redacted(128).optional(),
-    explanation: redacted(FEEDBACK_CHARS).optional(),
-    reference: referenceSchema.optional(),
+const responseSchema = z.strictObject({
+    responseStyle: z.optional(tutorResponseStyleSchema),
+    question: z.optional(redacted(QUESTION_CHARS)),
+    feedback: z.optional(redacted(FEEDBACK_CHARS)),
+    answerRating: z.optional(z.number().check(z.int(), z.gte(1), z.lte(5))),
+    learnerInput: z.optional(tutorLearnerInputSchema),
+    questionStatus: z.optional(z.enum(["open", "closed"])),
+    topic: z.optional(redacted(120)),
+    difficulty: z.optional(z.number().check(z.int(), z.gte(1), z.lte(100))),
+    mermaid: z.optional(redacted(MERMAID_CHARS)),
+    graphicStatus: z.optional(z.enum(["provided", "unavailable", "not-useful"])),
+    diagram: z.optional(tutorReviewDiagramSchema),
+    model: z.optional(redacted(128)),
+    explanation: z.optional(redacted(FEEDBACK_CHARS)),
+    reference: z.optional(referenceSchema),
     /** The question a skip moved to, with everything the learning area shows of it. */
-    next: z
-      .object({
+    next: z.optional(z.strictObject({
         question: redacted(QUESTION_CHARS),
-        feedback: redacted(FEEDBACK_CHARS).optional(),
-        topic: redacted(120).optional(),
-        difficulty: z.number().int().min(1).max(100).optional(),
-        mermaid: redacted(MERMAID_CHARS).optional(),
-        graphicStatus: z
-          .enum(["provided", "unavailable", "not-useful"])
-          .optional(),
-        diagram: tutorReviewDiagramSchema.optional(),
-        learning: learningSchema.optional(),
-        focusProgress: focusProgressSchema.optional(),
-      })
-      .strict()
-      .optional(),
-    completed: z.boolean().optional(),
-    learning: learningSchema.optional(),
-    support: z
-      .object({
-        answerAttempts: z.number().int().min(0).max(1_000),
-        clarifications: z.number().int().min(0).max(1_000),
+        feedback: z.optional(redacted(FEEDBACK_CHARS)),
+        topic: z.optional(redacted(120)),
+        difficulty: z.optional(z.number().check(z.int(), z.gte(1), z.lte(100))),
+        mermaid: z.optional(redacted(MERMAID_CHARS)),
+        graphicStatus: z.optional(z.enum(["provided", "unavailable", "not-useful"])),
+        diagram: z.optional(tutorReviewDiagramSchema),
+        learning: z.optional(learningSchema),
+        focusProgress: z.optional(focusProgressSchema),
+      })),
+    completed: z.optional(z.boolean()),
+    learning: z.optional(learningSchema),
+    support: z.optional(z.strictObject({
+        answerAttempts: z.number().check(z.int(), z.gte(0), z.lte(1_000)),
+        clarifications: z.number().check(z.int(), z.gte(0), z.lte(1_000)),
         canRevealReference: z.boolean(),
         canSkip: z.boolean(),
         referenceShown: z.boolean(),
-        outcome: tutorQuestionOutcomeSchema.optional(),
-      })
-      .strict()
-      .optional(),
-    focusProgress: focusProgressSchema.optional(),
-  })
-  .strict();
+        outcome: z.optional(tutorQuestionOutcomeSchema),
+      })),
+    focusProgress: z.optional(focusProgressSchema),
+  });
 
-const serverSchema = z
-  .object({
+const serverSchema = z.strictObject({
     status: z.enum(["received", "unavailable", "invalid", "disabled"]),
-    promptRevision: promptRevisionSchema.optional(),
+    promptRevision: z.optional(promptRevisionSchema),
     /** A revision code, checked like in the envelope; not redacted. */
-    guidanceRevision: z
-      .string()
-      .regex(/^[a-z0-9][a-z0-9.-]{0,63}$/)
-      .optional(),
+    guidanceRevision: z.optional(z.string().check(z.regex(/^[a-z0-9][a-z0-9.-]{0,63}$/))),
     entries: boundedArray(
       tutorReviewServerEntrySchema,
       TUTOR_REVIEW_LIMITS.serverEntries,
     ),
-    dropped: z.number().int().min(0).optional(),
-    sanitized: z.number().int().min(0).optional(),
-  })
-  .strict();
+    dropped: z.optional(z.number().check(z.int(), z.gte(0))),
+    sanitized: z.optional(z.number().check(z.int(), z.gte(0))),
+  });
 
 export const TUTOR_REVIEW_STEP_KINDS = [
   "question",
@@ -398,10 +340,9 @@ export const TUTOR_REVIEW_STEP_KINDS = [
   "rating-summary",
 ] as const;
 
-const stepSchema = z
-  .object({
+const stepSchema = z.strictObject({
     stepId: id,
-    sequence: z.number().int().min(1),
+    sequence: z.number().check(z.int(), z.gte(1)),
     at: isoTime,
     kind: z.enum(TUTOR_REVIEW_STEP_KINDS),
     status: z.enum([
@@ -413,62 +354,49 @@ const stepSchema = z
       "recorded",
     ]),
     /** Steps of the same learner action share a trace; a retry is another attempt of it. */
-    traceId: id.optional(),
-    requestId: id.optional(),
-    attempt: z.number().int().min(1).optional(),
-    relatesTo: id.optional(),
-    contextId: id.optional(),
-    request: requestSchema.optional(),
-    response: responseSchema.optional(),
-    server: serverSchema.optional(),
-    failure: z
-      .object({
-        httpStatus: z.number().int().optional(),
-        code: redacted(64).optional(),
-      })
-      .strict()
-      .optional(),
-    note: z
-      .enum(["late-result-discarded", "replayed", "rating-summary"])
-      .optional(),
-    ratingSummary: z
-      .object({
-        average: z.number().min(1).max(5).nullable(),
-        count: z.number().int().min(0),
+    traceId: z.optional(id),
+    requestId: z.optional(id),
+    attempt: z.optional(z.number().check(z.int(), z.gte(1))),
+    relatesTo: z.optional(id),
+    contextId: z.optional(id),
+    request: z.optional(requestSchema),
+    response: z.optional(responseSchema),
+    server: z.optional(serverSchema),
+    failure: z.optional(z.strictObject({
+        httpStatus: z.optional(z.number().check(z.int())),
+        code: z.optional(redacted(64)),
+      })),
+    note: z.optional(z.enum(["late-result-discarded", "replayed", "rating-summary"])),
+    ratingSummary: z.optional(z.strictObject({
+        average: z.nullable(z.number().check(z.gte(1), z.lte(5))),
+        count: z.number().check(z.int(), z.gte(0)),
         window: text(64),
-      })
-      .strict()
-      .optional(),
+      })),
     events: boundedArray(tutorDiagnosticEventSchema, 256),
-  })
-  .strict();
+  });
 
-export const tutorReviewExportSchema = z
-  .object({
+export const tutorReviewExportSchema = z.strictObject({
     format: z.literal(TUTOR_REVIEW_FORMAT),
     formatVersion: z.literal(TUTOR_REVIEW_FORMAT_VERSION),
     runId: id,
     exportedAt: isoTime,
     startedAt: isoTime,
-    endedAt: isoTime.optional(),
+    endedAt: z.optional(isoTime),
     appRevision: text(64),
-    capture: z
-      .object({
+    capture: z.strictObject({
         status: z.enum(["recording", "stopped", "finished"]),
         complete: z.boolean(),
         incompleteReasons: boundedArray(
           tutorReviewIncompleteReasonSchema,
           TUTOR_REVIEW_INCOMPLETE_REASONS.length,
         ),
-        stoppedReason: tutorReviewIncompleteReasonSchema.optional(),
-        sanitizedTexts: z.number().int().min(0),
-        notCapturedActions: z.number().int().min(0),
-        openSteps: z.number().int().min(0),
-        requestAttempts: z.number().int().min(0),
-      })
-      .strict(),
-    legend: z
-      .object({
+        stoppedReason: z.optional(tutorReviewIncompleteReasonSchema),
+        sanitizedTexts: z.number().check(z.int(), z.gte(0)),
+        notCapturedActions: z.number().check(z.int(), z.gte(0)),
+        openSteps: z.number().check(z.int(), z.gte(0)),
+        requestAttempts: z.number().check(z.int(), z.gte(0)),
+      }),
+    legend: z.strictObject({
         guidanceRevision: text(64),
         confirmation: z.enum([
           "confirmed-by-server",
@@ -479,13 +407,11 @@ export const tutorReviewExportSchema = z
         difficultyGuidance: text(4_000),
         /** Rule sets the server reported that differ from the client's texts above; steps name theirs by revision. */
         serverSets: boundedArray(
-          z
-            .object({
+          z.strictObject({
               guidanceRevision: text(64),
               ratingRubric: redacted(4_000),
               difficultyGuidance: redacted(4_000),
-            })
-            .strict(),
+            }),
           TUTOR_REVIEW_LIMITS.guidanceSets,
         ),
         /**
@@ -496,13 +422,11 @@ export const tutorReviewExportSchema = z
           text(64),
           TUTOR_REVIEW_LIMITS.requestAttempts,
         ),
-      })
-      .strict(),
+      }),
     contexts: boundedArray(contextSchema, TUTOR_REVIEW_LIMITS.contexts),
     importedHistory: boundedArray(importedHistorySchema, 64),
     steps: boundedArray(stepSchema, 10_000),
-  })
-  .strict();
+  });
 export type TutorReviewExport = z.infer<typeof tutorReviewExportSchema>;
 export type TutorReviewStep = TutorReviewExport["steps"][number];
 export type TutorReviewContext = TutorReviewExport["contexts"][number];

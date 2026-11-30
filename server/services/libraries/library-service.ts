@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { posix } from "node:path";
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { type BoardId, getBoard } from "@shared/boards";
 import {
   compileCompatibility,
@@ -21,28 +21,29 @@ import catalogJson from "@shared/library-catalog.json";
  * client listing, this resolution and `scripts/provision-libraries.mjs`.
  */
 
-const catalogPackageSchema = libraryPackageSchema.extend({
+const catalogPackageSchema = z.strictObject({
+  ...libraryPackageSchema.shape,
   /** The immutable archive the provisioning step downloads and checks against `sha256`. */
-  archive: z.object({ url: z.url(), size: z.number().int().positive(), root: z.string().min(1) }).strict(),
-}).strict();
+  archive: z.strictObject({ url: z.url(), size: z.number().check(z.int(), z.positive()), root: z.string().check(z.minLength(1)) }),
+});
 export type CatalogPackage = z.infer<typeof catalogPackageSchema>;
 
-const catalogFileSchema = z.object({ schemaVersion: z.literal(1), packages: z.array(catalogPackageSchema) }).strict();
+const catalogFileSchema = z.strictObject({ schemaVersion: z.literal(1), packages: z.array(catalogPackageSchema) });
 
 export const LIBRARY_CATALOG: readonly CatalogPackage[] = catalogFileSchema.parse(catalogJson).packages;
 
 /** A package as the provisioning step installed it: identity and the directory the toolchain sees. */
 export type ProvidedLibrary = ResolvedLibrary;
 
-const providedFileSchema = z.object({
+const providedFileSchema = z.strictObject({
   schemaVersion: z.literal(1),
-  packages: z.array(z.object({
+  packages: z.array(z.strictObject({
     name: z.string(),
     version: z.string(),
     sha256: z.string(),
-    dir: z.string().regex(/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/).refine((dir) => !dir.split("/").includes("..")),
-  }).strict()),
-}).strict();
+    dir: z.string().check(z.regex(/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/), z.refine((dir) => !dir.split("/").includes(".."))),
+  })),
+});
 
 /** The packages of a `provided.json`, with their directories under `root`; none when it is malformed. */
 export function parseProvidedLibraries(json: unknown, root: string): ProvidedLibrary[] {

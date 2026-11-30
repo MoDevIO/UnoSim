@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import type { BoardId } from "./boards";
 import type { LibraryRequirement } from "./libraries";
 import { INPUT_LIMITS } from "./input-limits";
@@ -6,10 +6,7 @@ import { INPUT_LIMITS } from "./input-limits";
 const OWNER_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const REPOSITORY_PATTERN = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/;
 
-export const repositorySlugSchema = z.string()
-  .min(3)
-  .max(INPUT_LIMITS.examples.maxRepositorySlugChars)
-  .refine((value) => {
+export const repositorySlugSchema = z.string().check(z.minLength(3), z.maxLength(INPUT_LIMITS.examples.maxRepositorySlugChars), z.refine((value) => {
     const segments = value.split("/");
     if (segments.length !== 2) return false;
     const [owner, repository] = segments;
@@ -25,28 +22,29 @@ export const repositorySlugSchema = z.string()
       && repository !== ".."
       && !repository.endsWith(".git"),
     );
-  }, "Invalid canonical repository slug");
+  }, "Invalid canonical repository slug"));
 
-export const examplesRefSchema = z.string()
-  .min(1)
-  .max(INPUT_LIMITS.examples.maxRefChars)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/);
+export const examplesRefSchema = z.string().check(
+  z.minLength(1),
+  z.maxLength(INPUT_LIMITS.examples.maxRefChars),
+  z.regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
+);
 
-export const fullCommitShaSchema = z.string().regex(/^[0-9a-f]{40}$/);
+export const fullCommitShaSchema = z.string().check(z.regex(/^[0-9a-f]{40}$/));
 
 export type RepositorySlug = z.infer<typeof repositorySlugSchema>;
 export type ExamplesRef = z.infer<typeof examplesRefSchema>;
 export type FullCommitSha = z.infer<typeof fullCommitShaSchema>;
 
-export const browserOverrideSelectionSchema = z.object({
+export const browserOverrideSelectionSchema = z.strictObject({
   repository: repositorySlugSchema,
   ref: examplesRefSchema,
-}).strict();
+});
 
-export const validateExamplesRequestSchema = z.object({
+export const validateExamplesRequestSchema = z.strictObject({
   schemaVersion: z.literal(1),
   selection: browserOverrideSelectionSchema,
-}).strict();
+});
 
 export type BrowserOverrideSelection = z.infer<typeof browserOverrideSelectionSchema>;
 export type ExamplesRequestSelection =

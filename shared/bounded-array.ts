@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /**
  * An array schema that checks the length limit before it validates any element.
@@ -12,15 +12,15 @@ import { z } from "zod";
  * Use it for every array whose content comes from a request, a repository or any other source that
  * is not this code. The minimum is checked as before, after the elements (a short array is cheap).
  */
-export function boundedArray<T extends z.ZodType>(element: T, max: number, min?: number) {
-  const array = min === undefined ? z.array(element).max(max) : z.array(element).min(min).max(max);
-  return z
-    .unknown()
-    .superRefine((value, ctx) => {
-      if (!Array.isArray(value) || value.length <= max) return;
-      // Fatal: the validation of the whole input ends here, so a refinement around the array never
-      // sees the unchecked elements (the issue carries `continue: false`, nothing else differs).
-      ctx.addIssue({ code: "too_big", origin: "array", maximum: max, inclusive: true, continue: false });
-    })
-    .pipe(array);
+export function boundedArray<T extends z.core.SomeType>(element: T, max: number, min?: number) {
+  const array = min === undefined
+    ? z.array(element).check(z.maxLength(max))
+    : z.array(element).check(z.minLength(min), z.maxLength(max));
+  const lengthFirst = z.unknown().check(z.superRefine((value, ctx) => {
+    if (!Array.isArray(value) || value.length <= max) return;
+    // Fatal: the validation of the whole input ends here, so a refinement around the array never
+    // sees the unchecked elements (the issue carries `continue: false`, nothing else differs).
+    ctx.addIssue({ code: "too_big", origin: "array", maximum: max, inclusive: true, continue: false });
+  }));
+  return z.pipe(lengthFirst, array);
 }

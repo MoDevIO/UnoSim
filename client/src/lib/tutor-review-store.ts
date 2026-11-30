@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { tutorUmlProposalSchema } from "@shared/tutor-uml";
 import { boardIdSchema } from "@shared/boards";
 import { INPUT_LIMITS } from "@shared/input-limits";

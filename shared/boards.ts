@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { BOARD_MCU } from "@unosim/avr-emulator/boards";
 
 /**

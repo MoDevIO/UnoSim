@@ -72,6 +72,18 @@ export default [
     },
   },
   {
+    // Schemas import z from shared/zod.ts: zod/mini with the English messages. A direct import of
+    // classic "zod" would put the whole library back on the client's initial load path.
+    files: ["**/*.ts", "**/*.tsx"],
+    ignores: ["shared/zod.ts", "packages/avr-emulator/**"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: [{ name: "zod", message: "Import { z } from @shared/zod (zod/mini with the English messages)." }],
+        patterns: [{ regex: "^zod/", message: "Import { z } from @shared/zod (zod/mini with the English messages)." }],
+      }],
+    },
+  },
+  {
     // The emulation core describes hardware only and must stay usable without
     // UnoSim (plan 4.3): no imports from client/, server/ or shared/.
     files: ["packages/avr-emulator/**/*.ts"],

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { boundedArray } from "@shared/bounded-array";
 import { ASPECT_IDS, SITE_FEATURES } from "./aspect-detector";
 import { hasUnanchoredReference } from "../question-concreteness";
@@ -24,29 +24,33 @@ const hasControlCharacters = (value: string): boolean => [...value].some((charac
   return code <= 8 || code === 11 || code === 12 || (code >= 14 && code <= 31) || code === 127;
 });
 
-const boundedText = (max: number) => z.string().trim().min(1).max(max)
-  .refine((value) => !hasControlCharacters(value), "Control characters are not allowed")
-  .refine((value) => !/https?:\/\//i.test(value), "URLs are not allowed in aspect text");
+const boundedText = (max: number) => z.string().check(
+  z.trim(),
+  z.minLength(1),
+  z.maxLength(max),
+  z.refine((value) => !hasControlCharacters(value), "Control characters are not allowed"),
+  z.refine((value) => !/https?:\/\//i.test(value), "URLs are not allowed in aspect text"),
+);
 
-const assignmentSchema = z.object({
-  id: z.string().regex(SAFE_ID),
+const assignmentSchema = z.strictObject({
+  id: z.string().check(z.regex(SAFE_ID)),
   level: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   /** What the question must make the learner do, addressed to the model. */
   task: boundedText(600),
   /** What the site must offer; without it the assignment cannot be chosen for that site. */
-  needs: boundedArray(z.enum(SITE_FEATURES), 6).optional(),
+  needs: z.optional(boundedArray(z.enum(SITE_FEATURES), 6)),
   /** The question the learner gets when the model's wording does not name the site. */
   fallback: boundedText(400),
-  graphic: z.enum(["activity", "activity-error"]).optional(),
-}).strict();
+  graphic: z.optional(z.enum(["activity", "activity-error"])),
+});
 
-export const aspectDefinitionSchema = z.object({
+export const aspectDefinitionSchema = z.strictObject({
   schemaVersion: z.literal(1),
   id: z.enum(ASPECT_IDS),
   title: boundedText(80),
   objective: boundedText(300),
   assignments: boundedArray(assignmentSchema, 48),
-}).strict();
+});
 
 export type AspectDefinition = z.infer<typeof aspectDefinitionSchema>;
 export type AspectAssignment = AspectDefinition["assignments"][number];

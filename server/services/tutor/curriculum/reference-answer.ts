@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { boundedArray } from "@shared/bounded-array";
 import { DEFAULT_BOARD_ID, boardIdSchema, type BoardId } from "@shared/boards";
 
@@ -7,10 +7,13 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 const CODE_CONTROL_CHARACTER = /[^\P{Cc}\n\r\t]/u;
 const MAX_REVIEWED_CODE_LENGTH = 8_000;
 
-const referenceText = (max: number) => z.string().trim().min(1)
-  .refine((value) => [...value].length <= max, `Text is longer than ${max} characters`)
-  .refine((value) => !CONTROL_CHARACTER.test(value), "Text contains a control character")
-  .refine((value) => !/https?:\/\//i.test(value), "URLs are not allowed in reference answers");
+const referenceText = (max: number) => z.string().check(
+  z.trim(),
+  z.minLength(1),
+  z.refine((value) => [...value].length <= max, `Text is longer than ${max} characters`),
+  z.refine((value) => !CONTROL_CHARACTER.test(value), "Text contains a control character"),
+  z.refine((value) => !/https?:\/\//i.test(value), "URLs are not allowed in reference answers"),
+);
 
 /**
  * A reviewed reference answer for one learning question (CourseContent SSOT 6.4, LearningQuestions R-SUP-3):
@@ -23,25 +26,27 @@ const referenceText = (max: number) => z.string().trim().min(1)
  * - `reviewedCode` (and `reviewedBoard`) is the complete program the answer was reviewed for. A Topic question
  *   needs it; a focus question has none, because its Example (with its board) is the reviewed program.
  */
-export const referenceAnswerSchema = z.object({
+export const referenceAnswerSchema = z.strictObject({
   answer: referenceText(300),
   explanation: referenceText(1_500),
-  accept: boundedArray(referenceText(120), 8, 1).optional(),
-  assumptions: boundedArray(referenceText(160), 6, 1).optional(),
+  accept: z.optional(boundedArray(referenceText(120), 8, 1)),
+  assumptions: z.optional(boundedArray(referenceText(160), 6, 1)),
   requiresCode: boundedArray(referenceText(160), 8, 1),
-  reviewedCode: z.string().min(1).max(MAX_REVIEWED_CODE_LENGTH)
-    .refine((value) => !CODE_CONTROL_CHARACTER.test(value), "Reviewed code contains a control character")
-    .optional(),
+  reviewedCode: z.optional(z.string().check(
+    z.minLength(1),
+    z.maxLength(MAX_REVIEWED_CODE_LENGTH),
+    z.refine((value) => !CODE_CONTROL_CHARACTER.test(value), "Reviewed code contains a control character"),
+  )),
   /** The board `reviewedCode` was reviewed for; absent means the default board. */
-  reviewedBoard: boardIdSchema.optional(),
-}).strict().superRefine((value, context) => {
+  reviewedBoard: z.optional(boardIdSchema),
+}).check(z.superRefine((value, context) => {
   if (/```/.test(value.answer) || /```/.test(value.explanation)) {
     context.addIssue({ code: "custom", message: "A reference answer must not contain a code block" });
   }
   if (/\bvoid\s+setup\s*\(/.test(value.explanation) && /\bvoid\s+loop\s*\(/.test(value.explanation)) {
     context.addIssue({ code: "custom", message: "A reference answer must not contain a replacement sketch" });
   }
-});
+}));
 
 export type ReferenceAnswer = z.infer<typeof referenceAnswerSchema>;
 

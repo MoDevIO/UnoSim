@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import {
   BOARD_MCU, IO_FUNCTION_SYMBOLS, MCU_FLASH_BYTES, MEMORY_SYMBOLS, SIMULATION_IMAGE_FORMAT_VERSION, type SimulationImage,
 } from "@unosim/avr-emulator/image";
@@ -22,23 +22,24 @@ const base64Length = (bytes: number): number => Math.ceil(bytes / 3) * 4;
 export const MAX_ARTIFACT_BASE64_CHARS = Math.max(...BOARD_IDS.map((id) => base64Length(MCU_FLASH_BYTES[BOARD_MCU[id]])));
 
 const symbolTable = <K extends string>(keys: readonly K[], limit: number) =>
-  z.object(Object.fromEntries(keys.map((key) => [key, z.number().int().min(0).lt(limit).optional()])) as Record<K, z.ZodOptional<z.ZodNumber>>).strict();
+  z.strictObject(Object.fromEntries(keys.map((key) => [key, z.optional(z.number().check(
+    z.int(),
+    z.gte(0),
+    z.lt(limit),
+  ))])) as Record<K, z.ZodMiniOptional<z.ZodMiniNumber>>);
 
-export const simulationArtifactSchema = z
-  .object({
+export const simulationArtifactSchema = z.strictObject({
     formatVersion: z.literal(SIMULATION_IMAGE_FORMAT_VERSION),
     board: boardIdSchema,
-    flashBase64: z.string().min(1).max(MAX_ARTIFACT_BASE64_CHARS).regex(/^[A-Za-z0-9+/]+={0,2}$/),
-    flashBytes: z.number().int().min(1),
-    sha256: z.string().regex(HEX_64),
-    symbols: z.object({
+    flashBase64: z.string().check(z.minLength(1), z.maxLength(MAX_ARTIFACT_BASE64_CHARS), z.regex(/^[A-Za-z0-9+/]+={0,2}$/)),
+    flashBytes: z.number().check(z.int(), z.gte(1)),
+    sha256: z.string().check(z.regex(HEX_64)),
+    symbols: z.strictObject({
       functions: symbolTable(IO_FUNCTION_SYMBOLS, MCU_FLASH_BYTES.atmega2560),
       data: symbolTable(MEMORY_SYMBOLS, MAX_DATA_ADDRESS),
-    }).strict(),
-    buildId: z.string().regex(HEX_64),
-  })
-  .strict()
-  .superRefine((artifact, ctx) => {
+    }),
+    buildId: z.string().check(z.regex(HEX_64)),
+  }).check(z.superRefine((artifact, ctx) => {
     const capacity = MCU_FLASH_BYTES[BOARD_MCU[artifact.board as BoardId]];
     if (artifact.flashBytes > capacity) {
       ctx.addIssue({ code: "custom", path: ["flashBytes"], message: "flashBytes exceeds the flash of the board's MCU" });
@@ -46,7 +47,7 @@ export const simulationArtifactSchema = z
     if (artifact.flashBase64.length !== base64Length(artifact.flashBytes)) {
       ctx.addIssue({ code: "custom", path: ["flashBase64"], message: "flashBase64 does not match flashBytes" });
     }
-  });
+  }));
 
 /** Validates an artifact from an untrusted source (sidecar file, REST response); undefined when it is not one. */
 export function parseSimulationArtifact(value: unknown): SimulationArtifact | undefined {
