@@ -30,9 +30,9 @@ export function useFileManager({ tabs = [], onFilesLoaded, toast }: UseFileManag
         const element = document.createElement("a");
         element.setAttribute("href", "data:text/plain;charset=utf-8," + encodeURIComponent(tab.content));
         element.setAttribute("download", tab.name);
-        (element as any).style.display = "none";
+        element.style.display = "none";
         document.body.appendChild(element);
-        (element as any).click();
+        element.click();
         element.remove();
       }, index * 200);
     });

@@ -334,7 +334,7 @@ export function CodeEditor({
     // E2E TEST HOOK: Expose the editor instance globally for Playwright
     if (globalThis.window !== undefined) {
       // Only expose the first editor (or last, if multiple)
-      (globalThis as any).__MONACO_EDITOR__ = editor;
+      globalThis.__MONACO_EDITOR__ = editor;
     }
 
     // Ensure Monaco re-measures and layouts after CSS has fully applied.

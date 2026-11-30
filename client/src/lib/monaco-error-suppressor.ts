@@ -19,14 +19,12 @@ log("Module loaded");
 // First, patch the global error handler used by Monaco itself
 // This prevents the error from being thrown in the first place
 declare global {
-  interface GlobalThis {
-    __MONACO_EDITOR_ERROR_HANDLER__?: {
-      onUnexpectedError: (error: unknown) => void;
-    };
-  }
+  var __MONACO_EDITOR_ERROR_HANDLER__: {
+    onUnexpectedError: (error: unknown) => void;
+  } | undefined;
 }
 
-(globalThis as any).__MONACO_EDITOR_ERROR_HANDLER__ = {
+globalThis.__MONACO_EDITOR_ERROR_HANDLER__ = {
   onUnexpectedError: (error: unknown) => {
     let message = "";
     let stack = "";
@@ -94,7 +92,7 @@ console.error = function (...args: unknown[]) {
     log("Suppressed error via console.error");
     return;
   }
-  originalError.apply(console, args as any);
+  originalError.apply(console, args);
 };
 
 console.warn = function (...args: unknown[]) {
@@ -102,7 +100,7 @@ console.warn = function (...args: unknown[]) {
     log("Suppressed warning via console.warn");
     return;
   }
-  originalWarn.apply(console, args as any);
+  originalWarn.apply(console, args);
 };
 
 // Intercept uncaught errors at the earliest point

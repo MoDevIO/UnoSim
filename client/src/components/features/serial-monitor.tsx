@@ -23,7 +23,7 @@ interface ProcessedLine {
 }
 
 function createAudioContext(): AudioContext | null {
-  const ctor = (globalThis as any).AudioContext ?? (globalThis as any).webkitAudioContext;
+  const ctor = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   if (!ctor) return null;
   try {
     return new ctor();

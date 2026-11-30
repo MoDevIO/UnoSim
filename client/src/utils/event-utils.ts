@@ -14,7 +14,7 @@
  * @param eventName The name of the custom event
  * @param handler The callback function that receives the custom event
  */
-export function onCustomEvent<T = any>(
+export function onCustomEvent<T = unknown>(
   target: EventTarget | null | undefined,
   eventName: string,
   handler: (event: CustomEvent<T>) => void,
@@ -32,7 +32,7 @@ export function onCustomEvent<T = any>(
  * @param eventName The name of the custom event
  * @param handler The callback function to remove
  */
-export function offCustomEvent<T = any>(
+export function offCustomEvent<T = unknown>(
   target: EventTarget | null | undefined,
   eventName: string,
   handler: (event: CustomEvent<T>) => void,

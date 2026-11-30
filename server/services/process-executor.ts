@@ -20,9 +20,7 @@ import { SKETCH_FILE_MACRO_PROPERTY } from "./compiler/library-build-flags";
  * Note: spawnInstances is an implementation detail for test cleanup support
  */
 declare global {
-  interface Global {
-    spawnInstances?: ChildProcess[];
-  }
+  var spawnInstances: ChildProcess[] | undefined;
 }
 
 interface ExecutionOptions {
@@ -253,7 +251,7 @@ export class ProcessExecutor {
       };
 
       // Track in global spawnInstances for test cleanup (Vitest pattern)
-      const spawnInstances = (globalThis as any).spawnInstances as ChildProcess[] | undefined;
+      const spawnInstances = globalThis.spawnInstances;
       if (spawnInstances && Array.isArray(spawnInstances)) {
         spawnInstances.push(proc);
       }

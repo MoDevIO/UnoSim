@@ -1,6 +1,7 @@
 import type { IOPinRecord } from "@shared/schema";
 import type { PinStateChange } from "@shared/types/arduino.types";
 import type { PinStateBatch } from "./pin-state-batcher";
+import type { PerformanceMetrics } from "./registry-manager";
 
 interface RunSketchCallbacks {
   onOutput: (line: string, isComplete?: boolean) => void;
@@ -15,7 +16,7 @@ interface RunSketchCallbacks {
     baudrate?: number,
     reason?: string,
   ) => void;
-  onTelemetry?: (metrics: any) => void;
+  onTelemetry?: (metrics: PerformanceMetrics) => void;
   onPinStateBatch?: (batch: PinStateBatch) => void;
 }
 

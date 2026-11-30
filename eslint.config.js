@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import unicorn from "eslint-plugin-unicorn";
+import reactHooks from "eslint-plugin-react-hooks";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -69,6 +70,22 @@ export default [
       "unicorn/prefer-string-slice": "error",
       "unicorn/prefer-node-protocol": "error",
       "unicorn/prefer-string-raw": "error",
+    },
+  },
+  {
+    // Application code: no untyped any. Tests, E2E specs and the deployment scripts still hold
+    // about 400 uses (mostly mocks and loose JSON) and follow in later steps (QA-ESLINT).
+    files: ["client/src/**/*.{ts,tsx}", "server/**/*.ts", "shared/**/*.ts", "packages/avr-emulator/src/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+    },
+  },
+  {
+    // Hooks only run where React renders: the client and its component tests.
+    files: ["client/src/**/*.{ts,tsx}", "tests/client/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
     },
   },
   {

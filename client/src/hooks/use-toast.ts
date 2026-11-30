@@ -12,7 +12,7 @@ function areToastsDisabled() {
   return (
     import.meta.env.VITE_DISABLE_TOASTS === "true" ||
     (typeof globalThis !== "undefined" &&
-      (globalThis as any).__DISABLE_TOASTS === true)
+      globalThis.__DISABLE_TOASTS === true)
   );
 }
 
@@ -178,7 +178,7 @@ function toast({ ...props }: Toast) {
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id });
 
   // Allow overriding the default via localStorage (set by Settings dialog)
-  let duration = (props as any).duration ?? DEFAULT_TOAST_DURATION;
+  let duration = props.duration ?? DEFAULT_TOAST_DURATION;
   try {
     if (globalThis.window !== undefined) {
       const stored = globalThis.localStorage.getItem("unoToastDuration");

@@ -115,7 +115,7 @@ export class ProcessController implements IProcessController {
     return this.proc;
   }
 
-  private _setupStderrHandling(createInterface: (options: any) => import("node:readline").Interface): void {
+  private _setupStderrHandling(createInterface: (options: import("node:readline").ReadLineOptions) => import("node:readline").Interface): void {
     if (!this.proc?.stderr) return;
     const child = this.proc;
 

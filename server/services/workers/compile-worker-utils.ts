@@ -92,8 +92,8 @@ export async function acquireCoreCacheLock(
       await fd.writeFile(`${process.pid}:${new Date().toISOString()}`);
       await fd.close();
       return { acquired: true, waitedMs: Date.now() - start };
-    } catch (error: any) {
-      if (error?.code !== "EEXIST") {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | null)?.code !== "EEXIST") {
         throw error;
       }
     }
@@ -219,7 +219,7 @@ export async function ensureDirectories(dirs: string[]): Promise<void> {
 /**
  * Spawn arduino-cli with JSON output and return parsed result.
  */
-export async function execArduinoCliJson(args: string[]): Promise<any> {
+export async function execArduinoCliJson(args: string[]): Promise<unknown> {
   const { spawn } = await import("node:child_process");
 
   return new Promise((resolve) => {

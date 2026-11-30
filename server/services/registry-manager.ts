@@ -18,7 +18,7 @@ type RegistryUpdateCallback = (
   reason?: string,
 ) => void;
 
-interface PerformanceMetrics {
+export interface PerformanceMetrics {
   timestamp: number;
   intendedPinChangesPerSecond: number;
   actualPinChangesPerSecond: number;
