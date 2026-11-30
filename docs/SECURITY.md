@@ -200,11 +200,15 @@ development startup reject the flag.
 - HTTP and WebSocket payloads are schema-validated and size-limited. Arrays of
   a request or of repository content (headers, libraries, Tutor history,
   example and curriculum lists) are checked against their length limit before
-  any element is validated (`boundedArray`): Zod 3 would otherwise validate and
-  report every element of an oversized array, and a 1 MiB body of invalid
-  elements cost 500 000 issues and several hundred MiB. `npm audit` still
-  reports `zod < 4.6.6` until the migration to Zod 4 (OPEN_POINTS,
-  `ZOD-ADVISORY`).
+  any element is validated (`boundedArray`): Zod 3 validated and reported every
+  element of an oversized array, and a 1 MiB body of invalid elements cost
+  500 000 issues and several hundred MiB. Zod 4.6.6 and later stop at the length
+  issue themselves (GHSA-mrhx-c7xc-m3w5); `boundedArray` stays the rule for every
+  new array schema, and a test keeps `z.array(…).max(…)` out of `shared/` and
+  `server/`. Arrays without a limit remain in messages the server sends to the
+  client (`pin_state_batch`, `io_registry`) and in responses of the configured
+  Tutor provider (`choices`, `data` in `kiconnect-provider.ts`): their source is
+  the own server or configuration, not the requester.
 - The direction of a WebSocket message is decided by its `type` before any
   content is validated: a message of a server-to-client type is refused at once,
   so a client cannot make the server validate the large arrays of server events
