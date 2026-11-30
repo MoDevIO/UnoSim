@@ -516,5 +516,5 @@ export const getWebSocketManager = (): WebSocketManager => WebSocketManager.getI
 
 // Export for debugging in browser console
 if (globalThis.window !== undefined) {
-  (globalThis as any).__wsManager = getWebSocketManager;
+  globalThis.__wsManager = getWebSocketManager;
 }

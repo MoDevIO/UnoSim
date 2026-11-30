@@ -67,8 +67,8 @@ const WORKER_BUILD_DIR = join(workerBuildRoot(), `worker_${resolvedWorkerId}`);
 const BINARY_STORAGE_DIR = join(process.cwd(), "storage", "binaries");
 
 // Dynamic import of ArduinoCompiler (ESM-aware)
-let ArduinoCompiler: any = null;
-let compilerSingleton: any = null;
+let ArduinoCompiler: typeof import("../arduino-compiler").ArduinoCompiler | null = null;
+let compilerSingleton: InstanceType<typeof import("../arduino-compiler").ArduinoCompiler> | null = null;
 let readToolchainInfo: (() => Promise<{ arduinoCli: string; librariesFingerprint: string }>) | null = null;
 let workerDirsReady = false;
 
@@ -164,6 +164,7 @@ async function processCompileRequest(task: CompileRequestPayload) {
     }
 
     const compiler = compilerSingleton;
+    if (!compiler) throw new Error("ArduinoCompiler is not loaded");
     await ensureWorkerDirs();
 
     const requestStartedAt = process.hrtime.bigint();

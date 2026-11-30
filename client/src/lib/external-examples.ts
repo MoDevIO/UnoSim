@@ -181,7 +181,7 @@ export async function validateExternalExamplesSelection(
     signal,
   });
   if (!response.ok) throw await parseApiError(response);
-  const payload = await parseJson(response);
+  const payload = (await parseJson(response)) as { valid?: unknown; source?: unknown } | null;
   if (payload?.valid !== true || !isExternalSource(payload?.source)) {
     throw new ExternalExamplesError(
       "UNKNOWN",
@@ -389,7 +389,7 @@ function isSource(value: unknown): value is ExternalExamplesSource {
   );
 }
 
-async function parseJson(response: Response): Promise<any> {
+async function parseJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {

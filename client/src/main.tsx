@@ -20,7 +20,7 @@ declare global {
    
   var __MONACO_EDITOR__: {
     setValue: (code: string) => void;
-    getModel?: () => { setValue?: (code: string) => void };
+    getModel?: () => { setValue?: (code: string) => void } | null;
     getDomNode?: () => HTMLElement | null;
     focus?: () => void;
   } | undefined;

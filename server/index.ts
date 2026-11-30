@@ -153,7 +153,8 @@ fs.mkdirSync(path.join(process.cwd(), "temp"), { recursive: true });
 const server = await registerRoutes(app);
 let cleanupTimer: NodeJS.Timeout | null = null;
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const err = (error ?? {}) as { status?: number; statusCode?: number; message?: string };
     const status = err.status || err.statusCode || 500;
     const isProduction = config.serverMode === "docker";
 
@@ -165,7 +166,7 @@ let cleanupTimer: NodeJS.Timeout | null = null;
 
     // Logging für Debugging (Server-seitig)
     if (status >= 500) {
-      console.error(`[ERROR] ${status} (` + safeErrorLogMetadata(err) + ")" + safeStackSuffix(err));
+      console.error(`[ERROR] ${status} (` + safeErrorLogMetadata(error) + ")" + safeStackSuffix(error));
     }
 
     res.status(status).json({ message });

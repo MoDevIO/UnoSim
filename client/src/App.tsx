@@ -27,7 +27,7 @@ function App() {
   const disableToasts =
     import.meta.env.VITE_DISABLE_TOASTS === "true" ||
     (typeof globalThis !== "undefined" &&
-      (globalThis as any).__DISABLE_TOASTS === true);
+      globalThis.__DISABLE_TOASTS === true);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

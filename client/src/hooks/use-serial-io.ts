@@ -98,7 +98,7 @@ export function useSerialIO() {
   const appendSerialOutput = useCallback((text: string, port = 0) => {
     if (port === 0) {
       const isTestMode =
-        globalThis.window !== undefined && (globalThis as any).__PLAYWRIGHT_TEST__;
+        globalThis.window !== undefined && globalThis.__PLAYWRIGHT_TEST__;
       if (isTestMode) {
         // in tests we bypass baudrate rendering to make output appear instantly
         setRenderedSerialText((prev) => limitSerialText(prev + text));
@@ -130,7 +130,7 @@ export function useSerialIO() {
 
   const setBaudrate = useCallback((baud: number | undefined) => {
     const isTestMode =
-      globalThis.window !== undefined && (globalThis as any).__PLAYWRIGHT_TEST__;
+      globalThis.window !== undefined && globalThis.__PLAYWRIGHT_TEST__;
     rendererRef.current?.setBaudrate(isTestMode ? 0 : baud);
   }, []);
 
