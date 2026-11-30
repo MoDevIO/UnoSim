@@ -546,7 +546,7 @@ export function ArduinoBoard({
       /<svg([^>]*)>/,
       `<svg$1 style="width: 100%; height: 100%; display: block; opacity: ${opacity};" preserveAspectRatio="xMidYMid meet">`,
     );
-  }, [svgContent, boardColor, simulationStatus]);
+  }, [svgContent, boardColor]);
 
   const overlaySvg = useMemo(() => {
     if (!overlaySvgContent) return "";

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { wsMessageSchema, type WSMessage } from "@shared/schema";
 import { Logger } from "@shared/logger";
 import { getWebSocketManager, type ConnectionState } from "@/lib/websocket-manager";
@@ -31,7 +31,8 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
   // the appends still pending at a lower priority; React re-applied them and the same messages
   // were processed again, after a Stop in a loop until "Maximum update depth exceeded".
   const queueRef = useRef<WSMessage[]>([]);
-  const [queueVersion, setQueueVersion] = useState(0);
+  // A copy of the queue per arrival: consumers react to a new array, the ref stays the source of truth.
+  const [messageQueue, setMessageQueue] = useState<WSMessage[]>([]);
   const [hasEverConnected, setHasEverConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   
@@ -75,7 +76,7 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
         logger.debug(`[WS HOOK] Message received: ${validated.type}`);
         
         queueRef.current.push(validated);
-        setQueueVersion((version) => version + 1);
+        setMessageQueue([...queueRef.current]);
         setLastMessage(validated);
       } catch (error) {
         logger.error(`[WS HOOK] Invalid message schema: ${error}`);
@@ -132,9 +133,6 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
     }
     return sent;
   }, []);
-
-  // The messages queued so far; a new array whenever messages arrive (the version marks every change of the ref).
-  const messageQueue = useMemo(() => [...queueRef.current], [queueVersion]);
 
   /** Takes every queued message out of the queue, each exactly once. */
   const consumeMessages = useCallback(() => queueRef.current.splice(0), []);

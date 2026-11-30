@@ -357,7 +357,6 @@ export function useSimulatorUIState({
       handleClearCompilationOutput,
       handleParserMessagesClear,
       handleParserGoToLine,
-      onNavigateToSource,
       handleInsertSuggestion,
       handleRegistryClear,
       setDebugMessageFilter,

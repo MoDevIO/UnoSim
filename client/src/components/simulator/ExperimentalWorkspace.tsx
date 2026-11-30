@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { TutorPanelState, TutorSketch } from "@/hooks/use-tutor";
 import type { TutorPanelActions } from "./tutor-panel-status";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 // The learning step, history and settings load when the Tutor column opens; the page's start does not need them.
 const TutorHistoryView = React.lazy(() => import("./tutor-dialog-parts").then((module) => ({ default: module.TutorHistoryView })));
@@ -382,16 +383,17 @@ function TutorPanelContent({
   const autoLoadedForRef = useRef<string | null>(null);
   const modelLoadKey = tutor.credential;
   const showSettings = view === "settings";
+  const { loadModels, modelsLoading } = tutor;
 
   useEffect(() => {
     if (!showSettings) {
       autoLoadedForRef.current = null;
       return;
     }
-    if (!credentialConfigured || tutor.modelsLoading || autoLoadedForRef.current === modelLoadKey) return;
+    if (!credentialConfigured || modelsLoading || autoLoadedForRef.current === modelLoadKey) return;
     autoLoadedForRef.current = modelLoadKey;
-    void tutor.loadModels();
-  }, [credentialConfigured, modelLoadKey, showSettings, tutor.loadModels, tutor.modelsLoading]);
+    void loadModels();
+  }, [credentialConfigured, modelLoadKey, showSettings, loadModels, modelsLoading]);
 
   if (showSettings) {
     return (
@@ -463,15 +465,17 @@ export function ExperimentalWorkspace({
   const visibleKey = useMemo(() => visibleColumns.join(","), [visibleColumns]);
   const resizePairs = useMemo(() => getWorkspaceResizePairs(visibleColumns), [visibleColumns]);
 
+  // Runs when the set of columns changes, not when the user drags: it reads the sizes of that moment.
+  const applyDefaultLayout = useEventCallback(() => {
+    const group = groupRef.current;
+    if (group?.getLayout().length !== visibleColumns.length) return;
+    group.setLayout(getWorkspaceDefaultSizes(visibleColumns, sizes));
+  });
   useEffect(() => {
-    if (visibleColumns.length === 0) return;
-    const timer = globalThis.setTimeout(() => {
-      const group = groupRef.current;
-      if (group?.getLayout().length !== visibleColumns.length) return;
-      group.setLayout(getWorkspaceDefaultSizes(visibleColumns, sizes));
-    }, 0);
+    if (visibleKey === "") return;
+    const timer = globalThis.setTimeout(applyDefaultLayout, 0);
     return () => globalThis.clearTimeout(timer);
-  }, [visibleKey]);
+  }, [visibleKey, applyDefaultLayout]);
 
   const columns: Record<WorkspaceColumn, React.ReactNode> = {
     code: codeColumn,

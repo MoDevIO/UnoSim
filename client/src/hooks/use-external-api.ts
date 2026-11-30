@@ -104,129 +104,129 @@ export function useExternalApi(params: UseExternalApiParams): void {
     _allowedOriginRef.value = allowedOrigin;
   }, [allowedOrigin]);
 
-  // ── Action handler dispatchers ──────────────────────────────────────────
-  const handleLoadCode = (payload: unknown): void => {
-    if (typeof (payload as { code?: unknown })?.code !== "string") {
-      sendMessageToParent({ type: SimulatorActionType.LOAD_CODE, success: false, error: "payload.code must be a string" }, allowedOrigin);
-      return;
-    }
-    onLoadCode((payload as { code: string }).code);
-    sendMessageToParent({ type: SimulatorActionType.LOAD_CODE, success: true }, allowedOrigin);
-  };
-
-  /** An error text when the selected board has no such pin (API 1.5.0); `undefined` if the pin is fine or no board is known. */
-  const pinError = (pin: number): string | undefined => {
-    const info = getBoardInfo?.();
-    return info && !isBoardPin(info.board, pin) ? `pin ${pin} does not exist on ${info.boardName}` : undefined;
-  };
-
-  const handlePinState = (payload: unknown): void => {
-    const p = payload as { pin?: unknown; value?: unknown };
-    if (typeof p?.pin !== "number" || typeof p?.value !== "number") {
-      sendMessageToParent({ type: SimulatorActionType.SET_PIN_STATE, success: false, error: "payload.pin and payload.value must be numbers" }, allowedOrigin);
-      return;
-    }
-    const error = pinError(p.pin);
-    if (error) {
-      sendMessageToParent({ type: SimulatorActionType.SET_PIN_STATE, success: false, error }, allowedOrigin);
-      return;
-    }
-    onSetPinState(p.pin, p.value);
-    sendMessageToParent({ type: SimulatorActionType.SET_PIN_STATE, success: true }, allowedOrigin);
-  };
-
-  const handleGetPinState = (payload: unknown): void => {
-    if (typeof (payload as { pin?: unknown })?.pin !== "number") {
-      sendMessageToParent({ type: SimulatorActionType.GET_PIN_STATE, success: false, error: "payload.pin must be a number" }, allowedOrigin);
-      return;
-    }
-    const pin = (payload as { pin: number }).pin;
-    const error = pinError(pin);
-    if (error) {
-      sendMessageToParent({ type: SimulatorActionType.GET_PIN_STATE, success: false, error }, allowedOrigin);
-      return;
-    }
-    sendMessageToParent({ type: SimulatorActionType.GET_PIN_STATE, success: true, data: getPinState(pin) }, allowedOrigin);
-  };
-
-  const handleBatchSetPinState = (payload: unknown): void => {
-    if (!Array.isArray((payload as { pins?: unknown })?.pins)) {
-      sendMessageToParent({ type: SimulatorActionType.BATCH_SET_PIN_STATE, success: false, error: "payload.pins must be an array" }, allowedOrigin);
-      return;
-    }
-    const entries = (payload as { pins: Array<{ pin?: unknown; value?: unknown }> }).pins
-      .filter((pinState): pinState is { pin: number; value: number } => typeof pinState?.pin === "number" && typeof pinState?.value === "number");
-    // All or nothing: a pin the board does not have rejects the whole batch (API 1.5.0).
-    const errors = entries.map(({ pin }) => pinError(pin)).filter((error): error is string => error !== undefined);
-    if (errors.length > 0) {
-      sendMessageToParent({ type: SimulatorActionType.BATCH_SET_PIN_STATE, success: false, error: errors.join("; ") }, allowedOrigin);
-      return;
-    }
-    for (const { pin, value } of entries) onSetPinState(pin, value);
-    sendMessageToParent({ type: SimulatorActionType.BATCH_SET_PIN_STATE, success: true }, allowedOrigin);
-  };
-
-  const handleSerialInput = (payload: unknown): void => {
-    if (typeof (payload as { data?: unknown })?.data !== "string") {
-      sendMessageToParent({ type: SimulatorActionType.SERIAL_INPUT, success: false, error: "payload.data must be a string" }, allowedOrigin);
-      return;
-    }
-    const { data, port } = payload as { data: string; port?: unknown };
-    if (port === undefined || port === 0) {
-      onSerialInput(data);
-    } else {
-      const ports = getBoardInfo?.()?.serialPorts ?? 1;
-      if (!Number.isInteger(port) || (port as number) < 0 || (port as number) >= ports) {
-        sendMessageToParent({ type: SimulatorActionType.SERIAL_INPUT, success: false, error: `payload.port must be an integer from 0 to ${ports - 1}` }, allowedOrigin);
+  useEffect(() => {
+    // ── Action handler dispatchers ──────────────────────────────────────────
+    const handleLoadCode = (payload: unknown): void => {
+      if (typeof (payload as { code?: unknown })?.code !== "string") {
+        sendMessageToParent({ type: SimulatorActionType.LOAD_CODE, success: false, error: "payload.code must be a string" }, allowedOrigin);
         return;
       }
-      onSerialInput(data, port as number);
-    }
-    sendMessageToParent({ type: SimulatorActionType.SERIAL_INPUT, success: true }, allowedOrigin);
-  };
-
-  const handleSetTimeout = (payload: unknown): void => {
-    if (typeof (payload as { timeout?: unknown })?.timeout !== "number" || (payload as { timeout: number }).timeout < 0) {
-      sendMessageToParent({ type: SimulatorActionType.SET_SIMULATION_TIMEOUT, success: false, error: "payload.timeout must be a non-negative number" }, allowedOrigin);
-      return;
-    }
-    onSetSimulationTimeout((payload as { timeout: number }).timeout / 1000);
-    sendMessageToParent({ type: SimulatorActionType.SET_SIMULATION_TIMEOUT, success: true }, allowedOrigin);
-  };
-
-  const handleSetOutputTab = (payload: unknown): void => {
-    const validTabs = ["compiler", "messages", "registry", "debug"];
-    if (typeof (payload as { tab?: unknown })?.tab !== "string" || !validTabs.includes((payload as { tab: string }).tab)) {
-      sendMessageToParent({ type: SimulatorActionType.SET_OUTPUT_TAB, success: false, error: `payload.tab must be one of: ${validTabs.join(", ")}` }, allowedOrigin);
-      return;
-    }
-    onSetOutputTab((payload as { tab: "compiler" | "messages" | "registry" | "debug" }).tab);
-    sendMessageToParent({ type: SimulatorActionType.SET_OUTPUT_TAB, success: true }, allowedOrigin);
-  };
-
-  const handleGetState = (): void => {
-    const state = getSimulationState();
-    sendMessageToParent({ type: SimulatorActionType.GET_SIMULATION_STATE, success: true, data: state }, allowedOrigin);
-  };
-
-  const handleGetFullState = (): void => {
-    const info = getBoardInfo?.();
-    const data: ExternalStateData = {
-      board: info?.board ?? DEFAULT_BOARD_ID,
-      boardName: info?.boardName ?? "Arduino UNO",
-      ...(info?.runtime ? { runtime: info.runtime } : {}),
-      state: getSimulationState(),
-      serialPorts: info?.serialPorts ?? 1,
+      onLoadCode((payload as { code: string }).code);
+      sendMessageToParent({ type: SimulatorActionType.LOAD_CODE, success: true }, allowedOrigin);
     };
-    sendMessageToParent({ type: SimulatorActionType.GET_STATE, success: true, data }, allowedOrigin);
-  };
 
-  const handleGetServerStatus = (): void => {
-    const status = getServerStatus();
-    sendMessageToParent({ type: SimulatorActionType.GET_SERVER_STATUS, success: true, data: status }, allowedOrigin);
-  };
+    /** An error text when the selected board has no such pin (API 1.5.0); `undefined` if the pin is fine or no board is known. */
+    const pinError = (pin: number): string | undefined => {
+      const info = getBoardInfo?.();
+      return info && !isBoardPin(info.board, pin) ? `pin ${pin} does not exist on ${info.boardName}` : undefined;
+    };
 
-  useEffect(() => {
+    const handlePinState = (payload: unknown): void => {
+      const p = payload as { pin?: unknown; value?: unknown };
+      if (typeof p?.pin !== "number" || typeof p?.value !== "number") {
+        sendMessageToParent({ type: SimulatorActionType.SET_PIN_STATE, success: false, error: "payload.pin and payload.value must be numbers" }, allowedOrigin);
+        return;
+      }
+      const error = pinError(p.pin);
+      if (error) {
+        sendMessageToParent({ type: SimulatorActionType.SET_PIN_STATE, success: false, error }, allowedOrigin);
+        return;
+      }
+      onSetPinState(p.pin, p.value);
+      sendMessageToParent({ type: SimulatorActionType.SET_PIN_STATE, success: true }, allowedOrigin);
+    };
+
+    const handleGetPinState = (payload: unknown): void => {
+      if (typeof (payload as { pin?: unknown })?.pin !== "number") {
+        sendMessageToParent({ type: SimulatorActionType.GET_PIN_STATE, success: false, error: "payload.pin must be a number" }, allowedOrigin);
+        return;
+      }
+      const pin = (payload as { pin: number }).pin;
+      const error = pinError(pin);
+      if (error) {
+        sendMessageToParent({ type: SimulatorActionType.GET_PIN_STATE, success: false, error }, allowedOrigin);
+        return;
+      }
+      sendMessageToParent({ type: SimulatorActionType.GET_PIN_STATE, success: true, data: getPinState(pin) }, allowedOrigin);
+    };
+
+    const handleBatchSetPinState = (payload: unknown): void => {
+      if (!Array.isArray((payload as { pins?: unknown })?.pins)) {
+        sendMessageToParent({ type: SimulatorActionType.BATCH_SET_PIN_STATE, success: false, error: "payload.pins must be an array" }, allowedOrigin);
+        return;
+      }
+      const entries = (payload as { pins: Array<{ pin?: unknown; value?: unknown }> }).pins
+        .filter((pinState): pinState is { pin: number; value: number } => typeof pinState?.pin === "number" && typeof pinState?.value === "number");
+      // All or nothing: a pin the board does not have rejects the whole batch (API 1.5.0).
+      const errors = entries.map(({ pin }) => pinError(pin)).filter((error): error is string => error !== undefined);
+      if (errors.length > 0) {
+        sendMessageToParent({ type: SimulatorActionType.BATCH_SET_PIN_STATE, success: false, error: errors.join("; ") }, allowedOrigin);
+        return;
+      }
+      for (const { pin, value } of entries) onSetPinState(pin, value);
+      sendMessageToParent({ type: SimulatorActionType.BATCH_SET_PIN_STATE, success: true }, allowedOrigin);
+    };
+
+    const handleSerialInput = (payload: unknown): void => {
+      if (typeof (payload as { data?: unknown })?.data !== "string") {
+        sendMessageToParent({ type: SimulatorActionType.SERIAL_INPUT, success: false, error: "payload.data must be a string" }, allowedOrigin);
+        return;
+      }
+      const { data, port } = payload as { data: string; port?: unknown };
+      if (port === undefined || port === 0) {
+        onSerialInput(data);
+      } else {
+        const ports = getBoardInfo?.()?.serialPorts ?? 1;
+        if (!Number.isInteger(port) || (port as number) < 0 || (port as number) >= ports) {
+          sendMessageToParent({ type: SimulatorActionType.SERIAL_INPUT, success: false, error: `payload.port must be an integer from 0 to ${ports - 1}` }, allowedOrigin);
+          return;
+        }
+        onSerialInput(data, port as number);
+      }
+      sendMessageToParent({ type: SimulatorActionType.SERIAL_INPUT, success: true }, allowedOrigin);
+    };
+
+    const handleSetTimeout = (payload: unknown): void => {
+      if (typeof (payload as { timeout?: unknown })?.timeout !== "number" || (payload as { timeout: number }).timeout < 0) {
+        sendMessageToParent({ type: SimulatorActionType.SET_SIMULATION_TIMEOUT, success: false, error: "payload.timeout must be a non-negative number" }, allowedOrigin);
+        return;
+      }
+      onSetSimulationTimeout((payload as { timeout: number }).timeout / 1000);
+      sendMessageToParent({ type: SimulatorActionType.SET_SIMULATION_TIMEOUT, success: true }, allowedOrigin);
+    };
+
+    const handleSetOutputTab = (payload: unknown): void => {
+      const validTabs = ["compiler", "messages", "registry", "debug"];
+      if (typeof (payload as { tab?: unknown })?.tab !== "string" || !validTabs.includes((payload as { tab: string }).tab)) {
+        sendMessageToParent({ type: SimulatorActionType.SET_OUTPUT_TAB, success: false, error: `payload.tab must be one of: ${validTabs.join(", ")}` }, allowedOrigin);
+        return;
+      }
+      onSetOutputTab((payload as { tab: "compiler" | "messages" | "registry" | "debug" }).tab);
+      sendMessageToParent({ type: SimulatorActionType.SET_OUTPUT_TAB, success: true }, allowedOrigin);
+    };
+
+    const handleGetState = (): void => {
+      const state = getSimulationState();
+      sendMessageToParent({ type: SimulatorActionType.GET_SIMULATION_STATE, success: true, data: state }, allowedOrigin);
+    };
+
+    const handleGetFullState = (): void => {
+      const info = getBoardInfo?.();
+      const data: ExternalStateData = {
+        board: info?.board ?? DEFAULT_BOARD_ID,
+        boardName: info?.boardName ?? "Arduino UNO",
+        ...(info?.runtime ? { runtime: info.runtime } : {}),
+        state: getSimulationState(),
+        serialPorts: info?.serialPorts ?? 1,
+      };
+      sendMessageToParent({ type: SimulatorActionType.GET_STATE, success: true, data }, allowedOrigin);
+    };
+
+    const handleGetServerStatus = (): void => {
+      const status = getServerStatus();
+      sendMessageToParent({ type: SimulatorActionType.GET_SERVER_STATUS, success: true, data: status }, allowedOrigin);
+    };
+
     const handleMessage = (event: MessageEvent): void => {
       if (allowedOrigin !== "*" && event.origin !== allowedOrigin) return;
       // Embedded, only the embedding page itself may drive the simulator.
@@ -293,7 +293,7 @@ export function useExternalApi(params: UseExternalApiParams): void {
   }, [
     allowedOrigin, onLoadCode, onStartSimulation, onStopSimulation,
     onPauseSimulation, onResumeSimulation, onSetPinState, getPinState,
-    onSerialInput, onSetSimulationTimeout, onSetOutputTab, getSimulationState, getServerStatus,
+    onSerialInput, onSetSimulationTimeout, onSetOutputTab, getSimulationState, getServerStatus, getBoardInfo,
   ]);
 }
 

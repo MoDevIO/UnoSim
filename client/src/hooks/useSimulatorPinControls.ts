@@ -52,6 +52,7 @@ export function useSimulatorPinControls(params: {
     [simulationStatus, sendMessage, setPinStates, showSimulationNotActiveToast, params.capabilities],
   );
 
+  const { sendAnalogValue } = params;
   const handleAnalogChange = useCallback(
     (pin: number, newValue: number) => {
       if (params.capabilities && !params.capabilities.canUseRealtimeControls) return;
@@ -60,7 +61,7 @@ export function useSimulatorPinControls(params: {
         return;
       }
 
-      if (params.sendAnalogValue) params.sendAnalogValue(pin, newValue);
+      if (sendAnalogValue) sendAnalogValue(pin, newValue);
       else sendMessage({ type: "set_pin_value", pin, value: newValue });
 
       // Update local pin state immediately for responsive UI
@@ -79,7 +80,7 @@ export function useSimulatorPinControls(params: {
         return newStates;
       });
     },
-    [simulationStatus, sendMessage, params.sendAnalogValue, setPinStates, showSimulationNotActiveToast, params.capabilities],
+    [simulationStatus, sendMessage, sendAnalogValue, setPinStates, showSimulationNotActiveToast, params.capabilities],
   );
 
   return {

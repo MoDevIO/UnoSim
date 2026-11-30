@@ -44,6 +44,8 @@ export function useSerialIO() {
       setRenderedSerialText((prev) => limitSerialText(prev + char));
     });
     rendererRef.current = renderer;
+    // One map for the hook's lifetime, only ever cleared.
+    const pendingOutput = pendingOutputRef.current;
 
     return () => {
       renderer.clear();
@@ -52,7 +54,7 @@ export function useSerialIO() {
         clearTimeout(emitDebounceRef.current);
         emitDebounceRef.current = null;
       }
-      pendingOutputRef.current.clear();
+      pendingOutput.clear();
     };
   }, []);
 

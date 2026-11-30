@@ -24,6 +24,7 @@ import type {
   SimTelemetryPayload,
   OperationErrorPayload,
 } from "@/types/websocket";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 const logger = new Logger("useWebSocketHandler");
 
@@ -488,10 +489,13 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     }
   };
 
+  // The effects below run on their own triggers only; this always handles a message with the current state.
+  const handleMessage = useEventCallback(processMessage);
+
   // Ensure we process any messages that might already be queued at mount time.
   // This guards against test mocks that provide an initial messageQueue value
   // and ensures deterministic processing on first render.
-  useEffect(() => {
+  const processInitialQueue = useEventCallback(() => {
     try {
       // Prefer consuming the hook's queue, but fall back to reading the
       // `messageQueue` array directly if the mock/manager returns an empty
@@ -507,13 +511,16 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
 
       if (initial && initial.length > 0) {
         for (const message of initial) {
-          processMessage(message);
+          handleMessage(message);
         }
       }
     } catch {
       // swallow - defensive
     }
-  }, []);
+  });
+  useEffect(() => {
+    processInitialQueue();
+  }, [processInitialQueue]);
 
   // Explicit manager subscription + cleanup (socket.off style cleanup via the unsubscribe)
   useEffect(() => {
@@ -541,9 +548,9 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     }
 
     for (const message of messages) {
-      processMessage(message);
+      handleMessage(message);
     }
-  }, [messageQueue, consumeMessages, addDebugMessage]);
+  }, [messageQueue, consumeMessages, addDebugMessage, handleMessage]);
 
   // The server ends a connection's simulation and releases its slot when the socket
   // closes, and a reconnect opens a new session without it. Mirror that locally so
@@ -551,10 +558,7 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
   const wasConnectedRef = useRef(isConnected);
   const simulationStatusRef = useRef(simulationStatus);
   simulationStatusRef.current = simulationStatus;
-  useEffect(() => {
-    const connectionLost = wasConnectedRef.current && !isConnected;
-    wasConnectedRef.current = isConnected;
-    if (!connectionLost) return;
+  const endRunOnConnectionLoss = useEventCallback(() => {
     // A browser run does not depend on the connection and continues (plan P3.5).
     if (getRuntimeHub().browserRunActive) return;
     lastServerReportedStatusRef.current = null;
@@ -563,7 +567,12 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     appendRenderedText("--- Simulation stopped: connection to the server was lost ---\n");
     setSimulationStatus("idle");
     resetStoppedSimulation();
-  }, [isConnected]);
+  });
+  useEffect(() => {
+    const connectionLost = wasConnectedRef.current && !isConnected;
+    wasConnectedRef.current = isConnected;
+    if (connectionLost) endRunOnConnectionLoss();
+  }, [isConnected, endRunOnConnectionLoss]);
 
   return { sendMessage, isConnected };
 }

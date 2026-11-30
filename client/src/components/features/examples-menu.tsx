@@ -117,9 +117,11 @@ export function ExamplesMenu({
     ++loadGeneration.current;
     void loadGroup("builtin");
     void loadGroup("external");
+    // The same object loadGroup fills in; the cleanup aborts what is in flight then.
+    const inFlight = controllers.current;
     return () => {
-      controllers.current.builtin?.abort();
-      controllers.current.external?.abort();
+      inFlight.builtin?.abort();
+      inFlight.external?.abort();
     };
   }, [open, override, loadGroup]);
 

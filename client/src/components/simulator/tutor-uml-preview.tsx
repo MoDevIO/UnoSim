@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { acceptTutorUmlImage } from "@/lib/tutor-uml-image";
 import { reportTutorGraphic } from "@/lib/tutor-diagnostics";
 import { useTutorStrings } from "@/lib/tutor-strings";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 const SCROLL_STEPS = new Map<string, ScrollToOptions>([
   ["ArrowLeft", { left: -40, top: 0 }], ["ArrowRight", { left: 40, top: 0 }],
@@ -39,25 +40,29 @@ export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorU
   const zoomViewport = useRef<HTMLElement>(null);
   const viewportId = useId();
   const keyboardHelpId = useId();
+  // The diagram's profile and kind label the report; a new image, not a new label, renders again.
+  const reportRendererProblem = useEventCallback((outcome: "rejected" | "failed") => {
+    reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome, reason: "renderer-failed" });
+  });
   useEffect(() => {
     setOpen(false);
     setFailed(null);
     if (!acceptTutorUmlImage(image, 0)) {
       setResource(null);
       setFailed(subject);
-      reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "rejected", reason: "renderer-failed" });
+      reportRendererProblem("rejected");
       return;
     }
     let url: string;
     try { url = URL.createObjectURL(new Blob([image.svg], { type: "image/svg+xml" })); }
     catch {
       setFailed(subject);
-      reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "failed", reason: "renderer-failed" });
+      reportRendererProblem("failed");
       return;
     }
     setResource({ url, subject, image });
     return () => URL.revokeObjectURL(url);
-  }, [image, subject]);
+  }, [image, subject, reportRendererProblem]);
   if (failed === subject) return <output className="mt-2 block text-ui-sm text-muted-foreground">{t.question.graphicRenderFailed}</output>;
   if (resource?.subject !== subject || resource?.image !== image || !image) return null;
   const description = `${t.uml.diagrams[diagram.kind]}: ${diagram.purpose}`;
