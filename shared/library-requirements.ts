@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { boundedArray } from "./bounded-array";
 import { INPUT_LIMITS } from "./input-limits";
 
@@ -13,14 +13,18 @@ const LIBRARY_NAME = /^[A-Za-z0-9][A-Za-z0-9 _.+-]*$/;
 /** An exact version: no range, wildcard, branch or `latest`. */
 const LIBRARY_VERSION = /^\d+(?:\.\d+){1,2}(?:-[0-9A-Za-z.]+)?$/;
 
-export const libraryNameSchema = z.string().min(1).max(INPUT_LIMITS.compile.maxLibraryNameChars).regex(LIBRARY_NAME);
-export const libraryVersionSchema = z.string().min(1).max(64).regex(LIBRARY_VERSION);
+export const libraryNameSchema = z.string().check(
+  z.minLength(1),
+  z.maxLength(INPUT_LIMITS.compile.maxLibraryNameChars),
+  z.regex(LIBRARY_NAME),
+);
+export const libraryVersionSchema = z.string().check(z.minLength(1), z.maxLength(64), z.regex(LIBRARY_VERSION));
 
-export const libraryRequirementSchema = z.object({ name: libraryNameSchema, version: libraryVersionSchema }).strict();
+export const libraryRequirementSchema = z.strictObject({ name: libraryNameSchema, version: libraryVersionSchema });
 export type LibraryRequirement = z.infer<typeof libraryRequirementSchema>;
 
 /** The direct requirements of a project: each name once, with one exact version. */
-export const projectLibrariesSchema = boundedArray(libraryRequirementSchema, INPUT_LIMITS.compile.maxLibraries).superRefine((list, ctx) => {
+export const projectLibrariesSchema = boundedArray(libraryRequirementSchema, INPUT_LIMITS.compile.maxLibraries).check(z.superRefine((list, ctx) => {
   const seen = new Set<string>();
   for (const [index, requirement] of list.entries()) {
     if (seen.has(requirement.name)) {
@@ -28,4 +32,4 @@ export const projectLibrariesSchema = boundedArray(libraryRequirementSchema, INP
     }
     seen.add(requirement.name);
   }
-});
+}));

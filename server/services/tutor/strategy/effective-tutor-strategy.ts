@@ -1,21 +1,18 @@
-import { z } from "zod";
+import { z } from "@shared/zod";
 
 const SAFE_ID = /^[a-z][a-z0-9-]{0,63}$/;
 
-const questionKindWeightsSchema = z.object({
-  recall: z.number().int().min(0).max(100),
-  concept: z.number().int().min(0).max(100),
-  application: z.number().int().min(0).max(100),
-  prediction: z.number().int().min(0).max(100),
-  transfer: z.number().int().min(0).max(100),
-}).strict().refine(
-  (value) => Object.values(value).reduce((sum, weight) => sum + weight, 0) === 100,
-  "Question-kind weights must sum to 100",
-);
+const questionKindWeightsSchema = z.strictObject({
+  recall: z.number().check(z.int(), z.gte(0), z.lte(100)),
+  concept: z.number().check(z.int(), z.gte(0), z.lte(100)),
+  application: z.number().check(z.int(), z.gte(0), z.lte(100)),
+  prediction: z.number().check(z.int(), z.gte(0), z.lte(100)),
+  transfer: z.number().check(z.int(), z.gte(0), z.lte(100)),
+}).check(z.refine((value) => Object.values(value).reduce((sum, weight) => sum + weight, 0) === 100, "Question-kind weights must sum to 100"));
 
-export const effectiveTutorStrategySchema = z.object({
+export const effectiveTutorStrategySchema = z.strictObject({
   schemaVersion: z.literal(1),
-  id: z.string().regex(SAFE_ID),
+  id: z.string().check(z.regex(SAFE_ID)),
   questionKindWeights: questionKindWeightsSchema,
   sketchSpecificity: z.enum(["prefer", "strict"]),
   repetition: z.enum(["strict", "relaxed"]),
@@ -26,7 +23,7 @@ export const effectiveTutorStrategySchema = z.object({
   feedbackVerbosity: z.enum(["short", "detailed"]),
   hintFirst: z.boolean(),
   adaptiveDifficulty: z.literal("current-contract"),
-}).strict();
+});
 
 export type EffectiveTutorStrategy = z.infer<typeof effectiveTutorStrategySchema>;
 export type TutorStrategyResolutionSource = "example" | "repository" | "built-in";

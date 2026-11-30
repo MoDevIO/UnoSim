@@ -1,12 +1,10 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { INPUT_LIMITS } from "./input-limits";
 import { examplesRefSchema, fullCommitShaSchema, repositorySlugSchema } from "./examples";
 import { boundedArray } from "./bounded-array";
 import { tutorUmlDiagramSchema } from "./tutor-uml";
 
-export const tutorModelSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/, "Invalid tutor model identifier");
+export const tutorModelSchema = z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/, "Invalid tutor model identifier"));
 
 export const TUTOR_DIFFICULTY_MIN = 1;
 export const TUTOR_DIFFICULTY_MAX = 100;
@@ -16,10 +14,10 @@ export const TUTOR_ADAPTIVE_RATING_WINDOW = 4;
 export const TUTOR_ADAPTIVE_MIN_STEP = -6;
 export const TUTOR_ADAPTIVE_MAX_STEP = 4;
 
-export const tutorDifficultySchema = z.number().int().min(TUTOR_DIFFICULTY_MIN).max(TUTOR_DIFFICULTY_MAX);
+export const tutorDifficultySchema = z.number().check(z.int(), z.gte(TUTOR_DIFFICULTY_MIN), z.lte(TUTOR_DIFFICULTY_MAX));
 export type TutorDifficulty = z.infer<typeof tutorDifficultySchema>;
 
-export const tutorAnswerRatingSchema = z.number().int().min(1).max(5);
+export const tutorAnswerRatingSchema = z.number().check(z.int(), z.gte(1), z.lte(5));
 export type TutorAnswerRating = z.infer<typeof tutorAnswerRatingSchema>;
 
 export const TUTOR_RATING_DIFFICULTY_DELTAS: Record<TutorAnswerRating, number> = {
@@ -35,28 +33,28 @@ export const tutorResponseStyleSchema = z.enum(["normal", "philosophical"]);
 export const tutorQuestionKindSchema = z.enum(["recall", "concept", "application", "prediction", "transfer"]);
 export const tutorLearningPhaseSchema = z.enum(["LEARN", "DEEPEN", "EXPAND"]);
 export const tutorStrategySourceSchema = z.enum(["built-in", "repository"]);
-export const tutorCourseContentContextSchema = z.object({
+export const tutorCourseContentContextSchema = z.strictObject({
   repository: repositorySlugSchema,
   ref: examplesRefSchema,
   revision: fullCommitShaSchema,
-  exampleId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/).optional(),
-}).strict();
+  exampleId: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/))),
+});
 export const tutorCourseContentSessionSchema = z.uuid();
 export type TutorCourseContentContext = z.infer<typeof tutorCourseContentContextSchema>;
 const tutorLearningMetadataFields = {
-  topicId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  conceptId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  questionId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  indicatorId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  questionKind: tutorQuestionKindSchema.optional(),
-  strategyId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  strategySource: tutorStrategySourceSchema.optional(),
-  contentRevision: z.string().regex(/^[a-f0-9]{40}$/i).optional(),
-  learningPhase: tutorLearningPhaseSchema.optional(),
-  activeTopicId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  masteredTopicIds: boundedArray(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/), 64).optional(),
-  progressionBlockedReason: z.literal("content-exhausted").optional(),
-  extensionTargetTopicId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
+  topicId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  conceptId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  questionId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  indicatorId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  questionKind: z.optional(tutorQuestionKindSchema),
+  strategyId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  strategySource: z.optional(tutorStrategySourceSchema),
+  contentRevision: z.optional(z.string().check(z.regex(/^[a-f0-9]{40}$/i))),
+  learningPhase: z.optional(tutorLearningPhaseSchema),
+  activeTopicId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  masteredTopicIds: z.optional(boundedArray(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/)), 64)),
+  progressionBlockedReason: z.optional(z.literal("content-exhausted")),
+  extensionTargetTopicId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
 };
 
 /**
@@ -65,22 +63,22 @@ const tutorLearningMetadataFields = {
  * fits the focus. The free Tutor answers in all but `active`.
  */
 /** An aspect of the sketch the learner can choose to deepen (aspect flow). */
-export const tutorAspectIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
-export const tutorAspectChoiceSchema = z.object({
+export const tutorAspectIdSchema = z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/));
+export const tutorAspectChoiceSchema = z.strictObject({
   id: tutorAspectIdSchema,
-  title: z.string().trim().min(1).max(160),
+  title: z.string().check(z.trim(), z.minLength(1), z.maxLength(160)),
   state: z.enum(["open", "shown", "done"]),
-}).strict();
+});
 export type TutorAspectChoice = z.infer<typeof tutorAspectChoiceSchema>;
 /** The learner's choice as a request field: an aspect, `null` to clear it, absent to leave it. */
-export const tutorAspectFocusRequestSchema = tutorAspectIdSchema.nullable().optional();
+export const tutorAspectFocusRequestSchema = z.optional(z.nullable(tutorAspectIdSchema));
 
-export const tutorFocusProgressSchema = z.object({
+export const tutorFocusProgressSchema = z.strictObject({
   state: z.enum(["active", "completed", "open", "paused"]),
-  understoodAreas: z.number().int().min(0).max(8),
-  totalAreas: z.number().int().min(1).max(8),
-  openAreas: boundedArray(z.string().trim().min(1).max(160), 8),
-}).strict();
+  understoodAreas: z.number().check(z.int(), z.gte(0), z.lte(8)),
+  totalAreas: z.number().check(z.int(), z.gte(1), z.lte(8)),
+  openAreas: boundedArray(z.string().check(z.trim(), z.minLength(1), z.maxLength(160)), 8),
+});
 export type TutorFocusProgress = z.infer<typeof tutorFocusProgressSchema>;
 
 /** Own answer attempts after which the reference answer may be requested (LearningQuestions R-SUP-3). */
@@ -103,10 +101,10 @@ export type TutorQuestionOutcome = z.infer<typeof tutorQuestionOutcomeSchema>;
 export const tutorLearnerInputSchema = z.enum(["answer", "clarification", "help"]);
 export type TutorLearnerInput = z.infer<typeof tutorLearnerInputSchema>;
 
-const supportCountSchema = z.number().int().min(0).max(1_000);
+const supportCountSchema = z.number().check(z.int(), z.gte(0), z.lte(1_000));
 
 /** The server-owned learning-support state of the asked question (LearningQuestions R-SUP-6). */
-export const tutorSupportStateSchema = z.object({
+export const tutorSupportStateSchema = z.strictObject({
   session: z.uuid(),
   questionHandle: z.uuid(),
   answerAttempts: supportCountSchema,
@@ -118,7 +116,7 @@ export const tutorSupportStateSchema = z.object({
   /** The reference answer was shown for this question. */
   referenceShown: z.boolean(),
   outcome: tutorQuestionOutcomeSchema,
-}).strict();
+});
 export type TutorSupportState = z.infer<typeof tutorSupportStateSchema>;
 
 /** Binds an action to the server's support session and question; a retry repeats the same `actionId`. */
@@ -135,31 +133,31 @@ function withDefaultResponseStyle(value: unknown): unknown {
 }
 
 export const tutorContentFields = {
-  feedback: z.string().trim().min(1).max(INPUT_LIMITS.tutor.maxFeedbackChars).optional(),
-  question: z.string().trim().min(1).max(2_000),
-  topic: z.string().trim().min(1).max(120).optional(),
-  difficulty: tutorDifficultySchema.optional(),
-  mermaid: z.string().trim().min(1).max(12_000).optional(),
-  diagram: tutorUmlDiagramSchema.optional(),
+  feedback: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxFeedbackChars))),
+  question: z.string().check(z.trim(), z.minLength(1), z.maxLength(2_000)),
+  topic: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(120))),
+  difficulty: z.optional(tutorDifficultySchema),
+  mermaid: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(12_000))),
+  diagram: z.optional(tutorUmlDiagramSchema),
   /** Application-owned delivery status, independent of the browser renderer. */
-  graphicStatus: z.enum(["provided", "unavailable", "not-useful"]).optional(),
-  focusProgress: tutorFocusProgressSchema.optional(),
-  aspectChoices: boundedArray(tutorAspectChoiceSchema, 16).optional(),
-  aspectFocus: tutorAspectIdSchema.optional(),
+  graphicStatus: z.optional(z.enum(["provided", "unavailable", "not-useful"])),
+  focusProgress: z.optional(tutorFocusProgressSchema),
+  aspectChoices: z.optional(boundedArray(tutorAspectChoiceSchema, 16)),
+  aspectFocus: z.optional(tutorAspectIdSchema),
   ...tutorLearningMetadataFields,
 };
 
-const tutorNormalContentResultSchema = z.object({
+const tutorNormalContentResultSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: tutorAnswerRatingSchema.optional(),
+  answerRating: z.optional(tutorAnswerRatingSchema),
   responseStyle: z.literal("normal"),
-}).strict();
+});
 
-const tutorPhilosophicalContentResultSchema = z.object({
+const tutorPhilosophicalContentResultSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: z.never().optional(),
+  answerRating: z.optional(z.never()),
   responseStyle: z.literal("philosophical"),
-}).strict();
+});
 
 const tutorContentResultUnionSchema = z.discriminatedUnion("responseStyle", [
   tutorNormalContentResultSchema,
@@ -186,47 +184,43 @@ export function calculateNextTutorDifficulty(
 
 
 
-export const tutorModelsResponseSchema = z
-  .object({
+export const tutorModelsResponseSchema = z.strictObject({
     models: boundedArray(tutorModelSchema, 256),
-  })
-  .strict();
+  });
 
 /** The aspects a new learning round can start with (`POST /api/tutor/aspects`); empty fields as in a question. */
-export const tutorStartAspectsResponseSchema = z
-  .object({
-    aspectChoices: boundedArray(tutorAspectChoiceSchema, 16).optional(),
-    aspectFocus: tutorAspectIdSchema.optional(),
-    focusProgress: tutorFocusProgressSchema.optional(),
-  })
-  .strict();
+export const tutorStartAspectsResponseSchema = z.strictObject({
+    aspectChoices: z.optional(boundedArray(tutorAspectChoiceSchema, 16)),
+    aspectFocus: z.optional(tutorAspectIdSchema),
+    focusProgress: z.optional(tutorFocusProgressSchema),
+  });
 export type TutorStartAspects = z.infer<typeof tutorStartAspectsResponseSchema>;
 
-export const tutorContentResultSchema = z.preprocess(withDefaultResponseStyle, tutorContentResultUnionSchema);
+export const tutorContentResultSchema = z.pipe(z.transform(withDefaultResponseStyle), tutorContentResultUnionSchema);
 
 export type TutorContentResult = z.infer<typeof tutorContentResultSchema>;
 
 const tutorDialogFields = {
-  question: z.string().trim().min(1).max(2_000),
-  answer: z.string().trim().min(1).max(INPUT_LIMITS.tutor.maxAnswerChars),
-  feedback: z.string().trim().min(1).max(INPUT_LIMITS.tutor.maxFeedbackChars).optional(),
+  question: z.string().check(z.trim(), z.minLength(1), z.maxLength(2_000)),
+  answer: z.string().check(z.trim(), z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxAnswerChars)),
+  feedback: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxFeedbackChars))),
   ...tutorLearningMetadataFields,
 };
 
-const tutorNormalDialogTurnSchema = z.object({
+const tutorNormalDialogTurnSchema = z.strictObject({
   ...tutorDialogFields,
-  answerRating: tutorAnswerRatingSchema.optional(),
+  answerRating: z.optional(tutorAnswerRatingSchema),
   responseStyle: z.literal("normal"),
-}).strict();
+});
 
-const tutorPhilosophicalDialogTurnSchema = z.object({
+const tutorPhilosophicalDialogTurnSchema = z.strictObject({
   ...tutorDialogFields,
-  answerRating: z.never().optional(),
+  answerRating: z.optional(z.never()),
   responseStyle: z.literal("philosophical"),
-}).strict();
+});
 
-export const tutorDialogTurnSchema = z.preprocess(
-  withDefaultResponseStyle,
+export const tutorDialogTurnSchema = z.pipe(
+  z.transform(withDefaultResponseStyle),
   z.discriminatedUnion("responseStyle", [tutorNormalDialogTurnSchema, tutorPhilosophicalDialogTurnSchema]),
 );
 
@@ -236,37 +230,37 @@ export type TutorDialogTurn = z.infer<typeof tutorDialogTurnSchema>;
 
 
 const tutorResponseFields = {
-  provider: z.string().min(1).max(64),
-  model: z.string().min(1).max(128),
-  courseContentSession: tutorCourseContentSessionSchema.optional(),
+  provider: z.string().check(z.minLength(1), z.maxLength(64)),
+  model: z.string().check(z.minLength(1), z.maxLength(128)),
+  courseContentSession: z.optional(tutorCourseContentSessionSchema),
   /** Present when the request opted into the learning-support cycle. */
-  support: tutorSupportStateSchema.optional(),
+  support: z.optional(tutorSupportStateSchema),
   /** How a typed input was understood; only `answer` is rated. */
-  learnerInput: tutorLearnerInputSchema.optional(),
+  learnerInput: z.optional(tutorLearnerInputSchema),
   /**
    * Whether an answer in the support cycle closed its question (`closed`, the response asks the next one) or
    * left it open (`open`, the same question again, possibly bound anew to changed code). The server decides;
    * a new question handle alone does not mean the question was closed (LearningQuestions 10.7).
    */
-  questionStatus: z.enum(["open", "closed"]).optional(),
+  questionStatus: z.optional(z.enum(["open", "closed"])),
 };
 
-const tutorNormalResponseSchema = z.object({
+const tutorNormalResponseSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: tutorAnswerRatingSchema.optional(),
+  answerRating: z.optional(tutorAnswerRatingSchema),
   responseStyle: z.literal("normal"),
   ...tutorResponseFields,
-}).strict();
+});
 
-const tutorPhilosophicalResponseSchema = z.object({
+const tutorPhilosophicalResponseSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: z.never().optional(),
+  answerRating: z.optional(z.never()),
   responseStyle: z.literal("philosophical"),
   ...tutorResponseFields,
-}).strict();
+});
 
-export const tutorResponseSchema = z.preprocess(
-  withDefaultResponseStyle,
+export const tutorResponseSchema = z.pipe(
+  z.transform(withDefaultResponseStyle),
   z.discriminatedUnion("responseStyle", [tutorNormalResponseSchema, tutorPhilosophicalResponseSchema]),
 );
 

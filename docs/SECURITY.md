@@ -204,8 +204,10 @@ development startup reject the flag.
   element of an oversized array, and a 1 MiB body of invalid elements cost
   500 000 issues and several hundred MiB. Zod 4.6.6 and later stop at the length
   issue themselves (GHSA-mrhx-c7xc-m3w5); `boundedArray` stays the rule for every
-  new array schema, and a test keeps `z.array(…).max(…)` out of `shared/` and
-  `server/`. Arrays without a limit remain in messages the server sends to the
+  new array schema, and a test keeps a length limit directly on `z.array(…)`
+  (`.max(…)`, or `.check(… z.maxLength(…))` of zod/mini) out of `shared/` and
+  `server/`. Schemas import `z` from `shared/zod.ts` (zod/mini with the English
+  messages; ESLint refuses a direct `zod` import). Arrays without a limit remain in messages the server sends to the
   client (`pin_state_batch`, `io_registry`) and in responses of the configured
   Tutor provider (`choices`, `data` in `kiconnect-provider.ts`): their source is
   the own server or configuration, not the requester.

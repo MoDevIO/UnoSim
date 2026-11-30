@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { boundedArray } from "./bounded-array";
 import { TUTOR_UML_PROFILE, type TutorUmlKind } from "./tutor-uml-profile";
 export { TUTOR_UML_PROFILE, TUTOR_UML_LIMITS } from "./tutor-uml-profile";
@@ -10,19 +10,14 @@ export interface UmlCodeContext {
   readonly entryFile: string;
   readonly board: string;
 }
-export const umlSourceRefSchema = z
-  .strictObject({
-    file: z.string().min(1).max(180),
-    startLine: z.number().int().positive(),
-    endLine: z.number().int().positive(),
-  })
-  .refine((r) => r.endLine >= r.startLine);
+export const umlSourceRefSchema = z.strictObject({
+    file: z.string().check(z.minLength(1), z.maxLength(180)),
+    startLine: z.number().check(z.int(), z.positive()),
+    endLine: z.number().check(z.int(), z.positive()),
+  }).check(z.refine((r) => r.endLine >= r.startLine));
 export type UmlSourceRef = z.infer<typeof umlSourceRefSchema>;
-const text = z.string().trim().min(1).max(320);
-const identifier = z
-  .string()
-  .regex(/^[A-Za-z_]\w*$/)
-  .max(100);
+const text = z.string().check(z.trim(), z.minLength(1), z.maxLength(320));
+const identifier = z.string().check(z.regex(/^[A-Za-z_]\w*$/), z.maxLength(100));
 export type UmlActivityStep =
   | { type: "action"; code: string; ref: UmlSourceRef }
   | {
@@ -38,7 +33,7 @@ export type UmlActivityStep =
       ref: UmlSourceRef;
       body: UmlActivityStep[];
     };
-const stepSchema: z.ZodType<UmlActivityStep> = z.lazy(() =>
+const stepSchema: z.ZodMiniType<UmlActivityStep> = z.lazy(() =>
   z.discriminatedUnion("type", [
     z.strictObject({
       type: z.literal("action"),
@@ -98,12 +93,10 @@ export const umlExcerptActivityProposalSchema = z.strictObject({
    * statements of `loop()` before it that set the variables of its condition: the next pass runs them again.
    * Empty when the condition reads its value itself, as `digitalRead(2) == LOW` does.
    */
-  enclosing: z
-    .strictObject({
+  enclosing: z.optional(z.strictObject({
       function: z.literal("loop"),
       inputs: boundedArray(z.strictObject({ type: z.literal("action"), code: text, ref: umlSourceRefSchema }), 3),
-    })
-    .optional(),
+    })),
 });
 export type UmlExcerptActivityProposal = z.infer<
   typeof umlExcerptActivityProposalSchema
@@ -237,22 +230,14 @@ export interface TutorUmlDiagram {
 
 /** Transport schema is app-owned and must never be merged into the provider proposal schema. */
 export const tutorUmlImageSchema = z.strictObject({
-  svg: z
-    .string()
-    .min(1)
-    .max(512 * 1024),
-  width: z.number().positive().max(2400),
-  height: z.number().positive().max(4000),
-  bytes: z
-    .number()
-    .int()
-    .positive()
-    .max(512 * 1024),
-  rendererRevision: z.string().min(1).max(160),
+  svg: z.string().check(z.minLength(1), z.maxLength(512 * 1024)),
+  width: z.number().check(z.positive(), z.lte(2400)),
+  height: z.number().check(z.positive(), z.lte(4000)),
+  bytes: z.number().check(z.int(), z.positive(), z.lte(512 * 1024)),
+  rendererRevision: z.string().check(z.minLength(1), z.maxLength(160)),
 });
 export type TutorUmlImage = z.infer<typeof tutorUmlImageSchema>;
-export const tutorUmlDiagramSchema = z
-  .strictObject({
+export const tutorUmlDiagramSchema = z.strictObject({
     version: z.literal(1),
     profile: z.literal(TUTOR_UML_PROFILE),
     kind: z.enum(["activity", "class", "sequence"]),
@@ -262,10 +247,7 @@ export const tutorUmlDiagramSchema = z
       umlClassProposalSchema,
       umlSequenceProposalSchema,
     ]),
-    image: tutorUmlImageSchema.optional(),
-  })
-  .refine(
-    (diagram) =>
+    image: z.optional(tutorUmlImageSchema),
+  }).check(z.refine((diagram) =>
       diagram.kind === diagram.proposal.kind &&
-      diagram.purpose === diagram.proposal.purpose,
-  );
+      diagram.purpose === diagram.proposal.purpose));

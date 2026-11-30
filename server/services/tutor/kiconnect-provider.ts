@@ -1,5 +1,5 @@
 import { beginTutorProviderAttempt, reportTutorDiagnostic, reportTutorMermaidField, reportTutorModel, reportTutorModelList, reportTutorReviewDraft } from "./tutor-diagnostics";
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { tutorDifficultySchema, tutorAnswerRatingSchema, tutorResponseStyleSchema, type TutorContentResult } from "@shared/tutor";
 import { config } from "../../config";
 import {
@@ -51,20 +51,20 @@ const completionChoicesSchema = z.array(z.object({
   message: z.object({
     content: z.unknown(),
   }),
-})).min(1);
+})).check(z.minLength(1));
 
 const completionSchema = z.object({
-  model: z.string().min(1).optional(),
+  model: z.optional(z.string().check(z.minLength(1))),
   choices: completionChoicesSchema,
 });
 
 const structuredCompletionSchema = z.object({
-  model: z.string().min(1).optional(),
+  model: z.optional(z.string().check(z.minLength(1))),
   choices: completionChoicesSchema,
 });
 
 const modelsSchema = z.object({
-  data: z.array(z.object({ id: z.string().min(1).max(128) })),
+  data: z.array(z.object({ id: z.string().check(z.minLength(1), z.maxLength(128)) })),
 });
 
 interface ChatCompletionRequestBody {

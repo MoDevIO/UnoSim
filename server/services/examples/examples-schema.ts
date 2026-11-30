@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { boardIdSchema } from "@shared/boards";
 import type { ExampleTutorAnnotation } from "../course-content/embedded-tutor-annotation";
 import { boundedArray } from "@shared/bounded-array";
@@ -8,25 +8,25 @@ const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const SAFE_FILE_NAME = /^[A-Z0-9][A-Z0-9_.-]{0,127}\.(?:ino|h)$/i;
 
 export const manifestFileSchema = z.object({
-  name: z.string().min(1).max(128).regex(SAFE_FILE_NAME),
-  path: z.string().min(1).max(512),
+  name: z.string().check(z.minLength(1), z.maxLength(128), z.regex(SAFE_FILE_NAME)),
+  path: z.string().check(z.minLength(1), z.maxLength(512)),
 });
 
 export const manifestExampleSchema = z.object({
-  id: z.string().regex(SAFE_ID),
-  title: z.string().min(1).max(160),
-  category: z.string().min(1).max(100),
-  description: z.string().max(500).optional(),
+  id: z.string().check(z.regex(SAFE_ID)),
+  title: z.string().check(z.minLength(1), z.maxLength(160)),
+  category: z.string().check(z.minLength(1), z.maxLength(100)),
+  description: z.optional(z.string().check(z.maxLength(500))),
   /** The board the example is written for (plan P4.6); optional, and an id this version does not know counts as none. */
-  board: boardIdSchema.optional().catch(undefined),
+  board: z.catch(z.optional(boardIdSchema), undefined),
   files: boundedArray(manifestFileSchema, 100, 1),
-  main: z.string().regex(SAFE_FILE_NAME),
+  main: z.string().check(z.regex(SAFE_FILE_NAME)),
 });
 
 export const examplesManifestSchema = z.object({
   schemaVersion: z.literal(1),
-  repository: z.string().max(256).optional(),
-  ref: z.string().max(128).optional(),
+  repository: z.optional(z.string().check(z.maxLength(256))),
+  ref: z.optional(z.string().check(z.maxLength(128))),
   examples: boundedArray(manifestExampleSchema, 1000),
 });
 

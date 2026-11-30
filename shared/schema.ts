@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import type { PinMode } from "./types/arduino.types";
 import { INPUT_LIMITS, isSafeHeaderName } from "./input-limits";
 import { boardIdSchema, findBoardByFqbn } from "./boards";
@@ -16,25 +16,23 @@ export interface Sketch {
   updatedAt: Date;
 }
 
-const serialPortSchema = z.number().int().min(0).max(INPUT_LIMITS.webSocket.maxSerialPort);
+const serialPortSchema = z.number().check(z.int(), z.minimum(0), z.maximum(INPUT_LIMITS.webSocket.maxSerialPort));
 
-const compilerHeaderSchema = z
-  .object({
-    name: z.string().refine(
-      (name) => {
-        if (name.length > INPUT_LIMITS.compile.maxHeaderNameChars) return false;
-        const normalized = normalizeSourcePath(name);
-        return normalized?.split("/").every(isSafeHeaderName) === true;
-      },
-      "Header name must be a safe relative POSIX path",
-    ),
-    content: z.string().max(INPUT_LIMITS.compile.maxHeaderContentChars),
-  })
-  .strict();
+const compilerHeaderSchema = z.strictObject({
+  name: z.string().check(z.refine(
+    (name) => {
+      if (name.length > INPUT_LIMITS.compile.maxHeaderNameChars) return false;
+      const normalized = normalizeSourcePath(name);
+      return normalized?.split("/").every(isSafeHeaderName) === true;
+    },
+    "Header name must be a safe relative POSIX path",
+  )),
+  content: z.string().check(z.maxLength(INPUT_LIMITS.compile.maxHeaderContentChars)),
+});
 
 export function rejectEntryHeaderCollision(
   data: { entryFile?: string; headers?: Array<{ name: string }> },
-  ctx: z.RefinementCtx,
+  ctx: z.core.$RefinementCtx,
 ): void {
   const entryPath = normalizeSourcePath(data.entryFile ?? "sketch.ino");
   if (!entryPath || !data.headers) return;
@@ -51,7 +49,7 @@ export function rejectEntryHeaderCollision(
 }
 
 /** The deprecated `fqbn` must be the FQBN of a catalog board and, with a `board`, the FQBN of that board. */
-function rejectFqbnOfAnotherBoard(data: { board?: string; fqbn?: string }, ctx: z.RefinementCtx): void {
+function rejectFqbnOfAnotherBoard(data: { board?: string; fqbn?: string }, ctx: z.core.$RefinementCtx): void {
   if (data.fqbn === undefined) return;
   const owner = findBoardByFqbn(data.fqbn);
   if (!owner) {
@@ -61,39 +59,40 @@ function rejectFqbnOfAnotherBoard(data: { board?: string; fqbn?: string }, ctx: 
   }
 }
 
+const entryFileSchema = z.optional(z.string().check(z.refine(
+  (entryFile) => normalizeSourcePath(entryFile) !== undefined,
+  "Entry file must be a safe relative POSIX path",
+)));
+
+const projectHeadersSchema = z.optional(
+  boundedArray(compilerHeaderSchema, INPUT_LIMITS.compile.maxHeaders).check(z.refine(
+    (headers) =>
+      new Set(headers.map((header) => header.name.toLowerCase())).size ===
+      headers.length,
+    "Header names must be unique",
+  )),
+);
+
 /**
  * The project files of a request besides `code` (the entry file): compile and Tutor see the same
  * project. Requests with these fields also need `rejectEntryHeaderCollision`.
  */
 export const projectFilesRequestFields = {
-  entryFile: z.string().refine(
-    (entryFile) => normalizeSourcePath(entryFile) !== undefined,
-    "Entry file must be a safe relative POSIX path",
-  ).optional(),
-  headers: boundedArray(compilerHeaderSchema, INPUT_LIMITS.compile.maxHeaders)
-    .refine(
-      (headers) =>
-        new Set(headers.map((header) => header.name.toLowerCase())).size ===
-        headers.length,
-      "Header names must be unique",
-    )
-    .optional(),
+  entryFile: entryFileSchema,
+  headers: projectHeadersSchema,
 };
 
 /** Runtime contract for the public REST compiler endpoint. */
-export const compileRequestSchema = z
-  .object({
-    code: z.string().min(1).max(INPUT_LIMITS.compile.maxCodeChars),
+export const compileRequestSchema = z.strictObject({
+    code: z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.compile.maxCodeChars)),
     ...projectFilesRequestFields,
-    board: boardIdSchema.optional(),
+    board: z.optional(boardIdSchema),
     /** Deprecated: allowed only together with (or instead of) the board it belongs to. */
-    fqbn: z.string().min(1).max(INPUT_LIMITS.compile.maxFqbnChars).optional(),
+    fqbn: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.compile.maxFqbnChars))),
     /** Direct project library requirements with exact versions (SSOT Libraries §4). */
-    libraries: projectLibrariesSchema.optional(),
+    libraries: z.optional(projectLibrariesSchema),
   })
-  .strict()
-  .superRefine(rejectEntryHeaderCollision)
-  .superRefine(rejectFqbnOfAnotherBoard);
+  .check(z.superRefine(rejectEntryHeaderCollision), z.superRefine(rejectFqbnOfAnotherBoard));
 
 /**
  * Canonical WebSocket message type identifiers.
@@ -124,66 +123,67 @@ export const WSMessageType = {
   OPERATION_ERROR: "operation_error",
 } as const;
 
+const loopContextSchema = z.optional(z.object({
+  variable: z.string(),
+  operator: z.string(),
+  limit: z.number(),
+  startLine: z.number(),
+  endLine: z.number(),
+}));
+
+const pinStateSchema = {
+  pin: z.number(),
+  stateType: z.enum(["mode", "value", "pwm"]),
+  value: z.number(),
+};
+
 // WebSocket message types
 const wsMessageUnion = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("serial_output"),
     data: z.string(),
-    isComplete: z.boolean().optional(),
+    isComplete: z.optional(z.boolean()),
     /** Hardware serial port: 0 = `Serial` (the default), 1–3 = `Serial1`–`Serial3` (Mega 2560). */
-    port: serialPortSchema.optional(),
+    port: z.optional(serialPortSchema),
   }),
-  z.object({
+  z.strictObject({
     type: z.literal("serial_input"),
-    data: z.string().max(INPUT_LIMITS.webSocket.maxSerialInputChars),
-    port: serialPortSchema.optional(),
-  }).strict(),
-  z.object({
+    data: z.string().check(z.maxLength(INPUT_LIMITS.webSocket.maxSerialInputChars)),
+    port: z.optional(serialPortSchema),
+  }),
+  z.strictObject({
     type: z.literal("start_simulation"),
-    timeout: z
-      .number()
-      .int()
-      .min(INPUT_LIMITS.simulation.minTimeoutSeconds)
-      .max(INPUT_LIMITS.simulation.maxTimeoutSeconds)
-      .optional(),
-    code: z.string().max(INPUT_LIMITS.compile.maxCodeChars).optional(),
-    entryFile: z.string().refine(
-      (entryFile) => normalizeSourcePath(entryFile) !== undefined,
-      "Entry file must be a safe relative POSIX path",
-    ).optional(),
-    headers: boundedArray(compilerHeaderSchema, INPUT_LIMITS.compile.maxHeaders)
-      .refine(
-        (headers) =>
-          new Set(headers.map((header) => header.name.toLowerCase())).size ===
-          headers.length,
-        "Header names must be unique",
-      )
-      .optional(),
-  }).strict(),
-  z.object({
+    timeout: z.optional(z.number().check(
+      z.int(),
+      z.minimum(INPUT_LIMITS.simulation.minTimeoutSeconds),
+      z.maximum(INPUT_LIMITS.simulation.maxTimeoutSeconds),
+    )),
+    code: z.optional(z.string().check(z.maxLength(INPUT_LIMITS.compile.maxCodeChars))),
+    entryFile: entryFileSchema,
+    headers: projectHeadersSchema,
+  }),
+  z.strictObject({
     type: z.literal("pause_simulation"),
-  }).strict(),
-  z.object({
+  }),
+  z.strictObject({
     type: z.literal("resume_simulation"),
-  }).strict(),
-  z.object({
+  }),
+  z.strictObject({
     type: z.literal("stop_simulation"),
-  }).strict(),
-  z.object({
+  }),
+  z.strictObject({
     type: z.literal("code_changed"),
-  }).strict(),
+  }),
   z.object({
     type: z.literal("compilation_error"),
     data: z.string(),
   }),
   z.object({
     type: z.literal("compilation_status"),
-    arduinoCliStatus: z
-      .enum(["idle", "compiling", "success", "error"])
-      .optional(),
-    workerIndex: z.number().int().min(0).optional(),
-    workerTotal: z.number().int().min(1).optional(),
-    message: z.string().optional(),
+    arduinoCliStatus: z.optional(z.enum(["idle", "compiling", "success", "error"])),
+    workerIndex: z.optional(z.number().check(z.int(), z.minimum(0))),
+    workerTotal: z.optional(z.number().check(z.int(), z.minimum(1))),
+    message: z.optional(z.string()),
   }),
   z.object({
     type: z.literal("simulation_status"),
@@ -192,80 +192,52 @@ const wsMessageUnion = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("handshake"),
     testRunId: z.string(),
-    protocolVersion: z.string().optional(),
+    protocolVersion: z.optional(z.string()),
   }),
   z.object({
     type: z.literal("pin_state"),
-    pin: z.number(),
-    stateType: z.enum(["mode", "value", "pwm"]),
-    value: z.number(),
+    ...pinStateSchema,
   }),
   z.object({
     type: z.literal("pin_state_batch"),
-    states: z.array(
-      z.object({
-        pin: z.number(),
-        stateType: z.enum(["mode", "value", "pwm"]),
-        value: z.number(),
-      })
-    ),
+    states: z.array(z.object(pinStateSchema)),
     timestamp: z.number(),
   }),
-  z.object({
+  z.strictObject({
     type: z.literal("set_pin_value"),
-    pin: z
-      .number()
-      .int()
-      .min(INPUT_LIMITS.simulation.minPin)
-      .max(INPUT_LIMITS.simulation.maxPin),
-    value: z
-      .number()
-      .int()
-      .min(0)
-      .max(INPUT_LIMITS.simulation.maxPinValue),
-  }).strict(),
+    pin: z.number().check(
+      z.int(),
+      z.minimum(INPUT_LIMITS.simulation.minPin),
+      z.maximum(INPUT_LIMITS.simulation.maxPin),
+    ),
+    value: z.number().check(
+      z.int(),
+      z.minimum(0),
+      z.maximum(INPUT_LIMITS.simulation.maxPinValue),
+    ),
+  }),
   z.object({
     type: z.literal("io_registry"),
     registry: z.array(
       z.object({
         pin: z.string(),
         defined: z.boolean(),
-        pinMode: z.number().optional(),
-        definedAt: z
-          .object({
+        pinMode: z.optional(z.number()),
+        definedAt: z.optional(z.object({
+          line: z.number(),
+          loopContext: loopContextSchema,
+        })),
+        usedAt: z.optional(z.array(
+          z.object({
             line: z.number(),
-            loopContext: z
-              .object({
-                variable: z.string(),
-                operator: z.string(),
-                limit: z.number(),
-                startLine: z.number(),
-                endLine: z.number(),
-              })
-              .optional(),
-          })
-          .optional(),
-        usedAt: z
-          .array(
-            z.object({
-              line: z.number(),
-              operation: z.string(),
-              loopContext: z
-                .object({
-                  variable: z.string(),
-                  operator: z.string(),
-                  limit: z.number(),
-                  startLine: z.number(),
-                  endLine: z.number(),
-                })
-                .optional(),
-            }),
-          )
-          .optional(),
+            operation: z.string(),
+            loopContext: loopContextSchema,
+          }),
+        )),
       }),
     ),
-    baudrate: z.number().optional(),
-    reason: z.string().optional(),
+    baudrate: z.optional(z.number()),
+    reason: z.optional(z.string()),
   }),
   z.object({
     type: z.literal("sim_telemetry"),
@@ -283,24 +255,24 @@ const wsMessageUnion = z.discriminatedUnion("type", [
       serialDroppedBytesPerSecond: z.number(),
     }),
   }),
-  z.object({
+  z.strictObject({
     type: z.literal("operation_error"),
     operation: z.enum(["compile", "start_simulation"]),
     // Keep operation-error codes open so newer server versions can be
     // forwarded by clients without requiring a schema release first.
-    code: z.string().min(1),
+    code: z.string().check(z.minLength(1)),
     message: z.string(),
-    retryAfter: z.number().int().positive().optional(),
-  }).strict(),
+    retryAfter: z.optional(z.number().check(z.int(), z.positive())),
+  }),
 ]);
 
-function refineWsMessage(data: { type: string; entryFile?: string; headers?: Array<{ name: string }> }, ctx: z.RefinementCtx): void {
+function refineWsMessage(data: { type: string; entryFile?: string; headers?: Array<{ name: string }> }, ctx: z.core.$RefinementCtx): void {
   if (data.type === "start_simulation") {
     rejectEntryHeaderCollision(data, ctx);
   }
 }
 
-export const wsMessageSchema = wsMessageUnion.superRefine(refineWsMessage);
+export const wsMessageSchema = wsMessageUnion.check(z.superRefine(refineWsMessage));
 
 export type WSMessage = z.infer<typeof wsMessageSchema>;
 
@@ -328,8 +300,8 @@ export type ServerToClientWSMessage = Exclude<
   ClientToServerWSMessage
 >;
 
-const isClientToServerType = (type: string): boolean =>
-  (CLIENT_TO_SERVER_MESSAGE_TYPES as readonly string[]).includes(type);
+const isClientToServerType = (type: unknown): boolean =>
+  (CLIENT_TO_SERVER_MESSAGE_TYPES as readonly unknown[]).includes(type);
 
 /**
  * The members of the message union that travel in one direction. The direction comes first: a message
@@ -338,18 +310,18 @@ const isClientToServerType = (type: string): boolean =>
  * (a 256 KiB message of empty `pin_state_batch` entries gave 240 000 issues and about 100 MiB of heap).
  */
 function membersOfDirection(clientToServer: boolean) {
-  return wsMessageUnion.options.filter((member) => isClientToServerType(member.shape.type.value) === clientToServer);
+  return wsMessageUnion.def.options.filter(
+    (member) => isClientToServerType(member.shape.type.def.values[0]) === clientToServer,
+  );
 }
 
 /** Messages the browser is allowed to send to the simulation server. */
-export const clientToServerWSMessageSchema = z
-  .discriminatedUnion("type", membersOfDirection(true) as unknown as typeof wsMessageUnion.options)
-  .superRefine(refineWsMessage) as unknown as z.ZodType<ClientToServerWSMessage>;
+export const clientToServerWSMessageSchema = z.discriminatedUnion("type", membersOfDirection(true) as unknown as typeof wsMessageUnion.def.options)
+  .check(z.superRefine(refineWsMessage)) as unknown as z.ZodMiniType<ClientToServerWSMessage>;
 
 /** Messages emitted by the simulation server and consumed by the browser. */
-export const serverToClientWSMessageSchema = z
-  .discriminatedUnion("type", membersOfDirection(false) as unknown as typeof wsMessageUnion.options)
-  .superRefine(refineWsMessage) as unknown as z.ZodType<ServerToClientWSMessage>;
+export const serverToClientWSMessageSchema = z.discriminatedUnion("type", membersOfDirection(false) as unknown as typeof wsMessageUnion.def.options)
+  .check(z.superRefine(refineWsMessage)) as unknown as z.ZodMiniType<ServerToClientWSMessage>;
 
 // Parser Message Types
 export type ParserMessage = {

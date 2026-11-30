@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@shared/zod";
 import {
   examplesManifestSchema,
   manifestExampleSchema,
@@ -10,54 +10,54 @@ import { projectLibrariesSchema } from "@shared/libraries";
 
 const SAFE_ID = /^[a-z][a-z0-9-]{0,63}$/;
 /** v2 entries may carry library requirements; v1 entries may not (they would be dropped silently by v1 readers). */
-const v2ManifestExampleSchema = manifestExampleSchema.extend({ libraries: projectLibrariesSchema.optional() }).strict();
+const v2ManifestExampleSchema = z.strictObject({ ...manifestExampleSchema.shape, libraries: z.optional(projectLibrariesSchema) });
 
-export const tutorDescriptorSchema = z.object({
+export const tutorDescriptorSchema = z.strictObject({
   manifest: z.literal("tutor/manifest.yaml"),
-}).strict();
+});
 
 export type TutorDescriptor = z.infer<typeof tutorDescriptorSchema>;
 
-export const courseContentTopicEntrySchema = z.object({
-  id: z.string().regex(SAFE_ID),
-  path: z.string().regex(/^tutor\/topics\/[a-z][a-z0-9-]{0,63}\.yaml$/),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/i),
-}).strict();
+export const courseContentTopicEntrySchema = z.strictObject({
+  id: z.string().check(z.regex(SAFE_ID)),
+  path: z.string().check(z.regex(/^tutor\/topics\/[a-z][a-z0-9-]{0,63}\.yaml$/)),
+  sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/i)),
+});
 
-export const courseContentStrategyEntrySchema = z.object({
-  id: z.string().regex(SAFE_ID),
-  path: z.string().regex(/^tutor\/strategies\/[a-z][a-z0-9-]{0,63}\.yaml$/),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/i),
-}).strict();
+export const courseContentStrategyEntrySchema = z.strictObject({
+  id: z.string().check(z.regex(SAFE_ID)),
+  path: z.string().check(z.regex(/^tutor\/strategies\/[a-z][a-z0-9-]{0,63}\.yaml$/)),
+  sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/i)),
+});
 
 /** Aspect files of the aspect flow (Tutor concept, stage 2); a repository without them keeps the Topic catalog. */
-const courseContentAspectEntrySchema = z.object({
-  id: z.string().regex(SAFE_ID),
-  path: z.string().regex(/^tutor\/aspects\/[a-z][a-z0-9-]{0,63}\.yaml$/),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/i),
-}).strict();
+const courseContentAspectEntrySchema = z.strictObject({
+  id: z.string().check(z.regex(SAFE_ID)),
+  path: z.string().check(z.regex(/^tutor\/aspects\/[a-z][a-z0-9-]{0,63}\.yaml$/)),
+  sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/i)),
+});
 
-const tutorManifestV1Schema = z.object({
+const tutorManifestV1Schema = z.strictObject({
   schemaVersion: z.literal(1),
-  defaultStrategy: z.string().regex(SAFE_ID).optional(),
+  defaultStrategy: z.optional(z.string().check(z.regex(SAFE_ID))),
   topics: boundedArray(courseContentTopicEntrySchema, 64),
   strategies: boundedArray(courseContentStrategyEntrySchema, 64),
-  aspects: boundedArray(courseContentAspectEntrySchema, 16).optional(),
-}).strict();
+  aspects: z.optional(boundedArray(courseContentAspectEntrySchema, 16)),
+});
 
-const phaseStrategiesSchema = z.object({
-  deepen: z.string().regex(SAFE_ID).optional(),
-  expand: z.string().regex(SAFE_ID).optional(),
-}).strict();
+const phaseStrategiesSchema = z.strictObject({
+  deepen: z.optional(z.string().check(z.regex(SAFE_ID))),
+  expand: z.optional(z.string().check(z.regex(SAFE_ID))),
+});
 
-const tutorManifestV2Schema = z.object({
+const tutorManifestV2Schema = z.strictObject({
   schemaVersion: z.literal(2),
-  defaultStrategy: z.string().regex(SAFE_ID).optional(),
+  defaultStrategy: z.optional(z.string().check(z.regex(SAFE_ID))),
   topics: boundedArray(courseContentTopicEntrySchema, 64),
   strategies: boundedArray(courseContentStrategyEntrySchema, 64),
-  aspects: boundedArray(courseContentAspectEntrySchema, 16).optional(),
-  phaseStrategies: phaseStrategiesSchema.optional(),
-}).strict();
+  aspects: z.optional(boundedArray(courseContentAspectEntrySchema, 16)),
+  phaseStrategies: z.optional(phaseStrategiesSchema),
+});
 
 export const courseContentTutorManifestSchema = z.union([tutorManifestV1Schema, tutorManifestV2Schema]);
 
@@ -122,12 +122,12 @@ function parseTutorCapability(
 
 const courseContentCoreSchema = z.union([
   examplesManifestSchema,
-  z.object({
+  z.strictObject({
     schemaVersion: z.literal(2),
-    repository: z.string().max(256).optional(),
-    ref: z.string().max(128).optional(),
+    repository: z.optional(z.string().check(z.maxLength(256))),
+    ref: z.optional(z.string().check(z.maxLength(128))),
     examples: boundedArray(v2ManifestExampleSchema, 1000),
-  }).strict(),
+  }),
 ]);
 
 function namesLibraries(entry: unknown): boolean {

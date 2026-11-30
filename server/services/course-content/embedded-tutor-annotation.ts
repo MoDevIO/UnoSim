@@ -1,5 +1,5 @@
 import { parse as parseYaml } from "yaml";
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { boundedArray } from "@shared/bounded-array";
 import { referenceAnswerSchema } from "../tutor/curriculum/reference-answer";
 
@@ -9,41 +9,44 @@ const CLOSING_MARKER = "@end-unosim-tutor */";
 const SAFE_TUTOR_ID = /^[a-z][a-z0-9-]{0,63}$/;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
-const learningObjectiveSchema = z.preprocess(
-  (value) => typeof value === "string" ? value.trim() : value,
-  z.string().min(1).superRefine((value, context) => {
+const learningObjectiveSchema = z.pipe(
+  z.transform((value) => typeof value === "string" ? value.trim() : value),
+  z.string().check(z.minLength(1), z.superRefine((value, context) => {
     if ([...value].length > 500) {
       context.addIssue({ code: "too_big", maximum: 500, origin: "string", inclusive: true, message: "Objective is too long" });
     }
     if (CONTROL_CHARACTER.test(value)) {
       context.addIssue({ code: "custom", message: "Objective contains a control character" });
     }
-  }),
+  })),
 );
 
-const SAFE_TEXT = (max: number) => z.string().trim().min(1)
-  .refine((value) => [...value].length <= max, `Text is longer than ${max} characters`)
-  .refine((value) => !CONTROL_CHARACTER.test(value), "Text contains a control character")
-  .refine((value) => !/https?:\/\//i.test(value), "URLs are not allowed in Tutor annotations");
+const SAFE_TEXT = (max: number) => z.string().check(
+  z.trim(),
+  z.minLength(1),
+  z.refine((value) => [...value].length <= max, `Text is longer than ${max} characters`),
+  z.refine((value) => !CONTROL_CHARACTER.test(value), "Text contains a control character"),
+  z.refine((value) => !/https?:\/\//i.test(value), "URLs are not allowed in Tutor annotations"),
+);
 
-const focusQuestionSchema = z.object({
+const focusQuestionSchema = z.strictObject({
   kind: z.enum(["recall", "concept", "application", "prediction", "transfer"]),
   text: SAFE_TEXT(500),
   /** Reviewed reference answer (schemaVersion 3, CourseContent SSOT 6.4), bound to this Example's program. */
-  reference: referenceAnswerSchema.optional(),
-}).strict().superRefine((value, context) => {
+  reference: z.optional(referenceAnswerSchema),
+}).check(z.superRefine((value, context) => {
   if (value.reference?.reviewedCode !== undefined || value.reference?.reviewedBoard !== undefined) {
     context.addIssue({ code: "custom", path: ["reference"], message: "A focus reference is bound to its Example and has no reviewedCode or reviewedBoard" });
   }
-});
+}));
 
 /** A teacher-authored focus area: a few questions the Tutor prefers to ask for this Example. */
-const focusAreaSchema = z.object({
-  id: z.string().regex(SAFE_TUTOR_ID),
+const focusAreaSchema = z.strictObject({
+  id: z.string().check(z.regex(SAFE_TUTOR_ID)),
   title: SAFE_TEXT(160),
   objective: SAFE_TEXT(500),
   questions: boundedArray(focusQuestionSchema, 6, 1),
-}).strict();
+});
 
 export type ExampleFocusArea = z.infer<typeof focusAreaSchema>;
 
@@ -51,17 +54,17 @@ function validAspects({ schemaVersion, aspects }: { readonly schemaVersion: numb
   return aspects === undefined || (schemaVersion !== 1 && new Set(aspects).size === aspects.length);
 }
 
-export const embeddedTutorAnnotationSchema = z.object({
+export const embeddedTutorAnnotationSchema = z.strictObject({
   schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  focus: boundedArray(focusAreaSchema, 8, 1).optional(),
-  afterFocus: z.enum(["free", "topics"]).optional(),
+  focus: z.optional(boundedArray(focusAreaSchema, 8, 1)),
+  afterFocus: z.optional(z.enum(["free", "topics"])),
   /** The aspects the teacher wants asked first for this Example, in this order (aspect flow). */
-  aspects: boundedArray(z.string().regex(SAFE_TUTOR_ID), 11, 1).optional(),
-  topics: boundedArray(z.string().regex(SAFE_TUTOR_ID), 32, 1).optional(),
-  primaryTopic: z.string().regex(SAFE_TUTOR_ID).optional(),
-  strategy: z.string().regex(SAFE_TUTOR_ID).optional(),
-  learningObjectives: boundedArray(learningObjectiveSchema, 10, 1).optional(),
-}).strict().superRefine((value, context) => {
+  aspects: z.optional(boundedArray(z.string().check(z.regex(SAFE_TUTOR_ID)), 11, 1)),
+  topics: z.optional(boundedArray(z.string().check(z.regex(SAFE_TUTOR_ID)), 32, 1)),
+  primaryTopic: z.optional(z.string().check(z.regex(SAFE_TUTOR_ID))),
+  strategy: z.optional(z.string().check(z.regex(SAFE_TUTOR_ID))),
+  learningObjectives: z.optional(boundedArray(learningObjectiveSchema, 10, 1)),
+}).check(z.superRefine((value, context) => {
   if (value.schemaVersion === 1 && (value.focus !== undefined || value.afterFocus !== undefined)) {
     context.addIssue({ code: "custom", path: ["focus"], message: "focus and afterFocus require schemaVersion 2" });
   }
@@ -86,7 +89,7 @@ export const embeddedTutorAnnotationSchema = z.object({
   if (value.topics !== undefined && new Set(value.topics).size !== value.topics.length) {
     context.addIssue({ code: "custom", path: ["topics"], message: "topics must be unique" });
   }
-});
+}));
 
 export type ExampleTutorAnnotation = z.infer<typeof embeddedTutorAnnotationSchema>;
 
