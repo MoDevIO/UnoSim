@@ -69,10 +69,12 @@ eigenen Reverse Proxy gilt [INSTALL_SERVER.md](INSTALL_SERVER.md).
 
 Bei Änderungen zuerst die zuständige normative Quelle aktualisieren.
 
-## Offene Punkte (nicht normativ)
+## Offene Punkte und Berichte (nicht normativ)
 
 - [OPEN_POINTS.md](OPEN_POINTS.md) – geprüfte offene Entscheidungen und
   zurückgestellte Punkte.
+- [QUALITY_AUDIT.md](QUALITY_AUDIT.md) – einmaliges Qualitätsaudit mit
+  priorisiertem Handlungsplan (Stand `2026-11-30`).
 
 ## Laufende Umsetzung (nicht normativ)
 

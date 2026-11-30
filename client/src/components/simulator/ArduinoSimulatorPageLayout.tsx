@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
-import { SimulationControls } from "@/components/simulator/SimulationControls";
+import { AppHeader } from "@/components/features/app-header";
 import { PinMonitorView } from "@/components/simulator/PinMonitorView";
 import { SimCockpit } from "@/components/features/sim-cockpit";
 import SimulatorOutputContainer from "@/components/simulator/sub-components/SimulatorOutputContainer";
@@ -350,7 +350,7 @@ export function ArduinoSimulatorPageLayout(
         </div>
       )}
       {/* Header/Toolbar */}
-      <SimulationControls
+      <AppHeader
         isMobile={isMobile}
         simulationStatus={simulationStatus}
         compilationStatus={compilationStatus}

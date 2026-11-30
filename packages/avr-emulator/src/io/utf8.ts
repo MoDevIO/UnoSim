@@ -1,4 +1,4 @@
-const REPLACEMENT = "�";
+const REPLACEMENT = "\uFFFD";
 
 /**
  * Incremental UTF-8 decoder: multi-byte characters may be split across
