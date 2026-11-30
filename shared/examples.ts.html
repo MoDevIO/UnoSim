@@ -191,9 +191,7 @@
 <a name='L126'></a><a href='#L126'>126</a>
 <a name='L127'></a><a href='#L127'>127</a>
 <a name='L128'></a><a href='#L128'>128</a>
-<a name='L129'></a><a href='#L129'>129</a>
-<a name='L130'></a><a href='#L130'>130</a>
-<a name='L131'></a><a href='#L131'>131</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L129'></a><a href='#L129'>129</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -202,9 +200,6 @@
 <span class="cline-any cline-yes">234x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">234x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">444x</span>
 <span class="cline-any cline-yes">444x</span>
 <span class="cline-any cline-yes">443x</span>
@@ -227,16 +222,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">234x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">234x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">234x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -244,10 +229,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">234x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">234x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -323,7 +310,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "zod";
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "./zod";
 import type { BoardId } from "./boards";
 import type { LibraryRequirement } from "./libraries";
 import { INPUT_LIMITS } from "./input-limits";
@@ -331,10 +327,7 @@ import { INPUT_LIMITS } from "./input-limits";
 const OWNER_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const REPOSITORY_PATTERN = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/;
 &nbsp;
-export const repositorySlugSchema = z.string()
-  .min(3)
-  .max(INPUT_LIMITS.examples.maxRepositorySlugChars)
-  .refine((value) =&gt; {
+export const repositorySlugSchema = z.string().check(z.minLength(3), z.maxLength(INPUT_LIMITS.examples.maxRepositorySlugChars), z.refine((value) =&gt; {
     const segments = value.split("/");
     if (segments.length !== 2) return false;
     const [owner, repository] = segments;
@@ -350,28 +343,29 @@ export const repositorySlugSchema = z.string()
       &amp;&amp; repository !== ".."
       &amp;&amp; !repository.endsWith(".git"),
     );
-  }, "Invalid canonical repository slug");
+  }, "Invalid canonical repository slug"));
 &nbsp;
-export const examplesRefSchema = z.string()
-  .min(1)
-  .max(INPUT_LIMITS.examples.maxRefChars)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/);
+export const examplesRefSchema = z.string().check(
+  z.minLength(1),
+  z.maxLength(INPUT_LIMITS.examples.maxRefChars),
+  z.regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
+);
 &nbsp;
-export const fullCommitShaSchema = z.string().regex(/^[0-9a-f]{40}$/);
+export const fullCommitShaSchema = z.string().check(z.regex(/^[0-9a-f]{40}$/));
 &nbsp;
 export type RepositorySlug = z.infer&lt;typeof repositorySlugSchema&gt;;
 export type ExamplesRef = z.infer&lt;typeof examplesRefSchema&gt;;
 export type FullCommitSha = z.infer&lt;typeof fullCommitShaSchema&gt;;
 &nbsp;
-export const browserOverrideSelectionSchema = z.object({
+export const browserOverrideSelectionSchema = z.strictObject({
   repository: repositorySlugSchema,
   ref: examplesRefSchema,
-}).strict();
+});
 &nbsp;
-export const validateExamplesRequestSchema = z.object({
+export const validateExamplesRequestSchema = z.strictObject({
   schemaVersion: z.literal(1),
   selection: browserOverrideSelectionSchema,
-}).strict();
+});
 &nbsp;
 export type BrowserOverrideSelection = z.infer&lt;typeof browserOverrideSelectionSchema&gt;;
 export type ExamplesRequestSelection =
@@ -460,7 +454,7 @@ export type ExamplesErrorCode =
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T13:40:04.677Z
+                at 2026-11-30T20:04:34.402Z
             </div>
         <script src="../prettify.js"></script>
         <script>

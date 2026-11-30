@@ -316,25 +316,7 @@
 <a name='L251'></a><a href='#L251'>251</a>
 <a name='L252'></a><a href='#L252'>252</a>
 <a name='L253'></a><a href='#L253'>253</a>
-<a name='L254'></a><a href='#L254'>254</a>
-<a name='L255'></a><a href='#L255'>255</a>
-<a name='L256'></a><a href='#L256'>256</a>
-<a name='L257'></a><a href='#L257'>257</a>
-<a name='L258'></a><a href='#L258'>258</a>
-<a name='L259'></a><a href='#L259'>259</a>
-<a name='L260'></a><a href='#L260'>260</a>
-<a name='L261'></a><a href='#L261'>261</a>
-<a name='L262'></a><a href='#L262'>262</a>
-<a name='L263'></a><a href='#L263'>263</a>
-<a name='L264'></a><a href='#L264'>264</a>
-<a name='L265'></a><a href='#L265'>265</a>
-<a name='L266'></a><a href='#L266'>266</a>
-<a name='L267'></a><a href='#L267'>267</a>
-<a name='L268'></a><a href='#L268'>268</a>
-<a name='L269'></a><a href='#L269'>269</a>
-<a name='L270'></a><a href='#L270'>270</a>
-<a name='L271'></a><a href='#L271'>271</a>
-<a name='L272'></a><a href='#L272'>272</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L254'></a><a href='#L254'>254</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -350,15 +332,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1352x</span>
+<span class="cline-any cline-yes">1437x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">240x</span>
 <span class="cline-any cline-yes">240x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -442,8 +419,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">240x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -580,17 +555,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">240x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -604,8 +569,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "zod";
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "./zod";
 import { boundedArray } from "./bounded-array";
 import { TUTOR_UML_PROFILE, type TutorUmlKind } from "./tutor-uml-profile";
 export { TUTOR_UML_PROFILE, TUTOR_UML_LIMITS } from "./tutor-uml-profile";
@@ -617,19 +581,14 @@ export interface UmlCodeContext {
   readonly entryFile: string;
   readonly board: string;
 }
-export const umlSourceRefSchema = z
-  .strictObject({
-    file: z.string().min(1).max(180),
-    startLine: z.number().int().positive(),
-    endLine: z.number().int().positive(),
-  })
-  .refine((r) =&gt; r.endLine &gt;= r.startLine);
+export const umlSourceRefSchema = z.strictObject({
+    file: z.string().check(z.minLength(1), z.maxLength(180)),
+    startLine: z.number().check(z.int(), z.positive()),
+    endLine: z.number().check(z.int(), z.positive()),
+  }).check(z.refine((r) =&gt; r.endLine &gt;= r.startLine));
 export type UmlSourceRef = z.infer&lt;typeof umlSourceRefSchema&gt;;
-const text = z.string().trim().min(1).max(320);
-const identifier = z
-  .string()
-  .regex(/^[A-Za-z_]\w*$/)
-  .max(100);
+const text = z.string().check(z.trim(), z.minLength(1), z.maxLength(320));
+const identifier = z.string().check(z.regex(/^[A-Za-z_]\w*$/), z.maxLength(100));
 export type UmlActivityStep =
   | { type: "action"; code: string; ref: UmlSourceRef }
   | {
@@ -645,7 +604,7 @@ export type UmlActivityStep =
       ref: UmlSourceRef;
       body: UmlActivityStep[];
     };
-const stepSchema: z.ZodType&lt;UmlActivityStep&gt; = z.lazy(() =&gt;
+const stepSchema: z.ZodMiniType&lt;UmlActivityStep&gt; = z.lazy(() =&gt;
   z.discriminatedUnion("type", [
     z.strictObject({
       type: z.literal("action"),
@@ -705,12 +664,10 @@ export const umlExcerptActivityProposalSchema = z.strictObject({
    * statements of `loop()` before it that set the variables of its condition: the next pass runs them again.
    * Empty when the condition reads its value itself, as `digitalRead(2) == LOW` does.
    */
-  enclosing: z
-    .strictObject({
+  enclosing: z.optional(z.strictObject({
       function: z.literal("loop"),
       inputs: boundedArray(z.strictObject({ type: z.literal("action"), code: text, ref: umlSourceRefSchema }), 3),
-    })
-    .optional(),
+    })),
 });
 export type UmlExcerptActivityProposal = z.infer&lt;
   typeof umlExcerptActivityProposalSchema
@@ -844,22 +801,14 @@ export interface TutorUmlDiagram {
 &nbsp;
 /** Transport schema is app-owned and must never be merged into the provider proposal schema. */
 export const tutorUmlImageSchema = z.strictObject({
-  svg: z
-    .string()
-    .min(1)
-    .max(512 * 1024),
-  width: z.number().positive().max(2400),
-  height: z.number().positive().max(4000),
-  bytes: z
-    .number()
-    .int()
-    .positive()
-    .max(512 * 1024),
-  rendererRevision: z.string().min(1).max(160),
+  svg: z.string().check(z.minLength(1), z.maxLength(512 * 1024)),
+  width: z.number().check(z.positive(), z.lte(2400)),
+  height: z.number().check(z.positive(), z.lte(4000)),
+  bytes: z.number().check(z.int(), z.positive(), z.lte(512 * 1024)),
+  rendererRevision: z.string().check(z.minLength(1), z.maxLength(160)),
 });
 export type TutorUmlImage = z.infer&lt;typeof tutorUmlImageSchema&gt;;
-export const tutorUmlDiagramSchema = z
-  .strictObject({
+export const tutorUmlDiagramSchema = z.strictObject({
     version: z.literal(1),
     profile: z.literal(TUTOR_UML_PROFILE),
     kind: z.enum(["activity", "class", "sequence"]),
@@ -869,13 +818,10 @@ export const tutorUmlDiagramSchema = z
       umlClassProposalSchema,
       umlSequenceProposalSchema,
     ]),
-    image: tutorUmlImageSchema.optional(),
-  })
-  .refine(
-    (diagram) =&gt;
+    image: z.optional(tutorUmlImageSchema),
+  }).check(z.refine((diagram) =&gt;
       diagram.kind === diagram.proposal.kind &amp;&amp;
-      diagram.purpose === diagram.proposal.purpose,
-  );
+      diagram.purpose === diagram.proposal.purpose));
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -883,7 +829,7 @@ export const tutorUmlDiagramSchema = z
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T13:40:04.677Z
+                at 2026-11-30T20:04:34.402Z
             </div>
         <script src="../prettify.js"></script>
         <script>

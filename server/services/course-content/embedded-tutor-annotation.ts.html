@@ -293,7 +293,10 @@
 <a name='L228'></a><a href='#L228'>228</a>
 <a name='L229'></a><a href='#L229'>229</a>
 <a name='L230'></a><a href='#L230'>230</a>
-<a name='L231'></a><a href='#L231'>231</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -317,9 +320,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">69x</span>
 <span class="cline-any cline-yes">69x</span>
 <span class="cline-any cline-yes">69x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">16x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -524,7 +530,7 @@
 <span class="cline-any cline-yes">16x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { parse as parseYaml } from "yaml";
-import { z } from "zod";
+import { z } from "@shared/zod";
 import { boundedArray } from "@shared/bounded-array";
 import { referenceAnswerSchema } from "../tutor/curriculum/reference-answer";
 &nbsp;
@@ -534,41 +540,44 @@ const CLOSING_MARKER = "@end-unosim-tutor */";
 const SAFE_TUTOR_ID = /^[a-z][a-z0-9-]{0,63}$/;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 &nbsp;
-const learningObjectiveSchema = z.preprocess(
-  (value) =&gt; typeof value === "string" ? value.trim() : <span class="branch-1 cbranch-no" title="branch not covered" >value,</span>
-  z.string().min(1).superRefine((value, context) =&gt; {
+const learningObjectiveSchema = z.pipe(
+  z.transform((value) =&gt; typeof value === "string" ? value.trim() : <span class="branch-1 cbranch-no" title="branch not covered" >value)</span>,
+  z.string().check(z.minLength(1), z.superRefine((value, context) =&gt; {
     if ([...value].length &gt; 500) {
       context.addIssue({ code: "too_big", maximum: 500, origin: "string", inclusive: true, message: "Objective is too long" });
     }
     if (CONTROL_CHARACTER.test(value)) {
       context.addIssue({ code: "custom", message: "Objective contains a control character" });
     }
-  }),
+  })),
 );
 &nbsp;
-const SAFE_TEXT = (max: number) =&gt; z.string().trim().min(1)
-  .refine((value) =&gt; [...value].length &lt;= max, `Text is longer than ${max} characters`)
-  .refine((value) =&gt; !CONTROL_CHARACTER.test(value), "Text contains a control character")
-  .refine((value) =&gt; !/https?:\/\//i.test(value), "URLs are not allowed in Tutor annotations");
+const SAFE_TEXT = (max: number) =&gt; z.string().check(
+  z.trim(),
+  z.minLength(1),
+  z.refine((value) =&gt; [...value].length &lt;= max, `Text is longer than ${max} characters`),
+  z.refine((value) =&gt; !CONTROL_CHARACTER.test(value), "Text contains a control character"),
+  z.refine((value) =&gt; !/https?:\/\//i.test(value), "URLs are not allowed in Tutor annotations"),
+);
 &nbsp;
-const focusQuestionSchema = z.object({
+const focusQuestionSchema = z.strictObject({
   kind: z.enum(["recall", "concept", "application", "prediction", "transfer"]),
   text: SAFE_TEXT(500),
   /** Reviewed reference answer (schemaVersion 3, CourseContent SSOT 6.4), bound to this Example's program. */
-  reference: referenceAnswerSchema.optional(),
-}).strict().superRefine((value, context) =&gt; {
+  reference: z.optional(referenceAnswerSchema),
+}).check(z.superRefine((value, context) =&gt; {
   if (value.reference?.reviewedCode !== undefined || value.reference?.reviewedBoard !== undefined) {
     context.addIssue({ code: "custom", path: ["reference"], message: "A focus reference is bound to its Example and has no reviewedCode or reviewedBoard" });
   }
-});
+}));
 &nbsp;
 /** A teacher-authored focus area: a few questions the Tutor prefers to ask for this Example. */
-const focusAreaSchema = z.object({
-  id: z.string().regex(SAFE_TUTOR_ID),
+const focusAreaSchema = z.strictObject({
+  id: z.string().check(z.regex(SAFE_TUTOR_ID)),
   title: SAFE_TEXT(160),
   objective: SAFE_TEXT(500),
   questions: boundedArray(focusQuestionSchema, 6, 1),
-}).strict();
+});
 &nbsp;
 export type ExampleFocusArea = z.infer&lt;typeof focusAreaSchema&gt;;
 &nbsp;
@@ -576,17 +585,17 @@ function validAspects({ schemaVersion, aspects }: { readonly schemaVersion: numb
   return aspects === undefined || (schemaVersion !== 1 &amp;&amp; new Set(aspects).size === aspects.length);
 }
 &nbsp;
-export const embeddedTutorAnnotationSchema = z.object({
+export const embeddedTutorAnnotationSchema = z.strictObject({
   schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  focus: boundedArray(focusAreaSchema, 8, 1).optional(),
-  afterFocus: z.enum(["free", "topics"]).optional(),
+  focus: z.optional(boundedArray(focusAreaSchema, 8, 1)),
+  afterFocus: z.optional(z.enum(["free", "topics"])),
   /** The aspects the teacher wants asked first for this Example, in this order (aspect flow). */
-  aspects: boundedArray(z.string().regex(SAFE_TUTOR_ID), 11, 1).optional(),
-  topics: boundedArray(z.string().regex(SAFE_TUTOR_ID), 32, 1).optional(),
-  primaryTopic: z.string().regex(SAFE_TUTOR_ID).optional(),
-  strategy: z.string().regex(SAFE_TUTOR_ID).optional(),
-  learningObjectives: boundedArray(learningObjectiveSchema, 10, 1).optional(),
-}).strict().superRefine((value, context) =&gt; {
+  aspects: z.optional(boundedArray(z.string().check(z.regex(SAFE_TUTOR_ID)), 11, 1)),
+  topics: z.optional(boundedArray(z.string().check(z.regex(SAFE_TUTOR_ID)), 32, 1)),
+  primaryTopic: z.optional(z.string().check(z.regex(SAFE_TUTOR_ID))),
+  strategy: z.optional(z.string().check(z.regex(SAFE_TUTOR_ID))),
+  learningObjectives: z.optional(boundedArray(learningObjectiveSchema, 10, 1)),
+}).check(z.superRefine((value, context) =&gt; {
   if (value.schemaVersion === 1 &amp;&amp; (value.focus !== undefined || value.afterFocus !== undefined)) {
     context.addIssue({ code: "custom", path: ["focus"], message: "focus and afterFocus require schemaVersion 2" });
   }
@@ -611,7 +620,7 @@ export const embeddedTutorAnnotationSchema = z.object({
   <span class="missing-if-branch" title="if path not taken" >I</span>if (value.topics !== undefined &amp;&amp; new Set(value.topics).size !== value.topics.length) {
 <span class="cstat-no" title="statement not covered" >    context.addIssue({ code: "custom", path: ["topics"], message: "topics must be unique" });</span>
   }
-});
+}));
 &nbsp;
 export type ExampleTutorAnnotation = z.infer&lt;typeof embeddedTutorAnnotationSchema&gt;;
 &nbsp;
@@ -760,7 +769,7 @@ function containsYamlTag(source: string): boolean {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T13:40:04.677Z
+                at 2026-11-30T20:04:34.402Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

@@ -330,21 +330,13 @@
 <a name='L265'></a><a href='#L265'>265</a>
 <a name='L266'></a><a href='#L266'>266</a>
 <a name='L267'></a><a href='#L267'>267</a>
-<a name='L268'></a><a href='#L268'>268</a>
-<a name='L269'></a><a href='#L269'>269</a>
-<a name='L270'></a><a href='#L270'>270</a>
-<a name='L271'></a><a href='#L271'>271</a>
-<a name='L272'></a><a href='#L272'>272</a>
-<a name='L273'></a><a href='#L273'>273</a>
-<a name='L274'></a><a href='#L274'>274</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L268'></a><a href='#L268'>268</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">230x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">230x</span>
 <span class="cline-any cline-yes">230x</span>
@@ -529,11 +521,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">230x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -546,12 +534,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">230x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">230x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -569,6 +551,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">230x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -583,13 +571,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">230x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -609,15 +590,20 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "zod";
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">230x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "./zod";
 import { INPUT_LIMITS } from "./input-limits";
 import { examplesRefSchema, fullCommitShaSchema, repositorySlugSchema } from "./examples";
 import { boundedArray } from "./bounded-array";
 import { tutorUmlDiagramSchema } from "./tutor-uml";
 &nbsp;
-export const tutorModelSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/, "Invalid tutor model identifier");
+export const tutorModelSchema = z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/, "Invalid tutor model identifier"));
 &nbsp;
 export const TUTOR_DIFFICULTY_MIN = 1;
 export const TUTOR_DIFFICULTY_MAX = 100;
@@ -627,10 +613,10 @@ export const TUTOR_ADAPTIVE_RATING_WINDOW = 4;
 export const TUTOR_ADAPTIVE_MIN_STEP = -6;
 export const TUTOR_ADAPTIVE_MAX_STEP = 4;
 &nbsp;
-export const tutorDifficultySchema = z.number().int().min(TUTOR_DIFFICULTY_MIN).max(TUTOR_DIFFICULTY_MAX);
+export const tutorDifficultySchema = z.number().check(z.int(), z.gte(TUTOR_DIFFICULTY_MIN), z.lte(TUTOR_DIFFICULTY_MAX));
 export type TutorDifficulty = z.infer&lt;typeof tutorDifficultySchema&gt;;
 &nbsp;
-export const tutorAnswerRatingSchema = z.number().int().min(1).max(5);
+export const tutorAnswerRatingSchema = z.number().check(z.int(), z.gte(1), z.lte(5));
 export type TutorAnswerRating = z.infer&lt;typeof tutorAnswerRatingSchema&gt;;
 &nbsp;
 export const TUTOR_RATING_DIFFICULTY_DELTAS: Record&lt;TutorAnswerRating, number&gt; = {
@@ -646,28 +632,28 @@ export const tutorResponseStyleSchema = z.enum(["normal", "philosophical"]);
 export const tutorQuestionKindSchema = z.enum(["recall", "concept", "application", "prediction", "transfer"]);
 export const tutorLearningPhaseSchema = z.enum(["LEARN", "DEEPEN", "EXPAND"]);
 export const tutorStrategySourceSchema = z.enum(["built-in", "repository"]);
-export const tutorCourseContentContextSchema = z.object({
+export const tutorCourseContentContextSchema = z.strictObject({
   repository: repositorySlugSchema,
   ref: examplesRefSchema,
   revision: fullCommitShaSchema,
-  exampleId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/).optional(),
-}).strict();
+  exampleId: z.optional(z.string().check(z.regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/))),
+});
 export const tutorCourseContentSessionSchema = z.uuid();
 export type TutorCourseContentContext = z.infer&lt;typeof tutorCourseContentContextSchema&gt;;
 const tutorLearningMetadataFields = {
-  topicId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  conceptId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  questionId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  indicatorId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  questionKind: tutorQuestionKindSchema.optional(),
-  strategyId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  strategySource: tutorStrategySourceSchema.optional(),
-  contentRevision: z.string().regex(/^[a-f0-9]{40}$/i).optional(),
-  learningPhase: tutorLearningPhaseSchema.optional(),
-  activeTopicId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
-  masteredTopicIds: boundedArray(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/), 64).optional(),
-  progressionBlockedReason: z.literal("content-exhausted").optional(),
-  extensionTargetTopicId: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/).optional(),
+  topicId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  conceptId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  questionId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  indicatorId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  questionKind: z.optional(tutorQuestionKindSchema),
+  strategyId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  strategySource: z.optional(tutorStrategySourceSchema),
+  contentRevision: z.optional(z.string().check(z.regex(/^[a-f0-9]{40}$/i))),
+  learningPhase: z.optional(tutorLearningPhaseSchema),
+  activeTopicId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
+  masteredTopicIds: z.optional(boundedArray(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/)), 64)),
+  progressionBlockedReason: z.optional(z.literal("content-exhausted")),
+  extensionTargetTopicId: z.optional(z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/))),
 };
 &nbsp;
 /**
@@ -676,22 +662,22 @@ const tutorLearningMetadataFields = {
  * fits the focus. The free Tutor answers in all but `active`.
  */
 /** An aspect of the sketch the learner can choose to deepen (aspect flow). */
-export const tutorAspectIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/);
-export const tutorAspectChoiceSchema = z.object({
+export const tutorAspectIdSchema = z.string().check(z.regex(/^[a-z][a-z0-9-]{0,63}$/));
+export const tutorAspectChoiceSchema = z.strictObject({
   id: tutorAspectIdSchema,
-  title: z.string().trim().min(1).max(160),
+  title: z.string().check(z.trim(), z.minLength(1), z.maxLength(160)),
   state: z.enum(["open", "shown", "done"]),
-}).strict();
+});
 export type TutorAspectChoice = z.infer&lt;typeof tutorAspectChoiceSchema&gt;;
 /** The learner's choice as a request field: an aspect, `null` to clear it, absent to leave it. */
-export const tutorAspectFocusRequestSchema = tutorAspectIdSchema.nullable().optional();
+export const tutorAspectFocusRequestSchema = z.optional(z.nullable(tutorAspectIdSchema));
 &nbsp;
-export const tutorFocusProgressSchema = z.object({
+export const tutorFocusProgressSchema = z.strictObject({
   state: z.enum(["active", "completed", "open", "paused"]),
-  understoodAreas: z.number().int().min(0).max(8),
-  totalAreas: z.number().int().min(1).max(8),
-  openAreas: boundedArray(z.string().trim().min(1).max(160), 8),
-}).strict();
+  understoodAreas: z.number().check(z.int(), z.gte(0), z.lte(8)),
+  totalAreas: z.number().check(z.int(), z.gte(1), z.lte(8)),
+  openAreas: boundedArray(z.string().check(z.trim(), z.minLength(1), z.maxLength(160)), 8),
+});
 export type TutorFocusProgress = z.infer&lt;typeof tutorFocusProgressSchema&gt;;
 &nbsp;
 /** Own answer attempts after which the reference answer may be requested (LearningQuestions R-SUP-3). */
@@ -714,10 +700,10 @@ export type TutorQuestionOutcome = z.infer&lt;typeof tutorQuestionOutcomeSchema&
 export const tutorLearnerInputSchema = z.enum(["answer", "clarification", "help"]);
 export type TutorLearnerInput = z.infer&lt;typeof tutorLearnerInputSchema&gt;;
 &nbsp;
-const supportCountSchema = z.number().int().min(0).max(1_000);
+const supportCountSchema = z.number().check(z.int(), z.gte(0), z.lte(1_000));
 &nbsp;
 /** The server-owned learning-support state of the asked question (LearningQuestions R-SUP-6). */
-export const tutorSupportStateSchema = z.object({
+export const tutorSupportStateSchema = z.strictObject({
   session: z.uuid(),
   questionHandle: z.uuid(),
   answerAttempts: supportCountSchema,
@@ -729,7 +715,7 @@ export const tutorSupportStateSchema = z.object({
   /** The reference answer was shown for this question. */
   referenceShown: z.boolean(),
   outcome: tutorQuestionOutcomeSchema,
-}).strict();
+});
 export type TutorSupportState = z.infer&lt;typeof tutorSupportStateSchema&gt;;
 &nbsp;
 /** Binds an action to the server's support session and question; a retry repeats the same `actionId`. */
@@ -746,31 +732,31 @@ function withDefaultResponseStyle(value: unknown): unknown {
 }
 &nbsp;
 export const tutorContentFields = {
-  feedback: z.string().trim().min(1).max(INPUT_LIMITS.tutor.maxFeedbackChars).optional(),
-  question: z.string().trim().min(1).max(2_000),
-  topic: z.string().trim().min(1).max(120).optional(),
-  difficulty: tutorDifficultySchema.optional(),
-  mermaid: z.string().trim().min(1).max(12_000).optional(),
-  diagram: tutorUmlDiagramSchema.optional(),
+  feedback: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxFeedbackChars))),
+  question: z.string().check(z.trim(), z.minLength(1), z.maxLength(2_000)),
+  topic: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(120))),
+  difficulty: z.optional(tutorDifficultySchema),
+  mermaid: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(12_000))),
+  diagram: z.optional(tutorUmlDiagramSchema),
   /** Application-owned delivery status, independent of the browser renderer. */
-  graphicStatus: z.enum(["provided", "unavailable", "not-useful"]).optional(),
-  focusProgress: tutorFocusProgressSchema.optional(),
-  aspectChoices: boundedArray(tutorAspectChoiceSchema, 16).optional(),
-  aspectFocus: tutorAspectIdSchema.optional(),
+  graphicStatus: z.optional(z.enum(["provided", "unavailable", "not-useful"])),
+  focusProgress: z.optional(tutorFocusProgressSchema),
+  aspectChoices: z.optional(boundedArray(tutorAspectChoiceSchema, 16)),
+  aspectFocus: z.optional(tutorAspectIdSchema),
   ...tutorLearningMetadataFields,
 };
 &nbsp;
-const tutorNormalContentResultSchema = z.object({
+const tutorNormalContentResultSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: tutorAnswerRatingSchema.optional(),
+  answerRating: z.optional(tutorAnswerRatingSchema),
   responseStyle: z.literal("normal"),
-}).strict();
+});
 &nbsp;
-const tutorPhilosophicalContentResultSchema = z.object({
+const tutorPhilosophicalContentResultSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: z.never().optional(),
+  answerRating: z.optional(z.never()),
   responseStyle: z.literal("philosophical"),
-}).strict();
+});
 &nbsp;
 const tutorContentResultUnionSchema = z.discriminatedUnion("responseStyle", [
   tutorNormalContentResultSchema,
@@ -797,47 +783,43 @@ export function calculateNextTutorDifficulty(
 &nbsp;
 &nbsp;
 &nbsp;
-export const tutorModelsResponseSchema = z
-  .object({
+export const tutorModelsResponseSchema = z.strictObject({
     models: boundedArray(tutorModelSchema, 256),
-  })
-  .strict();
+  });
 &nbsp;
 /** The aspects a new learning round can start with (`POST /api/tutor/aspects`); empty fields as in a question. */
-export const tutorStartAspectsResponseSchema = z
-  .object({
-    aspectChoices: boundedArray(tutorAspectChoiceSchema, 16).optional(),
-    aspectFocus: tutorAspectIdSchema.optional(),
-    focusProgress: tutorFocusProgressSchema.optional(),
-  })
-  .strict();
+export const tutorStartAspectsResponseSchema = z.strictObject({
+    aspectChoices: z.optional(boundedArray(tutorAspectChoiceSchema, 16)),
+    aspectFocus: z.optional(tutorAspectIdSchema),
+    focusProgress: z.optional(tutorFocusProgressSchema),
+  });
 export type TutorStartAspects = z.infer&lt;typeof tutorStartAspectsResponseSchema&gt;;
 &nbsp;
-export const tutorContentResultSchema = z.preprocess(withDefaultResponseStyle, tutorContentResultUnionSchema);
+export const tutorContentResultSchema = z.pipe(z.transform(withDefaultResponseStyle), tutorContentResultUnionSchema);
 &nbsp;
 export type TutorContentResult = z.infer&lt;typeof tutorContentResultSchema&gt;;
 &nbsp;
 const tutorDialogFields = {
-  question: z.string().trim().min(1).max(2_000),
-  answer: z.string().trim().min(1).max(INPUT_LIMITS.tutor.maxAnswerChars),
-  feedback: z.string().trim().min(1).max(INPUT_LIMITS.tutor.maxFeedbackChars).optional(),
+  question: z.string().check(z.trim(), z.minLength(1), z.maxLength(2_000)),
+  answer: z.string().check(z.trim(), z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxAnswerChars)),
+  feedback: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxFeedbackChars))),
   ...tutorLearningMetadataFields,
 };
 &nbsp;
-const tutorNormalDialogTurnSchema = z.object({
+const tutorNormalDialogTurnSchema = z.strictObject({
   ...tutorDialogFields,
-  answerRating: tutorAnswerRatingSchema.optional(),
+  answerRating: z.optional(tutorAnswerRatingSchema),
   responseStyle: z.literal("normal"),
-}).strict();
+});
 &nbsp;
-const tutorPhilosophicalDialogTurnSchema = z.object({
+const tutorPhilosophicalDialogTurnSchema = z.strictObject({
   ...tutorDialogFields,
-  answerRating: z.never().optional(),
+  answerRating: z.optional(z.never()),
   responseStyle: z.literal("philosophical"),
-}).strict();
+});
 &nbsp;
-export const tutorDialogTurnSchema = z.preprocess(
-  withDefaultResponseStyle,
+export const tutorDialogTurnSchema = z.pipe(
+  z.transform(withDefaultResponseStyle),
   z.discriminatedUnion("responseStyle", [tutorNormalDialogTurnSchema, tutorPhilosophicalDialogTurnSchema]),
 );
 &nbsp;
@@ -847,37 +829,37 @@ export type TutorDialogTurn = z.infer&lt;typeof tutorDialogTurnSchema&gt;;
 &nbsp;
 &nbsp;
 const tutorResponseFields = {
-  provider: z.string().min(1).max(64),
-  model: z.string().min(1).max(128),
-  courseContentSession: tutorCourseContentSessionSchema.optional(),
+  provider: z.string().check(z.minLength(1), z.maxLength(64)),
+  model: z.string().check(z.minLength(1), z.maxLength(128)),
+  courseContentSession: z.optional(tutorCourseContentSessionSchema),
   /** Present when the request opted into the learning-support cycle. */
-  support: tutorSupportStateSchema.optional(),
+  support: z.optional(tutorSupportStateSchema),
   /** How a typed input was understood; only `answer` is rated. */
-  learnerInput: tutorLearnerInputSchema.optional(),
+  learnerInput: z.optional(tutorLearnerInputSchema),
   /**
    * Whether an answer in the support cycle closed its question (`closed`, the response asks the next one) or
    * left it open (`open`, the same question again, possibly bound anew to changed code). The server decides;
    * a new question handle alone does not mean the question was closed (LearningQuestions 10.7).
    */
-  questionStatus: z.enum(["open", "closed"]).optional(),
+  questionStatus: z.optional(z.enum(["open", "closed"])),
 };
 &nbsp;
-const tutorNormalResponseSchema = z.object({
+const tutorNormalResponseSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: tutorAnswerRatingSchema.optional(),
+  answerRating: z.optional(tutorAnswerRatingSchema),
   responseStyle: z.literal("normal"),
   ...tutorResponseFields,
-}).strict();
+});
 &nbsp;
-const tutorPhilosophicalResponseSchema = z.object({
+const tutorPhilosophicalResponseSchema = z.strictObject({
   ...tutorContentFields,
-  answerRating: z.never().optional(),
+  answerRating: z.optional(z.never()),
   responseStyle: z.literal("philosophical"),
   ...tutorResponseFields,
-}).strict();
+});
 &nbsp;
-export const tutorResponseSchema = z.preprocess(
-  withDefaultResponseStyle,
+export const tutorResponseSchema = z.pipe(
+  z.transform(withDefaultResponseStyle),
   z.discriminatedUnion("responseStyle", [tutorNormalResponseSchema, tutorPhilosophicalResponseSchema]),
 );
 &nbsp;
@@ -889,7 +871,7 @@ export type TutorResponse = z.infer&lt;typeof tutorResponseSchema&gt;;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T13:40:04.677Z
+                at 2026-11-30T20:04:34.402Z
             </div>
         <script src="../prettify.js"></script>
         <script>

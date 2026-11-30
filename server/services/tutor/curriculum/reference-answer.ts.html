@@ -333,7 +333,12 @@
 <a name='L268'></a><a href='#L268'>268</a>
 <a name='L269'></a><a href='#L269'>269</a>
 <a name='L270'></a><a href='#L270'>270</a>
-<a name='L271'></a><a href='#L271'>271</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -343,9 +348,12 @@
 <span class="cline-any cline-yes">73x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">365x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">74x</span>
 <span class="cline-any cline-yes">74x</span>
 <span class="cline-any cline-yes">74x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -359,6 +367,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">73x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -603,7 +613,7 @@
 <span class="cline-any cline-yes">48x</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "zod";
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { z } from "@shared/zod";
 import { boundedArray } from "@shared/bounded-array";
 import { DEFAULT_BOARD_ID, boardIdSchema, type BoardId } from "@shared/boards";
 &nbsp;
@@ -612,10 +622,13 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 const CODE_CONTROL_CHARACTER = /[^\P{Cc}\n\r\t]/u;
 const MAX_REVIEWED_CODE_LENGTH = 8_000;
 &nbsp;
-const referenceText = (max: number) =&gt; z.string().trim().min(1)
-  .refine((value) =&gt; [...value].length &lt;= max, `Text is longer than ${max} characters`)
-  .refine((value) =&gt; !CONTROL_CHARACTER.test(value), "Text contains a control character")
-  .refine((value) =&gt; !/https?:\/\//i.test(value), "URLs are not allowed in reference answers");
+const referenceText = (max: number) =&gt; z.string().check(
+  z.trim(),
+  z.minLength(1),
+  z.refine((value) =&gt; [...value].length &lt;= max, `Text is longer than ${max} characters`),
+  z.refine((value) =&gt; !CONTROL_CHARACTER.test(value), "Text contains a control character"),
+  z.refine((value) =&gt; !/https?:\/\//i.test(value), "URLs are not allowed in reference answers"),
+);
 &nbsp;
 /**
  * A reviewed reference answer for one learning question (CourseContent SSOT 6.4, LearningQuestions R-SUP-3):
@@ -628,25 +641,27 @@ const referenceText = (max: number) =&gt; z.string().trim().min(1)
  * - `reviewedCode` (and `reviewedBoard`) is the complete program the answer was reviewed for. A Topic question
  *   needs it; a focus question has none, because its Example (with its board) is the reviewed program.
  */
-export const referenceAnswerSchema = z.object({
+export const referenceAnswerSchema = z.strictObject({
   answer: referenceText(300),
   explanation: referenceText(1_500),
-  accept: boundedArray(referenceText(120), 8, 1).optional(),
-  assumptions: boundedArray(referenceText(160), 6, 1).optional(),
+  accept: z.optional(boundedArray(referenceText(120), 8, 1)),
+  assumptions: z.optional(boundedArray(referenceText(160), 6, 1)),
   requiresCode: boundedArray(referenceText(160), 8, 1),
-  reviewedCode: z.string().min(1).max(MAX_REVIEWED_CODE_LENGTH)
-    .refine((value) =&gt; !CODE_CONTROL_CHARACTER.test(value), "Reviewed code contains a control character")
-    .optional(),
+  reviewedCode: z.optional(z.string().check(
+    z.minLength(1),
+    z.maxLength(MAX_REVIEWED_CODE_LENGTH),
+    z.refine((value) =&gt; !CODE_CONTROL_CHARACTER.test(value), "Reviewed code contains a control character"),
+  )),
   /** The board `reviewedCode` was reviewed for; absent means the default board. */
-  reviewedBoard: boardIdSchema.optional(),
-}).strict().superRefine((value, context) =&gt; {
+  reviewedBoard: z.optional(boardIdSchema),
+}).check(z.superRefine((value, context) =&gt; {
   if (/```/.test(value.answer) || /```/.test(value.explanation)) {
     context.addIssue({ code: "custom", message: "A reference answer must not contain a code block" });
   }
   if (/\bvoid\s+setup\s*\(/.test(value.explanation) &amp;&amp; /\bvoid\s+loop\s*\(/.test(value.explanation)) {
     context.addIssue({ code: "custom", message: "A reference answer must not contain a replacement sketch" });
   }
-});
+}));
 &nbsp;
 export type ReferenceAnswer = z.infer&lt;typeof referenceAnswerSchema&gt;;
 &nbsp;
@@ -880,7 +895,7 @@ export function gradeAgainstReference(reference: ReferenceAnswer, answer: string
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T13:40:04.677Z
+                at 2026-11-30T20:04:34.402Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
