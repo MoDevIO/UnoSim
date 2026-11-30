@@ -8,12 +8,50 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const checksum = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
+class TransientDownloadError extends Error {}
+
+/** Rate limits and server-side errors (including the non-standard codes of the release CDN) pass; other 4xx do not. */
+const isTransientStatus = (status) => status === 429 || status >= 500;
+
+async function downloadOnce(url, fetcher) {
+  let response;
+  try {
+    response = await fetcher(url, { signal: AbortSignal.timeout(120_000), headers: { "User-Agent": "UnoSim-UML-provisioner" } });
+  } catch (error) {
+    throw new TransientDownloadError(`Artifact download failed: ${error.message}`);
+  }
+  if (!response.ok) {
+    const message = `Artifact download failed: HTTP ${response.status}`;
+    throw isTransientStatus(response.status) ? new TransientDownloadError(message) : new Error(message);
+  }
+  try {
+    return Buffer.from(await response.arrayBuffer());
+  } catch (error) {
+    throw new TransientDownloadError(`Artifact download broke off: ${error.message}`);
+  }
+}
+
+/**
+ * Downloads with up to `attempts` tries, waiting `delayMs`, then twice as long, between them. Only network
+ * errors, timeouts and transient HTTP statuses are tried again: a missing artifact or a checksum mismatch fails at once.
+ */
+async function download(url, fetcher, { attempts = 4, delayMs = 2_000, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadOnce(url, fetcher);
+    } catch (error) {
+      if (!(error instanceof TransientDownloadError) || attempt >= attempts) throw error;
+      const wait = delayMs * 2 ** (attempt - 1);
+      console.error(`${error.message}; attempt ${attempt + 1} of ${attempts} in ${wait / 1000} s`);
+      await sleep(wait);
+    }
+  }
+}
+
 /** Only a hash-verified complete download becomes the installed artifact. */
-export async function installVerifiedArtifact({ url, sha256, destination }, fetcher = fetch) {
+export async function installVerifiedArtifact({ url, sha256, destination }, fetcher = fetch, retry = {}) {
   try { if (checksum(await readFile(destination)) === sha256) return; } catch { /* Not installed yet. */ }
-  const response = await fetcher(url, { signal: AbortSignal.timeout(120_000), headers: { "User-Agent": "UnoSim-UML-provisioner" } });
-  if (!response.ok) throw new Error(`Artifact download failed: HTTP ${response.status}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const bytes = await download(url, fetcher, retry);
   if (checksum(bytes) !== sha256) throw new Error("Artifact checksum mismatch");
   await mkdir(path.dirname(destination), { recursive: true });
   const temporary = `${destination}.${randomUUID()}.partial`;

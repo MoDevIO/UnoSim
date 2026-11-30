@@ -143,9 +143,9 @@ function _getDesktopSimulateButtonClass(
 }
 
 function getMobileSimulateIcon(isLoading: boolean, isRunning: boolean): JSX.Element {
-  if (isLoading) return <Loader2 className="!h-7 !w-7 animate-spin flex-shrink-0" />;
-  if (isRunning) return <Square className="!h-7 !w-7 flex-shrink-0" />;
-  return <Play className="!h-7 !w-7 flex-shrink-0" />;
+  if (isLoading) return <Loader2 className="!h-7 !w-7 animate-spin shrink-0" />;
+  if (isRunning) return <Square className="!h-7 !w-7 shrink-0" />;
+  return <Play className="!h-7 !w-7 shrink-0" />;
 }
 
 function _getMobileSimulateButtonClass(
@@ -462,7 +462,7 @@ export function DesktopMenuBar({
     <Menubar
       value={openMenu}
       onValueChange={handleMenuValueChange}
-      className="app-menu no-drag border-0 bg-transparent p-0 h-auto flex-shrink-0"
+      className="app-menu no-drag border-0 bg-transparent p-0 h-auto shrink-0"
     >
       {/* File Menu */}
       <MenubarMenu value="file">
@@ -825,11 +825,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         {/* Left: Logo + Title */}
         <div
           ref={leftGroupRef}
-          className="flex items-center gap-4 min-w-0 flex-shrink-0 justify-start"
+          className="flex items-center gap-4 min-w-0 shrink-0 justify-start"
         >
-          <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0 shrink-0">
             <Cpu
-              className="text-white opacity-95 h-5 w-5 flex-shrink-0"
+              className="text-white opacity-95 h-5 w-5 shrink-0"
               strokeWidth={1.67}
             />
             <h1 className="ui-type-toolbar font-semibold truncate select-none">

@@ -81,9 +81,10 @@ jobs:
       - run: npm run check:tutor-uml-runtime
       - run: npm run check:node-version
       - run: npm run check
-      - name: Dead-code gate (knip, reviewed baseline)
+      - name: Script tests and dead-code gate (knip, reviewed baseline)
         run: |
           npm run test:knip
+          npm run test:tutor-uml-provisioning
           ./run-tests.sh --knip-gate-only
       - name: Reachability gate (dependency-cruiser)
         run: npm run check:reachability

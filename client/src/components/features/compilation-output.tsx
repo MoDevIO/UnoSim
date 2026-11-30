@@ -38,7 +38,7 @@ export function CompilationOutput({
       {!hideHeader && (
         <div className="bg-muted px-[var(--header-padding-x)] border-b border-border flex items-center h-[var(--ui-header-height)] overflow-hidden">
           <div className="flex items-center w-full min-w-0 overflow-hidden whitespace-nowrap gap-2">
-            <div className="flex items-center space-x-2 flex-shrink-0">
+            <div className="flex items-center space-x-2 shrink-0">
               {isSuccess && showSuccessMessage ? (
                 <CheckCircle2
                   className={`${getStatusTextClass("success")} opacity-95 h-5 w-5`}
@@ -53,7 +53,7 @@ export function CompilationOutput({
               <span className="sr-only">Compilation Output</span>
             </div>
             {isSuccess && showSuccessMessage && (
-              <span className={`${getStatusTextClass("success")} text-ui-sm font-medium flex-shrink-0`}>
+              <span className={`${getStatusTextClass("success")} text-ui-sm font-medium shrink-0`}>
                 Compilation successful ✓
               </span>
             )}
