@@ -1,10 +1,8 @@
 import type { Express } from "express";
-import type { CompilationResult } from "./services/arduino-compiler";
 import { WebSocket } from "ws";
 import type { WebSocketServer } from "ws";
 
 import { createServer, type Server } from "node:http";
-import { createHash } from "node:crypto";
 import { storage } from "./storage";
 import { getCompilerWithFallback } from "./services/compiler-with-fallback";
 import { SandboxRunner } from "./services/sandbox-runner";
@@ -40,8 +38,7 @@ import { apiVersionMiddleware } from "./services/protocol-version";
 import { ProcessExecutor } from "./services/process-executor";
 import { removeOrphanedSandboxContainers, sandboxOwner } from "./services/sandbox/orphan-sweep";
 import { arduinoToolchain, artifactDeliveryAllowed, assertCompileSandboxImage } from "./services/compiler/toolchain";
-import type { ResolvedLibrary } from "@shared/libraries";
-import { libraryIdentity } from "./services/workers/compile-worker-utils";
+import { CompilationCache, compileCacheKey } from "./services/compilation-cache";
 
 const WEBSOCKET_CLOSE_GRACE_MS = 250;
 
@@ -73,48 +70,6 @@ async function closeWebSocketClients(wss: WebSocketServer): Promise<void> {
     }
     checkClosed();
   });
-}
-
-function hashCode(
-  code: string,
-  headers?: Array<{ name: string; content: string }>,
-  options?: { fqbn?: string; libraries?: readonly ResolvedLibrary[]; entryFile?: string },
-): string {
-  const combinedInput = JSON.stringify({
-    cacheVersion: 1,
-    code,
-    headers: headers || [],
-    fqbn: options?.fqbn || "",
-    libraries: (options?.libraries ?? []).map(libraryIdentity).sort((a, b) => a.localeCompare(b)),
-    entryFile: options?.entryFile || "sketch.ino",
-  });
-  return createHash("sha256").update(combinedInput).digest("hex");
-}
-
-class CompilationCache extends Map<string, { result: CompilationResult; timestamp: number }> {
-  constructor(private readonly maxEntries = 100) {
-    super();
-  }
-
-  override get(key: string) {
-    const entry = super.get(key);
-    if (entry) {
-      super.delete(key);
-      super.set(key, entry);
-    }
-    return entry;
-  }
-
-  override set(key: string, value: { result: CompilationResult; timestamp: number }) {
-    super.delete(key);
-    super.set(key, value);
-    while (this.size > this.maxEntries) {
-      const oldest = this.keys().next().value;
-      if (oldest === undefined) break;
-      super.delete(oldest);
-    }
-    return this;
-  }
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -205,7 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerCompilerRoutes(app, {
     compiler,
     compilationCache,
-    hashCode,
+    hashCode: compileCacheKey,
     CACHE_TTL,
     setLastCompiledCode: (subject: string, code: string) => {
       lastCompiledCode.set(subject, code);
