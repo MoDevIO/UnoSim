@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">59.09% </span>
+                <span class="strong">57.14% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>39/66</span>
+                <span class='fraction'>36/63</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">66.66% </span>
+                <span class="strong">60% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>8/12</span>
+                <span class='fraction'>6/10</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">60% </span>
+                <span class="strong">59.32% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>36/60</span>
+                <span class='fraction'>35/59</span>
             </div>
         
             
@@ -214,9 +214,7 @@
 <a name='L149'></a><a href='#L149'>149</a>
 <a name='L150'></a><a href='#L150'>150</a>
 <a name='L151'></a><a href='#L151'>151</a>
-<a name='L152'></a><a href='#L152'>152</a>
-<a name='L153'></a><a href='#L153'>153</a>
-<a name='L154'></a><a href='#L154'>154</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L152'></a><a href='#L152'>152</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -249,6 +247,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-yes">7x</span>
@@ -354,9 +353,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -369,7 +365,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useState, useCallback, useRef } from "react";
 import { wsMessageSchema, type WSMessage } from "@shared/schema";
 import { Logger } from "@shared/logger";
 import { getWebSocketManager, type ConnectionState } from "@/lib/websocket-manager";
@@ -402,7 +398,8 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
   // the appends still pending at a lower priority; React re-applied them and the same messages
   // were processed again, after a Stop in a loop until "Maximum update depth exceeded".
   const queueRef = useRef&lt;WSMessage[]&gt;([]);
-  const [queueVersion, setQueueVersion] = useState(0);
+  // A copy of the queue per arrival: consumers react to a new array, the ref stays the source of truth.
+  const [messageQueue, setMessageQueue] = useState&lt;WSMessage[]&gt;([]);
   const [hasEverConnected, setHasEverConnected] = useState(false);
   const [connectionError, setConnectionError] = useState&lt;string | null&gt;(null);
   
@@ -446,7 +443,7 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
         logger.debug(`[WS HOOK] Message received: ${validated.type}`);
         
         queueRef.current.push(validated);
-        setQueueVersion((version) =&gt; version + 1);
+        setMessageQueue([...queueRef.current]);
         setLastMessage(validated);
       } catch (error) {
 <span class="cstat-no" title="statement not covered" >        logger.error(`[WS HOOK] Invalid message schema: ${error}`);</span>
@@ -504,9 +501,6 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
 <span class="cstat-no" title="statement not covered" >    return sent;</span>
   }, []);
 &nbsp;
-  // The messages queued so far; a new array whenever messages arrive (the version marks every change of the ref).
-  const messageQueue = useMemo(() =&gt; [...queueRef.current], [queueVersion]);
-&nbsp;
   /** Takes every queued message out of the queue, each exactly once. */
   const consumeMessages = useCallback(() =&gt; queueRef.current.splice(0), []);
 &nbsp;
@@ -529,7 +523,7 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T21:30:09.139Z
+                at 2026-11-30T21:50:46.368Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

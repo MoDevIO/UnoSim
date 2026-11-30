@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">77.47% </span>
+                <span class="strong">77.71% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>141/182</span>
+                <span class='fraction'>143/184</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">88.88% </span>
+                <span class="strong">89.18% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>32/36</span>
+                <span class='fraction'>33/37</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">80.12% </span>
+                <span class="strong">80.36% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>129/161</span>
+                <span class='fraction'>131/163</span>
             </div>
         
             
@@ -425,7 +425,13 @@
 <a name='L360'></a><a href='#L360'>360</a>
 <a name='L361'></a><a href='#L361'>361</a>
 <a name='L362'></a><a href='#L362'>362</a>
-<a name='L363'></a><a href='#L363'>363</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L363'></a><a href='#L363'>363</a>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -588,6 +594,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">97x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">97x</span>
 <span class="cline-any cline-yes">80x</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">5x</span>
@@ -601,8 +612,6 @@
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">72x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -610,6 +619,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -791,6 +801,7 @@
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import type { ParserMessage } from "@shared/schema";
 import type { CompilationResultType, OutputTab } from "@/types/compilation.types";
+import { useEventCallback } from "@/hooks/use-event-callback";
 &nbsp;
 interface OutputPanelStateHandlers {
   readonly showCompilationOutput: boolean;
@@ -948,6 +959,11 @@ export function useOutputPanel(
     }
   }, [showCompilationOutput]);
 &nbsp;
+  // Measures the messages of the current render; the effect below runs only when their count changes.
+  const measureMessagePanel = useEventCallback(() =&gt;
+    _computeMessagePanelSize(parserMessages, parserMessagesContainerRef, outputTabsHeaderRef),
+  );
+&nbsp;
   // Update compilation panel size based on error content and parser messages
   useEffect(() =&gt; {
     if (hasCompilationErrors &amp;&amp; cliOutput.trim().length &gt; 0) {
@@ -961,9 +977,7 @@ export function useOutputPanel(
       setShowCompilationOutput(true);
       setActiveOutputTab("messages");
       <span class="missing-if-branch" title="else path not taken" >E</span>if (!outputPanelManuallyResized) {
-        setCompilationPanelSize(
-          _computeMessagePanelSize(parserMessages, parserMessagesContainerRef, outputTabsHeaderRef),
-        );
+        setCompilationPanelSize(measureMessagePanel());
       }
     } else if (
       lastCompilationResult === "success" &amp;&amp;
@@ -982,6 +996,7 @@ export function useOutputPanel(
     setParserPanelDismissed,
     setShowCompilationOutput,
     setActiveOutputTab,
+    measureMessagePanel,
   ]);
 &nbsp;
   // Apply panel size imperatively to ResizablePanel using absolute pixel floor
@@ -1156,7 +1171,7 @@ export function useOutputPanel(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T21:30:09.139Z
+                at 2026-11-30T21:50:46.368Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

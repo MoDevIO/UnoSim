@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">86.66% </span>
+                <span class="strong">85.48% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>52/60</span>
+                <span class='fraction'>53/62</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">92.3% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>12/12</span>
+                <span class='fraction'>12/13</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">84.44% </span>
+                <span class="strong">82.97% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>38/45</span>
+                <span class='fraction'>39/47</span>
             </div>
         
             
@@ -144,7 +144,13 @@
 <a name='L79'></a><a href='#L79'>79</a>
 <a name='L80'></a><a href='#L80'>80</a>
 <a name='L81'></a><a href='#L81'>81</a>
-<a name='L82'></a><a href='#L82'>82</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -185,6 +191,10 @@
 <span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">18x</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-yes">6x</span>
@@ -232,6 +242,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { acceptTutorUmlImage } from "@/lib/tutor-uml-image";
 import { reportTutorGraphic } from "@/lib/tutor-diagnostics";
 import { useTutorStrings } from "@/lib/tutor-strings";
+import { useEventCallback } from "@/hooks/use-event-callback";
 &nbsp;
 const SCROLL_STEPS = new Map&lt;string, ScrollToOptions&gt;([
   ["ArrowLeft", { left: -40, top: 0 }], ["ArrowRight", { left: 40, top: 0 }],
@@ -266,25 +277,29 @@ export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorU
   const zoomViewport = useRef&lt;HTMLElement&gt;(null);
   const viewportId = useId();
   const keyboardHelpId = useId();
+  // The diagram's profile and kind label the report; a new image, not a new label, renders again.
+  const reportRendererProblem = <span class="fstat-no" title="function not covered" >useEventCallback((o</span>utcome: "rejected" | "failed") =&gt; {
+<span class="cstat-no" title="statement not covered" >    reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome, reason: "renderer-failed" });</span>
+  });
   useEffect(() =&gt; {
     setOpen(false);
     setFailed(null);
     <span class="missing-if-branch" title="if path not taken" >I</span>if (!acceptTutorUmlImage(image, 0)) {
 <span class="cstat-no" title="statement not covered" >      setResource(null);</span>
 <span class="cstat-no" title="statement not covered" >      setFailed(subject);</span>
-<span class="cstat-no" title="statement not covered" >      reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "rejected", reason: "renderer-failed" });</span>
+<span class="cstat-no" title="statement not covered" >      reportRendererProblem("rejected");</span>
 <span class="cstat-no" title="statement not covered" >      return;</span>
     }
     let url: string;
     try { url = URL.createObjectURL(new Blob([image.svg], { type: "image/svg+xml" })); }
     catch {
 <span class="cstat-no" title="statement not covered" >      setFailed(subject);</span>
-<span class="cstat-no" title="statement not covered" >      reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "failed", reason: "renderer-failed" });</span>
+<span class="cstat-no" title="statement not covered" >      reportRendererProblem("failed");</span>
 <span class="cstat-no" title="statement not covered" >      return;</span>
     }
     setResource({ url, subject, image });
     return () =&gt; URL.revokeObjectURL(url);
-  }, [image, subject]);
+  }, [image, subject, reportRendererProblem]);
   if (failed === subject) return &lt;output className="mt-2 block text-ui-sm text-muted-foreground"&gt;{t.question.graphicRenderFailed}&lt;/output&gt;;
   if (resource?.subject !== subject || resource?.image !== image || !image) return null;
   const description = `${t.uml.diagrams[diagram.kind]}: ${diagram.purpose}`;
@@ -313,7 +328,7 @@ export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorU
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T21:30:09.139Z
+                at 2026-11-30T21:50:46.368Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

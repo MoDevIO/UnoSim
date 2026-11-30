@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">75.49% </span>
+                <span class="strong">75.87% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>191/253</span>
+                <span class='fraction'>195/257</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">56.75% </span>
+                <span class="strong">58.97% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>21/37</span>
+                <span class='fraction'>23/39</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">79.48% </span>
+                <span class="strong">79.83% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>186/234</span>
+                <span class='fraction'>190/238</span>
             </div>
         
             
@@ -632,7 +632,17 @@
 <a name='L567'></a><a href='#L567'>567</a>
 <a name='L568'></a><a href='#L568'>568</a>
 <a name='L569'></a><a href='#L569'>569</a>
-<a name='L570'></a><a href='#L570'>570</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L570'></a><a href='#L570'>570</a>
+<a name='L571'></a><a href='#L571'>571</a>
+<a name='L572'></a><a href='#L572'>572</a>
+<a name='L573'></a><a href='#L573'>573</a>
+<a name='L574'></a><a href='#L574'>574</a>
+<a name='L575'></a><a href='#L575'>575</a>
+<a name='L576'></a><a href='#L576'>576</a>
+<a name='L577'></a><a href='#L577'>577</a>
+<a name='L578'></a><a href='#L578'>578</a>
+<a name='L579'></a><a href='#L579'>579</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1123,6 +1133,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">55x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">55x</span>
@@ -1147,6 +1160,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">55x</span>
+<span class="cline-any cline-yes">39x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1186,9 +1202,6 @@
 <span class="cline-any cline-yes">55x</span>
 <span class="cline-any cline-yes">55x</span>
 <span class="cline-any cline-yes">55x</span>
-<span class="cline-any cline-yes">45x</span>
-<span class="cline-any cline-yes">45x</span>
-<span class="cline-any cline-yes">45x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">4x</span>
@@ -1197,6 +1210,11 @@
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">55x</span>
+<span class="cline-any cline-yes">45x</span>
+<span class="cline-any cline-yes">45x</span>
+<span class="cline-any cline-yes">45x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">55x</span>
@@ -1227,6 +1245,7 @@ import type {
   SimTelemetryPayload,
   OperationErrorPayload,
 } from "@/types/websocket";
+import { useEventCallback } from "@/hooks/use-event-callback";
 &nbsp;
 const logger = new Logger("useWebSocketHandler");
 &nbsp;
@@ -1691,10 +1710,13 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     }
   };
 &nbsp;
+  // The effects below run on their own triggers only; this always handles a message with the current state.
+  const handleMessage = useEventCallback(processMessage);
+&nbsp;
   // Ensure we process any messages that might already be queued at mount time.
   // This guards against test mocks that provide an initial messageQueue value
   // and ensures deterministic processing on first render.
-  useEffect(() =&gt; {
+  const processInitialQueue = useEventCallback(() =&gt; {
     try {
       // Prefer consuming the hook's queue, but fall back to reading the
       // `messageQueue` array directly if the mock/manager returns an empty
@@ -1710,13 +1732,16 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
 &nbsp;
       if (initial &amp;&amp; initial.length &gt; 0) {
         for (const message of initial) {
-          processMessage(message);
+          handleMessage(message);
         }
       }
     } catch {
       // swallow - defensive
     }
-  }, []);
+  });
+  useEffect(() =&gt; {
+    processInitialQueue();
+  }, [processInitialQueue]);
 &nbsp;
   // Explicit manager subscription + cleanup (socket.off style cleanup via the unsubscribe)
   useEffect(() =&gt; {
@@ -1744,9 +1769,9 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     }
 &nbsp;
     for (const message of messages) {
-      processMessage(message);
+      handleMessage(message);
     }
-  }, [messageQueue, consumeMessages, addDebugMessage]);
+  }, [messageQueue, consumeMessages, addDebugMessage, handleMessage]);
 &nbsp;
   // The server ends a connection's simulation and releases its slot when the socket
   // closes, and a reconnect opens a new session without it. Mirror that locally so
@@ -1754,10 +1779,7 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
   const wasConnectedRef = useRef(isConnected);
   const simulationStatusRef = useRef(simulationStatus);
   simulationStatusRef.current = simulationStatus;
-  useEffect(() =&gt; {
-    const connectionLost = wasConnectedRef.current &amp;&amp; !isConnected;
-    wasConnectedRef.current = isConnected;
-    if (!connectionLost) return;
+  const endRunOnConnectionLoss = useEventCallback(() =&gt; {
     // A browser run does not depend on the connection and continues (plan P3.5).
     if (getRuntimeHub().browserRunActive) return;
     lastServerReportedStatusRef.current = null;
@@ -1766,7 +1788,12 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     appendRenderedText("--- Simulation stopped: connection to the server was lost ---\n");
     setSimulationStatus("idle");
     resetStoppedSimulation();
-  }, [isConnected]);
+  });
+  useEffect(() =&gt; {
+    const connectionLost = wasConnectedRef.current &amp;&amp; !isConnected;
+    wasConnectedRef.current = isConnected;
+    if (connectionLost) endRunOnConnectionLoss();
+  }, [isConnected, endRunOnConnectionLoss]);
 &nbsp;
   return { sendMessage, isConnected };
 }
@@ -1777,7 +1804,7 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T21:30:09.139Z
+                at 2026-11-30T21:50:46.368Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

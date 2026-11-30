@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">94.56% </span>
+                <span class="strong">94.62% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>87/92</span>
+                <span class='fraction'>88/93</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">94.38% </span>
+                <span class="strong">94.44% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>84/89</span>
+                <span class='fraction'>85/90</span>
             </div>
         
             
@@ -353,7 +353,11 @@
 <a name='L288'></a><a href='#L288'>288</a>
 <a name='L289'></a><a href='#L289'>289</a>
 <a name='L290'></a><a href='#L290'>290</a>
-<a name='L291'></a><a href='#L291'>291</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -465,14 +469,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-yes">67x</span>
 <span class="cline-any cline-yes">67x</span>
 <span class="cline-any cline-yes">67x</span>
 <span class="cline-any cline-yes">67x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">60x</span>
 <span class="cline-any cline-yes">59x</span>
@@ -520,11 +524,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-yes">52x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">31x</span>
 <span class="cline-any cline-yes">31x</span>
@@ -542,7 +546,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">5x</span>
@@ -568,7 +572,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-yes">303x</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-yes">22x</span>
 <span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-yes">21x</span>
@@ -618,13 +623,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">304x</span>
+<span class="cline-any cline-yes">303x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -858,10 +866,11 @@ export function useCompileController(params: UseCompileControllerParams): UseCom
     [params],
   );
 &nbsp;
+  const { claimCompile, resetPinUI, boardId, libraries } = params;
   const handleCompile = useCallback(() =&gt; {
     if (params.capabilities &amp;&amp; !params.capabilities.canCompile) return;
     clearOutputs();
-    params.resetPinUI();
+    resetPinUI();
     clearRuntimeRegistry();
 &nbsp;
     let mainSketchCode: string;
@@ -889,18 +898,21 @@ export function useCompileController(params: UseCompileControllerParams): UseCom
       code: mainSketchCode,
       headers,
       ...(entryFile ? { entryFile } : {}),
-      ...(params.boardId ? <span class="branch-0 cbranch-no" title="branch not covered" >{ board: params.boardId } : {</span>}),
-      ...(params.libraries &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >params.libraries.length &gt; 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >{</span> libraries: [...params.libraries] } : {</span>}),
+      ...(boardId ? <span class="branch-0 cbranch-no" title="branch not covered" >{ board: boardId } : {</span>}),
+      ...(libraries &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >libraries.length &gt; 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >{</span> libraries: [...libraries] } : {</span>}),
     };
-    params.claimCompile?.(payload);
+    claimCompile?.(payload);
     compileMutation.mutate(payload);
   }, [
+    claimCompile,
     params.activeTabId,
     clearOutputs,
     params.code,
     compileMutation,
     params.editorRef,
-    params.resetPinUI,
+    resetPinUI,
+    boardId,
+    libraries,
     params.tabs,
     params.sourceProject,
     clearRuntimeRegistry,
@@ -940,7 +952,7 @@ export function useCompileController(params: UseCompileControllerParams): UseCom
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T21:30:09.139Z
+                at 2026-11-30T21:50:46.368Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

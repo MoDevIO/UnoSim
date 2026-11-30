@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">87.71% </span>
+                <span class="strong">87.93% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>100/114</span>
+                <span class='fraction'>102/116</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">88.88% </span>
+                <span class="strong">89.1% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>88/99</span>
+                <span class='fraction'>90/101</span>
             </div>
         
             
@@ -621,7 +621,12 @@
 <a name='L556'></a><a href='#L556'>556</a>
 <a name='L557'></a><a href='#L557'>557</a>
 <a name='L558'></a><a href='#L558'>558</a>
-<a name='L559'></a><a href='#L559'>559</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L559'></a><a href='#L559'>559</a>
+<a name='L560'></a><a href='#L560'>560</a>
+<a name='L561'></a><a href='#L561'>561</a>
+<a name='L562'></a><a href='#L562'>562</a>
+<a name='L563'></a><a href='#L563'>563</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1005,6 +1010,7 @@
 <span class="cline-any cline-yes">136x</span>
 <span class="cline-any cline-yes">136x</span>
 <span class="cline-any cline-yes">136x</span>
+<span class="cline-any cline-yes">136x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">136x</span>
 <span class="cline-any cline-yes">64x</span>
@@ -1086,13 +1092,15 @@
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1201,6 +1209,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { TutorPanelState, TutorSketch } from "@/hooks/use-tutor";
 import type { TutorPanelActions } from "./tutor-panel-status";
+import { useEventCallback } from "@/hooks/use-event-callback";
 &nbsp;
 // The learning step, history and settings load when the Tutor column opens; the page's start does not need them.
 const TutorHistoryView = React.lazy(() =&gt; import("./tutor-dialog-parts").then((module) =&gt; ({ default: module.TutorHistoryView })));
@@ -1563,16 +1572,17 @@ function TutorPanelContent({
   const autoLoadedForRef = useRef&lt;string | null&gt;(null);
   const modelLoadKey = tutor.credential;
   const showSettings = view === "settings";
+  const { loadModels, modelsLoading } = tutor;
 &nbsp;
   useEffect(() =&gt; {
     if (!showSettings) {
       autoLoadedForRef.current = null;
       return;
     }
-    if (!credentialConfigured || tutor.modelsLoading || autoLoadedForRef.current === modelLoadKey) return;
+    if (!credentialConfigured || modelsLoading || autoLoadedForRef.current === modelLoadKey) return;
     autoLoadedForRef.current = modelLoadKey;
-    void tutor.loadModels();
-  }, [credentialConfigured, modelLoadKey, showSettings, tutor.loadModels, tutor.modelsLoading]);
+    void loadModels();
+  }, [credentialConfigured, modelLoadKey, showSettings, loadModels, modelsLoading]);
 &nbsp;
   if (showSettings) {
     return (
@@ -1644,15 +1654,17 @@ export function ExperimentalWorkspace({
   const visibleKey = useMemo(() =&gt; visibleColumns.join(","), [visibleColumns]);
   const resizePairs = useMemo(() =&gt; getWorkspaceResizePairs(visibleColumns), [visibleColumns]);
 &nbsp;
+  // Runs when the set of columns changes, not when the user drags: it reads the sizes of that moment.
+  const applyDefaultLayout = <span class="fstat-no" title="function not covered" >useEventCallback(() =&gt; {</span>
+    const group = <span class="cstat-no" title="statement not covered" >groupRef.current;</span>
+<span class="cstat-no" title="statement not covered" >    if (group?.getLayout().length !== visibleColumns.length) <span class="cstat-no" title="statement not covered" >return;</span></span>
+<span class="cstat-no" title="statement not covered" >    group.setLayout(getWorkspaceDefaultSizes(visibleColumns, sizes));</span>
+  });
   useEffect(() =&gt; {
-    if (visibleColumns.length === 0) return;
-    const timer = globalThis.<span class="fstat-no" title="function not covered" >setTimeout(() =&gt; {</span>
-      const group = <span class="cstat-no" title="statement not covered" >groupRef.current;</span>
-<span class="cstat-no" title="statement not covered" >      if (group?.getLayout().length !== visibleColumns.length) <span class="cstat-no" title="statement not covered" >return;</span></span>
-<span class="cstat-no" title="statement not covered" >      group.setLayout(getWorkspaceDefaultSizes(visibleColumns, sizes));</span>
-    }, 0);
+    if (visibleKey === "") return;
+    const timer = globalThis.setTimeout(applyDefaultLayout, 0);
     return () =&gt; globalThis.clearTimeout(timer);
-  }, [visibleKey]);
+  }, [visibleKey, applyDefaultLayout]);
 &nbsp;
   const columns: Record&lt;WorkspaceColumn, React.ReactNode&gt; = {
     code: codeColumn,
@@ -1744,7 +1756,7 @@ export function ExperimentalWorkspace({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T21:30:09.139Z
+                at 2026-11-30T21:50:46.368Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
