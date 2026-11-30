@@ -28,6 +28,6 @@ describe("serialBaud of the start command (plan P6.5)", () => {
     clock.runUntil(300);
 
     const serial = events.filter((event) => event.type === "serial").map((event) => (event as { text: string }).text).join("");
-    expect(serial).toBe("�"); // the byte 0xFF, never valid UTF-8
+    expect(serial).toBe("\uFFFD"); // the byte 0xFF, never valid UTF-8
   });
 });

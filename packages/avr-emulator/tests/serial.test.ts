@@ -26,12 +26,12 @@ describe("Utf8StreamDecoder", () => {
   });
 
   it.each([
-    ["a lone continuation byte", [0x80, 0x41], "�A"],
-    ["a truncated sequence before ASCII", [0xe2, 0x82, 0x41], "�A"],
-    ["an invalid lead byte", [0xff], "�"],
-    ["an overlong encoding", [0xc0, 0x80], "�"],
-    ["an encoded surrogate", [0xed, 0xa0, 0x80], "�"],
-    ["a code point above U+10FFFF", [0xf4, 0x90, 0x80, 0x80], "�"],
+    ["a lone continuation byte", [0x80, 0x41], "\uFFFDA"],
+    ["a truncated sequence before ASCII", [0xe2, 0x82, 0x41], "\uFFFDA"],
+    ["an invalid lead byte", [0xff], "\uFFFD"],
+    ["an overlong encoding", [0xc0, 0x80], "\uFFFD"],
+    ["an encoded surrogate", [0xed, 0xa0, 0x80], "\uFFFD"],
+    ["a code point above U+10FFFF", [0xf4, 0x90, 0x80, 0x80], "\uFFFD"],
   ])("replaces %s with U+FFFD", (_name, bytes, text) => {
     expect(new Utf8StreamDecoder().decode(bytes)).toBe(text);
   });
@@ -40,7 +40,7 @@ describe("Utf8StreamDecoder", () => {
     const decoder = new Utf8StreamDecoder();
     decoder.decode([0xf0, 0x9f]);
 
-    expect(decoder.flush()).toBe("�");
+    expect(decoder.flush()).toBe("\uFFFD");
     expect(decoder.flush()).toBe("");
   });
 
@@ -61,7 +61,7 @@ describe("SerialPorts (plan P1.7)", () => {
 
     expect(chunks.join("")).toBe("Grüße: äöü € 😀\r\n");
     expect(chunks.length).toBeGreaterThan(10);
-    expect(chunks.every((c) => !c.includes("�"))).toBe(true);
+    expect(chunks.every((c) => !c.includes("\uFFFD"))).toBe(true);
   });
 
   it("reads the frame format the sketch configured", () => {
