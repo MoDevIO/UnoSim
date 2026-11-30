@@ -29,6 +29,7 @@ import {
   setSerialLineEndingId,
   type SerialLineEndingId,
 } from "@/lib/serial-line-ending";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 const STORAGE_KEY = "unoBoardColor";
 const DEFAULT_COLOR = "var(--color-brand-primary)";
@@ -505,9 +506,11 @@ function ToastDurationControl() {
     } catch {}
   };
 
+  // Stores the value the dialog opened with once; later changes go through onChange.
+  const storeInitialValue = useEventCallback(() => updateStored(sliderVal));
   React.useEffect(() => {
-    updateStored(sliderVal);
-  }, []);
+    storeInitialValue();
+  }, [storeInitialValue]);
 
   const onChange = (v: number) => {
     setSliderVal(v);

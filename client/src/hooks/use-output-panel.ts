@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import type { ParserMessage } from "@shared/schema";
 import type { CompilationResultType, OutputTab } from "@/types/compilation.types";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 interface OutputPanelStateHandlers {
   readonly showCompilationOutput: boolean;
@@ -159,6 +160,11 @@ export function useOutputPanel(
     }
   }, [showCompilationOutput]);
 
+  // Measures the messages of the current render; the effect below runs only when their count changes.
+  const measureMessagePanel = useEventCallback(() =>
+    _computeMessagePanelSize(parserMessages, parserMessagesContainerRef, outputTabsHeaderRef),
+  );
+
   // Update compilation panel size based on error content and parser messages
   useEffect(() => {
     if (hasCompilationErrors && cliOutput.trim().length > 0) {
@@ -172,9 +178,7 @@ export function useOutputPanel(
       setShowCompilationOutput(true);
       setActiveOutputTab("messages");
       if (!outputPanelManuallyResized) {
-        setCompilationPanelSize(
-          _computeMessagePanelSize(parserMessages, parserMessagesContainerRef, outputTabsHeaderRef),
-        );
+        setCompilationPanelSize(measureMessagePanel());
       }
     } else if (
       lastCompilationResult === "success" &&
@@ -193,6 +197,7 @@ export function useOutputPanel(
     setParserPanelDismissed,
     setShowCompilationOutput,
     setActiveOutputTab,
+    measureMessagePanel,
   ]);
 
   // Apply panel size imperatively to ResizablePanel using absolute pixel floor

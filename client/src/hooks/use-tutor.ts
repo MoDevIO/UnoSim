@@ -28,6 +28,7 @@ import { INPUT_LIMITS } from "@shared/input-limits";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { refreshExternalExamplesCatalog, resolveTutorCourseContent, useExternalExamples } from "@/lib/external-examples";
 import { useTutorStartAspects, type TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 interface TutorConfig {
   readonly provider: string;
@@ -481,9 +482,11 @@ export function useTutor(
     setEffectiveDifficulty(startDifficulty);
   }, [abortPendingTutorRequests, clearError]);
 
+  // A new learning situation starts over at the configured difficulty; changing that difficulty alone does not.
+  const startOver = useEventCallback(() => clearDialog(configuredDifficulty));
   useEffect(() => {
-    clearDialog(configuredDifficulty);
-  }, [clearDialog, learningSituation]);
+    startOver();
+  }, [startOver, learningSituation]);
 
   useEffect(() => () => abortPendingTutorRequests(), [abortPendingTutorRequests]);
 

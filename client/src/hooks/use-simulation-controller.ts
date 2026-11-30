@@ -131,9 +131,13 @@ export function useSimulationController(
   const canSimulate = params.capabilities?.canSimulate ?? true;
 
   /** Browser runs do not need the server: stop, pause and resume work without the connection. */
-  const browserRunActive = () => hub.active === "browser";
+  const browserRunActive = useCallback(() => hub.active === "browser", [hub]);
   /** True if the next start runs in the browser: selected, and the latest build has an image. */
-  const startsInBrowser = () => params.runtimeKind === "browser" && (looksLikeArtifact(compiledArtifactRef.current) || params.hostMockUsable === false);
+  const { runtimeKind, hostMockUsable, ensureBackendConnected, onStartOrStop, startBlockReason, uiFeedback } = params;
+  const startsInBrowser = useCallback(
+    () => runtimeKind === "browser" && (looksLikeArtifact(compiledArtifactRef.current) || hostMockUsable === false),
+    [runtimeKind, hostMockUsable],
+  );
 
   const stopSimulationImmediately = useCallback(() => {
     if (!canSimulate) return;
@@ -144,7 +148,7 @@ export function useSimulationController(
     setSimulationStatus("idle");
     params.serialEventQueueRef.current = [];
     params.resetPinUI({ keepDetected: true });
-  }, [canSimulate, params, setSimulationStatus, cancelPendingStart]);
+  }, [canSimulate, params, hub, setSimulationStatus, cancelPendingStart]);
 
   const stopMutation = useMutation({
     // These mutations send WebSocket messages or call the browser runtime, never HTTP: a browser run must
@@ -259,9 +263,9 @@ export function useSimulationController(
   });
 
   const startSimulation = useCallback(() => {
-    params.onStartOrStop?.();
+    onStartOrStop?.();
     if (canSimulate) startMutation.mutate();
-  }, [canSimulate, startMutation, params.onStartOrStop]);
+  }, [canSimulate, startMutation, onStartOrStop]);
   const setCompiledCode = useCallback((code: string) => {
     compiledCodeRef.current = code;
   }, []);
@@ -272,37 +276,37 @@ export function useSimulationController(
     compiledEntryFileRef.current = entryFile;
   }, []);
   const handleStart = useCallback(() => {
-    params.onStartOrStop?.();
+    onStartOrStop?.();
     if (!canSimulate) return;
-    const blocked = params.startBlockReason?.();
+    const blocked = startBlockReason?.();
     if (blocked) {
-      params.uiFeedback.showStartFailedToast(blocked);
+      uiFeedback.showStartFailedToast(blocked);
       return;
     }
-    if (!startsInBrowser() && !params.ensureBackendConnected("Simulation starten")) return;
+    if (!startsInBrowser() && !ensureBackendConnected("Simulation starten")) return;
     startSimulation();
-  }, [canSimulate, params.ensureBackendConnected, startSimulation, params.onStartOrStop, params.startBlockReason, params.uiFeedback]);
+  }, [canSimulate, ensureBackendConnected, startSimulation, onStartOrStop, startBlockReason, uiFeedback, startsInBrowser]);
   const handleStop = useCallback(() => {
-    params.onStartOrStop?.();
+    onStartOrStop?.();
     if (!canSimulate) return;
-    if (!browserRunActive() && !params.ensureBackendConnected("Simulation stoppen")) return;
+    if (!browserRunActive() && !ensureBackendConnected("Simulation stoppen")) return;
     stopMutation.mutate();
-  }, [canSimulate, params.ensureBackendConnected, stopMutation, params.onStartOrStop]);
+  }, [canSimulate, ensureBackendConnected, stopMutation, onStartOrStop, browserRunActive]);
   const handlePause = useCallback(() => {
     if (!canSimulate) return;
-    if (!browserRunActive() && !params.ensureBackendConnected("Simulation pausieren")) return;
+    if (!browserRunActive() && !ensureBackendConnected("Simulation pausieren")) return;
     pauseMutation.mutate();
-  }, [canSimulate, params.ensureBackendConnected, pauseMutation]);
+  }, [canSimulate, ensureBackendConnected, pauseMutation, browserRunActive]);
   const handleResume = useCallback(() => {
     if (!canSimulate) return;
-    if (!browserRunActive() && !params.ensureBackendConnected("Simulation fortsetzen")) return;
+    if (!browserRunActive() && !ensureBackendConnected("Simulation fortsetzen")) return;
     resumeMutation.mutate();
-  }, [canSimulate, params.ensureBackendConnected, resumeMutation]);
+  }, [canSimulate, ensureBackendConnected, resumeMutation, browserRunActive]);
 
   const setCompiledArtifact = useCallback((artifact: unknown) => {
     compiledArtifactRef.current = looksLikeArtifact(artifact) ? artifact : undefined;
   }, []);
-  const canResetWithoutCompile = useCallback(() => browserRunActive() && (simulationStatus === "running" || simulationStatus === "paused"), [simulationStatus, hub]);
+  const canResetWithoutCompile = useCallback(() => browserRunActive() && (simulationStatus === "running" || simulationStatus === "paused"), [simulationStatus, browserRunActive]);
   const resetWithoutCompile = useCallback(() => {
     if (!canResetWithoutCompile()) return false;
     params.serialEventQueueRef.current = [];

@@ -54,6 +54,7 @@ export function useSimulatorExternalControl(
   const pendingExternalStartRef = useRef(false);
   const [pendingExternalStart, setPendingExternalStart] = useState(false);
 
+  const { compileAndStartAction } = params;
   useEffect(() => {
     if (
       claimPendingExternalStart(
@@ -62,12 +63,12 @@ export function useSimulatorExternalControl(
       )
     ) {
       setPendingExternalStart(false);
-      params.compileAndStartAction();
+      compileAndStartAction();
     }
   }, [
     params.isConnected,
     params.backendReachable,
-    params.compileAndStartAction,
+    compileAndStartAction,
   ]);
 
   const handleExternalStartSimulation = useCallback(() => {
@@ -129,7 +130,7 @@ export function useSimulatorExternalControl(
       sandboxRunners: params.serverStatus.sandboxRunners,
       compileSlots: params.serverStatus.compileSlots,
     });
-  }, [params.serverStatus, params.backendReachable, emitServerStatusEvent]);
+  }, [params.serverStatus, params.backendReachable]);
 
   return { pendingExternalStart };
 }

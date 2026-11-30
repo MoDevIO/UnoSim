@@ -204,21 +204,22 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
   const cancelControllerStart = useRef<(() => void) | undefined>(undefined);
   /** The standalone Compile in flight, whose "compiling" indicator an invalidation has to take back. */
   const standaloneCompile = useRef<CompileConfig | null>(null);
+  const { setCompilationStatus: setStateCompilationStatus, setArduinoCliStatus: setStateCliStatus } = controllerState;
   const invalidatePendingStart = useCallback(() => {
     startGeneration.current++;
     cancelControllerStart.current?.();
     if (standaloneCompile.current) {
       standaloneCompile.current = null;
-      controllerState.setArduinoCliStatus("idle");
+      setStateCliStatus("idle");
     }
     if (pendingCompileStart.current) {
-      controllerState.setCompilationStatus("ready");
-      controllerState.setArduinoCliStatus("idle");
+      setStateCompilationStatus("ready");
+      setStateCliStatus("idle");
       pendingCompileStart.current = false;
     }
     if (resetTimer.current !== null) clearTimeout(resetTimer.current);
     resetTimer.current = null;
-  }, [controllerState.setCompilationStatus, controllerState.setArduinoCliStatus]);
+  }, [setStateCompilationStatus, setStateCliStatus]);
   const isCompileResultCurrent = useCallback((payload: CompileConfig) => {
     const owner = compileOwners.current.get(payload);
     return owner === undefined || owner === startGeneration.current;
@@ -350,22 +351,23 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
 
   // Expose a test-only setter so E2E tests can inject the REST-compiled code
   // into the simulation controller before starting a simulation.
+  const { setCompiledCode, setCompiledHeaders, setCompiledArtifact } = simulation;
   useEffect(() => {
     if (import.meta.env.DEV) {
       (globalThis as Record<string, unknown>).__SET_LAST_COMPILED_CODE__ = (code: string, headers: Array<{ name: string; content: string }> = []) => {
-        simulation.setCompiledCode(code);
-        simulation.setCompiledHeaders?.(headers);
+        setCompiledCode(code);
+        setCompiledHeaders?.(headers);
       };
       // Same for the flash image of the browser emulation (the `artifact` field of a compile result).
       (globalThis as Record<string, unknown>).__SET_LAST_COMPILED_ARTIFACT__ = (artifact: unknown) => {
-        simulation.setCompiledArtifact(artifact);
+        setCompiledArtifact(artifact);
       };
       return () => {
         delete (globalThis as Record<string, unknown>).__SET_LAST_COMPILED_CODE__;
         delete (globalThis as Record<string, unknown>).__SET_LAST_COMPILED_ARTIFACT__;
       };
     }
-  }, [simulation.setCompiledCode, simulation.setCompiledArtifact]);
+  }, [setCompiledCode, setCompiledHeaders, setCompiledArtifact]);
 
   const handleCompileAndStart = useCallback(() => {
     invalidatePendingStart();
@@ -457,7 +459,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
         scheduleCliIdle(setArduinoCliStatus);
       },
     });
-  }, [params, clearOutputs, compileMutation, simulation, uiFeedback, invalidatePendingStart]);
+  }, [params, clearOutputs, compileMutation, simulation, uiFeedback, invalidatePendingStart, setCompilationStatus, setArduinoCliStatus]);
 
   const discardBuild = useCallback(() => {
     invalidatePendingStart();
@@ -486,15 +488,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
       resetTimer.current = null;
       if (generation === startGeneration.current) handleCompileAndStart();
     }, 100);
-  }, [
-    clearOutputs,
-    params.ensureBackendConnected,
-    handleCompileAndStart,
-    params.resetPinUI,
-    simulation,
-    uiFeedback,
-    invalidatePendingStart,
-  ]);
+  }, [clearOutputs, params, handleCompileAndStart, simulation, uiFeedback, invalidatePendingStart]);
 
   return {
     compilationStatus,

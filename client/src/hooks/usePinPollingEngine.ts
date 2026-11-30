@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { PinState } from "@/components/features/arduino-board";
 import type { BoardPin } from "@shared/board-pins";
 import { activeAnalogPins, activeLedBuiltin, activePins, activePwmPins, isActivePwmPin } from "@/lib/active-board";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 // Constants
 /** Height of the Uno drawing; the fallback where the SVG names no view box. */
@@ -447,11 +448,12 @@ export function usePinPollingEngine({
     updateLabels(svgEl);
   };
 
-  // Set up the polling loop
+  // Set up the polling loop: it never restarts and always runs the latest update pass.
+  const pollOnce = useEventCallback(performAllUpdates);
   useEffect(() => {
-    const intervalId = setInterval(performAllUpdates, 10);
-    performAllUpdates();
+    const intervalId = setInterval(pollOnce, 10);
+    pollOnce();
 
     return () => clearInterval(intervalId);
-  }, []); // Empty dep array - polling loop never restarts, reads from stateRef which is always current
+  }, [pollOnce]);
 }

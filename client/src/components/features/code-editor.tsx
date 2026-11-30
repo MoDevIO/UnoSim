@@ -1,6 +1,7 @@
 import { formatCode } from "@/lib/editor/format-code";
 import { arduinoLanguageConfiguration } from "@/lib/editor/arduino-language-configuration";
 import { useEffect, useRef } from "react";
+import { useEventCallback } from "@/hooks/use-event-callback";
 // Import the editor API directly; the package root pulls every Monaco language.
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { Logger } from "@shared/logger";
@@ -211,8 +212,12 @@ export function CodeEditor({
   const ignoreChangesRef = useRef(false);
   const onChangeRef = useRef(onChange);
 
+  // The editor is created once; it starts from the props of that moment. Later values reach it through the effect below.
+  const readMountProps = useEventCallback(() => ({ value, readOnly, externalEditorRef }));
+
   useEffect(() => {
     if (!containerRef.current) return;
+    const { value: initialValue, readOnly: initialReadOnly, externalEditorRef: editorHandle } = readMountProps();
 
     // Configure Monaco for Arduino C++
     monaco.languages.register({ id: "arduino-cpp" });
@@ -291,10 +296,10 @@ export function CodeEditor({
 
     const initial = computeUi();
     const editor = monaco.editor.create(containerRef.current, {
-      value,
+      value: initialValue,
       language: "arduino-cpp",
       theme: "arduino-dark",
-      readOnly,
+      readOnly: initialReadOnly,
       minimap: { enabled: false },
       // Hide native Monaco scrollbars — we prefer no visible scrollbars
       scrollbar: {
@@ -355,7 +360,7 @@ export function CodeEditor({
     });
 
     // Expose getValue method to external ref if provided
-    if (externalEditorRef) {
+    if (editorHandle) {
       const withEditorFocus = (action: () => void) => {
         try {
           editor.focus();
@@ -365,7 +370,7 @@ export function CodeEditor({
         }
       };
 
-      externalEditorRef.current = {
+      editorHandle.current = {
         getValue: () => editor.getValue(),
         undo: () => {
           withEditorFocus(() => editor.trigger("keyboard", "undo", {}));
@@ -515,7 +520,7 @@ export function CodeEditor({
       globalThis.removeEventListener("uiFontScaleChange", onScale);
       editor.dispose();
     };
-  }, []);
+  }, [readMountProps]);
 
   useEffect(() => {
     if (editorRef.current && editorRef.current.getValue() !== value) {

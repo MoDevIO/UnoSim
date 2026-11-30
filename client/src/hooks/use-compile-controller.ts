@@ -213,10 +213,11 @@ export function useCompileController(params: UseCompileControllerParams): UseCom
     [params],
   );
 
+  const { claimCompile, resetPinUI, boardId, libraries } = params;
   const handleCompile = useCallback(() => {
     if (params.capabilities && !params.capabilities.canCompile) return;
     clearOutputs();
-    params.resetPinUI();
+    resetPinUI();
     clearRuntimeRegistry();
 
     let mainSketchCode: string;
@@ -244,18 +245,21 @@ export function useCompileController(params: UseCompileControllerParams): UseCom
       code: mainSketchCode,
       headers,
       ...(entryFile ? { entryFile } : {}),
-      ...(params.boardId ? { board: params.boardId } : {}),
-      ...(params.libraries && params.libraries.length > 0 ? { libraries: [...params.libraries] } : {}),
+      ...(boardId ? { board: boardId } : {}),
+      ...(libraries && libraries.length > 0 ? { libraries: [...libraries] } : {}),
     };
-    params.claimCompile?.(payload);
+    claimCompile?.(payload);
     compileMutation.mutate(payload);
   }, [
+    claimCompile,
     params.activeTabId,
     clearOutputs,
     params.code,
     compileMutation,
     params.editorRef,
-    params.resetPinUI,
+    resetPinUI,
+    boardId,
+    libraries,
     params.tabs,
     params.sourceProject,
     clearRuntimeRegistry,

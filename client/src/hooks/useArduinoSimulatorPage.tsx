@@ -537,7 +537,6 @@ export function useArduinoSimulatorPage() {
     simulationStatus,
     sendMessage,
     clearOutputs,
-    resetPinUI,
     setStaticIoRegistry,
     setRuntimeIoRegistry,
     setCompilationStatus,

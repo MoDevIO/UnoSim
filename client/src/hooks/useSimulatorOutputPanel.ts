@@ -75,6 +75,8 @@ export function useSimulatorOutputPanel({
       }
     }
   }, [
+    outputPanelRef,
+    outputPanelManuallyResizedRef,
     outputPanelMinPercent,
     setShowCompilationOutput,
     setParserPanelDismissed,

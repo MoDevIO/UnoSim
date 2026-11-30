@@ -19,6 +19,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type { ParserMessage } from "@shared/schema";
+import { useEventCallback } from "../../client/src/hooks/use-event-callback";
 
 // Mock component to test the auto-behavior logic
 let triggerErrorCount = 0;
@@ -39,6 +40,29 @@ function MockOutputPanel() {
     "compiler" | "messages" | "registry"
   >("compiler");
   const [parserPanelDismissed, setParserPanelDismissed] = React.useState(false);
+
+  // Sizes for the messages of the current render; the effect runs only when their count changes (as in use-output-panel).
+  const sizeForMessages = useEventCallback(() => {
+    const messageCount = parserMessages.length;
+    const totalMessageLength = parserMessages.reduce(
+      (sum, msg) => sum + (msg.message?.length || 0) + 50,
+      0,
+    );
+    const HEADER_HEIGHT = 50;
+    const PER_MESSAGE_BASE = 55;
+    const PADDING = 60;
+    const AVAILABLE_HEIGHT = 800;
+
+    const estimatedPx =
+      HEADER_HEIGHT +
+      PADDING +
+      messageCount * PER_MESSAGE_BASE +
+      Math.ceil(totalMessageLength / 100) * 15;
+    return Math.min(
+      75,
+      Math.max(25, Math.ceil((estimatedPx / AVAILABLE_HEIGHT) * 100)),
+    );
+  });
 
   // Auto-behavior effect (same as arduino-simulator.tsx)
   React.useEffect(() => {
@@ -71,27 +95,7 @@ function MockOutputPanel() {
       setShowCompilationOutput(true);
 
       // Auto-show and size panel for parser messages
-      const messageCount = parserMessages.length;
-      const totalMessageLength = parserMessages.reduce(
-        (sum, msg) => sum + (msg.message?.length || 0) + 50,
-        0,
-      );
-      const HEADER_HEIGHT = 50;
-      const PER_MESSAGE_BASE = 55;
-      const PADDING = 60;
-      const AVAILABLE_HEIGHT = 800;
-
-      const estimatedPx =
-        HEADER_HEIGHT +
-        PADDING +
-        messageCount * PER_MESSAGE_BASE +
-        Math.ceil(totalMessageLength / 100) * 15;
-      const newSize = Math.min(
-        75,
-        Math.max(25, Math.ceil((estimatedPx / AVAILABLE_HEIGHT) * 100)),
-      );
-
-      setCompilationPanelSize(newSize);
+      setCompilationPanelSize(sizeForMessages());
     } else if (
       lastCompilationResult === "success" &&
       !hasCompilationErrors &&
@@ -105,6 +109,7 @@ function MockOutputPanel() {
     hasCompilationErrors,
     lastCompilationResult,
     parserMessages.length,
+    sizeForMessages,
   ]);
 
   // Auto-switch output tab based on errors and messages
