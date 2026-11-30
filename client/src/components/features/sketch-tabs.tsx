@@ -377,9 +377,9 @@ export function SketchTabs({
                   title={`${getDisplayFileName(tab.name)}${modifiedTabId === tab.id ? ", modified" : ""}`}
                 >
                   {getDisplayFileName(tab.name).toLowerCase().endsWith(".ino") ? (
-                    <Code2 className={`h-3 w-3 flex-shrink-0 ${FILE_TYPE_CLASS.sketch}`} strokeWidth={2} />
+                    <Code2 className={`h-3 w-3 shrink-0 ${FILE_TYPE_CLASS.sketch}`} strokeWidth={2} />
                   ) : (
-                    <FileCode2 className={`h-3 w-3 flex-shrink-0 ${FILE_TYPE_CLASS.header}`} strokeWidth={2} />
+                    <FileCode2 className={`h-3 w-3 shrink-0 ${FILE_TYPE_CLASS.header}`} strokeWidth={2} />
                   )}
                   <span
                     className="whitespace-nowrap overflow-hidden text-ellipsis"
@@ -392,7 +392,7 @@ export function SketchTabs({
                     }}
                   >
                     {getDisplayFileName(tab.name)}
-                    {modifiedTabId === tab.id && <span className="ml-1 flex-shrink-0">•</span>}
+                    {modifiedTabId === tab.id && <span className="ml-1 shrink-0">•</span>}
                   </span>
                 </AppTabMain>
                 {tabs[0]?.id !== tab.id && (
@@ -416,7 +416,7 @@ export function SketchTabs({
         ))}
 
         {/* Context Menu Button */}
-        <div className="flex items-center px-2 flex-shrink-0">
+        <div className="flex items-center px-2 shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -493,7 +493,7 @@ export function SketchTabs({
         />
 
         {/* Examples Menu - Right-aligned */}
-        <div className="ml-auto flex items-center px-2 flex-shrink-0">
+        <div className="ml-auto flex items-center px-2 shrink-0">
           {examplesMenu}
         </div>
       </UnifiedScrollArea>

@@ -351,7 +351,7 @@ export function SerialMonitorView(props: SerialMonitorViewProps) {
           </div>
         </div>
       </div>
-      <div className="p-3 flex-shrink-0">
+      <div className="p-3 shrink-0">
         <div className="w-full">
           <InputGroup
             type="text"

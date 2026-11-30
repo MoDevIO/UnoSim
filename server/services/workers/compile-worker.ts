@@ -85,11 +85,10 @@ async function initializeCompiler() {
       module = await import("../arduino-compiler.ts");
       toolchainInfo = await import("../compiler/toolchain-info.ts");
     }
-    ArduinoCompiler = module.ArduinoCompiler;
+    const Compiler = module.ArduinoCompiler;
+    ArduinoCompiler = Compiler;
     readToolchainInfo = toolchainInfo.readToolchainInfo;
-    if (!compilerSingleton) {
-      compilerSingleton = new ArduinoCompiler();
-    }
+    compilerSingleton ??= new Compiler();
     logger.debug("[Worker] ArduinoCompiler loaded");
   } catch (err) {
     logger.error(`[Worker] Failed to load ArduinoCompiler: ${err instanceof Error ? err.message : String(err)}`);
