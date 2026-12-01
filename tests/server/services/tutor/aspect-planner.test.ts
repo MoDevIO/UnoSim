@@ -6,7 +6,7 @@ import {
 import { aspectDefinitionSchema, fillFallback, validateAspectDefinition } from "../../../../server/services/tutor/curriculum/aspect-schema";
 import { createAspectSessionState, type AspectSessionState } from "../../../../server/services/tutor/curriculum/competence-state";
 import { hasUnanchoredReference } from "../../../../server/services/tutor/question-concreteness";
-import { aspectFixtures, TEMPERATURE_CONTROLLER } from "./support/aspect-fixtures";
+import { aspectFixtures, SITE_COMPLEXITY, TEMPERATURE_CONTROLLER } from "./support/aspect-fixtures";
 
 const definitions = aspectFixtures();
 const LOOP_SKETCH = "int values[3] = {1, 2, 3};\nvoid setup() { Serial.begin(9600); }\nvoid loop() {\n  for (int i = 0; i < 3; i++) { Serial.println(values[i]); }\n  delay(500);\n}\n";
@@ -70,6 +70,27 @@ describe("aspect planner", () => {
     const step = ask(state, aspects);
     expect(step).toMatchObject({ aspect: { id: "branching" }, level: 2 });
     expect(step?.fallbackQuestion).toContain(`\`${step?.site.code}\``);
+  });
+
+  it("takes the simplest site on level 1, a middle one on level 2 and the most complex one on level 3", () => {
+    const siteAt = (difficulty: number) => {
+      const { state, aspects } = session(SITE_COMPLEXITY);
+      const step = ask(state, aspects, undefined, difficulty);
+      return [step?.level, step?.site.function, step?.site.complexity];
+    };
+    expect(siteAt(1)).toEqual([1, "meldeBereitschaft", 2]);
+    expect(siteAt(40)).toEqual([2, "pruefeQuittung", 3]);
+    expect(siteAt(100)).toEqual([3, "bewerteMesswert", 6]);
+  });
+
+  it("keeps the code's order among sites of equal complexity, and moves on to the next fitting site", () => {
+    const { state, aspects } = session(SITE_COMPLEXITY);
+    // Both sites of complexity 2 come first, in the code's order: the simple function, then the nested branch.
+    const first = ask(state, aspects, 3, 1);
+    const second = ask(state, aspects, 3, 1);
+    expect([first, second].map((step) => [step?.site.function, step?.site.complexity])).toEqual([["meldeBereitschaft", 2], ["bewerteMesswert", 2]]);
+    const twins = session("void setup() {}\nvoid loop() {\n  int a = analogRead(A0);\n  if (a > 1) { delay(1); }\n  if (a < 9) { delay(2); }\n}\n");
+    expect(ask(twins.state, twins.aspects, undefined, 100)?.site.code).toBe("(a > 1)");
   });
 
   it("starts a new aspect on the level the learner's difficulty asks for (LearningQuestions 3.7)", () => {

@@ -29,6 +29,11 @@ export interface AspectSite {
   /** Identifiers of the sketch that name the site; a question about it must use one of them or quote `code`. */
   readonly names: readonly string[];
   readonly has: readonly SiteFeature[];
+  /**
+   * How hard the site's code is to follow: the cyclomatic complexity of its statement (1 plus one per
+   * decision inside it). The planner prefers simple sites on low levels and complex ones on high levels.
+   */
+  readonly complexity: number;
 }
 
 export interface DetectedAspect {
@@ -198,6 +203,20 @@ function isRelational(source: Source, condition: SyntaxNode | undefined): boolea
 function operatorCount(node: SyntaxNode): number {
   const own = node.name === "BinaryExpression" ? 1 : 0;
   return own + descendants(node).filter(({ name }) => name === "BinaryExpression").length;
+}
+
+const DECISION_NODES = new Set(["IfStatement", "ForStatement", "WhileStatement", "DoStatement", "ConditionalExpression"]);
+const SHORT_CIRCUIT_OPERATORS = new Set(["&&", "||", "and", "or"]);
+
+function isDecision(source: Source, node: SyntaxNode): boolean {
+  if (DECISION_NODES.has(node.name)) return true;
+  if (node.name === "CaseStatement") return !kids(node).some(({ name }) => name === "default");
+  return node.name === "LogicOp" && SHORT_CIRCUIT_OPERATORS.has(source.of(node));
+}
+
+/** The single source of a site's complexity: McCabe's cyclomatic complexity of its node. */
+function siteComplexity(source: Source, node: SyntaxNode): number {
+  return 1 + [node, ...descendants(node)].filter((child) => isDecision(source, child)).length;
 }
 
 const FUNCTION_NODE = new Set(["FunctionDefinition"]);
@@ -405,6 +424,7 @@ function publicSites(source: Source, aspect: AspectId, sites: readonly Site[]): 
       code,
       names,
       has: SITE_FEATURES.filter((feature) => has.has(feature)),
+      complexity: siteComplexity(source, node),
     };
   });
 }

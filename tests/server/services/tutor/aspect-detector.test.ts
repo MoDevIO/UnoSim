@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASPECT_IDS, detectAspects, type AspectId } from "../../../../server/services/tutor/curriculum/aspect-detector";
-import { TEMPERATURE_CONTROLLER } from "./support/aspect-fixtures";
+import { SITE_COMPLEXITY, TEMPERATURE_CONTROLLER } from "./support/aspect-fixtures";
 
 const EMPTY = "void setup() {}\nvoid loop() {}\n";
 
@@ -43,6 +43,15 @@ describe("aspect detector", () => {
     expect(chain).toMatchObject({ function: "loop", code: "(temperature < TEMP_MIN)", names: ["temperature", "TEMP_MIN"] });
     expect(chain?.has).toEqual(expect.arrayContaining(["condition", "variable", "else-if", "else-branch"]));
     expect(branching?.sites.some(({ has }) => has.includes("early-return"))).toBe(true);
+  });
+
+  it("rates each site by the cyclomatic complexity of its statement", () => {
+    const complexity = (code: string, aspect: AspectId) => detectAspects(code).find(({ id }) => id === aspect)?.sites.map((site) => site.complexity);
+    expect(complexity(SITE_COMPLEXITY, "branching")).toEqual([2, 6, 2, 3]);
+    expect(complexity("void setup() {}\nvoid loop() { for (int i = 0; i < 3; i++) { if (i == 1 || i == 2) { delay(1); } } }", "loops")).toEqual([4]);
+    expect(complexity("void setup() {}\nvoid loop() { switch (digitalRead(2)) { case 0: break; case 1: break; default: break; } }", "branching")).toEqual([3]);
+    expect(complexity("void setup() {}\nvoid loop() { int v = digitalRead(2) ? 1 : 0; delay(v); }", "variables")).toEqual([2]);
+    expect(complexity("const int ledPin = 13;\nvoid setup() {}\nvoid loop() {}", "variables")).toEqual([1]);
   });
 
   it("gives a site an id that survives a shifted line", () => {
