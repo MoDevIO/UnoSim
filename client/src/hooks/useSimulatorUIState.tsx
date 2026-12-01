@@ -67,6 +67,8 @@ interface UseSimulatorUIStateParams {
   handleInsertSuggestion: (suggestion: string, line?: number) => void;
   onPanelClose?: () => void;
   isModified: boolean;
+  /** Only the untouched start sketch is open: opening a sketch replaces it without asking. */
+  hasOnlyDefaultSketch?: boolean;
   toast: ToastFn;
   onNavigateToSource?: (target: SourceNavigationTarget) => void;
 
@@ -158,6 +160,7 @@ export function useSimulatorUIState({
   renderedSerialOutput,
   serialOutput,
   isModified,
+  hasOnlyDefaultSketch = false,
   toast,
   isConnected,
   simulationStatus,
@@ -234,6 +237,7 @@ export function useSimulatorUIState({
           onDownloadAllFiles={downloadAllFiles}
           loadFilesTriggerRef={loadFilesTriggerRef}
           renameTriggerRef={renameTriggerRef}
+          confirmReplace={!hasOnlyDefaultSketch}
           examplesMenu={
             <ExamplesMenu
               onLoadExample={handleLoadExample}
@@ -276,6 +280,7 @@ export function useSimulatorUIState({
       downloadAllFiles,
       loadFilesTriggerRef,
       renameTriggerRef,
+      hasOnlyDefaultSketch,
     ],
   );
 

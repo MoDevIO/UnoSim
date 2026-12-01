@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DesktopMenuBar } from "../../client/src/components/features/app-header";
 import { SketchTabs } from "../../client/src/components/features/sketch-tabs";
 
-function renderWorkflow() {
+function renderWorkflow({ confirmReplace }: { confirmReplace?: boolean } = {}) {
   const loadFilesTriggerRef = { current: null as (() => void) | null };
   const inputClick = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
   const onFilesLoaded = vi.fn();
@@ -45,6 +45,7 @@ function renderWorkflow() {
         onTabAdd={vi.fn()}
         onFilesLoaded={onFilesLoaded}
         loadFilesTriggerRef={loadFilesTriggerRef}
+        {...(confirmReplace === undefined ? {} : { confirmReplace })}
       />
     </>,
   );
@@ -223,6 +224,22 @@ describe("Load Files workflow", () => {
       true,
     );
     expect(inputClick).not.toHaveBeenCalled();
+    inputClick.mockRestore();
+  });
+
+  it("replaces the untouched start sketch without asking", async () => {
+    const { onFilesLoaded, inputClick } = renderWorkflow({ confirmReplace: false });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    const sketch = new File(["void setup() {}"], "new.ino", { type: "text/plain" });
+    Object.defineProperty(sketch, "text", { value: () => Promise.resolve("void setup() {}") });
+    fireEvent.change(input, { target: { files: [sketch] } });
+
+    await waitFor(() => expect(onFilesLoaded).toHaveBeenCalledWith(
+      [{ name: "new.ino", path: "new.ino", content: "void setup() {}" }],
+      true,
+    ));
+    expect(screen.queryByText("Replace current sketch?")).not.toBeInTheDocument();
     inputClick.mockRestore();
   });
 

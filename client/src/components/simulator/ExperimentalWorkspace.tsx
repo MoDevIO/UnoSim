@@ -290,11 +290,10 @@ function TutorPlaceholder({
       ensureExternalExamplesCatalog();
       void tutor.generateQuestion(request, startAspectFocus(tutor.startAspects, tutor.aspectFocus));
     },
+    // Back to the start screen: the learner can change the aspect before the first question is asked.
     startNewRound: () => {
       setView("step");
-      ensureExternalExamplesCatalog();
       tutor.resetDialog();
-      void tutor.generateQuestion(request);
     },
     submitAnswer: () => {
       void tutor.submitAnswer(request);

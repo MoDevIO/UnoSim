@@ -18,6 +18,19 @@ import { useFileManager } from "./use-file-manager";
 import { generateUuidV4 } from "@/lib/uuid";
 
 /**
+ * True while nothing but the start sketch is open, unchanged in name and content (or nothing at all):
+ * opening another sketch over it needs no confirmation.
+ */
+export function isOnlyDefaultSketch(
+  tabs: ReadonlyArray<{ name: string }>,
+  code: string,
+  defaultSketch: Pick<Sketch, "name" | "content"> | null,
+): boolean {
+  if (tabs.length === 0) return code === "";
+  return tabs.length === 1 && defaultSketch !== null && tabs[0]?.name === defaultSketch.name && code === defaultSketch.content;
+}
+
+/**
  * File system state and operations
  */
 interface FileSystemState {
@@ -27,6 +40,8 @@ interface FileSystemState {
   code: string;
   /** Whether the current code has unsaved changes */
   isModified: boolean;
+  /** Only the untouched start sketch is open, so replacing it loses nothing. */
+  hasOnlyDefaultSketch: boolean;
 }
 
 /**
@@ -139,11 +154,14 @@ export function useFileSystem(params: UseFileSystemParams): UseFileSystemResult 
     initializeDefaultSketch(params.sketches);
   }, [params.sketches, initializeDefaultSketch]);
 
+  const hasOnlyDefaultSketch = isOnlyDefaultSketch(tabs, code, currentSketch);
+
   return {
     // State
     currentSketch,
     code,
     isModified,
+    hasOnlyDefaultSketch,
     // Operations
     setCurrentSketch,
     setCode: setCodeWithRef,

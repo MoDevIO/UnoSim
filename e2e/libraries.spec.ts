@@ -136,9 +136,10 @@ test.describe("project libraries (SSOT Libraries)", () => {
     const dialog = await openDialog(page);
     await dialog.getByRole("searchbox", { name: "Search libraries" }).fill("time");
     await dialog.getByRole("button", { name: /^Time 1\.6\.1/ }).click();
+    // Over the untouched start sketch without libraries nothing is lost: the example opens without asking.
     await dialog.getByRole("button", { name: "Open minimal example" }).click();
-    await page.getByRole("button", { name: "Replace" }).click();
     await expect(dialog).toBeHidden();
+    await expect(page.getByText("Replace current sketch?")).toHaveCount(0);
 
     await expect.poll(() => editorValue(page)).toContain("#include <TimeLib.h>");
     await expectLibrariesCount(page, 1);

@@ -71,6 +71,8 @@ interface SketchTabsProps {
   readonly onOpenLibraries?: () => void;
   readonly loadFilesTriggerRef?: React.MutableRefObject<(() => void) | null>;
   readonly renameTriggerRef?: React.MutableRefObject<(() => void) | null>;
+  /** False while replacing the open files loses nothing (the untouched start sketch): a sketch then opens without asking. */
+  readonly confirmReplace?: boolean;
 }
 
 function getDisplayFileName(path: string): string {
@@ -93,6 +95,7 @@ export function SketchTabs({
   onOpenLibraries,
   loadFilesTriggerRef,
   renameTriggerRef,
+  confirmReplace = true,
 }: SketchTabsProps) {
   const { toast } = useToast();
   const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
@@ -200,6 +203,34 @@ export function SketchTabs({
     }
   };
 
+  const replaceSketch = (files: Array<{ name: string; path?: string; content: string }>) => {
+    if (!onFilesLoaded) return;
+    onFilesLoaded(files, true); // true = replace all
+    toast({
+      title: "Sketch replaced",
+      description: `${files.length} file(s) loaded`,
+    });
+  };
+
+  // An .ino file replaces the sketch: ask first, unless nothing would be lost.
+  const openSketch = (files: Array<{ name: string; path?: string; content: string }>) => {
+    if (!confirmReplace) {
+      replaceSketch(files);
+      return;
+    }
+    setPendingFilesToLoad(files);
+    setIsReplaceConfirmOpen(true);
+  };
+
+  // Only .h files: added to the open sketch directly.
+  const addHeaders = (files: Array<{ name: string; path?: string; content: string }>) => {
+    onFilesLoaded?.(files, false); // false = don't replace all
+    toast({
+      title: "Header files loaded",
+      description: `${files.length} header file(s) added`,
+    });
+  };
+
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -248,21 +279,8 @@ export function SketchTabs({
         return;
       }
 
-      // If .ino file is present, show confirmation dialog
-      if (inoCount === 1) {
-        setPendingFilesToLoad(loadedFiles);
-        setIsReplaceConfirmOpen(true);
-      } else {
-        // Only .h files: add them directly
-        if (onFilesLoaded) {
-          onFilesLoaded(loadedFiles, false); // false = don't replace all
-        }
-
-        toast({
-          title: "Header files loaded",
-          description: `${loadedFiles.length} header file(s) added`,
-        });
-      }
+      if (inoCount === 1) openSketch(loadedFiles);
+      else addHeaders(loadedFiles);
     } catch (error) {
       toast({
         title: "Error Loading",
@@ -278,13 +296,7 @@ export function SketchTabs({
   };
 
   const handleReplaceConfirmYes = () => {
-    if (pendingFilesToLoad && onFilesLoaded) {
-      onFilesLoaded(pendingFilesToLoad, true); // true = replace all
-      toast({
-        title: "Sketch replaced",
-        description: `${pendingFilesToLoad.length} file(s) loaded`,
-      });
-    }
+    if (pendingFilesToLoad) replaceSketch(pendingFilesToLoad);
     setIsReplaceConfirmOpen(false);
     setPendingFilesToLoad(null);
   };

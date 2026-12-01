@@ -278,6 +278,18 @@ describe("LibrariesDialog (SSOT Libraries §5)", () => {
     expect(props.onOpenExample).toHaveBeenCalledWith("builtin-aunit");
   });
 
+  it("opens the minimal example without asking when nothing would be replaced", async () => {
+    const user = userEvent.setup();
+    const props = renderDialog({ confirmReplace: false });
+    await user.click(screen.getByRole("button", { name: /AUnit 1\.7\.1/ }));
+
+    await user.click(screen.getByRole("button", { name: "Open minimal example" }));
+
+    expect(screen.queryByText("Replace current sketch?")).toBeNull();
+    expect(props.onOpenExample).toHaveBeenCalledWith("builtin-aunit");
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("returns the focus to Open minimal example when the replacement is cancelled", async () => {
     const user = userEvent.setup();
     renderDialog();

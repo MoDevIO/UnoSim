@@ -180,6 +180,21 @@ describe("useTutor: a new learning question after a dialog completed by skipping
     expect(questions().at(-1)?.body).not.toHaveProperty("aspectFocus");
   });
 
+  it("keeps the chosen aspect when a new round returns to the start screen", async () => {
+    mockServer({
+      "/api/tutor/question": () => json({ question: QUESTION, provider: "kiconnect", model: "m", support: support() }),
+    });
+    const { result } = renderHook(() => useTutor());
+    act(() => result.current.setCredential("personal-key"));
+    act(() => result.current.setAspectFocus("variables"));
+    await act(() => result.current.generateQuestion(SKETCH, "variables"));
+    expect(result.current.question).not.toBeNull();
+
+    act(() => result.current.resetDialog());
+    expect(result.current.question).toBeNull();
+    expect(result.current.aspectFocus).toBe("variables");
+  });
+
   it("starts with an empty transcript and no completion", async () => {
     mockServer({
       "/api/tutor/question": () => json({ question: QUESTION, provider: "kiconnect", model: "m", support: support({ clarifications: 2, canSkip: true }) }),
