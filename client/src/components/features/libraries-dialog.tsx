@@ -32,6 +32,8 @@ export interface LibrariesDialogProps {
   readonly onInsertInclude: (entry: OfferedLibraryPackage) => void;
   /** Loads an example into the current tab; called only after the replacement was confirmed. */
   readonly onOpenExample: (exampleId: string) => void;
+  /** False while the example would replace nothing worth keeping (untouched start sketch, no libraries): it opens without asking. */
+  readonly confirmReplace?: boolean;
   /** Where the focus goes once the dialog closed; the default returns it to the focused element before opening. */
   readonly onCloseAutoFocus?: (event: Event) => void;
 }
@@ -74,6 +76,7 @@ export function LibrariesDialog({
   onInsertInclude,
   onOpenExample,
   onCloseAutoFocus,
+  confirmReplace = true,
 }: LibrariesDialogProps) {
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | undefined>();
@@ -84,7 +87,15 @@ export function LibrariesDialog({
   const entries = useMemo(() => libraryListEntries(catalog.packages, libraries), [catalog.packages, libraries]);
   const listed = useMemo(() => entries.filter((entry) => matches(entry, query)), [entries, query]);
   const selected = listed.find((entry) => keyOf(entry) === selectedKey);
+  const openExample = (exampleId: string) => {
+    onOpenExample(exampleId);
+    onOpenChange(false);
+  };
   const requestExample = (exampleId: string, trigger: HTMLElement) => {
+    if (!confirmReplace) {
+      openExample(exampleId);
+      return;
+    }
     exampleTrigger.current = trigger;
     setPendingExample(exampleId);
   };
@@ -150,8 +161,7 @@ export function LibrariesDialog({
                   setPendingExample(undefined);
                   if (exampleId) {
                     exampleTrigger.current = null;
-                    onOpenExample(exampleId);
-                    onOpenChange(false);
+                    openExample(exampleId);
                   }
                 }}
               >

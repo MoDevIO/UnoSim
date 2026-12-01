@@ -79,6 +79,7 @@ export function useArduinoSimulatorPage() {
     setCode,
     codeRef,
     isModified,
+    hasOnlyDefaultSketch,
     setIsModified,
     tabs,
     setTabs,
@@ -688,6 +689,7 @@ export function useArduinoSimulatorPage() {
         onCloseAutoFocus={librariesDialog.returnFocus}
         onInsertInclude={projectLibraries.insertInclude}
         onOpenExample={(exampleId) => void openLibraryExample(exampleId)}
+        confirmReplace={!hasOnlyDefaultSketch || projectLibraries.libraries.length > 0}
         />
       </Suspense>
     ),
@@ -741,6 +743,7 @@ export function useArduinoSimulatorPage() {
     debugMessagesContainerRef,
     addDebugMessage,
     isModified,
+    hasOnlyDefaultSketch,
     toast,
   });
 

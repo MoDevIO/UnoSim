@@ -71,6 +71,8 @@ interface SketchTabsProps {
   readonly onOpenLibraries?: () => void;
   readonly loadFilesTriggerRef?: React.MutableRefObject<(() => void) | null>;
   readonly renameTriggerRef?: React.MutableRefObject<(() => void) | null>;
+  /** False while replacing the open files loses nothing (the untouched start sketch): a sketch then opens without asking. */
+  readonly confirmReplace?: boolean;
 }
 
 function getDisplayFileName(path: string): string {
@@ -93,6 +95,7 @@ export function SketchTabs({
   onOpenLibraries,
   loadFilesTriggerRef,
   renameTriggerRef,
+  confirmReplace = true,
 }: SketchTabsProps) {
   const { toast } = useToast();
   const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
@@ -200,6 +203,15 @@ export function SketchTabs({
     }
   };
 
+  const replaceSketch = (files: Array<{ name: string; path?: string; content: string }>) => {
+    if (!onFilesLoaded) return;
+    onFilesLoaded(files, true); // true = replace all
+    toast({
+      title: "Sketch replaced",
+      description: `${files.length} file(s) loaded`,
+    });
+  };
+
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -248,8 +260,10 @@ export function SketchTabs({
         return;
       }
 
-      // If .ino file is present, show confirmation dialog
-      if (inoCount === 1) {
+      // An .ino file replaces the sketch: ask first, unless nothing would be lost.
+      if (inoCount === 1 && !confirmReplace) {
+        replaceSketch(loadedFiles);
+      } else if (inoCount === 1) {
         setPendingFilesToLoad(loadedFiles);
         setIsReplaceConfirmOpen(true);
       } else {
@@ -278,13 +292,7 @@ export function SketchTabs({
   };
 
   const handleReplaceConfirmYes = () => {
-    if (pendingFilesToLoad && onFilesLoaded) {
-      onFilesLoaded(pendingFilesToLoad, true); // true = replace all
-      toast({
-        title: "Sketch replaced",
-        description: `${pendingFilesToLoad.length} file(s) loaded`,
-      });
-    }
+    if (pendingFilesToLoad) replaceSketch(pendingFilesToLoad);
     setIsReplaceConfirmOpen(false);
     setPendingFilesToLoad(null);
   };
