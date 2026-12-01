@@ -27,18 +27,18 @@ import { useFileSystem } from "@/hooks/useFileSystem";
 import { useSimulatorFileSystem } from "@/hooks/useSimulatorFileSystem";
 import { useProjectLibraries } from "@/hooks/use-project-libraries";
 import { useChangeGuard } from "@/hooks/use-change-guard";
-import { setActiveExternalExampleContext } from "@/lib/external-examples";
 import { LibraryHintsBar } from "@/components/features/project-libraries-controls";
 import { downloadNotice } from "@/lib/library-download-notice";
-import { focusReturnTarget } from "@/lib/focus-return";
-import { projectLibrariesSchema } from "@shared/library-requirements";
 import { DEFAULT_BOARD_ID } from "@shared/boards";
 import { useSimulatorExternalControl } from "@/hooks/useSimulatorExternalControl";
-import { parseStaticIORegistryProject } from "@shared/io-registry-parser";
+import { useIoRegistryState, useIoRegistryView } from "@/hooks/use-io-registry";
+import { useWorkspaceReset } from "@/hooks/use-workspace-reset";
+import { useSourceNavigation } from "@/hooks/use-source-navigation";
+import { useLibrariesDialog } from "@/hooks/use-libraries-dialog";
+import { useLibraryExample } from "@/hooks/use-library-example";
+import { useStopOnBoardChange } from "@/hooks/use-stop-on-board-change";
 import { buildSourceProject } from "@/lib/source-project";
 import { buildCompileCommand } from "@/hooks/compile-command-builder";
-import { findTabForSourceLocation } from "@/lib/source-navigation";
-import { getEffectiveIoRegistry } from "@/lib/io-registry-state";
 import { getServerCapabilities, isSimulateControlDisabled } from "@/lib/server-capabilities";
 import { setActiveBoard } from "@/lib/active-board";
 import { boardSerialPortCount } from "@shared/board-pins";
@@ -50,22 +50,14 @@ import { useBrowserRunInfo } from "@/hooks/use-browser-run-info";
 import type {
   Sketch,
   ParserMessage,
-  IOPinRecord,
 } from "@shared/schema";
 import type { IncomingArduinoMessage } from "@/types/websocket";
 import type { DebugMessageParams } from "@/hooks/use-compile-and-run";
 import type { TutorSketch } from "@/hooks/use-tutor";
 import type { OutputTab } from "@/types/compilation.types";
-import type { SourceNavigationTarget } from "@/types/source-navigation";
-import { isSourceLocation } from "@/types/source-navigation";
-import type { SourceLocation } from "@shared/source-project";
 import type { BoardId } from "@shared/boards";
 import { holdsServerSimulation } from "@shared/types/arduino.types";
 import { isMac } from "@/lib/platform";
-import {
-  DIGITAL_PIN_COUNT,
-  ANALOG_PIN_COUNT,
-} from "@/components/simulator/ArduinoSimulatorPage.styles";
 import { detectParentOrigin } from "@/lib/parent-origin";
 
 /** Run commands the simulation controller already writes to the debug log when it issues them. */
@@ -130,19 +122,8 @@ export function useArduinoSimulatorPage() {
   const [parserMessages, setParserMessages] = useState<ParserMessage[]>([]);
   // Static analysis and runtime snapshots have separate lifecycles. The
   // effective registry is selected below once the simulation status is known.
-  const [staticIoRegistry, setStaticIoRegistry] = useState<IOPinRecord[]>(() => {
-    const pins: IOPinRecord[] = [];
-    // Digital pins 0-13
-    for (let i = 0; i < DIGITAL_PIN_COUNT; i++) {
-      pins.push({ pin: String(i), defined: false, usedAt: [] });
-    }
-    // Analog pins A0-A5
-    for (let i = 0; i < ANALOG_PIN_COUNT; i++) {
-      pins.push({ pin: `A${i}`, defined: false, usedAt: [] });
-    }
-    return pins;
-  });
-  const [runtimeIoRegistry, setRuntimeIoRegistry] = useState<IOPinRecord[] | null>(null);
+  const ioRegistries = useIoRegistryState();
+  const { setRuntimeIoRegistry } = ioRegistries;
 
   const [activeOutputTab, setActiveOutputTab] = useState<OutputTab>("compiler");
   const [showCompilationOutput, setShowCompilationOutput] = useState<boolean>(
@@ -340,19 +321,7 @@ export function useArduinoSimulatorPage() {
     toast,
   });
   const { replaceLibraries } = projectLibraries;
-  const [librariesOpen, setLibrariesOpen] = useState(false);
-  // Closing returns the focus to the control that opened the dialog, after "Include" to the editor.
-  const librariesFocusReturn = useRef<{ invoker: HTMLElement | null; toEditor: boolean }>({ invoker: null, toEditor: false });
-  const openLibrariesDialog = useCallback(() => {
-    librariesFocusReturn.current = { invoker: focusReturnTarget(document.activeElement), toEditor: false };
-    setLibrariesOpen(true);
-  }, []);
-  const returnLibrariesFocus = useCallback((event: Event) => {
-    event.preventDefault();
-    const { invoker, toEditor } = librariesFocusReturn.current;
-    if (!toEditor && invoker?.isConnected) invoker.focus();
-    else editorRef.current?.focus?.();
-  }, []);
+  const librariesDialog = useLibrariesDialog(editorRef);
 
   const {
     compilationStatus,
@@ -443,17 +412,8 @@ export function useArduinoSimulatorPage() {
     controllerHandleStop();
   }, [controllerHandleStop, setRuntimeIoRegistry]);
 
-  // A board change, from whichever place (Tools → Board, an example for another board), stops the run and
-  // drops the build made for the old board (plan P4.5, P4.6).
   const handleBoardChange = useCallback((next: BoardId) => runtimeSelection.setBoard(next), [runtimeSelection]);
-  const previousBoardRef = useRef(boardId);
-  useEffect(() => {
-    const previous = previousBoardRef.current;
-    previousBoardRef.current = boardId;
-    if (previous === undefined || previous === boardId) return;
-    if (holdsServerSimulation(simulationStatus)) handleStopAndClearRuntime();
-    discardBuild();
-  }, [boardId, simulationStatus, handleStopAndClearRuntime, discardBuild]);
+  useStopOnBoardChange(boardId, simulationStatus, handleStopAndClearRuntime, discardBuild);
 
   const handleResetAndClearRuntime = useCallback(() => {
     setRuntimeIoRegistry(null);
@@ -482,63 +442,20 @@ export function useArduinoSimulatorPage() {
 
   // Use centralized output panel hook for all output-related state and callbacks
 
-  const onReplaceAllFiles = useCallback(() => {
-    invalidatePendingStart();
-    // A replaced sketch starts without libraries; an example sets its own right after (SSOT Libraries §8).
-    replaceLibraries([]);
-    // A new workspace ends the run at once; the runtime only hears of it when it holds one.
-    run.stop({ send: holdsServerSimulation(simulationStatus) });
-
-    clearOutputs();
-    resetPinUI();
-    setRuntimeIoRegistry(null);
-    setCompilationStatus("ready");
-    setArduinoCliStatus("idle");
-    setLastCompilationResult(null);
-    setHasCompiledOnce(false);
-  }, [
+  const { onReplaceAllFiles, onLoadExample } = useWorkspaceReset({
+    simulationStatus,
+    run,
     invalidatePendingStart,
     replaceLibraries,
-    simulationStatus,
-    run,
     clearOutputs,
     resetPinUI,
-    setCompilationStatus,
-    setArduinoCliStatus,
-    setLastCompilationResult,
-    setHasCompiledOnce,
-    setRuntimeIoRegistry,
-  ]);
-
-  const onLoadExample = useCallback(() => {
-    invalidatePendingStart();
-    // A new workspace ends the run at once; the runtime only hears of it when it holds one.
-    run.stop({ send: holdsServerSimulation(simulationStatus) });
-
-    clearOutputs();
-    setStaticIoRegistry(() => {
-      const pins: IOPinRecord[] = [];
-      for (let i = 0; i <= 13; i++) pins.push({ pin: String(i), defined: false, usedAt: [] });
-      for (let i = 0; i <= 5; i++) pins.push({ pin: `A${i}`, defined: false, usedAt: [] });
-      return pins;
-    });
-    setRuntimeIoRegistry(null);
-    setCompilationStatus("ready");
-    setArduinoCliStatus("idle");
-    setLastCompilationResult(null);
-    setHasCompiledOnce(false);
-  }, [
-    invalidatePendingStart,
-    simulationStatus,
-    run,
-    clearOutputs,
-    setStaticIoRegistry,
+    resetStaticIoRegistry: ioRegistries.resetStaticIoRegistry,
     setRuntimeIoRegistry,
     setCompilationStatus,
     setArduinoCliStatus,
     setLastCompilationResult,
     setHasCompiledOnce,
-  ]);
+  });
 
   const {
     downloadAllFiles,
@@ -572,70 +489,9 @@ export function useArduinoSimulatorPage() {
 
   const markProject = useChangeGuard([code, tabs, projectLibraries.libraries]);
 
-  /**
-   * "Open minimal example", after the dialog's confirmation: files and libraries of the example replace the sketch together.
-   * The confirmation covered the sketch as it was; an edit made while the example loads is kept and the example is dropped.
-   */
-  const openLibraryExample = useCallback(async (exampleId: string) => {
-    const unchanged = markProject();
-    const loading = toast({ title: "Loading example …" });
-    try {
-      const response = await fetch(`/api/examples/${encodeURIComponent(exampleId)}`);
-      const detail = response.ok ? ((await response.json()) as { title?: string; files?: Array<{ name: string; path?: string; content: string }>; libraries?: unknown }) : undefined;
-      const libraries = projectLibrariesSchema.safeParse(detail?.libraries ?? []);
-      if (!detail?.files?.length || !libraries.success) throw new Error("invalid example");
-      loading.dismiss();
-      if (!unchanged()) {
-        toast({ title: "Example not loaded", description: "The sketch changed while loading and is kept." });
-        return;
-      }
-      setActiveExternalExampleContext(null);
-      handleLoadExample(detail.files, detail.title ?? exampleId);
-      replaceLibraries(libraries.data);
-      toast({ title: "Example loaded", description: `${detail.title ?? exampleId} replaced the previous sketch.` });
-    } catch {
-      loading.dismiss();
-      toast({ title: "Example could not be loaded", description: "The previous sketch is kept.", variant: "destructive" });
-    }
-  }, [handleLoadExample, markProject, replaceLibraries, toast]);
+  const openLibraryExample = useLibraryExample({ markProject, loadExample: handleLoadExample, replaceLibraries, toast });
 
-  const pendingSourceNavigation = useRef<{
-    tabId: string;
-    location: SourceLocation;
-  } | null>(null);
-
-  const navigateToSourceLocation = useCallback(
-    (target: SourceNavigationTarget) => {
-      const line = isSourceLocation(target) ? target.line : target;
-      if (line <= 0) return;
-      if (!isSourceLocation(target)) {
-        editorRef.current?.goToLine?.(line);
-        return;
-      }
-
-      const targetTab = findTabForSourceLocation(tabs, target);
-      if (!targetTab) return;
-      if (targetTab.id === activeTabId) {
-        editorRef.current?.goToLine?.(line);
-        return;
-      }
-
-      pendingSourceNavigation.current = { tabId: targetTab.id, location: target };
-      handleTabClick(targetTab.id);
-    },
-    [activeTabId, handleTabClick, tabs],
-  );
-
-  // Tab activation updates the editor value in the child editor effect. Once
-  // the selected tab's content is visible, apply the pending source location.
-  useEffect(() => {
-    const pending = pendingSourceNavigation.current;
-    if (pending?.tabId !== activeTabId) return;
-    const editor = editorRef.current;
-    if (editor?.getValue() !== code) return;
-    editor.goToLine?.(pending.location.line);
-    pendingSourceNavigation.current = null;
-  }, [activeTabId, code]);
+  const navigateToSourceLocation = useSourceNavigation({ editorRef, tabs, activeTabId, code, openTab: handleTabClick });
 
   // Fetch default sketch (must come before effects which use it)
   const { data: sketches } = useQuery<Sketch[]>({
@@ -745,25 +601,7 @@ export function useArduinoSimulatorPage() {
     setAnalogPinsUsed,
   ]);
 
-  // Populate I/O registry from static code analysis whenever code changes or compilation completes
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const options = boardId ? { board: boardId } : {};
-      setStaticIoRegistry(sourceProject ? parseStaticIORegistryProject(sourceProject, options) : []);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [sourceProject, boardId, compilationStatus, setStaticIoRegistry]);
-
-  // A stopped/reset run must not leak its last runtime snapshot into the next
-  // idle view. The static registry becomes authoritative again immediately.
-  useEffect(() => {
-    if (simulationStatus === "idle") setRuntimeIoRegistry(null);
-  }, [simulationStatus]);
-
-  const effectiveIoRegistry = useMemo(
-    () => getEffectiveIoRegistry(staticIoRegistry, runtimeIoRegistry, simulationStatus, boardId),
-    [staticIoRegistry, runtimeIoRegistry, simulationStatus, boardId],
-  );
+  const effectiveIoRegistry = useIoRegistryView({ registries: ioRegistries, sourceProject, boardId, compilationStatus, simulationStatus });
 
   const { handleSerialSend, handleClearSerialOutput } =
     useSimulatorSerialPanel({
@@ -840,14 +678,14 @@ export function useArduinoSimulatorPage() {
     onExampleLibraries: replaceLibraries,
     onBeginExampleLoad: markProject,
     librariesCount: projectLibraries.libraries.length,
-    onOpenLibraries: openLibrariesDialog,
+    onOpenLibraries: librariesDialog.openDialog,
     libraryHints: <LibraryHintsBar hints={projectLibraries.hints} onAdd={projectLibraries.addRequirement} />,
     // Loaded on first opening: the dialog is not part of the initial load path.
-    librariesDialog: librariesOpen && (
+    librariesDialog: librariesDialog.open && (
       <Suspense fallback={null}>
         <LibrariesDialog
-        open={librariesOpen}
-        onOpenChange={setLibrariesOpen}
+        open={librariesDialog.open}
+        onOpenChange={librariesDialog.setOpen}
         boardId={boardId ?? DEFAULT_BOARD_ID}
         boardName={board}
         runtime={runtimeSelection.runtimeKind}
@@ -855,11 +693,9 @@ export function useArduinoSimulatorPage() {
         libraries={projectLibraries.libraries}
         activeFile={projectLibraries.activeFile}
         onInclude={(entry) => {
-          if (!projectLibraries.include(entry)) return;
-          librariesFocusReturn.current.toEditor = true;
-          setLibrariesOpen(false);
+          if (projectLibraries.include(entry)) librariesDialog.closeAfterInclude();
         }}
-        onCloseAutoFocus={returnLibrariesFocus}
+        onCloseAutoFocus={librariesDialog.returnFocus}
         onInsertInclude={projectLibraries.insertInclude}
         onOpenExample={(exampleId) => void openLibraryExample(exampleId)}
         />
@@ -1036,7 +872,7 @@ export function useArduinoSimulatorPage() {
       formatCode,
       onLoadFiles: openLoadFiles,
       downloadAllFiles: downloadAllFilesWithNotice,
-      openLibraries: openLibrariesDialog,
+      openLibraries: librariesDialog.openDialog,
       undo,
       redo,
       cut,
