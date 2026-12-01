@@ -23,16 +23,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">50% </span>
+                <span class="strong">50.74% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>137/274</span>
+                <span class='fraction'>137/270</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">28.57% </span>
+                <span class="strong">29.62% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>32/112</span>
+                <span class='fraction'>32/108</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">52.86% </span>
+                <span class="strong">53.75% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>129/244</span>
+                <span class='fraction'>129/240</span>
             </div>
         
             
@@ -1160,13 +1160,7 @@
 <a name='L1095'></a><a href='#L1095'>1095</a>
 <a name='L1096'></a><a href='#L1096'>1096</a>
 <a name='L1097'></a><a href='#L1097'>1097</a>
-<a name='L1098'></a><a href='#L1098'>1098</a>
-<a name='L1099'></a><a href='#L1099'>1099</a>
-<a name='L1100'></a><a href='#L1100'>1100</a>
-<a name='L1101'></a><a href='#L1101'>1101</a>
-<a name='L1102'></a><a href='#L1102'>1102</a>
-<a name='L1103'></a><a href='#L1103'>1103</a>
-<a name='L1104'></a><a href='#L1104'>1104</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1098'></a><a href='#L1098'>1098</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1654,19 +1648,16 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1683,15 +1674,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1701,6 +1684,11 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2643,7 +2631,7 @@ export function useArduinoSimulatorPage() {
     dockerGccPhase,
     setDockerGccPhase,
     simulationStatus,
-    setSimulationStatus,
+    run,
     setHasCompiledOnce,
     simulationTimeout,
     setSimulationTimeout,
@@ -2757,9 +2745,8 @@ export function useArduinoSimulatorPage() {
 <span class="cstat-no" title="statement not covered" >    invalidatePendingStart();</span>
     // A replaced sketch starts without libraries; an example sets its own right after (SSOT Libraries §8).
 <span class="cstat-no" title="statement not covered" >    replaceLibraries([]);</span>
-<span class="cstat-no" title="statement not covered" >    if (holdsServerSimulation(simulationStatus)) {</span>
-<span class="cstat-no" title="statement not covered" >      sendMessage({ type: "stop_simulation" });</span>
-    }
+    // A new workspace ends the run at once; the runtime only hears of it when it holds one.
+<span class="cstat-no" title="statement not covered" >    run.stop({ send: holdsServerSimulation(simulationStatus) });</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >    clearOutputs();</span>
 <span class="cstat-no" title="statement not covered" >    resetPinUI();</span>
@@ -2767,28 +2754,25 @@ export function useArduinoSimulatorPage() {
 <span class="cstat-no" title="statement not covered" >    setCompilationStatus("ready");</span>
 <span class="cstat-no" title="statement not covered" >    setArduinoCliStatus("idle");</span>
 <span class="cstat-no" title="statement not covered" >    setLastCompilationResult(null);</span>
-<span class="cstat-no" title="statement not covered" >    setSimulationStatus("idle");</span>
 <span class="cstat-no" title="statement not covered" >    setHasCompiledOnce(false);</span>
   }, [
     invalidatePendingStart,
     replaceLibraries,
     simulationStatus,
-    sendMessage,
+    run,
     clearOutputs,
     resetPinUI,
     setCompilationStatus,
     setArduinoCliStatus,
     setLastCompilationResult,
-    setSimulationStatus,
     setHasCompiledOnce,
     setRuntimeIoRegistry,
   ]);
 &nbsp;
   const onLoadExample = <span class="fstat-no" title="function not covered" >useCallback(() =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >    invalidatePendingStart();</span>
-<span class="cstat-no" title="statement not covered" >    if (holdsServerSimulation(simulationStatus)) {</span>
-<span class="cstat-no" title="statement not covered" >      sendMessage({ type: "stop_simulation" });</span>
-    }
+    // A new workspace ends the run at once; the runtime only hears of it when it holds one.
+<span class="cstat-no" title="statement not covered" >    run.stop({ send: holdsServerSimulation(simulationStatus) });</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >    clearOutputs();</span>
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    setStaticIoRegistry(() =&gt; {</span></span>
@@ -2801,19 +2785,17 @@ export function useArduinoSimulatorPage() {
 <span class="cstat-no" title="statement not covered" >    setCompilationStatus("ready");</span>
 <span class="cstat-no" title="statement not covered" >    setArduinoCliStatus("idle");</span>
 <span class="cstat-no" title="statement not covered" >    setLastCompilationResult(null);</span>
-<span class="cstat-no" title="statement not covered" >    setSimulationStatus("idle");</span>
 <span class="cstat-no" title="statement not covered" >    setHasCompiledOnce(false);</span>
   }, [
     invalidatePendingStart,
     simulationStatus,
-    sendMessage,
+    run,
     clearOutputs,
     setStaticIoRegistry,
     setRuntimeIoRegistry,
     setCompilationStatus,
     setArduinoCliStatus,
     setLastCompilationResult,
-    setSimulationStatus,
     setHasCompiledOnce,
   ]);
 &nbsp;
@@ -2978,7 +2960,7 @@ export function useArduinoSimulatorPage() {
     setParserPanelDismissed,
     setActiveOutputTab,
     setCompilationStatus,
-    setSimulationStatus,
+    run,
     setWorkerIndex,
     setWorkerTotal,
     setDockerGccPhase,
@@ -3215,7 +3197,7 @@ export function useArduinoSimulatorPage() {
     handlePause,
     handleResume,
     setCode: loadExternalCode,
-    setSimulationStatus,
+    waitForConnection: run.waitForConnection,
     sendMessage,
     pinStates,
     handleSerialSend,
@@ -3379,7 +3361,7 @@ export type ArduinoSimulatorPageState = ReturnType&lt;typeof useArduinoSimulator
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-01T06:33:45.553Z
+                at 2026-12-01T07:13:04.983Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
