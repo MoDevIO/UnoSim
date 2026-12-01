@@ -88,6 +88,38 @@ describe("activity excerpt built from the code", () => {
     expect(lines.slice(-4)).toEqual(["(A)", `note right: weiter nach Zeile ${proposal.scope.endLine}`, "detach", "@enduml"]);
   });
 
+  it("joins returns that end every branch in merge nodes before one final node", () => {
+    const code = "void setup() {}\nvoid loop() {}\nint warnstufe(int wert) {\n  if (wert >= 700) {\n    return 2;\n  } else if (wert >= 400) {\n    return 1;\n  } else {\n    return 0;\n  }\n}";
+    const { source } = valid(code, "(wert >= 700)");
+    const lines = source.split("\n");
+    expect(lines.slice(lines.indexOf("switch ()"))).toEqual([
+      "switch ()",
+      "case ([wert <U+003E><U+003D> 700])",
+      ":return 2<U+003B>;",
+      "case ([sonst])",
+      "switch ()",
+      "case ([wert <U+003E><U+003D> 400])",
+      ":return 1<U+003B>;",
+      "case ([sonst])",
+      ":return 0<U+003B>;",
+      "endswitch",
+      "endswitch",
+      "stop",
+      "@enduml",
+    ]);
+  });
+
+  it("joins the returns of a branch that ends in them, while the other branch goes on", () => {
+    const code = "void setup() {}\nvoid loop() {}\nint f(int a, int c) {\n  if (c > 0) {\n    if (a > 0) {\n      return 1;\n    } else {\n      return 2;\n    }\n  } else {\n    delay(1);\n  }\n  return 0;\n}";
+    const { source } = valid(code, "(c > 0)");
+    const lines = source.split("\n");
+    expect(lines.filter((line) => line === "stop")).toHaveLength(1);
+    expect(lines[lines.indexOf("stop") - 1]).toBe("endswitch");
+    // The outer decision has a branch that goes on: an if, so the returning branch ends on its own.
+    expect(lines).toContain("if () then ([c <U+003E> 0])");
+    expect(lines).toContain("(A)");
+  });
+
   it("lets an excerpt without a return leave through the connector, not a final node", () => {
     const { source } = valid(TEMPERATURE_CONTROLLER, "(temperature < TEMP_MIN)");
     expect(source.split("\n")).not.toContain("stop");
