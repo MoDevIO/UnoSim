@@ -3,14 +3,21 @@ import { describe, expect, it, vi } from "vitest";
 import { useSimulatorFileSystem } from "../../../client/src/hooks/useSimulatorFileSystem";
 
 const downloadTabs = vi.fn();
+let mainFileSaved: ((name: string) => void) | undefined;
 vi.mock("@/hooks/use-file-manager", () => ({
-  useFileManager: ({ onFilesLoaded }: { onFilesLoaded: (files: Array<{ name: string; content: string }>, replaceAll: boolean) => void }) => ({
-    fileInputRef: { current: null },
-    onLoadFiles: vi.fn(),
-    downloadAllFiles: downloadTabs,
-    handleHiddenFileInput: vi.fn(),
-    triggerFilesLoaded: onFilesLoaded,
-  }),
+  useFileManager: ({ onFilesLoaded, onMainFileSaved }: {
+    onFilesLoaded: (files: Array<{ name: string; content: string }>, replaceAll: boolean) => void;
+    onMainFileSaved?: (name: string) => void;
+  }) => {
+    mainFileSaved = onMainFileSaved;
+    return {
+      fileInputRef: { current: null },
+      onLoadFiles: vi.fn(),
+      downloadAllFiles: downloadTabs,
+      handleHiddenFileInput: vi.fn(),
+      triggerFilesLoaded: onFilesLoaded,
+    };
+  },
 }));
 
 const tab = (id: string, name: string, content: string, path?: string) => ({
@@ -153,6 +160,15 @@ describe("useSimulatorFileSystem behavior", () => {
     act(() => result.current.downloadAllFiles());
     expect(downloadTabs).toHaveBeenLastCalledWith([
       expect.objectContaining({ name: "sketch.ino", content: "// edited or loaded from outside" }),
+      state.tabs[1],
+    ]);
+  });
+
+  it("names the main tab after the file the sketch was saved as", () => {
+    const { state } = setup();
+    act(() => mainFileSaved?.("blink.ino"));
+    expect(state.setTabs).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: "main", name: "blink.ino" }),
       state.tabs[1],
     ]);
   });

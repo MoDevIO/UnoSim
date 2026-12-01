@@ -186,11 +186,21 @@ export function useSimulatorFileSystem({
     [toast],
   );
 
+  // The sketch was saved under another name: the main tab takes it, as after opening that file.
+  const handleMainFileSaved = useCallback(
+    (name: string) => {
+      const mainTab = tabs[0];
+      if (mainTab) handleTabRename(mainTab.id, name);
+    },
+    [handleTabRename, tabs],
+  );
+
   const { fileInputRef, onLoadFiles, downloadAllFiles: downloadTabs, handleHiddenFileInput } =
     useFileManager({
       tabs,
       onFilesLoaded: handleUserFilesLoaded,
       toast: toastAdapter,
+      onMainFileSaved: handleMainFileSaved,
     });
 
   // The editor holds the active file: edits, and code loaded from outside, reach its tab only on a tab change.
