@@ -212,6 +212,25 @@ export function SketchTabs({
     });
   };
 
+  // An .ino file replaces the sketch: ask first, unless nothing would be lost.
+  const openSketch = (files: Array<{ name: string; path?: string; content: string }>) => {
+    if (!confirmReplace) {
+      replaceSketch(files);
+      return;
+    }
+    setPendingFilesToLoad(files);
+    setIsReplaceConfirmOpen(true);
+  };
+
+  // Only .h files: added to the open sketch directly.
+  const addHeaders = (files: Array<{ name: string; path?: string; content: string }>) => {
+    onFilesLoaded?.(files, false); // false = don't replace all
+    toast({
+      title: "Header files loaded",
+      description: `${files.length} header file(s) added`,
+    });
+  };
+
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -260,23 +279,8 @@ export function SketchTabs({
         return;
       }
 
-      // An .ino file replaces the sketch: ask first, unless nothing would be lost.
-      if (inoCount === 1 && !confirmReplace) {
-        replaceSketch(loadedFiles);
-      } else if (inoCount === 1) {
-        setPendingFilesToLoad(loadedFiles);
-        setIsReplaceConfirmOpen(true);
-      } else {
-        // Only .h files: add them directly
-        if (onFilesLoaded) {
-          onFilesLoaded(loadedFiles, false); // false = don't replace all
-        }
-
-        toast({
-          title: "Header files loaded",
-          description: `${loadedFiles.length} header file(s) added`,
-        });
-      }
+      if (inoCount === 1) openSketch(loadedFiles);
+      else addHeaders(loadedFiles);
     } catch (error) {
       toast({
         title: "Error Loading",
