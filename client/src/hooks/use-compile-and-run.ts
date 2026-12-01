@@ -11,7 +11,7 @@ import { useSimulatorControllerState } from "./use-simulator-controller-state";
 import type { IncomingArduinoMessage, CompileConfig, CompileResult, CompilerError } from "@/types/websocket";
 import { useUiFeedbackAdapter } from "./use-ui-feedback-adapter";
 import { useCompileController } from "./use-compile-controller";
-import { useSimulationController } from "./use-simulation-controller";
+import { useSimulationController, type RunControl } from "./use-simulation-controller";
 import { buildCompileCommand, type CompileCommand } from "./compile-command-builder";
 import type { SourceProject } from "@shared/source-project";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
@@ -165,7 +165,8 @@ interface UseCompileAndRunResult {
 
   /* simulation state & helpers */
   simulationStatus: SimulationStatus;
-  setSimulationStatus: SetState<SimulationStatus>;
+  /** The run as the page reports to it; the controller owns its state (SSOT SimulationRuntime §3b). */
+  run: RunControl;
   hasCompiledOnce: boolean;
   setHasCompiledOnce: SetState<boolean>;
   simulationTimeout: number;
@@ -377,7 +378,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
       (!params.capabilities.canCompile || !params.capabilities.canSimulate)
     ) return;
     if (!params.ensureBackendConnected("Simulation starten")) {
-      simulation.setSimulationStatus("idle");
+      simulation.run.end();
       return;
     }
     // Compile/Upload is a start path: a selection the engine does not support does not even compile for it.
@@ -445,7 +446,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
           params.setIsModified(false);
         } else {
           setCompilationStatus("error");
-          simulation.setSimulationStatus("idle");
+          simulation.run.end();
           uiFeedback.showCompilationFailedWithErrorsToast();
           scheduleCliIdle(setArduinoCliStatus);
         }
@@ -454,7 +455,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
         if (generation !== startGeneration.current) return;
         pendingCompileStart.current = false;
         setCompilationStatus("error");
-        simulation.setSimulationStatus("idle");
+        simulation.run.end();
         uiFeedback.showCompilationFailedWithErrorsToast();
         scheduleCliIdle(setArduinoCliStatus);
       },
@@ -513,7 +514,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
     clearOutputs,
 
     simulationStatus: simulation.simulationStatus,
-    setSimulationStatus: simulation.setSimulationStatus,
+    run: simulation.run,
     hasCompiledOnce: simulation.hasCompiledOnce,
     setHasCompiledOnce: simulation.setHasCompiledOnce,
     simulationTimeout: simulation.simulationTimeout,

@@ -263,15 +263,19 @@ type SimulationStatus = "idle" | "compiling" | "queued" | "running" | "paused";
 const handlePause = () => {
   if (simulationStatus !== "running") return;
   sendMessage({ type: "pause_simulation" });
-  setSimulationStatus("paused");
+  // Kein setSimulationStatus: "paused" gilt erst mit der Bestätigung
+  // (SSOT SimulationRuntime Abschnitt 3b).
 };
 
 const handleResume = () => {
   if (simulationStatus !== "paused") return;
   sendMessage({ type: "resume_simulation" });
-  setSimulationStatus("running");
 };
 ```
+
+Die Anzeige wechselt bei beiden Laufzeiten erst mit `simulation_status`; bleibt
+die Bestätigung beim Host-Mock 5 s aus, erscheint ein Hinweis und der zuletzt
+bestätigte Zustand bleibt stehen (SSOT SimulationRuntime Abschnitt 3b).
 
 ### 9.3 WebSocket-Message-Handler
 

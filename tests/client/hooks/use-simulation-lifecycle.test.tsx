@@ -2,87 +2,73 @@ import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useSimulationLifecycle } from "../../../client/src/hooks/use-simulation-lifecycle";
 
+type Status = "idle" | "running" | "compiling" | "queued" | "paused";
+
+function renderLifecycle(initial: { code?: string; status: Status; isStarting?: boolean; hasErr?: boolean }) {
+  const stopRun = vi.fn();
+  const resetPinUI = vi.fn();
+  const hook = renderHook(
+    ({ code, status, isStarting, hasErr }) =>
+      useSimulationLifecycle({ code, simulationStatus: status, isStarting, stopRun, resetPinUI, hasCompilationErrors: hasErr }),
+    { initialProps: { code: "a", isStarting: false, hasErr: false, ...initial } },
+  );
+  return { ...hook, stopRun, resetPinUI };
+}
+
 describe("useSimulationLifecycle", () => {
   it("stops simulation on code change when running", async () => {
-    const sendMessage = vi.fn();
-    const setSimulationStatus = vi.fn();
-    const resetPinUI = vi.fn();
+    const { rerender, stopRun, resetPinUI } = renderLifecycle({ status: "running" });
 
-    const { rerender } = renderHook(
-      ({ code, status }) =>
-        useSimulationLifecycle({
-          code,
-          simulationStatus: status,
-          setSimulationStatus,
-          sendMessage,
-          resetPinUI,
-        }),
-      { initialProps: { code: "a", status: "running" } },
-    );
-
-    // change code -> should trigger stop
     await act(async () => {
-      rerender({ code: "b", status: "running" });
+      rerender({ code: "b", status: "running", isStarting: false, hasErr: false });
     });
 
-    expect(sendMessage).toHaveBeenCalledWith({ type: "stop_simulation" });
-    expect(setSimulationStatus).toHaveBeenCalledWith("idle");
+    expect(stopRun).toHaveBeenCalledOnce();
     // resetPinUI should be called at least once (preserve detected)
     expect(resetPinUI).toHaveBeenCalled();
   });
 
-  it("suppressAutoStopOnce prevents stopping on next edit", async () => {
-    const sendMessage = vi.fn();
-    const setSimulationStatus = vi.fn();
-    const resetPinUI = vi.fn();
+  it("stops a start that waits for the runtime's confirmation when the code changes", async () => {
+    const { rerender, stopRun } = renderLifecycle({ status: "queued", isStarting: true });
 
-    const { result, rerender } = renderHook(
-      ({ code, status }) =>
-        useSimulationLifecycle({
-          code,
-          simulationStatus: status,
-          setSimulationStatus,
-          sendMessage,
-          resetPinUI,
-        }),
-      { initialProps: { code: "a", status: "running" } },
-    );
+    await act(async () => {
+      rerender({ code: "b", status: "queued", isStarting: true, hasErr: false });
+    });
+
+    expect(stopRun).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a start that still waits for the server connection: it compiles the new code", async () => {
+    const { rerender, stopRun } = renderLifecycle({ status: "queued", isStarting: false });
+
+    await act(async () => {
+      rerender({ code: "b", status: "queued", isStarting: false, hasErr: false });
+    });
+
+    expect(stopRun).not.toHaveBeenCalled();
+  });
+
+  it("suppressAutoStopOnce prevents stopping on next edit", async () => {
+    const { result, rerender, stopRun } = renderLifecycle({ status: "running" });
 
     act(() => {
       result.current.suppressAutoStopOnce();
     });
 
     await act(async () => {
-      rerender({ code: "b", status: "running" });
+      rerender({ code: "b", status: "running", isStarting: false, hasErr: false });
     });
 
-    expect(sendMessage).not.toHaveBeenCalled();
-    expect(setSimulationStatus).not.toHaveBeenCalled();
+    expect(stopRun).not.toHaveBeenCalled();
   });
 
   it("stops simulation when compilation errors appear", async () => {
-    const sendMessage = vi.fn();
-    const setSimulationStatus = vi.fn();
-    const resetPinUI = vi.fn();
-
-    const { rerender } = renderHook(
-      ({ hasErr, status }) =>
-        useSimulationLifecycle({
-          code: "x",
-          simulationStatus: status,
-          setSimulationStatus,
-          sendMessage,
-          resetPinUI,
-          hasCompilationErrors: hasErr,
-        }),
-      { initialProps: { hasErr: false, status: "running" } },
-    );
+    const { rerender, stopRun } = renderLifecycle({ code: "x", status: "running" });
 
     await act(async () => {
-      rerender({ hasErr: true, status: "running" });
+      rerender({ code: "x", status: "running", isStarting: false, hasErr: true });
     });
 
-    expect(sendMessage).toHaveBeenCalledWith({ type: "stop_simulation" });
-    expect(setSimulationStatus).toHaveBeenCalledWith("idle");
+    expect(stopRun).toHaveBeenCalledOnce();
   });
 });

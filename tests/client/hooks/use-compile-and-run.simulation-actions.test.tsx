@@ -93,7 +93,7 @@ describe("useCompileAndRun simulation actions", () => {
     expect(typeof result.current.startSimulationRef.current).toBe("function");
   });
 
-  it("handleStart starts simulation and sends message", async () => {
+  it("handleStart starts simulation and sends message; running holds once the server confirms it", async () => {
     const params = buildParams();
     const wrapper = createWrapper();
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
@@ -103,13 +103,15 @@ describe("useCompileAndRun simulation actions", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.simulationStatus).toBe("running");
+      expect(params.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "start_simulation" }),
+      );
     });
-
-    expect(params.sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "start_simulation" }),
-    );
+    expect(result.current.simulationStatus).toBe("queued");
     expect(params.addDebugMessage).toHaveBeenCalled();
+
+    act(() => { result.current.run.report("running", false); });
+    expect(result.current.simulationStatus).toBe("running");
   });
 
   it("handleStop clears serial queue and stops simulation", async () => {
@@ -135,14 +137,23 @@ describe("useCompileAndRun simulation actions", () => {
     const wrapper = createWrapper();
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
+    // Every state holds once the server confirmed it (SSOT SimulationRuntime §3b).
     act(() => result.current.handleStart());
-    await waitFor(() => expect(result.current.simulationStatus).toBe("running"));
+    await waitFor(() => expect(result.current.simulationStatus).toBe("queued"));
+    act(() => { result.current.run.report("running", false); });
+    expect(result.current.simulationStatus).toBe("running");
 
     act(() => result.current.handlePause());
-    await waitFor(() => expect(result.current.simulationStatus).toBe("paused"));
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(result.current.simulationStatus).toBe("running");
+    act(() => { result.current.run.report("paused", false); });
+    expect(result.current.simulationStatus).toBe("paused");
 
     act(() => result.current.handleResume());
-    await waitFor(() => expect(result.current.simulationStatus).toBe("running"));
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(result.current.simulationStatus).toBe("paused");
+    act(() => { result.current.run.report("running", false); });
+    expect(result.current.simulationStatus).toBe("running");
 
     act(() => result.current.handleReset());
     // Reset stops a held run through the stop mutation, which runs after the current task.
@@ -160,7 +171,7 @@ describe("useCompileAndRun simulation actions", () => {
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
     act(() => {
-      result.current.setSimulationStatus("running");
+      result.current.run.report("running", false);
     });
 
     act(() => {
@@ -183,7 +194,7 @@ describe("useCompileAndRun simulation actions", () => {
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
     act(() => {
-      result.current.setSimulationStatus("running");
+      result.current.run.report("running", false);
     });
 
     act(() => {
@@ -191,12 +202,13 @@ describe("useCompileAndRun simulation actions", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.simulationStatus).toBe("paused");
+      expect(params.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "pause_simulation" }),
+      );
     });
-
-    expect(params.sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "pause_simulation" }),
-    );
+    expect(result.current.simulationStatus).toBe("running");
+    act(() => { result.current.run.report("paused", false); });
+    expect(result.current.simulationStatus).toBe("paused");
     expect(params.addDebugMessage).toHaveBeenCalledWith(
       expect.objectContaining({ type: "pause_simulation" }),
     );
@@ -208,7 +220,7 @@ describe("useCompileAndRun simulation actions", () => {
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
     act(() => {
-      result.current.setSimulationStatus("paused");
+      result.current.run.report("paused", false);
     });
 
     act(() => {
@@ -216,12 +228,13 @@ describe("useCompileAndRun simulation actions", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.simulationStatus).toBe("running");
+      expect(params.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "resume_simulation" }),
+      );
     });
-
-    expect(params.sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "resume_simulation" }),
-    );
+    expect(result.current.simulationStatus).toBe("paused");
+    act(() => { result.current.run.report("running", false); });
+    expect(result.current.simulationStatus).toBe("running");
     expect(params.addDebugMessage).toHaveBeenCalledWith(
       expect.objectContaining({ type: "resume_simulation" }),
     );
@@ -318,7 +331,7 @@ describe("useCompileAndRun simulation actions", () => {
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
     act(() => {
-      result.current.setSimulationStatus("running");
+      result.current.run.report("running", false);
     });
 
     act(() => {
@@ -344,7 +357,7 @@ describe("useCompileAndRun simulation actions", () => {
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
     act(() => {
-      result.current.setSimulationStatus("paused");
+      result.current.run.report("paused", false);
     });
 
     act(() => {
@@ -483,7 +496,7 @@ describe("useCompileAndRun simulation actions", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.simulationStatus).toBe("running");
+      expect(result.current.simulationStatus).toBe("queued");
     });
   });
 
@@ -508,7 +521,7 @@ describe("useCompileAndRun simulation actions", () => {
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
     act(() => {
-      result.current.setSimulationStatus("running");
+      result.current.run.report("running", false);
     });
 
     act(() => {
@@ -532,7 +545,7 @@ describe("useCompileAndRun simulation actions", () => {
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 
     act(() => {
-      result.current.setSimulationStatus("running");
+      result.current.run.report("running", false);
     });
 
     act(() => {

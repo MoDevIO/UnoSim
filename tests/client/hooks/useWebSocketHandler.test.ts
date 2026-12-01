@@ -81,7 +81,12 @@ function createMockParams() {
     setActiveOutputTab: vi.fn(),
     setCompilationStatus: vi.fn(),
     setDockerGccPhase: vi.fn(),
-    setSimulationStatus: vi.fn(),
+    run: {
+      report: vi.fn<(status: string, fromBrowser: boolean) => "apply" | "stopAnswer" | "stale">(() => "apply"),
+      acceptsEvent: vi.fn<(fromBrowser: boolean) => boolean>(() => true),
+      end: vi.fn(),
+      connectionLost: vi.fn(),
+    },
     stopRendering: vi.fn(),
     pauseRendering: vi.fn(),
     resumeRendering: vi.fn(),
@@ -126,7 +131,7 @@ describe("useWebSocketHandler", () => {
         mockIsConnected = false;
         rerender();
 
-        expect(params.setSimulationStatus).not.toHaveBeenCalledWith("idle");
+        expect(params.run.connectionLost).not.toHaveBeenCalled();
         expect(params.appendRenderedText).not.toHaveBeenCalled();
         expect(params.resetPinUI).not.toHaveBeenCalled();
       } finally {
@@ -140,7 +145,7 @@ describe("useWebSocketHandler", () => {
       mockIsConnected = false;
       rerender();
 
-      expect(params.setSimulationStatus).toHaveBeenCalledWith("idle");
+      expect(params.run.connectionLost).toHaveBeenCalledOnce();
       expect(params.stopRendering).toHaveBeenCalled();
       expect(params.setPinStates).toHaveBeenCalledWith([]);
       expect(params.setAnalogPinsUsed).toHaveBeenCalledWith([]);
@@ -159,18 +164,19 @@ describe("useWebSocketHandler", () => {
       rerender();
       rerender();
 
-      expect(pausedParams.setSimulationStatus).toHaveBeenCalledTimes(1);
-      expect(pausedParams.setSimulationStatus).toHaveBeenCalledWith("idle");
+      expect(pausedParams.run.connectionLost).toHaveBeenCalledTimes(1);
+      expect(pausedParams.appendRenderedText).toHaveBeenCalledTimes(1);
     });
 
-    it("leaves an idle workspace, including compiler state, untouched", () => {
+    it("leaves an idle workspace, including compiler state, untouched, but forgets the unanswered stops", () => {
       const idleParams = { ...params, simulationStatus: "idle" as const };
       const { rerender } = renderHook(() => useWebSocketHandler(idleParams));
 
       mockIsConnected = false;
       rerender();
 
-      expect(idleParams.setSimulationStatus).not.toHaveBeenCalled();
+      expect(idleParams.run.connectionLost).toHaveBeenCalledOnce();
+      expect(idleParams.appendRenderedText).not.toHaveBeenCalled();
       expect(idleParams.setCompilationStatus).not.toHaveBeenCalled();
       expect(idleParams.resetPinUI).not.toHaveBeenCalled();
     });
@@ -185,8 +191,8 @@ describe("useWebSocketHandler", () => {
       mockMessageQueue = [{ type: "simulation_status", status: "running" }];
       rerender();
 
-      expect(params.setSimulationStatus).toHaveBeenCalledWith("running");
-      expect(params.setSimulationStatus).not.toHaveBeenCalledWith("idle");
+      expect(params.run.report).toHaveBeenCalledWith("running", false);
+      expect(params.run.end).not.toHaveBeenCalled();
       expect(params.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Simulation Started" }));
     });
   });
@@ -257,7 +263,7 @@ describe("useWebSocketHandler", () => {
 
     renderHook(() => useWebSocketHandler(params));
 
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("idle");
+    expect(params.run.report).toHaveBeenCalledWith("stopped", false);
     expect(params.stopRendering).toHaveBeenCalled();
     expect(params.setPinStates).toHaveBeenCalledWith([]);
     expect(params.setIoRegistry).toHaveBeenCalledWith(null);
@@ -269,8 +275,73 @@ describe("useWebSocketHandler", () => {
 
     renderHook(() => useWebSocketHandler(params));
 
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("paused");
+    expect(params.run.report).toHaveBeenCalledWith("paused", false);
     expect(params.pauseRendering).toHaveBeenCalled();
+  });
+
+  describe("after a host-mock stop (SSOT SimulationRuntime §3b)", () => {
+    it("takes the server's answer to a stop without ending the run a second time", () => {
+      params.run.report.mockReturnValue("stopAnswer");
+      mockMessageQueue.push({ type: "simulation_status", status: "stopped" });
+
+      renderHook(() => useWebSocketHandler(params));
+
+      expect(params.run.report).toHaveBeenCalledWith("stopped", false);
+      expect(params.stopRendering).not.toHaveBeenCalled();
+      expect(params.setCompilationStatus).not.toHaveBeenCalled();
+      expect(emitSimulationStateEvent).not.toHaveBeenCalled();
+    });
+
+    it("ignores a late status of the stopped run", () => {
+      params.run.report.mockReturnValue("stale");
+      mockMessageQueue.push({ type: "simulation_status", status: "running" });
+
+      renderHook(() => useWebSocketHandler(params));
+
+      expect(params.resumeRendering).not.toHaveBeenCalled();
+      expect(params.toast).not.toHaveBeenCalled();
+    });
+
+    it("drops output, pins, the I/O registry and telemetry of the stopped run", () => {
+      params.run.acceptsEvent.mockReturnValue(false);
+      mockMessageQueue.push(
+        { type: "serial_output", data: "late\n", isComplete: true },
+        { type: "pin_state", pin: 13, stateType: "value", value: 1 },
+        { type: "pin_state_batch", states: [{ pin: 13, stateType: "value", value: 0 }] },
+        { type: "io_registry", registry: [], baudrate: 9600 },
+      );
+
+      renderHook(() => useWebSocketHandler(params));
+
+      expect(params.run.acceptsEvent).toHaveBeenCalledWith(false);
+      expect(params.appendSerialOutput).not.toHaveBeenCalled();
+      expect(params.enqueuePinEvent).not.toHaveBeenCalled();
+      expect(params.setIoRegistry).not.toHaveBeenCalled();
+    });
+
+    it("still handles compile messages and errors meanwhile", () => {
+      params.run.acceptsEvent.mockReturnValue(false);
+      mockMessageQueue.push({ type: "compilation_status", arduinoCliStatus: "compiling" });
+
+      renderHook(() => useWebSocketHandler(params));
+
+      expect(params.setArduinoCliStatus).toHaveBeenCalledWith("compiling");
+    });
+
+    it("tells the controller that a browser run's events come from the browser", () => {
+      const hub = getRuntimeHub();
+      hub.setActive("browser");
+      try {
+        mockMessageQueue.push({ type: "simulation_status", status: "running" }, { type: "serial_output", data: "x", isComplete: false });
+
+        renderHook(() => useWebSocketHandler(params));
+
+        expect(params.run.report).toHaveBeenCalledWith("running", true);
+        expect(params.run.acceptsEvent).toHaveBeenCalledWith(true);
+      } finally {
+        hub.setActive(undefined);
+      }
+    });
   });
 
   it("processes simulation_status running", () => {
@@ -278,7 +349,7 @@ describe("useWebSocketHandler", () => {
 
     renderHook(() => useWebSocketHandler(params));
 
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("running");
+    expect(params.run.report).toHaveBeenCalledWith("running", false);
     expect(params.resumeRendering).toHaveBeenCalled();
     expect(params.toast).toHaveBeenCalledWith({
       title: "Simulation Started",
@@ -315,7 +386,7 @@ describe("useWebSocketHandler", () => {
 
     renderHook(() => useWebSocketHandler(params));
 
-    expect(params.setSimulationStatus).not.toHaveBeenCalledWith("idle");
+    expect(params.run.end).not.toHaveBeenCalled();
     expect(params.toast).toHaveBeenCalledWith({
       title: "Simulation already running",
       description: message,
@@ -339,7 +410,7 @@ describe("useWebSocketHandler", () => {
     expect(params.setCliOutput).toHaveBeenCalledWith(message);
     expect(params.setShowCompilationOutput).toHaveBeenCalledWith(true);
     expect(params.setActiveOutputTab).toHaveBeenCalledWith("compiler");
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("idle");
+    expect(params.run.end).toHaveBeenCalledOnce();
     expect(emitOperationErrorEvent).toHaveBeenCalledOnce();
     expect(emitOperationErrorEvent).toHaveBeenCalledWith({
       operation: "start_simulation",
@@ -496,7 +567,7 @@ describe("useWebSocketHandler", () => {
 
     renderHook(() => useWebSocketHandler(params));
 
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("running");
+    expect(params.run.report).toHaveBeenCalledWith("running", false);
     expect(params.setCompilationStatus).toHaveBeenCalledWith("compiling");
     expect(params.setDockerGccPhase).toHaveBeenCalledWith("active");
   });
@@ -510,7 +581,7 @@ describe("useWebSocketHandler", () => {
     renderHook(() => useWebSocketHandler(params));
 
     expect(params.setCompilationStatus).toHaveBeenCalledWith("error");
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("idle");
+    expect(params.run.end).toHaveBeenCalledOnce();
     expect(params.setHasCompilationErrors).toHaveBeenCalledWith(true);
   });
 
@@ -572,7 +643,7 @@ describe("useWebSocketHandler", () => {
 
     expect(params.setArduinoCliStatus).toHaveBeenCalledWith("compiling");
     expect(params.setCompilationStatus).toHaveBeenCalledWith("compiling");
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("running");
+    expect(params.run.report).toHaveBeenCalledWith("running", false);
     expect(params.appendSerialOutput).toHaveBeenCalled();
   });
 

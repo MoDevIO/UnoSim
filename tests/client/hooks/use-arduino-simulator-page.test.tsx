@@ -31,7 +31,7 @@ vi.mock("@/hooks/use-compile-and-run", () => ({
     dockerGccPhase: "idle",
     setDockerGccPhase: noop,
     simulationStatus: "stopped",
-    setSimulationStatus: noop,
+    run: { report: () => "apply", acceptsEvent: () => true, end: noop, waitForConnection: noop, connectionLost: noop, stop: noop },
     hasCompiledOnce: false,
     setHasCompiledOnce: noop,
     simulationTimeout: 0,

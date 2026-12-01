@@ -30,7 +30,7 @@ const buildParams = (overrides = {}) => ({
   handlePause: vi.fn(),
   handleResume: vi.fn(),
   setCode: vi.fn(),
-  setSimulationStatus: vi.fn(),
+  waitForConnection: vi.fn(),
   sendMessage: vi.fn(),
   pinStates: [{ pin: 13, value: 1 }],
   handleSerialSend: vi.fn(),
@@ -69,7 +69,7 @@ describe("useSimulatorExternalControl", () => {
     act(() => useExternalApi.mock.calls[0][0].onStartSimulation());
 
     expect(result.current.pendingExternalStart).toBe(true);
-    expect(params.setSimulationStatus).toHaveBeenCalledWith("queued");
+    expect(params.waitForConnection).toHaveBeenCalledOnce();
     expect(emitSimulationStateEvent).toHaveBeenCalledWith("QUEUED_FOR_COMPILING");
 
     rerender({ ...params, backendReachable: true, isConnected: true });

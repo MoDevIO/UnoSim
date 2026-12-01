@@ -10,7 +10,6 @@ import {
   useExternalApi,
 } from "./use-external-api";
 
-type StateSetter<T> = (value: T | ((previous: T) => T)) => void;
 type InternalServerStatus = Pick<ServerStatusEventData, "sandboxRunners" | "compileSlots">;
 
 interface UseSimulatorExternalControlParams {
@@ -22,7 +21,8 @@ interface UseSimulatorExternalControlParams {
   handlePause: () => void;
   handleResume: () => void;
   setCode: (code: string) => void;
-  setSimulationStatus: StateSetter<SimulationStatus>;
+  /** Marks a start that waits for the server connection (SSOT SimulationRuntime §3b). */
+  waitForConnection: () => void;
   sendMessage: (message: IncomingArduinoMessage) => void;
   pinStates: Array<{ pin: number; value?: number }>;
   handleSerialSend: (data: string, port?: number) => void;
@@ -77,7 +77,7 @@ export function useSimulatorExternalControl(
     } else {
       pendingExternalStartRef.current = true;
       setPendingExternalStart(true);
-      params.setSimulationStatus("queued");
+      params.waitForConnection();
       emitSimulationStateEvent("QUEUED_FOR_COMPILING");
     }
   }, [params]);

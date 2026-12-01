@@ -25,6 +25,10 @@ import type {
   OperationErrorPayload,
 } from "@/types/websocket";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import type { RunControl } from "@/hooks/use-simulation-controller";
+
+/** Messages that belong to a run: dropped while a stopped host-mock run may still send them. */
+const RUN_EVENT_TYPES: ReadonlySet<string> = new Set(["serial_output", "pin_state", "pin_state_batch", "io_registry", "sim_telemetry"]);
 
 const logger = new Logger("useWebSocketHandler");
 
@@ -81,7 +85,8 @@ export type UseWebSocketHandlerParams = {
   setParserPanelDismissed: React.Dispatch<React.SetStateAction<boolean>>;
   setActiveOutputTab: React.Dispatch<React.SetStateAction<"compiler" | "messages" | "registry" | "debug">>;
   setCompilationStatus: React.Dispatch<React.SetStateAction<"ready" | "compiling" | "success" | "error">>;
-  setSimulationStatus: React.Dispatch<React.SetStateAction<SimulationStatus>>;
+  /** The run the controller owns: statuses are reported to it, never set (SSOT SimulationRuntime §3b). */
+  run: Pick<RunControl, "report" | "acceptsEvent" | "end" | "connectionLost">;
 
   stopRendering: () => void;
   pauseRendering: () => void;
@@ -127,7 +132,7 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     setParserPanelDismissed,
     setActiveOutputTab,
     setCompilationStatus,
-    setSimulationStatus,
+    run,
     setWorkerIndex,
     setWorkerTotal,
     stopRendering,
@@ -273,7 +278,7 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     setParserPanelDismissed(gccErrorState.parserPanelDismissed);
     setActiveOutputTab(gccErrorState.activeOutputTab);
     setCompilationStatus("error");
-    setSimulationStatus("idle");
+    run.end();
   };
 
   const handleOperationError = (message: OperationErrorPayload) => {
@@ -296,7 +301,7 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
         });
         return;
       }
-      setSimulationStatus("idle");
+      run.end();
       const isRateLimited = message.code === "RATE_LIMITED";
       params.toast?.({
         title: isRateLimited ? "Rate limit" : "Start Failed",
@@ -323,13 +328,12 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
   };
 
   /** Handle simulation_status messages. */
-  const handleSimulationStatus = (message: SimulationStatusPayload) => {
+  const handleSimulationStatus = (message: SimulationStatusPayload, fromBrowser: boolean) => {
     const { status } = message;
+    // The answer to a stop, or a late status of the stopped run: the run already ended in the UI.
+    if (run.report(status, fromBrowser) !== "apply") return;
     const previousServerStatus = lastServerReportedStatusRef.current;
     lastServerReportedStatusRef.current = status;
-    // Map server wire protocol "stopped" → client "idle"
-    const clientStatus = status === "stopped" ? "idle" : status;
-    setSimulationStatus(clientStatus);
 
     if (status === "stopped") {
       resetStoppedSimulation();
@@ -458,6 +462,9 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
   // the reactive consumer). Extracted so initial queued messages are handled
   // the same way as runtime messages and to avoid duplicated logic.
   const processMessage = (message: IncomingArduinoMessage) => {
+    const fromBrowser = getRuntimeHub().isBrowserEvent(message);
+    // Output, pins and telemetry of a stopped host-mock run are dropped until the server answered the stop.
+    if (RUN_EVENT_TYPES.has(message.type) && !run.acceptsEvent(fromBrowser)) return;
     switch (message.type) {
       case "sim_telemetry":
         handleSimTelemetry(message);
@@ -472,7 +479,7 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
         handleCompilationError(message);
         break;
       case "simulation_status":
-        handleSimulationStatus(message);
+        handleSimulationStatus(message, fromBrowser);
         break;
       case "operation_error":
         handleOperationError(message);
@@ -562,10 +569,12 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     // A browser run does not depend on the connection and continues (plan P3.5).
     if (getRuntimeHub().browserRunActive) return;
     lastServerReportedStatusRef.current = null;
-    if (simulationStatusRef.current === "idle") return;
+    const wasIdle = simulationStatusRef.current === "idle";
+    // Also when idle: the stops sent on the lost connection are never answered.
+    run.connectionLost();
+    if (wasIdle) return;
     // Rendered before the reset stops the serial renderer, like a server-side stop notice.
     appendRenderedText("--- Simulation stopped: connection to the server was lost ---\n");
-    setSimulationStatus("idle");
     resetStoppedSimulation();
   });
   useEffect(() => {

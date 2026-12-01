@@ -372,7 +372,7 @@ export function useArduinoSimulatorPage() {
     dockerGccPhase,
     setDockerGccPhase,
     simulationStatus,
-    setSimulationStatus,
+    run,
     setHasCompiledOnce,
     simulationTimeout,
     setSimulationTimeout,
@@ -486,9 +486,8 @@ export function useArduinoSimulatorPage() {
     invalidatePendingStart();
     // A replaced sketch starts without libraries; an example sets its own right after (SSOT Libraries §8).
     replaceLibraries([]);
-    if (holdsServerSimulation(simulationStatus)) {
-      sendMessage({ type: "stop_simulation" });
-    }
+    // A new workspace ends the run at once; the runtime only hears of it when it holds one.
+    run.stop({ send: holdsServerSimulation(simulationStatus) });
 
     clearOutputs();
     resetPinUI();
@@ -496,28 +495,25 @@ export function useArduinoSimulatorPage() {
     setCompilationStatus("ready");
     setArduinoCliStatus("idle");
     setLastCompilationResult(null);
-    setSimulationStatus("idle");
     setHasCompiledOnce(false);
   }, [
     invalidatePendingStart,
     replaceLibraries,
     simulationStatus,
-    sendMessage,
+    run,
     clearOutputs,
     resetPinUI,
     setCompilationStatus,
     setArduinoCliStatus,
     setLastCompilationResult,
-    setSimulationStatus,
     setHasCompiledOnce,
     setRuntimeIoRegistry,
   ]);
 
   const onLoadExample = useCallback(() => {
     invalidatePendingStart();
-    if (holdsServerSimulation(simulationStatus)) {
-      sendMessage({ type: "stop_simulation" });
-    }
+    // A new workspace ends the run at once; the runtime only hears of it when it holds one.
+    run.stop({ send: holdsServerSimulation(simulationStatus) });
 
     clearOutputs();
     setStaticIoRegistry(() => {
@@ -530,19 +526,17 @@ export function useArduinoSimulatorPage() {
     setCompilationStatus("ready");
     setArduinoCliStatus("idle");
     setLastCompilationResult(null);
-    setSimulationStatus("idle");
     setHasCompiledOnce(false);
   }, [
     invalidatePendingStart,
     simulationStatus,
-    sendMessage,
+    run,
     clearOutputs,
     setStaticIoRegistry,
     setRuntimeIoRegistry,
     setCompilationStatus,
     setArduinoCliStatus,
     setLastCompilationResult,
-    setSimulationStatus,
     setHasCompiledOnce,
   ]);
 
@@ -707,7 +701,7 @@ export function useArduinoSimulatorPage() {
     setParserPanelDismissed,
     setActiveOutputTab,
     setCompilationStatus,
-    setSimulationStatus,
+    run,
     setWorkerIndex,
     setWorkerTotal,
     setDockerGccPhase,
@@ -944,7 +938,7 @@ export function useArduinoSimulatorPage() {
     handlePause,
     handleResume,
     setCode: loadExternalCode,
-    setSimulationStatus,
+    waitForConnection: run.waitForConnection,
     sendMessage,
     pinStates,
     handleSerialSend,

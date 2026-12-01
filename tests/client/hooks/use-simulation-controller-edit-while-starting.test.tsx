@@ -66,7 +66,7 @@ function setup(initial: { code: string; sourceSignature?: string } = { code: "vo
   );
   // What the WebSocket handler does with the runtime's status events.
   runtime.subscribe((event) => {
-    if (event.type === "simulation_status") act(() => hook.result.current.setSimulationStatus(event.status === "stopped" ? "idle" : event.status));
+    if (event.type === "simulation_status") act(() => { hook.result.current.run.report(event.status, true); });
   });
   const start = async () => {
     act(() => {
