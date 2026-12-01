@@ -1,4 +1,5 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useEventCallback } from "./use-event-callback";
 import { useMutation, type UseMutationResult } from "@tanstack/react-query";
 import { Logger } from "@shared/logger";
 import { normalizeSimulationTimeout } from "@shared/input-limits";
@@ -6,6 +7,8 @@ import { sketchSerialBaud } from "@shared/parser-patterns";
 import type { SimulationStatus } from "@shared/types/arduino.types";
 import type { IncomingArduinoMessage } from "@/types/websocket";
 import { useSimulationControllerState } from "./use-simulation-controller-state";
+import { useRunState } from "./use-run-state";
+import { acceptsRunEvent, classifyReport, type PendingCommand, type ReportKind, type ReportedStatus } from "@/lib/runtime/run-state";
 import { useSimulationLifecycle } from "./use-simulation-lifecycle";
 import type { UseUiFeedbackAdapterResult } from "./use-ui-feedback-adapter";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
@@ -14,6 +17,28 @@ import type { SimulationArtifact } from "@shared/simulation-artifact";
 import { getRuntimeHub, type RuntimeHub } from "@/lib/runtime/runtime-hub";
 
 const logger = new Logger("useSimulationController");
+
+/** How long the host mock may take to confirm a pause or resume, and to answer a stop (SSOT SimulationRuntime §3b). */
+export const HOST_MOCK_ANSWER_MS = 5_000;
+
+/**
+ * The run as the rest of the page reports to it (SSOT SimulationRuntime §3b): the controller owns the displayed
+ * state, the message handler, the compile path and the page only report what happened.
+ */
+export interface RunControl {
+  /** A `simulation_status`; returns whether it was applied, answered a stop, or belonged to a stopped run. */
+  report(status: ReportedStatus, fromBrowser: boolean): ReportKind;
+  /** False for the server's events of a stopped run, until the server answered the stop. */
+  acceptsEvent(fromBrowser: boolean): boolean;
+  /** The run ended without a status from the runtime (compile or start failure). */
+  end(): void;
+  /** An external start waits for the server connection. */
+  waitForConnection(): void;
+  /** The server connection was lost: the host-mock run and the answers to its stops are gone. */
+  connectionLost(): void;
+  /** Stops the run at once; `send` tells the runtime (false when it holds no run). */
+  stop(options: { send: boolean }): void;
+}
 
 export type SimulationControllerParams = {
   readonly capabilities?: ServerCapabilities;
@@ -56,6 +81,7 @@ export type SimulationControllerParams = {
     | "showCodeModifiedToast"
     | "showPauseFailedToast"
     | "showResumeFailedToast"
+    | "showCommandNotConfirmedToast"
     | "showPinConflictWarning"
     | "extractErrorMessage"
   >;
@@ -63,7 +89,7 @@ export type SimulationControllerParams = {
 
 export type SimulationControllerResult = {
   simulationStatus: SimulationStatus;
-  setSimulationStatus: (value: SimulationStatus | ((previous: SimulationStatus) => SimulationStatus)) => void;
+  run: RunControl;
   hasCompiledOnce: boolean;
   setHasCompiledOnce: (value: boolean | ((previous: boolean) => boolean)) => void;
   simulationTimeout: number;
@@ -105,9 +131,10 @@ function looksLikeArtifact(value: unknown): value is SimulationArtifact {
 export function useSimulationController(
   params: SimulationControllerParams,
 ): SimulationControllerResult {
+  const runState = useRunState();
+  const { dispatch: dispatchRun, current: currentRun } = runState;
+  const simulationStatus = runState.state.status;
   const {
-    simulationStatus,
-    setSimulationStatus,
     hasCompiledOnce,
     setHasCompiledOnce,
     simulationTimeout,
@@ -139,16 +166,24 @@ export function useSimulationController(
     [runtimeKind, hostMockUsable],
   );
 
+  const { sendMessage, sendMessageImmediate } = params;
+  /** Idle at once; a stop sent over the connection (host mock) is answered by the server, whose late run events are dropped until then. */
+  const stopRun = useCallback(({ send }: { send: boolean }) => {
+    cancelPendingStart();
+    if (send) {
+      const message = { type: "stop_simulation" } as const;
+      if (!(sendMessageImmediate?.(message) ?? false)) sendMessage(message);
+    }
+    dispatchRun({ type: "stop", viaServer: send && hub.active !== "browser" });
+  }, [cancelPendingStart, sendMessage, sendMessageImmediate, dispatchRun, hub]);
+
   const stopSimulationImmediately = useCallback(() => {
     if (!canSimulate) return;
     params.uiFeedback.logStopSimulation(hub.active);
-    cancelPendingStart();
-    const message = { type: "stop_simulation" } as const;
-    if (!(params.sendMessageImmediate?.(message) ?? false)) params.sendMessage(message);
-    setSimulationStatus("idle");
+    stopRun({ send: true });
     params.serialEventQueueRef.current = [];
     params.resetPinUI({ keepDetected: true });
-  }, [canSimulate, params, hub, setSimulationStatus, cancelPendingStart]);
+  }, [canSimulate, params, hub, stopRun]);
 
   const stopMutation = useMutation({
     // These mutations send WebSocket messages or call the browser runtime, never HTTP: a browser run must
@@ -164,16 +199,12 @@ export function useSimulationController(
     // These mutations send WebSocket messages or call the browser runtime, never HTTP: a browser run must
     // stay controllable when the browser reports being offline (networkMode "online" would pause them).
     networkMode: "always",
+    // The display changes with the runtime's confirmation only (SSOT SimulationRuntime §3b).
     mutationFn: async () => {
       params.uiFeedback.logPauseSimulation(hub.active);
-      const browser = browserRunActive();
+      dispatchRun({ type: "pause" });
       params.sendMessage({ type: "pause_simulation" });
-      return { success: true, browser };
-    },
-    // A browser run reports its state once the worker confirmed it (SimulationRuntime SSOT); the
-    // worker ignores a pause before its run is confirmed, so the UI must not claim it early.
-    onSuccess: ({ browser }) => {
-      if (!browser) setSimulationStatus("paused");
+      return { success: true };
     },
     onError: () => params.uiFeedback.showPauseFailedToast(),
   });
@@ -184,12 +215,9 @@ export function useSimulationController(
     networkMode: "always",
     mutationFn: async () => {
       params.uiFeedback.logResumeSimulation(hub.active);
-      const browser = browserRunActive();
+      dispatchRun({ type: "resume" });
       params.sendMessage({ type: "resume_simulation" });
-      return { success: true, browser };
-    },
-    onSuccess: ({ browser }) => {
-      if (!browser) setSimulationStatus("running");
+      return { success: true };
     },
     onError: () => params.uiFeedback.showResumeFailedToast(),
   });
@@ -211,7 +239,7 @@ export function useSimulationController(
     hub.setActive("browser");
     // Pending until the worker confirms the run, which takes a message round trip: the runtime then
     // reports `running` (or `stopped`). Set after start, which reports a replaced run stopped at once.
-    setSimulationStatus("queued");
+    dispatchRun({ type: "start" });
     return { success: true, browser: true, cancelled: false };
   };
 
@@ -237,6 +265,8 @@ export function useSimulationController(
       params.uiFeedback.logStartSimulation(timeout, !!compiledCodeRef.current, startsInBrowser() ? "browser" : "host-mock", compiledArtifact);
       if (startsInBrowser()) return startBrowserRun(token, compiledArtifact, timeout);
       hub.setActive("host-mock");
+      // Queued until the server reports the run running (SSOT SimulationRuntime §3b).
+      dispatchRun({ type: "start" });
       if (params.sendMessageImmediate) {
         const sent = params.sendMessageImmediate(message);
         logger.debug(`[CLIENT] sendMessageImmediate returned ${String(sent)}`);
@@ -249,9 +279,8 @@ export function useSimulationController(
       }
       return { success: true, browser: false, cancelled: false };
     },
-    onSuccess: ({ browser, cancelled }) => {
+    onSuccess: ({ cancelled }) => {
       if (cancelled) return;
-      if (!browser) setSimulationStatus("running");
       if (params.pendingPinConflicts.length > 0) {
         params.uiFeedback.showPinConflictWarning(params.pendingPinConflicts);
       }
@@ -318,13 +347,45 @@ export function useSimulationController(
 
   startSimulationRef.current = startSimulation;
 
+  // The host mock gets 5 s to confirm a pause or resume; then a notice, and the confirmed state stays.
+  // The browser runtime supervises its own deadlines and ends the run (SSOT SimulationRuntime §3a).
+  const { pendingCommand, unansweredStops, waitingFor } = runState.state;
+  const notifyUnconfirmed = useEventCallback((command: PendingCommand) => uiFeedback.showCommandNotConfirmedToast(command));
+  useEffect(() => {
+    if (!pendingCommand || hub.active === "browser") return;
+    const timer = setTimeout(() => {
+      dispatchRun({ type: "commandUnanswered", command: pendingCommand });
+      notifyUnconfirmed(pendingCommand);
+    }, HOST_MOCK_ANSWER_MS);
+    return () => clearTimeout(timer);
+  }, [pendingCommand, hub, dispatchRun, notifyUnconfirmed]);
+  // A stop the server never answers must not silence the next run.
+  useEffect(() => {
+    if (unansweredStops === 0) return;
+    const timer = setTimeout(() => dispatchRun({ type: "stopsUnanswered" }), HOST_MOCK_ANSWER_MS);
+    return () => clearTimeout(timer);
+  }, [unansweredStops, dispatchRun]);
+
+  const stopAndTell = useCallback(() => stopRun({ send: true }), [stopRun]);
+  const run = useMemo<RunControl>(() => ({
+    report: (status, fromBrowser) => {
+      const kind = classifyReport(currentRun(), status, fromBrowser);
+      dispatchRun({ type: "reported", status, fromBrowser });
+      return kind;
+    },
+    acceptsEvent: (fromBrowser) => acceptsRunEvent(currentRun(), fromBrowser),
+    end: () => dispatchRun({ type: "ended" }),
+    waitForConnection: () => dispatchRun({ type: "waitForConnection" }),
+    connectionLost: () => dispatchRun({ type: "connectionLost" }),
+    stop: stopRun,
+  }), [currentRun, dispatchRun, stopRun]);
+
   const lifecycle = useSimulationLifecycle({
     code: params.code,
     ...(params.sourceSignature === undefined ? {} : { sourceSignature: params.sourceSignature }),
-    isStartingInBrowser: browserRunActive,
+    isStarting: simulationStatus === "queued" && waitingFor !== "connection",
     simulationStatus,
-    setSimulationStatus,
-    sendMessage: params.sendMessage,
+    stopRun: stopAndTell,
     resetPinUI: params.resetPinUI,
     clearOutputs: params.clearOutputs,
     handlePause,
@@ -334,7 +395,7 @@ export function useSimulationController(
 
   return {
     simulationStatus,
-    setSimulationStatus,
+    run,
     hasCompiledOnce,
     setHasCompiledOnce,
     simulationTimeout,

@@ -24,7 +24,7 @@ const compile = {
 
 const simulation = {
   simulationStatus: "idle",
-  setSimulationStatus: vi.fn(),
+  run: { report: vi.fn(() => "apply"), acceptsEvent: vi.fn(() => true), end: vi.fn(), waitForConnection: vi.fn(), connectionLost: vi.fn(), stop: vi.fn() },
   hasCompiledOnce: false,
   setHasCompiledOnce: vi.fn(),
   simulationTimeout: 60,

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useCallback } from "react";
-import type { IncomingArduinoMessage } from "@/types/websocket";
 
 interface UseSimulationLifecycleOptions {
   code: string;
@@ -8,11 +7,11 @@ interface UseSimulationLifecycleOptions {
    * stops the run; opening another tab changes the shown `code` but not this. Without it, `code` itself.
    */
   sourceSignature?: string;
-  /** True while a `queued` status belongs to a run that is starting in the browser (not to the server's queue). */
-  isStartingInBrowser?: () => boolean;
+  /** True while a start was handed to a runtime and waits for its confirmation or a simulation slot. */
+  isStarting?: boolean;
   simulationStatus: "idle" | "running" | "compiling" | "queued" | "paused";
-  setSimulationStatus: (s: "idle" | "running" | "compiling" | "queued" | "paused") => void;
-  sendMessage: (msg: IncomingArduinoMessage) => void;
+  /** Stops the run at once (the controller tells the runtime). */
+  stopRun: () => void;
   resetPinUI: (opts?: { keepDetected?: boolean }) => void;
   clearOutputs?: () => void;
   handlePause?: () => void;
@@ -24,10 +23,9 @@ interface UseSimulationLifecycleOptions {
 export function useSimulationLifecycle({
   code,
   sourceSignature,
-  isStartingInBrowser,
+  isStarting = false,
   simulationStatus,
-  setSimulationStatus,
-  sendMessage,
+  stopRun,
   resetPinUI,
   clearOutputs,
   handlePause,
@@ -35,10 +33,6 @@ export function useSimulationLifecycle({
   handleReset,
   hasCompilationErrors = false,
 }: UseSimulationLifecycleOptions) {
-  // Trace state transitions for tests/debugging
-   
-  useEffect(() => { /* status changes handled by lifecycle */ }, [simulationStatus]);
-
   // Temporary suppression flag (used when inserting editor suggestions)
   const skipAutoStopRef = useRef(false);
 
@@ -50,16 +44,9 @@ export function useSimulationLifecycle({
   }, []);
 
   const stopSimulation = useCallback(() => {
-    try {
-      sendMessage({ type: "stop_simulation" });
-    } catch {}
-    try {
-      setSimulationStatus("idle");
-    } catch {}
-    try {
-      resetPinUI();
-    } catch {}
-  }, [sendMessage, setSimulationStatus, resetPinUI]);
+    stopRun();
+    resetPinUI();
+  }, [stopRun, resetPinUI]);
 
   // Watch for source edits and stop a running, paused or (in the browser) starting simulation (unless suppressed)
   const watched = sourceSignature ?? code;
@@ -74,9 +61,8 @@ export function useSimulationLifecycle({
 
     prevCodeRef.current = watched;
 
-    // `queued` of a browser run is the time until the worker confirms it: the confirmation must not start the old source.
-    const startingInBrowser = simulationStatus === "queued" && isStartingInBrowser?.() === true;
-    if ((simulationStatus === "running" || simulationStatus === "paused" || startingInBrowser) && !skipAutoStopRef.current) {
+    // A start handed to a runtime waits for its confirmation (or a slot): the confirmation must not start the old source.
+    if ((simulationStatus === "running" || simulationStatus === "paused" || isStarting) && !skipAutoStopRef.current) {
       stopSimulation();
       // preserve detected pin modes when stopping due to edit
       try {
@@ -85,7 +71,7 @@ export function useSimulationLifecycle({
     }
 
     skipAutoStopRef.current = false;
-  }, [watched, simulationStatus, stopSimulation, resetPinUI, isStartingInBrowser]);
+  }, [watched, simulationStatus, stopSimulation, resetPinUI, isStarting]);
 
   // Stop simulation automatically when compiler reports errors
   useEffect(() => {

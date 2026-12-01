@@ -74,6 +74,8 @@ export interface UseUiFeedbackAdapterResult {
   showCodeModifiedToast: () => void;
   showPauseFailedToast: () => void;
   showResumeFailedToast: () => void;
+  /** The host mock did not confirm a pause or resume in time; the run goes on in its confirmed state. */
+  showCommandNotConfirmedToast: (command: "pause" | "resume") => void;
   showResettingToast: () => void;
   showBackendUnreachableToast: () => void;
 
@@ -209,6 +211,11 @@ export function useUiFeedbackAdapter(params: UseUiFeedbackAdapterParams): UseUiF
     showToast("Resume failed", "Could not resume simulation", "destructive");
   };
 
+  const showCommandNotConfirmedToast = (command: "pause" | "resume") => {
+    const title = command === "pause" ? "Pause not confirmed" : "Resume not confirmed";
+    showToast(title, "The simulation server did not answer; the simulation keeps its last confirmed state.", "destructive");
+  };
+
   const showResettingToast = () => {
     showToast("Resetting...", "Recompiling and restarting simulation");
   };
@@ -327,6 +334,7 @@ export function useUiFeedbackAdapter(params: UseUiFeedbackAdapterParams): UseUiF
     showCodeModifiedToast,
     showPauseFailedToast,
     showResumeFailedToast,
+    showCommandNotConfirmedToast,
     showResettingToast,
     showBackendUnreachableToast,
 

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildSimulationImage } from "@unosim/avr-emulator/image";
 import type { RuntimeKind } from "@shared/boards";
-import { useSimulationController } from "../../../client/src/hooks/use-simulation-controller";
+import { HOST_MOCK_ANSWER_MS, useSimulationController } from "../../../client/src/hooks/use-simulation-controller";
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
@@ -38,6 +38,7 @@ const buildParams = () => ({
     showCodeModifiedToast: vi.fn(),
     showPauseFailedToast: vi.fn(),
     showResumeFailedToast: vi.fn(),
+    showCommandNotConfirmedToast: vi.fn(),
     showPinConflictWarning: vi.fn(),
     extractErrorMessage: vi.fn(() => "error"),
   },
@@ -55,7 +56,7 @@ describe("useSimulationController", () => {
       result.current.handleStart();
     });
 
-    await waitFor(() => expect(result.current.simulationStatus).toBe("running"));
+    await waitFor(() => expect(result.current.simulationStatus).toBe("queued"));
     expect(params.sendMessageImmediate).toHaveBeenCalledWith({
       type: "start_simulation",
       timeout: 60,
@@ -83,6 +84,86 @@ describe("useSimulationController", () => {
     expect(params.serialEventQueueRef.current).toEqual([]);
     expect(params.resetPinUI).toHaveBeenCalledWith({ keepDetected: true });
     expect(result.current.simulationStatus).toBe("idle");
+  });
+
+  describe("host mock: only confirmed states (SSOT SimulationRuntime §3b)", () => {
+    function hostMockSetup() {
+      const runtimeHub = { load: vi.fn(), peek: vi.fn(), setActive: vi.fn(), active: "host-mock" as RuntimeKind | undefined };
+      const params = { ...buildParams(), runtimeHub };
+      const hook = renderHook(() => useSimulationController(params as never), { wrapper: createWrapper() });
+      act(() => { hook.result.current.run.report("running", false); });
+      return { params, hook };
+    }
+
+    it("keeps running after a pause the server does not confirm, and says so after 5 s", async () => {
+      vi.useFakeTimers();
+      try {
+        const { params, hook } = hostMockSetup();
+        act(() => hook.result.current.handlePause());
+        await act(async () => vi.advanceTimersByTimeAsync(0)); // the mutation sends the pause
+        expect(params.sendMessage).toHaveBeenCalledWith({ type: "pause_simulation" });
+        await act(async () => vi.advanceTimersByTimeAsync(HOST_MOCK_ANSWER_MS - 1));
+        expect(hook.result.current.simulationStatus).toBe("running");
+        expect(params.uiFeedback.showCommandNotConfirmedToast).not.toHaveBeenCalled();
+
+        await act(async () => vi.advanceTimersByTimeAsync(1));
+        expect(params.uiFeedback.showCommandNotConfirmedToast).toHaveBeenCalledWith("pause");
+        expect(hook.result.current.simulationStatus).toBe("running");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("shows nothing when the server confirms in time", async () => {
+      vi.useFakeTimers();
+      try {
+        const { params, hook } = hostMockSetup();
+        act(() => hook.result.current.handlePause());
+        await act(async () => vi.advanceTimersByTimeAsync(100));
+        act(() => { hook.result.current.run.report("paused", false); });
+        act(() => hook.result.current.handleResume());
+        await act(async () => vi.advanceTimersByTimeAsync(100));
+        act(() => { hook.result.current.run.report("running", false); });
+        await act(async () => vi.advanceTimersByTimeAsync(HOST_MOCK_ANSWER_MS * 2));
+        expect(params.uiFeedback.showCommandNotConfirmedToast).not.toHaveBeenCalled();
+        expect(hook.result.current.simulationStatus).toBe("running");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("drops the stopped run's events until the server answered the stop", () => {
+      const { params, hook } = hostMockSetup();
+      act(() => hook.result.current.stopSimulationImmediately());
+      expect(params.sendMessage).toHaveBeenCalledWith({ type: "stop_simulation" });
+      expect(hook.result.current.simulationStatus).toBe("idle");
+      expect(hook.result.current.run.acceptsEvent(false)).toBe(false);
+
+      let kind: string | undefined;
+      act(() => { kind = hook.result.current.run.report("stopped", false); });
+      expect(kind).toBe("stopAnswer");
+      expect(hook.result.current.run.acceptsEvent(false)).toBe(true);
+    });
+
+    it("lets events through again when the server never answers the stop", async () => {
+      vi.useFakeTimers();
+      try {
+        const { hook } = hostMockSetup();
+        act(() => hook.result.current.stopSimulationImmediately());
+        expect(hook.result.current.run.acceptsEvent(false)).toBe(false);
+        await act(async () => vi.advanceTimersByTimeAsync(HOST_MOCK_ANSWER_MS));
+        expect(hook.result.current.run.acceptsEvent(false)).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("does not wait for an answer when the stop did not go to the server", () => {
+      const { hook } = hostMockSetup();
+      act(() => hook.result.current.run.stop({ send: false }));
+      expect(hook.result.current.simulationStatus).toBe("idle");
+      expect(hook.result.current.run.acceptsEvent(false)).toBe(true);
+    });
   });
 
   describe("browser emulation (plan P3.4)", () => {
@@ -123,7 +204,7 @@ describe("useSimulationController", () => {
         hook.result.current.handleStart();
       });
 
-      await waitFor(() => expect(hook.result.current.simulationStatus).toBe("running"));
+      await waitFor(() => expect(hook.result.current.simulationStatus).toBe("queued"));
       expect(runtime.start).not.toHaveBeenCalled();
       expect(runtimeHub.setActive).toHaveBeenLastCalledWith("host-mock");
       expect(params.sendMessageImmediate).toHaveBeenCalledWith(expect.objectContaining({ type: "start_simulation", code: "compiled sketch" }));
@@ -148,16 +229,16 @@ describe("useSimulationController", () => {
         hook.result.current.handleStart();
       });
       await waitFor(() => expect(hook.result.current.simulationStatus).toBe("queued"));
-      act(() => hook.result.current.setSimulationStatus("running")); // the worker's confirmation
+      act(() => hook.result.current.run.report("running", true)); // the worker's confirmation
 
       act(() => { hook.result.current.handlePause(); });
       await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "pause_simulation" }));
       expect(hook.result.current.simulationStatus).toBe("running"); // not confirmed yet
-      act(() => hook.result.current.setSimulationStatus("paused"));
+      act(() => hook.result.current.run.report("paused", true));
       act(() => { hook.result.current.handleResume(); });
       await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "resume_simulation" }));
       expect(hook.result.current.simulationStatus).toBe("paused");
-      act(() => hook.result.current.setSimulationStatus("running"));
+      act(() => hook.result.current.run.report("running", true));
       act(() => { hook.result.current.handleStop(); });
       await waitFor(() => expect(hook.result.current.simulationStatus).toBe("idle"));
 
@@ -171,16 +252,16 @@ describe("useSimulationController", () => {
         hook.result.current.handleStart();
       });
       await waitFor(() => expect(hook.result.current.simulationStatus).toBe("queued"));
-      act(() => hook.result.current.setSimulationStatus("running")); // the worker's confirmation
+      act(() => hook.result.current.run.report("running", true)); // the worker's confirmation
 
       onlineManager.setOnline(false);
       try {
         act(() => { hook.result.current.handlePause(); });
         await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "pause_simulation" }));
-        act(() => hook.result.current.setSimulationStatus("paused"));
+        act(() => hook.result.current.run.report("paused", true));
         act(() => { hook.result.current.handleResume(); });
         await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "resume_simulation" }));
-        act(() => hook.result.current.setSimulationStatus("running"));
+        act(() => hook.result.current.run.report("running", true));
         act(() => { hook.result.current.handleStop(); });
         await waitFor(() => expect(hook.result.current.simulationStatus).toBe("idle"));
         expect(params.sendMessage).toHaveBeenCalledWith({ type: "stop_simulation" });
@@ -211,7 +292,7 @@ describe("useSimulationController", () => {
         hook.result.current.handleStart();
       });
       await waitFor(() => expect(hook.result.current.simulationStatus).toBe("queued"));
-      act(() => hook.result.current.setSimulationStatus("running")); // the worker's confirmation
+      act(() => hook.result.current.run.report("running", true)); // the worker's confirmation
 
       let done = false;
       act(() => { done = hook.result.current.resetWithoutCompile(); });

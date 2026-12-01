@@ -129,7 +129,8 @@ describe("useCompileAndRun characterization", () => {
     expect(params.setParserMessages).toHaveBeenCalledWith([]);
     expect(params.setIoRegistry).toHaveBeenCalledWith(null);
     expect(result.current.compilationStatus).toBe("compiling");
-    expect(result.current.simulationStatus).toBe("running");
+    // Queued until the server confirms the run (SSOT SimulationRuntime §3b).
+    expect(result.current.simulationStatus).toBe("queued");
     expect(result.current.hasCompiledOnce).toBe(true);
     expect(params.setIsModified).toHaveBeenCalledWith(false);
     expect(params.sendMessage).not.toHaveBeenCalled();
@@ -350,7 +351,7 @@ describe("useCompileAndRun characterization", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.simulationStatus).toBe("running");
+      expect(result.current.simulationStatus).toBe("queued");
     });
 
     const expectedMessage = { type: "start_simulation", timeout: 60 };
@@ -388,7 +389,7 @@ describe("useCompileAndRun characterization", () => {
     });
 
     await act(async () => {
-      result.current.setSimulationStatus("queued");
+      result.current.run.report("queued", false);
       result.current.handleCompileAndStart();
     });
 
@@ -431,7 +432,7 @@ describe("useCompileAndRun characterization", () => {
     });
 
     act(() => {
-      result.current.setSimulationStatus("queued");
+      result.current.run.report("queued", false);
     });
 
     act(() => {
@@ -456,7 +457,7 @@ describe("useCompileAndRun characterization", () => {
     });
 
     act(() => {
-      result.current.setSimulationStatus("running");
+      result.current.run.report("running", false);
       result.current.handleStop();
     });
 

@@ -115,7 +115,8 @@ describe("REST compile-to-start ownership", () => {
     await fixture.start();
     await fixture.start();
     await act(async () => { fixture.requests[1].complete(); });
-    await waitFor(() => expect(fixture.result.current.simulationStatus).toBe("running"));
+    await waitFor(() => expect(fixture.result.current.simulationStatus).toBe("queued"));
+    act(() => { fixture.result.current.run.report("running", false); }); // the server confirms the newer run
     await fixture.complete(0, false);
     expect(fixture.result.current.simulationStatus).toBe("running");
     expect(fixture.result.current.hasCompilationErrors).toBe(false);
@@ -229,7 +230,8 @@ describe("REST compile-to-start ownership", () => {
     await fixture.start();
     await fixture.start();
     await act(async () => { fixture.requests[1].complete(); });
-    await waitFor(() => expect(fixture.result.current.simulationStatus).toBe("running"));
+    await waitFor(() => expect(fixture.result.current.simulationStatus).toBe("queued"));
+    act(() => { fixture.result.current.run.report("running", false); }); // the server confirms the newer run
     vi.mocked(fixture.params.toast).mockClear();
     await act(async () => { fixture.requests[0].reject(new Error("old connection error")); });
     await waitFor(() => expect(fixture.client.isMutating()).toBe(0));
@@ -249,7 +251,7 @@ describe("one server lifecycle per connection", () => {
     "stops a %s simulation before Compile/Upload starts a new one",
     async (status) => {
       const fixture = setup();
-      act(() => fixture.result.current.setSimulationStatus(status));
+      act(() => { fixture.result.current.run.report(status, false); });
       await fixture.start();
       await fixture.complete();
       expect(immediateMessages(fixture.params)).toEqual(["stop_simulation", "start_simulation"]);
@@ -265,7 +267,7 @@ describe("one server lifecycle per connection", () => {
 
   it("stops a paused simulation before Reset restarts it", async () => {
     const fixture = setup();
-    act(() => fixture.result.current.setSimulationStatus("paused"));
+    act(() => fixture.result.current.run.report("paused", false));
     vi.useFakeTimers();
     try {
       act(() => fixture.result.current.handleReset());
