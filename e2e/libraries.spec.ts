@@ -209,8 +209,8 @@ test.describe("project libraries (SSOT Libraries)", () => {
     expect(await box()).toBe(initial);
   });
 
-  test("with XXL text on a narrow view, name, status and example title wrap instead of overflowing", async ({ page }) => {
-    await page.addInitScript(() => globalThis.localStorage.setItem("unoFontScale", "1.5"));
+  test("with XXXL text on a narrow view, name, status and example title wrap instead of overflowing", async ({ page }) => {
+    await page.addInitScript(() => globalThis.localStorage.setItem("unoFontScale", "1.75"));
     await page.setViewportSize({ width: 640, height: 800 });
     await open(page, "browser");
     const dialog = await openDialogFromOptions(page);
@@ -230,8 +230,8 @@ test.describe("project libraries (SSOT Libraries)", () => {
     expect(await details.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   });
 
-  test("on a low window with XXL text the dialog scrolls as a whole, so a focused Include is fully visible", async ({ page }) => {
-    await page.addInitScript(() => globalThis.localStorage.setItem("unoFontScale", "1.5"));
+  test("on a low window with XXXL text the dialog scrolls as a whole, so a focused Include is fully visible", async ({ page }) => {
+    await page.addInitScript(() => globalThis.localStorage.setItem("unoFontScale", "1.75"));
     await page.setViewportSize({ width: 640, height: 360 });
     await open(page, "browser");
     const dialog = await openDialogFromOptions(page);

@@ -115,7 +115,8 @@ describe("Font Scale Utils", () => {
       { title: "should increase from M to L", from: 1.0, changed: true, to: 1.125 },
       { title: "should increase from L to XL", from: 1.125, changed: true, to: 1.25 },
       { title: "should increase from XL to XXL", from: 1.25, changed: true, to: 1.5 },
-      { title: "should not increase beyond XXL", from: 1.5, changed: false, to: 1.5 },
+      { title: "should increase from XXL to XXXL", from: 1.5, changed: true, to: 1.75 },
+      { title: "should not increase beyond XXXL", from: 1.75, changed: false, to: 1.75 },
       { title: "should handle custom scale values (0.9 jumps to M)", from: 0.9, changed: true, to: 1.0 },
     ])("$title", ({ from, changed, to }) => {
       setFontScale(from);
@@ -127,6 +128,7 @@ describe("Font Scale Utils", () => {
 
   describe("decreaseFontScale", () => {
     it.each([
+      { title: "should decrease from XXXL to XXL", from: 1.75, changed: true, to: 1.5 },
       { title: "should decrease from XXL to XL", from: 1.5, changed: true, to: 1.25 },
       { title: "should decrease from XL to L", from: 1.25, changed: true, to: 1.125 },
       { title: "should decrease from L to M", from: 1.125, changed: true, to: 1.0 },
@@ -142,8 +144,8 @@ describe("Font Scale Utils", () => {
   });
 
   describe("FONT_SCALES constant", () => {
-    it("should have all 5 scales defined", () => {
-      expect(FONT_SCALES).toHaveLength(5);
+    it("should have all 6 scales defined", () => {
+      expect(FONT_SCALES).toHaveLength(6);
     });
 
     it("should have correct scale values", () => {
@@ -152,6 +154,7 @@ describe("Font Scale Utils", () => {
       expect(FONT_SCALES[2]).toEqual({ label: "L", value: 1.125, px: 16 });
       expect(FONT_SCALES[3]).toEqual({ label: "XL", value: 1.25, px: 18 });
       expect(FONT_SCALES[4]).toEqual({ label: "XXL", value: 1.5, px: 20 });
+      expect(FONT_SCALES[5]).toEqual({ label: "XXXL", value: 1.75, px: 24 });
     });
 
     it("should be in ascending order", () => {
@@ -169,8 +172,9 @@ describe("Font Scale Utils", () => {
       increaseFontScale(); // → L
       increaseFontScale(); // → XL
       increaseFontScale(); // → XXL
-      increaseFontScale(); // → stays XXL
-      expect(getCurrentFontScale()).toBe(1.5);
+      increaseFontScale(); // → XXXL
+      increaseFontScale(); // → stays XXXL
+      expect(getCurrentFontScale()).toBe(1.75);
     });
 
     it("should handle rapid decrease calls", () => {

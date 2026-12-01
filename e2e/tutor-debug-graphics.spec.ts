@@ -51,14 +51,14 @@ test.afterAll(async () => {
   config.tutor.diagnosticsEnabled = saved.diagnostics;
 });
 
-async function open(page: Page, xxl = false) {
+async function open(page: Page, xxxl = false) {
   await page.addInitScript((large) => {
     localStorage.setItem("unoDebugMode", "1");
     localStorage.setItem("unoExperimentalWorkspaceLayout", "1");
     localStorage.setItem("unoExperimentalWorkspaceColumns", JSON.stringify({ code: true, simulation: false, tutor: true }));
-    if (large) localStorage.setItem("unoFontScale", "1.5");
+    if (large) localStorage.setItem("unoFontScale", "1.75");
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { (globalThis as unknown as Record<string, unknown>).__debugCopied = text; } } });
-  }, xxl);
+  }, xxxl);
   await page.route("**/api/config", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...await response.json(), tutorGraphics: undefined, tutorDiagnosticsAvailable: true } });
@@ -157,11 +157,11 @@ test("retains the text question and explains rejected graphics without active co
   expect(copied).not.toContain(key);
 });
 
-test("keeps held graphics separate from rendering and exposes details at XXL", async ({ page }, info) => {
+test("keeps held graphics separate from rendering and exposes details at XXXL", async ({ page }, info) => {
   graphic = "";
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, true);
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ui-font-scale").trim())).toBe("1.5");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ui-font-scale").trim())).toBe("1.75");
   graphic = "flowchart TD\nA[Start] --> B[Weiter]";
   await page.locator("#tutor-answer").fill("Die erste Funktion beginnt.");
   await page.getByTestId("tutor-send-answer").click();

@@ -6,6 +6,7 @@ export const FONT_SCALES = [
   { label: "L", value: 1.125, px: 16 },
   { label: "XL", value: 1.25, px: 18 },
   { label: "XXL", value: 1.5, px: 20 },
+  { label: "XXXL", value: 1.75, px: 24 },
 ] as const;
 
 const FONT_SCALE_KEY = "unoFontScale"; // internal only
