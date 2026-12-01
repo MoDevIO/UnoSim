@@ -31,7 +31,7 @@ const buildParams = (overrides = {}) => ({
   handleResume: vi.fn(),
   setCode: vi.fn(),
   waitForConnection: vi.fn(),
-  sendMessage: vi.fn(),
+  pinCommands: { setPin: vi.fn(), setAnalog: vi.fn() },
   pinStates: [{ pin: 13, value: 1 }],
   handleSerialSend: vi.fn(),
   setSimulationTimeout: vi.fn(),
@@ -178,6 +178,19 @@ describe("useSimulatorExternalControl", () => {
     expect(action).toHaveBeenCalledOnce();
   });
 
+  it("takes a value above 1 on an analog input as an analog value, anything else as a digital one", () => {
+    const params = buildParams();
+    renderHook(() => useSimulatorExternalControl(params));
+    const callbacks = useExternalApi.mock.calls[0][0];
+
+    callbacks.onSetPinState(14, 512);
+    callbacks.onSetPinState(14, 1);
+    callbacks.onSetPinState(13, 200);
+
+    expect(params.pinCommands.setAnalog.mock.calls).toEqual([[14, 512]]);
+    expect(params.pinCommands.setPin.mock.calls).toEqual([[14, 1], [13, 200]]);
+  });
+
   it("exposes current simulation state and routes external pin and stop actions", () => {
     const params = buildParams();
     renderHook(() => useSimulatorExternalControl(params));
@@ -189,7 +202,7 @@ describe("useSimulatorExternalControl", () => {
     callbacks.onSetPinState(13, 0);
     callbacks.onStopSimulation();
 
-    expect(params.sendMessage).toHaveBeenCalledWith({ type: "set_pin_value", pin: 13, value: 0 });
+    expect(params.pinCommands.setPin).toHaveBeenCalledWith(13, 0);
     expect(params.handleStop).toHaveBeenCalledOnce();
     expect(emitServerStatusEvent).toHaveBeenCalledWith({
       serverReachable: true,

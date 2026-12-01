@@ -15,6 +15,8 @@ import type { ServerCapabilities } from "@/lib/server-capabilities";
 import type { BoardId, RuntimeKind } from "@shared/boards";
 import type { SimulationArtifact } from "@shared/simulation-artifact";
 import { getRuntimeHub, type RuntimeHub } from "@/lib/runtime/runtime-hub";
+import { HostMockRuntime } from "@/lib/runtime/host-mock-runtime";
+import { createRunCommands, type BrowserCommandLog, type RunCommands } from "@/lib/runtime/run-commands";
 
 const logger = new Logger("useSimulationController");
 
@@ -54,6 +56,8 @@ export type SimulationControllerParams = {
   board?: BoardId;
   /** The runtimes of this tab; the shared hub when not given. */
   runtimeHub?: Pick<RuntimeHub, "load" | "peek" | "active" | "setActive">;
+  /** Logs a serial or pin command the browser runtime took (the host mock's go out as messages and are logged there). */
+  logBrowserCommand?: BrowserCommandLog;
   code: string;
   /** The content of every file of the project: an edit of any of them stops the run, opening another tab does not. */
   sourceSignature?: string;
@@ -90,6 +94,8 @@ export type SimulationControllerParams = {
 export type SimulationControllerResult = {
   simulationStatus: SimulationStatus;
   run: RunControl;
+  /** Serial input and pin values for the current run, to whichever runtime runs it. */
+  commands: Pick<RunCommands, "sendSerial" | "setPin" | "setAnalog">;
   hasCompiledOnce: boolean;
   setHasCompiledOnce: (value: boolean | ((previous: boolean) => boolean)) => void;
   simulationTimeout: number;
@@ -166,16 +172,28 @@ export function useSimulationController(
     [runtimeKind, hostMockUsable],
   );
 
-  const { sendMessage, sendMessageImmediate } = params;
+  // The host mock sends its commands through the page's guarded senders; a start that cannot go out
+  // unbuffered falls back to the buffered queue and says so in the debug log.
+  const sendBuffered = useEventCallback((message: IncomingArduinoMessage) => {
+    params.sendMessage(message);
+    return true;
+  });
+  const sendUnbuffered = useEventCallback((message: IncomingArduinoMessage) => {
+    if (!params.sendMessageImmediate) return false;
+    const sent = params.sendMessageImmediate(message);
+    if (!sent && message.type === "start_simulation") params.uiFeedback.logStartSimulationFallback();
+    return sent;
+  });
+  const hostMock = useMemo(() => new HostMockRuntime({ send: sendBuffered, sendImmediate: sendUnbuffered }), [sendBuffered, sendUnbuffered]);
+  const logBrowserCommand = useEventCallback((command: string, detail: Record<string, unknown>) => params.logBrowserCommand?.(command, detail));
+  const commands = useMemo(() => createRunCommands({ hub, hostMock, logBrowserCommand }), [hub, hostMock, logBrowserCommand]);
+
   /** Idle at once; a stop sent over the connection (host mock) is answered by the server, whose late run events are dropped until then. */
   const stopRun = useCallback(({ send }: { send: boolean }) => {
     cancelPendingStart();
-    if (send) {
-      const message = { type: "stop_simulation" } as const;
-      if (!(sendMessageImmediate?.(message) ?? false)) sendMessage(message);
-    }
+    if (send) commands.stop();
     dispatchRun({ type: "stop", viaServer: send && hub.active !== "browser" });
-  }, [cancelPendingStart, sendMessage, sendMessageImmediate, dispatchRun, hub]);
+  }, [cancelPendingStart, commands, dispatchRun, hub]);
 
   const stopSimulationImmediately = useCallback(() => {
     if (!canSimulate) return;
@@ -203,7 +221,7 @@ export function useSimulationController(
     mutationFn: async () => {
       params.uiFeedback.logPauseSimulation(hub.active);
       dispatchRun({ type: "pause" });
-      params.sendMessage({ type: "pause_simulation" });
+      commands.pause();
       return { success: true };
     },
     onError: () => params.uiFeedback.showPauseFailedToast(),
@@ -216,7 +234,7 @@ export function useSimulationController(
     mutationFn: async () => {
       params.uiFeedback.logResumeSimulation(hub.active);
       dispatchRun({ type: "resume" });
-      params.sendMessage({ type: "resume_simulation" });
+      commands.resume();
       return { success: true };
     },
     onError: () => params.uiFeedback.showResumeFailedToast(),
@@ -228,7 +246,7 @@ export function useSimulationController(
     const { parseSimulationArtifact } = await import("@shared/simulation-artifact");
     const artifact = parseSimulationArtifact(compiledArtifact);
     if (!artifact) throw new Error("The latest build has no image for the browser emulation. Compile again.");
-    const runtime = await hub.load("browser");
+    const runtime = await hub.load();
     if (token !== startToken.current) return { success: true, browser: true, cancelled: true };
     // Start first: replacing a run reports the old one stopped, which must not end the new one.
     const serialBaud = sketchSerialBaud(compiledCodeRef.current ?? "");
@@ -254,29 +272,18 @@ export function useSimulationController(
       const timeout = normalizeSimulationTimeout(simulationTimeout);
       logger.debug(`[CLIENT] startMutation invoked, simulationTimeout=${timeout}`);
       params.resetPinUI({ keepDetected: true });
-      const message: { type: "start_simulation"; timeout: number; code?: string; headers?: Array<{ name: string; content: string }>; entryFile?: string } = {
-        type: "start_simulation",
-        timeout,
-      };
-      if (compiledCodeRef.current) message.code = compiledCodeRef.current;
-      if (compiledHeadersRef.current.length > 0) message.headers = compiledHeadersRef.current;
-      if (compiledEntryFileRef.current) message.entryFile = compiledEntryFileRef.current;
-
       params.uiFeedback.logStartSimulation(timeout, !!compiledCodeRef.current, startsInBrowser() ? "browser" : "host-mock", compiledArtifact);
       if (startsInBrowser()) return startBrowserRun(token, compiledArtifact, timeout);
       hub.setActive("host-mock");
       // Queued until the server reports the run running (SSOT SimulationRuntime §3b).
       dispatchRun({ type: "start" });
-      if (params.sendMessageImmediate) {
-        const sent = params.sendMessageImmediate(message);
-        logger.debug(`[CLIENT] sendMessageImmediate returned ${String(sent)}`);
-        if (!sent) {
-          params.uiFeedback.logStartSimulationFallback();
-          params.sendMessage(message);
-        }
-      } else {
-        params.sendMessage(message);
-      }
+      hostMock.start({
+        kind: "host-mock",
+        code: compiledCodeRef.current ?? "",
+        headers: compiledHeadersRef.current,
+        ...(compiledEntryFileRef.current ? { entryFile: compiledEntryFileRef.current } : {}),
+        timeoutSec: timeout,
+      });
       return { success: true, browser: false, cancelled: false };
     },
     onSuccess: ({ cancelled }) => {
@@ -335,15 +342,19 @@ export function useSimulationController(
   const setCompiledArtifact = useCallback((artifact: unknown) => {
     compiledArtifactRef.current = looksLikeArtifact(artifact) ? artifact : undefined;
   }, []);
-  const canResetWithoutCompile = useCallback(() => browserRunActive() && (simulationStatus === "running" || simulationStatus === "paused"), [simulationStatus, browserRunActive]);
+  /** A runtime whose features include a reset without compiling (the browser emulation) restarts the running or paused sketch. */
+  const canResetWithoutCompile = useCallback(
+    () => commands.active()?.features.resetWithoutCompile === true && (simulationStatus === "running" || simulationStatus === "paused"),
+    [simulationStatus, commands],
+  );
   const resetWithoutCompile = useCallback(() => {
     if (!canResetWithoutCompile()) return false;
     params.serialEventQueueRef.current = [];
     params.clearOutputs();
     params.resetPinUI({ keepDetected: true });
-    hub.peek("browser")?.reset();
+    commands.active()?.reset();
     return true;
-  }, [canResetWithoutCompile, hub, params]);
+  }, [canResetWithoutCompile, commands, params]);
 
   startSimulationRef.current = startSimulation;
 
@@ -396,6 +407,7 @@ export function useSimulationController(
   return {
     simulationStatus,
     run,
+    commands,
     hasCompiledOnce,
     setHasCompiledOnce,
     simulationTimeout,

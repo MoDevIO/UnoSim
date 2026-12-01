@@ -1,13 +1,13 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import type { ToastFn } from "@/hooks/use-toast";
-import type { IncomingArduinoMessage } from "@/types/websocket";
 import type { SimulationStatus } from "@shared/types/arduino.types";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
 
 export function useSimulatorSerialPanel(params: {
   capabilities?: ServerCapabilities;
-  sendMessage: (message: IncomingArduinoMessage) => void;
+  /** Serial input to the current run's runtime. */
+  sendSerial: (text: string, port: number) => void;
   simulationStatus: SimulationStatus;
   toast: ToastFn;
   setTxActivity: Dispatch<SetStateAction<number>>;
@@ -18,7 +18,7 @@ export function useSimulatorSerialPanel(params: {
   ensureBackendConnected: (actionLabel: string) => boolean;
 }) {
   const {
-    sendMessage,
+    sendSerial,
     simulationStatus,
     toast,
     setTxActivity,
@@ -51,10 +51,10 @@ export function useSimulatorSerialPanel(params: {
       // Trigger TX LED blink when client sends data
       setTxActivity((prev) => prev + 1);
 
-      sendMessage({ type: "serial_input", data: message, ...(port === 0 ? {} : { port }) });
+      sendSerial(message, port);
       setSerialInputValue("");
     },
-    [ensureBackendConnected, simulationStatus, toast, setTxActivity, sendMessage, setSerialInputValue, params.capabilities],
+    [ensureBackendConnected, simulationStatus, toast, setTxActivity, sendSerial, setSerialInputValue, params.capabilities],
   );
 
   const handleClearOutput = useCallback(() => {

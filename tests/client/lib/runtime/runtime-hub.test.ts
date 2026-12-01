@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { RuntimeHub } from "../../../../client/src/lib/runtime/runtime-hub";
 import type { AnyRuntimeEvent, SimulationRuntime } from "../../../../client/src/lib/runtime/simulation-runtime";
 
-function fakeRuntime(kind: "browser" | "host-mock") {
+function fakeRuntime(kind: "browser") {
   let listener: (event: AnyRuntimeEvent) => void = () => undefined;
   const runtime = {
     kind,
@@ -14,25 +14,22 @@ function fakeRuntime(kind: "browser" | "host-mock") {
 
 function setup() {
   const browser = fakeRuntime("browser");
-  const hostMock = fakeRuntime("host-mock");
   const delivered: AnyRuntimeEvent[] = [];
-  const hub = new RuntimeHub({ createBrowser: async () => browser.runtime, createHostMock: () => hostMock.runtime, deliver: (message) => delivered.push(message) });
-  return { hub, browser, hostMock, delivered };
+  const hub = new RuntimeHub({ createBrowser: async () => browser.runtime, deliver: (message) => delivered.push(message) });
+  return { hub, browser, delivered };
 }
 
 describe("RuntimeHub (plan P3.4)", () => {
-  it("creates each runtime once, on first use; the browser runtime loads on demand", async () => {
-    const { hub, browser, hostMock } = setup();
+  it("loads the browser runtime once, on first use", async () => {
+    const { hub, browser } = setup();
 
-    expect(hub.peek("browser")).toBeUndefined();
-    const [first, second] = await Promise.all([hub.load("browser"), hub.load("browser")]);
+    expect(hub.peek()).toBeUndefined();
+    const [first, second] = await Promise.all([hub.load(), hub.load()]);
     expect(first).toBe(browser.runtime);
     expect(second).toBe(browser.runtime);
-    expect(await hub.load("browser")).toBe(browser.runtime);
-    expect(hub.peek("browser")).toBe(browser.runtime);
+    expect(await hub.load()).toBe(browser.runtime);
+    expect(hub.peek()).toBe(browser.runtime);
     expect(browser.runtime.subscribe).toHaveBeenCalledTimes(1);
-    expect(hub.peek("host-mock")).toBe(hostMock.runtime);
-    expect(await hub.load("host-mock")).toBe(hostMock.runtime);
   });
 
   it("remembers the runtime of the current run", () => {
@@ -47,7 +44,7 @@ describe("RuntimeHub (plan P3.4)", () => {
     const { hub, browser, delivered } = setup();
     const own: AnyRuntimeEvent[] = [];
     hub.onBrowserEvent((event) => own.push(event));
-    await hub.load("browser");
+    await hub.load();
 
     browser.emit({ type: "serial_output", data: "hi" });
     browser.emit({ type: "runtime_usage", usages: [] });
@@ -56,20 +53,11 @@ describe("RuntimeHub (plan P3.4)", () => {
     expect(own).toEqual([{ type: "runtime_usage", usages: [] }]);
   });
 
-  it("does not deliver the host mock's events again: they already come through the connection", () => {
-    const { hub, hostMock, delivered } = setup();
-    hub.peek("host-mock");
-
-    expect(hostMock.runtime.subscribe).not.toHaveBeenCalled();
-    expect(delivered).toEqual([]);
-  });
-
-  it("stops notifying an unsubscribed listener and disposes all runtimes", async () => {
-    const { hub, browser, hostMock } = setup();
+  it("stops notifying an unsubscribed listener and disposes the browser runtime", async () => {
+    const { hub, browser } = setup();
     const own: AnyRuntimeEvent[] = [];
     const off = hub.onBrowserEvent((event) => own.push(event));
-    await hub.load("browser");
-    hub.peek("host-mock");
+    await hub.load();
     off();
     browser.emit({ type: "runtime_usage", usages: [] });
 
@@ -77,14 +65,14 @@ describe("RuntimeHub (plan P3.4)", () => {
 
     expect(own).toEqual([]);
     expect(browser.runtime.dispose).toHaveBeenCalled();
-    expect(hostMock.runtime.dispose).toHaveBeenCalled();
+    expect(hub.peek()).toBeUndefined();
   });
 });
 
 describe("RuntimeHub browser run state (plan P3.5)", () => {
   it("tracks a browser run from its start until the browser runtime reports it stopped, and notifies", async () => {
     const { hub, browser } = setup();
-    await hub.load("browser");
+    await hub.load();
     const changes: boolean[] = [];
     hub.onChange(() => changes.push(hub.browserRunActive));
 
@@ -101,7 +89,7 @@ describe("RuntimeHub browser run state (plan P3.5)", () => {
 
   it("does not count a host-mock run as a browser run, and ignores a stop of the browser runtime during one", async () => {
     const { hub, browser } = setup();
-    await hub.load("browser");
+    await hub.load();
 
     hub.setActive("host-mock");
     browser.emit({ type: "simulation_status", status: "stopped" });

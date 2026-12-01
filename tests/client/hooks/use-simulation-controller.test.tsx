@@ -171,7 +171,8 @@ describe("useSimulationController", () => {
     const artifact = { ...buildSimulationImage({ board: "uno", hex }), buildId: "c".repeat(64) };
 
     function browserSetup(overrides: { hostMockUsable?: boolean } = {}) {
-      const runtime = { start: vi.fn(), pause: vi.fn(), resume: vi.fn(), stop: vi.fn(), reset: vi.fn() };
+      const features = { serialInput: true, pause: true, resetWithoutCompile: true, survivesConnectionLoss: true };
+      const runtime = { kind: "browser", features, start: vi.fn(), pause: vi.fn(), resume: vi.fn(), stop: vi.fn(), reset: vi.fn() };
       let active: RuntimeKind | undefined;
       const runtimeHub = { load: vi.fn(async () => runtime), peek: vi.fn(() => runtime), setActive: vi.fn((kind) => { active = kind; }), get active() { return active; } };
       const params = { ...buildParams(), runtimeKind: "browser" as const, runtimeHub, ...overrides };
@@ -222,8 +223,8 @@ describe("useSimulationController", () => {
       expect(hook.result.current.simulationStatus).toBe("idle");
     });
 
-    it("pauses, resumes and stops a browser run without the connection check", async () => {
-      const { params, hook } = browserSetup();
+    it("pauses, resumes and stops a browser run in its runtime, without a message and without the connection check", async () => {
+      const { params, runtime, hook } = browserSetup();
       act(() => {
         hook.result.current.setCompiledArtifact(artifact);
         hook.result.current.handleStart();
@@ -232,21 +233,26 @@ describe("useSimulationController", () => {
       act(() => hook.result.current.run.report("running", true)); // the worker's confirmation
 
       act(() => { hook.result.current.handlePause(); });
-      await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "pause_simulation" }));
+      await waitFor(() => expect(runtime.pause).toHaveBeenCalledOnce());
       expect(hook.result.current.simulationStatus).toBe("running"); // not confirmed yet
       act(() => hook.result.current.run.report("paused", true));
       act(() => { hook.result.current.handleResume(); });
-      await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "resume_simulation" }));
+      await waitFor(() => expect(runtime.resume).toHaveBeenCalledOnce());
       expect(hook.result.current.simulationStatus).toBe("paused");
       act(() => hook.result.current.run.report("running", true));
       act(() => { hook.result.current.handleStop(); });
       await waitFor(() => expect(hook.result.current.simulationStatus).toBe("idle"));
 
+      expect(runtime.stop).toHaveBeenCalledOnce();
+      expect(params.sendMessage).not.toHaveBeenCalled();
+      expect(params.sendMessageImmediate).not.toHaveBeenCalled();
       expect(params.ensureBackendConnected).not.toHaveBeenCalled();
+      // A browser stop is not answered by the server: nothing waits for it.
+      expect(hook.result.current.run.acceptsEvent(false)).toBe(true);
     });
 
     it("still stops, pauses and resumes a browser run while the browser reports being offline", async () => {
-      const { params, hook } = browserSetup();
+      const { runtime, hook } = browserSetup();
       act(() => {
         hook.result.current.setCompiledArtifact(artifact);
         hook.result.current.handleStart();
@@ -257,21 +263,21 @@ describe("useSimulationController", () => {
       onlineManager.setOnline(false);
       try {
         act(() => { hook.result.current.handlePause(); });
-        await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "pause_simulation" }));
+        await waitFor(() => expect(runtime.pause).toHaveBeenCalledOnce());
         act(() => hook.result.current.run.report("paused", true));
         act(() => { hook.result.current.handleResume(); });
-        await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "resume_simulation" }));
+        await waitFor(() => expect(runtime.resume).toHaveBeenCalledOnce());
         act(() => hook.result.current.run.report("running", true));
         act(() => { hook.result.current.handleStop(); });
         await waitFor(() => expect(hook.result.current.simulationStatus).toBe("idle"));
-        expect(params.sendMessage).toHaveBeenCalledWith({ type: "stop_simulation" });
+        expect(runtime.stop).toHaveBeenCalledOnce();
       } finally {
         onlineManager.setOnline(true);
       }
     });
 
     it("does not show a pause the worker has not confirmed: a pause before the run's confirmation leaves it pending", async () => {
-      const { params, hook } = browserSetup();
+      const { runtime, hook } = browserSetup();
       act(() => {
         hook.result.current.setCompiledArtifact(artifact);
         hook.result.current.handleStart();
@@ -279,7 +285,7 @@ describe("useSimulationController", () => {
       await waitFor(() => expect(hook.result.current.simulationStatus).toBe("queued"));
 
       act(() => { hook.result.current.handlePause(); });
-      await waitFor(() => expect(params.sendMessage).toHaveBeenCalledWith({ type: "pause_simulation" }));
+      await waitFor(() => expect(runtime.pause).toHaveBeenCalledOnce());
 
       expect(hook.result.current.simulationStatus).toBe("queued");
     });

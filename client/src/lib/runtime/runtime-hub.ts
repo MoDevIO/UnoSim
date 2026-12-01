@@ -1,11 +1,9 @@
 import type { WSMessage } from "@shared/schema";
 import type { RuntimeKind } from "@shared/boards";
 import { getWebSocketManager } from "@/lib/websocket-manager";
-import { createHostMockRuntime } from "./host-mock-runtime";
 import type { AnyRuntimeEvent, BrowserRuntimeEvent, RuntimeEvent, SimulationRuntime } from "./simulation-runtime";
 
 export interface RuntimeHubOptions {
-  createHostMock(): SimulationRuntime;
   /** Loads the browser runtime on demand, so the emulation code stays out of the initial bundle (plan P3.9). */
   createBrowser(): Promise<SimulationRuntime>;
   /** Where the browser runtime's events in the form of server messages go: the app's single message stream. */
@@ -18,14 +16,13 @@ const BROWSER_STREAM_TYPES: ReadonlySet<string> = new Set(["serial_output", "sim
 const isBrowserOnly = (event: AnyRuntimeEvent): event is BrowserRuntimeEvent => BROWSER_ONLY_EVENTS.has(event.type);
 
 /**
- * The runtimes of a tab (plan P3.4). A tab has one active runtime and
- * changes it only while idle. The host mock's events already arrive through
- * the WebSocket connection; the browser runtime's are delivered into the same
- * stream, so the existing handler evaluates both, and its additional events
- * go to `onBrowserEvent` listeners.
+ * The browser runtime of a tab and which runtime the current run uses (plan P3.4). A tab has one active
+ * runtime and changes it only while idle. The host mock belongs to the simulation controller, and its
+ * events arrive through the WebSocket connection; the browser runtime's are delivered into the same
+ * stream, so the existing handler evaluates both, and its additional events go to `onBrowserEvent` listeners.
  */
 export class RuntimeHub {
-  private readonly runtimes = new Map<RuntimeKind, SimulationRuntime>();
+  private browser: SimulationRuntime | undefined;
   private readonly browserListeners = new Set<(event: BrowserRuntimeEvent) => void>();
   private activeValue: RuntimeKind | undefined;
   private pendingBrowser: Promise<SimulationRuntime> | undefined;
@@ -68,23 +65,21 @@ export class RuntimeHub {
     for (const listener of this.changeListeners) listener();
   }
 
-  /** The runtime if it exists; the browser runtime exists after `load("browser")`. */
-  peek(kind: RuntimeKind): SimulationRuntime | undefined {
-    if (kind === "host-mock" && !this.runtimes.has(kind)) this.runtimes.set(kind, this.options.createHostMock());
-    return this.runtimes.get(kind);
+  /** The browser runtime once `load()` has loaded it. */
+  peek(): SimulationRuntime | undefined {
+    return this.browser;
   }
 
-  /** The runtime, created (and for the browser, loaded) on first use. */
-  async load(kind: RuntimeKind): Promise<SimulationRuntime> {
-    const existing = this.peek(kind);
-    if (existing) return existing;
+  /** The browser runtime, loaded on first use. */
+  async load(): Promise<SimulationRuntime> {
+    if (this.browser) return this.browser;
     this.pendingBrowser ??= this.options.createBrowser().then((runtime) => {
       runtime.subscribe((event) => {
         if (event.type === "simulation_status" && event.status === "stopped" && this.activeValue === "browser") this.setBrowserRun(false);
         if (isBrowserOnly(event)) for (const listener of this.browserListeners) listener(event);
         else this.options.deliver(event);
       });
-      this.runtimes.set("browser", runtime);
+      this.browser = runtime;
       return runtime;
     });
     return this.pendingBrowser;
@@ -99,8 +94,8 @@ export class RuntimeHub {
   }
 
   dispose(): void {
-    for (const runtime of this.runtimes.values()) runtime.dispose();
-    this.runtimes.clear();
+    this.browser?.dispose();
+    this.browser = undefined;
     this.browserListeners.clear();
     this.activeValue = undefined;
     this.pendingBrowser = undefined;
@@ -113,7 +108,6 @@ let hub: RuntimeHub | undefined;
 /** The hub of this tab; the browser emulation's messages enter the WebSocket manager's message stream. */
 export function getRuntimeHub(): RuntimeHub {
   hub ??= new RuntimeHub({
-    createHostMock: createHostMockRuntime,
     createBrowser: async () => (await import("./browser-runtime")).createBrowserRuntime(),
     deliver: (message) => getWebSocketManager().injectMessage(message as WSMessage),
   });

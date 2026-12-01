@@ -1,15 +1,17 @@
 import { wsMessageSchema, type WSMessage } from "@shared/schema";
-import { getWebSocketManager } from "@/lib/websocket-manager";
 import type { AnyRuntimeEvent, RuntimeEvent, RuntimeFeatures, SimulationRuntime, StartRequest } from "./simulation-runtime";
 
-/** The WebSocket connection as the adapter needs it (the singleton manager in the app, a fake in tests). */
+/** The WebSocket connection as the adapter needs it (the page's guarded senders in the app, a fake in tests). */
 export interface HostMockTransport {
   /** Buffered send; false when the connection is not open. */
   send(message: WSMessage): boolean;
   /** Unbuffered send for time-critical messages. */
   sendImmediate(message: WSMessage): boolean;
-  /** Raw incoming messages; returns the unsubscribe function. */
-  onMessage(listener: (message: unknown) => void): () => void;
+  /**
+   * Raw incoming messages; returns the unsubscribe function. Optional: in the app the server's events
+   * reach the page through the WebSocket handler, so nothing subscribes to the host mock.
+   */
+  onMessage?(listener: (message: unknown) => void): () => void;
 }
 
 const RUNTIME_EVENT_TYPES: ReadonlySet<string> = new Set([
@@ -45,7 +47,7 @@ export class HostMockRuntime implements SimulationRuntime {
   private lastStart: Extract<StartRequest, { kind: "host-mock" }> | undefined;
 
   constructor(private readonly transport: HostMockTransport) {
-    this.unsubscribe = transport.onMessage((raw) => this.receive(raw));
+    this.unsubscribe = transport.onMessage?.((raw) => this.receive(raw)) ?? (() => {});
   }
 
   start(request: StartRequest): void {
@@ -114,14 +116,4 @@ export class HostMockRuntime implements SimulationRuntime {
     if (!parsed.success || !isRuntimeEvent(parsed.data)) return;
     for (const listener of this.listeners) listener(parsed.data);
   }
-}
-
-/** The host mock on the app's WebSocket connection. */
-export function createHostMockRuntime(): HostMockRuntime {
-  const manager = getWebSocketManager();
-  return new HostMockRuntime({
-    send: (message) => manager.send(message),
-    sendImmediate: (message) => manager.sendImmediate(message),
-    onMessage: (listener) => manager.on("message", listener),
-  });
 }

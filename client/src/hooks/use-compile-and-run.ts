@@ -11,7 +11,8 @@ import { useSimulatorControllerState } from "./use-simulator-controller-state";
 import type { IncomingArduinoMessage, CompileConfig, CompileResult, CompilerError } from "@/types/websocket";
 import { useUiFeedbackAdapter } from "./use-ui-feedback-adapter";
 import { useCompileController } from "./use-compile-controller";
-import { useSimulationController, type RunControl } from "./use-simulation-controller";
+import { useSimulationController, type RunControl, type SimulationControllerResult } from "./use-simulation-controller";
+import type { BrowserCommandLog } from "@/lib/runtime/run-commands";
 import { buildCompileCommand, type CompileCommand } from "./compile-command-builder";
 import type { SourceProject } from "@shared/source-project";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
@@ -85,6 +86,8 @@ export type CompileAndRunParams = {
   sendMessage: (message: IncomingArduinoMessage) => void;
   // changed to boolean return so callers know if the frame was actually sent
   sendMessageImmediate?: (message: IncomingArduinoMessage) => boolean;
+  /** Logs a serial or pin command the browser runtime took. */
+  logBrowserCommand?: BrowserCommandLog;
   serialEventQueueRef: MutableRefObject<Array<{ payload: IncomingArduinoMessage; receivedAt: number }>>;
   pendingPinConflicts: number[];
   setPendingPinConflicts: SetState<number[]>;
@@ -167,6 +170,8 @@ interface UseCompileAndRunResult {
   simulationStatus: SimulationStatus;
   /** The run as the page reports to it; the controller owns its state (SSOT SimulationRuntime §3b). */
   run: RunControl;
+  /** Serial input and pin values for the current run, to whichever runtime runs it. */
+  commands: SimulationControllerResult["commands"];
   hasCompiledOnce: boolean;
   setHasCompiledOnce: SetState<boolean>;
   simulationTimeout: number;
@@ -339,6 +344,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
     capabilities: params.capabilities,
     sendMessage: params.sendMessage,
     sendMessageImmediate: params.sendMessageImmediate,
+    ...(params.logBrowserCommand ? { logBrowserCommand: params.logBrowserCommand } : {}),
     resetPinUI: params.resetPinUI,
     clearOutputs,
     serialEventQueueRef: params.serialEventQueueRef,
@@ -515,6 +521,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
 
     simulationStatus: simulation.simulationStatus,
     run: simulation.run,
+    commands: simulation.commands,
     hasCompiledOnce: simulation.hasCompiledOnce,
     setHasCompiledOnce: simulation.setHasCompiledOnce,
     simulationTimeout: simulation.simulationTimeout,

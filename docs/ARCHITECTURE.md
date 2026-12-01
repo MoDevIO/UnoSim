@@ -68,8 +68,10 @@ als Rückfallebene (nur Uno).
   - `lib/runtime/` – Laufzeit-Schnittstelle `SimulationRuntime` mit den
     Umsetzungen `BrowserRuntime` (Worker, Überwachung, Übersetzung in die
     Nachrichten des WebSocket-Handlers) und `HostMockRuntime` (WebSocket),
-    `RuntimeHub` (aktive Laufzeit eines Tabs), `runtime-commands.ts`
-    (Befehls-Router an der Grenze der Controller), Auswahlregeln
+    `RuntimeHub` (Browser-Backend und aktive Laufzeit eines Tabs),
+    `run-commands.ts` (Befehle an die Laufzeit des aktuellen Laufs),
+    `run-state.ts` (angezeigter Zustand, Besitzer ist der
+    Simulations-Controller), Auswahlregeln
     (`runtime-selection.ts`, `board-selection.ts`, `runtime-config.ts`) und
     die Worker-Datei `emulator.worker.ts` (eigener Chunk, lädt erst beim
     ersten Browser-Start)

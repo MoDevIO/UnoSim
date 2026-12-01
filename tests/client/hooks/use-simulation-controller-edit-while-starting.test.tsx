@@ -9,7 +9,6 @@ import type { Command } from "@unosim/avr-emulator/protocol";
 import type { RuntimeKind } from "@shared/boards";
 import { useSimulationController } from "../../../client/src/hooks/use-simulation-controller";
 import { BrowserRuntime, type EmulatorWorker } from "../../../client/src/lib/runtime/browser-runtime";
-import { createRuntimeCommandRouter } from "../../../client/src/lib/runtime/runtime-commands";
 
 /**
  * Editing the code while the run is starting (the emulator is loading, or the worker has not yet confirmed
@@ -47,8 +46,8 @@ function setup(initial: { code: string; sourceSignature?: string } = { code: "vo
   const runtime = new BrowserRuntime({ createWorker: () => worker });
   let active: RuntimeKind | undefined;
   const hub = { load: vi.fn(async () => runtime), peek: vi.fn(() => runtime), setActive: vi.fn((kind) => { active = kind; }), get active() { return active; } };
-  const router = createRuntimeCommandRouter(hub as never);
-  const sendMessage = vi.fn((message: never) => router.route(message));
+  // The controller sends the commands of a browser run to its runtime; nothing goes over the connection.
+  const sendMessage = vi.fn();
   const params = {
     hasCompilationErrors: false, ensureBackendConnected: vi.fn(() => true), sendMessage, sendMessageImmediate: vi.fn(() => false),
     resetPinUI: vi.fn(), clearOutputs: vi.fn(), serialEventQueueRef: { current: [] }, pendingPinConflicts: [],

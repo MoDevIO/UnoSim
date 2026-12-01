@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoardId, RuntimeKind } from "@shared/boards";
 import type { OutputTab } from "@/types/compilation.types";
 import type { ServerStatusEventData } from "@/types/external-api";
-import type { IncomingArduinoMessage } from "@/types/websocket";
+import { isAnalogPin } from "@/lib/active-board";
 import type { SimulationStatus } from "@shared/types/arduino.types";
 import {
   emitServerStatusEvent,
@@ -23,7 +23,8 @@ interface UseSimulatorExternalControlParams {
   setCode: (code: string) => void;
   /** Marks a start that waits for the server connection (SSOT SimulationRuntime §3b). */
   waitForConnection: () => void;
-  sendMessage: (message: IncomingArduinoMessage) => void;
+  /** Pin values for the current run's runtime. */
+  pinCommands: { setPin: (pin: number, value: number) => void; setAnalog: (pin: number, value: number) => void };
   pinStates: Array<{ pin: number; value?: number }>;
   handleSerialSend: (data: string, port?: number) => void;
   setSimulationTimeout: (timeout: number) => void;
@@ -105,7 +106,9 @@ export function useSimulatorExternalControl(
     onPauseSimulation: params.handlePause,
     onResumeSimulation: params.handleResume,
     onSetPinState: (pin, value) => {
-      params.sendMessage({ type: "set_pin_value", pin, value });
+      // A value above 1 on an analog input of the selected board (A0–A5 Uno, A0–A7 Nano, A0–A15 Mega) is an analog value.
+      if (isAnalogPin(pin) && value > 1) params.pinCommands.setAnalog(pin, value);
+      else params.pinCommands.setPin(pin, value);
     },
     getPinState: (pin) => {
       const found = params.pinStates.find((pinState) => pinState.pin === pin);

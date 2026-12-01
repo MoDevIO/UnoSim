@@ -5,7 +5,7 @@ import { getServerCapabilities } from "@/lib/server-capabilities";
 
 function createParams(overrides: Partial<Parameters<typeof useSimulatorSerialPanel>[0]> = {}) {
   return {
-    sendMessage: vi.fn(),
+    sendSerial: vi.fn(),
     simulationStatus: "running" as const,
     toast: vi.fn(),
     setTxActivity: vi.fn(),
@@ -23,7 +23,7 @@ describe("useSimulatorSerialPanel", () => {
 
     act(() => result.current.handleSerialSend("hello"));
 
-    expect(params.sendMessage).not.toHaveBeenCalled();
+    expect(params.sendSerial).not.toHaveBeenCalled();
     expect(params.setTxActivity).not.toHaveBeenCalled();
     expect(params.setSerialInputValue).not.toHaveBeenCalled();
     expect(params.toast).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe("useSimulatorSerialPanel", () => {
       result.current.handleSerialSend("test msg");
     });
 
-    expect(params.sendMessage).toHaveBeenCalledWith({ type: "serial_input", data: "test msg" });
+    expect(params.sendSerial).toHaveBeenCalledWith("test msg", 0);
     expect(params.setSerialInputValue).toHaveBeenCalledWith("");
     expect(params.setTxActivity).toHaveBeenCalled();
   });
@@ -52,7 +52,7 @@ describe("useSimulatorSerialPanel", () => {
       result.current.handleSerialSend("test");
     });
 
-    expect(params.sendMessage).not.toHaveBeenCalled();
+    expect(params.sendSerial).not.toHaveBeenCalled();
   });
 
   it("shows toast when simulation is idle", () => {
@@ -66,7 +66,7 @@ describe("useSimulatorSerialPanel", () => {
     expect(params.toast).toHaveBeenCalledWith(
       expect.objectContaining({ variant: "destructive" }),
     );
-    expect(params.sendMessage).not.toHaveBeenCalled();
+    expect(params.sendSerial).not.toHaveBeenCalled();
   });
 
   it("shows toast when simulation is paused", () => {
@@ -95,7 +95,7 @@ describe("useSimulatorSerialPanel", () => {
 });
 
 describe("useSimulatorSerialPanel with several serial ports (plan P5.3)", () => {
-  it("sends to the given port and names the port only when it is not Serial", () => {
+  it("sends to the given port, Serial when none is given", () => {
     const params = createParams();
     const { result } = renderHook(() => useSimulatorSerialPanel(params));
 
@@ -103,11 +103,7 @@ describe("useSimulatorSerialPanel with several serial ports (plan P5.3)", () => 
     act(() => result.current.handleSerialSend("to zero", 0));
     act(() => result.current.handleSerialSend("default"));
 
-    expect(params.sendMessage.mock.calls).toEqual([
-      [{ type: "serial_input", data: "to one", port: 1 }],
-      [{ type: "serial_input", data: "to zero" }],
-      [{ type: "serial_input", data: "default" }],
-    ]);
+    expect(params.sendSerial.mock.calls).toEqual([["to one", 1], ["to zero", 0], ["default", 0]]);
   });
 
   it("clears the port the monitor shows", () => {
