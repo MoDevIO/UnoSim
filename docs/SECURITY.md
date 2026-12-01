@@ -61,7 +61,8 @@ trusted private network.
 UnoSim's gateway authorization validates the secret, subject and role but does
 not compare the connection's source address with `UNOSIM_TRUSTED_PROXY`. That
 setting configures Express proxy trust behavior; it is not an authorization
-ACL. Restrict backend reachability at the deployment boundary. The Compose
+ACL. Restricting backend reachability at the deployment boundary is a binding
+operator duty ([ADR 0001](adr/0001-authentication-and-gateway-contract.md)). The Compose
 default binds the backend to `127.0.0.1`, so a host-local gateway can reach it
 without exposing the backend directly to LAN clients.
 

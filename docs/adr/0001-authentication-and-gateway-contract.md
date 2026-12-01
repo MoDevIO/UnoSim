@@ -48,8 +48,15 @@ The gateway terminates TLS, authenticates the user, removes inbound
 | `X-UnoSim-Roles` | yes | comma-separated allowlist; `user` is accepted |
 | `X-Request-ID` | recommended | correlation only, never identity |
 
-The backend is reachable only from `UNOSIM_TRUSTED_PROXY`. Browser origins are
-checked against `UNOSIM_ALLOWED_WS_ORIGINS`. Cookies and bearer tokens are
+The backend is reachable only from the gateway. This is a binding operator
+duty, enforced at the deployment boundary (loopback binding, container network
+or firewall): UnoSim does not compare the connection's source address with
+`UNOSIM_TRUSTED_PROXY`, which only configures Express proxy trust. Every
+request still has to carry the gateway secret. (Decided 2026-12-01, closing
+R10-PROXY: a source-address check in code was rejected because a wrong value
+would lock out existing deployments, while the secret already guards a
+bypassed gateway.) Browser origins are checked against
+`UNOSIM_ALLOWED_WS_ORIGINS`. Cookies and bearer tokens are
 validated by the gateway; UnoSim does not parse them.
 
 ### Docker integration tests
