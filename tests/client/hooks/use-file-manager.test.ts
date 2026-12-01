@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useFileManager } from "@/hooks/use-file-manager";
 
@@ -118,5 +118,86 @@ describe("useFileManager", () => {
     });
 
     expect(onFilesLoaded).not.toHaveBeenCalled();
+  });
+
+  describe("with the browser's save picker", () => {
+    function withPicker(picker: unknown) {
+      (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = picker;
+    }
+    const files = [
+      { name: "sketch.ino", content: "void setup(){}" },
+      { name: "pins.h", content: "#define LED 13" },
+    ];
+
+    afterEach(() => {
+      delete (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker;
+      vi.useRealTimers();
+    });
+
+    it("saves the sketch under the chosen name, reports it and downloads the headers", async () => {
+      vi.useFakeTimers();
+      const write = vi.fn(async () => {});
+      const picker = vi.fn(async () => ({ name: "blink.ino", createWritable: async () => ({ write, close: async () => {} }) }));
+      withPicker(picker);
+      const onMainFileSaved = vi.fn();
+      const anchors: string[] = [];
+      const createElement = document.createElement.bind(document);
+      vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
+        const element = createElement(tag);
+        if (tag === "a") vi.spyOn(element, "click").mockImplementation(() => anchors.push(element.getAttribute("download") ?? ""));
+        return element;
+      });
+      const { result } = renderHook(() => useFileManager({ onMainFileSaved }));
+
+      await act(async () => {
+        await result.current.downloadAllFiles(files);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      expect(picker).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: "sketch.ino" }));
+      expect(write).toHaveBeenCalledWith("void setup(){}");
+      expect(onMainFileSaved).toHaveBeenCalledWith("blink.ino");
+      expect(anchors).toEqual(["pins.h"]);
+    });
+
+    it("saves nothing when the learner closes the dialog", async () => {
+      withPicker(vi.fn(async () => {
+        throw new DOMException("closed", "AbortError");
+      }));
+      const onMainFileSaved = vi.fn();
+      const toastFn = vi.fn();
+      const createElement = vi.spyOn(document, "createElement");
+      const { result } = renderHook(() => useFileManager({ onMainFileSaved, toast: toastFn }));
+
+      await act(async () => {
+        await result.current.downloadAllFiles(files);
+      });
+
+      expect(onMainFileSaved).not.toHaveBeenCalled();
+      expect(createElement).not.toHaveBeenCalledWith("a");
+      expect(toastFn).not.toHaveBeenCalled();
+    });
+
+    it("downloads every file when the picker may not be used here", async () => {
+      vi.useFakeTimers();
+      withPicker(vi.fn(async () => {
+        throw new DOMException("cross-origin frame", "SecurityError");
+      }));
+      const onMainFileSaved = vi.fn();
+      const createElement = vi.spyOn(document, "createElement");
+      const { result } = renderHook(() => useFileManager({ onMainFileSaved }));
+
+      await act(async () => {
+        await result.current.downloadAllFiles(files);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      expect(onMainFileSaved).not.toHaveBeenCalled();
+      expect(createElement.mock.calls.filter(([tag]) => tag === "a")).toHaveLength(2);
+    });
   });
 });
