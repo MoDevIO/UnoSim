@@ -29,8 +29,9 @@ const preamble = [
  * UML notation: the decision node stays empty, each outgoing edge carries its guard in brackets, and the
  * edge taken otherwise is `[sonst]`. Both edges rejoin in a merge node. A decision is a two-case `switch`:
  * unlike `if`, it gives an empty branch its own column, so no guard is drawn across the other branch's edge.
- * In an excerpt a return leaves the function: its path ends in a final node, and as `switch` would still
- * draw a merge node with a single incoming edge there, such a decision is an `if`.
+ * In an excerpt a return leaves the function. When every branch of a decision ends in a return, the branches
+ * join in merge nodes before one final node. When only some do, a returning path ends in its own final node,
+ * and as `switch` would still draw a merge node with a single incoming edge there, such a decision is an `if`.
  */
 const isReturn = (step: UmlActivityStep): boolean => step.type === "action" && /^return\b/.test(step.code.trim());
 function containsReturn(steps: readonly UmlActivityStep[]): boolean {
@@ -46,7 +47,19 @@ function reachesEnd(steps: readonly UmlActivityStep[]): boolean {
     return !isReturn(step);
   });
 }
+/**
+ * Whether every path through `steps` leaves by a return at its very end: the last step is a return or a
+ * decision whose branches both end so, and no earlier step returns.
+ */
+function endsInReturn(steps: readonly UmlActivityStep[]): boolean {
+  const last = steps.at(-1);
+  if (last === undefined || containsReturn(steps.slice(0, -1))) return false;
+  if (last.type === "action") return isReturn(last);
+  return last.type === "decision" && endsInReturn(last.whenTrue) && endsInReturn(last.whenFalse);
+}
 function activity(steps: readonly UmlActivityStep[], excerpt = false): string[] {
+  // Returns that end a decision's branches join in merge nodes and leave through one final node.
+  if (excerpt && steps.at(-1)?.type === "decision" && endsInReturn(steps)) return [...activity(steps), "stop"];
   return steps.flatMap((step) => {
     if (step.type === "action")
       // In an excerpt a return leaves the enclosing function: its path ends here and does not join the others.
