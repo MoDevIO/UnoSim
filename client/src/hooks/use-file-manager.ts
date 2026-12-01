@@ -30,9 +30,11 @@ function downloadFile(tab: { name: string; content: string }): void {
  * picker (Chrome, Edge), the sketch file is saved through it and its chosen name returned; "cancelled" when
  * the learner closes the dialog, "unsupported" when there is no picker or it may not be used here.
  */
-async function saveSketchWithPicker(main: { name: string; content: string }): Promise<string | "cancelled" | "unsupported"> {
+type PickerSave = { status: "saved"; name: string } | { status: "cancelled" } | { status: "unsupported" };
+
+async function saveSketchWithPicker(main: { name: string; content: string }): Promise<PickerSave> {
   const picker = (globalThis as { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
-  if (typeof picker !== "function" || !main.name.endsWith(".ino")) return "unsupported";
+  if (typeof picker !== "function" || !main.name.endsWith(".ino")) return { status: "unsupported" };
   let handle: Awaited<ReturnType<SaveFilePicker>>;
   try {
     handle = await picker({
@@ -40,12 +42,12 @@ async function saveSketchWithPicker(main: { name: string; content: string }): Pr
       types: [{ description: "Arduino sketch", accept: { "text/plain": [".ino"] } }],
     });
   } catch (error) {
-    return error instanceof DOMException && error.name === "AbortError" ? "cancelled" : "unsupported";
+    return { status: error instanceof DOMException && error.name === "AbortError" ? "cancelled" : "unsupported" };
   }
   const writable = await handle.createWritable();
   await writable.write(main.content);
   await writable.close();
-  return handle.name.endsWith(".ino") ? handle.name : main.name;
+  return { status: "saved", name: handle.name.endsWith(".ino") ? handle.name : main.name };
 }
 
 export function useFileManager({ tabs = [], onFilesLoaded, toast, onMainFileSaved }: UseFileManagerOptions = {}) {
@@ -66,16 +68,16 @@ export function useFileManager({ tabs = [], onFilesLoaded, toast, onMainFileSave
     }
 
     const [main, ...rest] = which;
-    let saved: Awaited<ReturnType<typeof saveSketchWithPicker>>;
+    let saved: PickerSave;
     try {
       saved = await saveSketchWithPicker(main!);
     } catch (error) {
       toast?.({ title: "Save failed", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
       return;
     }
-    if (saved === "cancelled") return;
-    const downloads = saved === "unsupported" ? which : rest;
-    if (saved !== "unsupported" && saved !== main!.name) onMainFileSaved?.(saved);
+    if (saved.status === "cancelled") return;
+    const downloads = saved.status === "unsupported" ? which : rest;
+    if (saved.status === "saved" && saved.name !== main!.name) onMainFileSaved?.(saved.name);
 
     downloads.forEach((tab, index) => {
       setTimeout(() => downloadFile(tab), index * 200);
