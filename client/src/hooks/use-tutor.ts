@@ -454,15 +454,14 @@ export function useTutor(
     activeTutorRequests.current.clear();
   }, []);
 
-  // Credential, model and start difficulty stay; a new project or course is a new learning situation.
+  // Credential, model, start difficulty and the chosen aspect stay; a new project or course is a new learning
+  // situation. The start screen offers the aspect only while the sketch still has it.
   const clearDialog = useCallback((startDifficulty: TutorDifficulty) => {
     for (const subject of new Set([graphicSubjects.current.question, graphicSubjects.current.held])) {
       if (subject) reportTutorGraphic(subject, { stage: "browser", outcome: "discarded", reason: "context-changed" });
     }
     graphicSubjects.current = { question: null, held: null };
     reportTutorReviewReset();
-    aspectFocusRef.current = null;
-    setAspectFocus(null);
     abortPendingTutorRequests();
     // The aborted request may still wait for the shared catalog; the new situation must not wait with it.
     loadingRequest.current = null;
@@ -637,8 +636,8 @@ export function useTutor(
     // Any dialog state ends here, also a dialog completed by skipping without an answer (review R8).
     if (question !== null || history.length > 0 || transcript.length > 0 || completed) {
       resetDialog();
-      // The aspect chosen on the start screen belongs to the new round.
-      if (startFocus) chooseAspectFocus(startFocus);
+      // The aspect chosen on the start screen belongs to the new round; without one it plans automatically.
+      chooseAspectFocus(startFocus ?? null);
       await requestQuestion(sketch, configuredDifficulty, undefined, undefined, startFocus);
       return;
     }

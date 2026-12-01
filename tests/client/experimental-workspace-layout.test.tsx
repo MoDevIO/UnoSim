@@ -271,14 +271,14 @@ describe("experimental workspace layout", () => {
     expect(generateQuestion).not.toHaveBeenCalled();
     expect(resetDialog).not.toHaveBeenCalled();
 
-    // A new learning round is the deliberate reset of the menu.
+    // A new learning round is the deliberate reset of the menu; it returns to the start screen without asking.
     fireEvent.keyDown(screen.getByTestId("tutor-menu"), { key: "Enter" });
     const newRound = await screen.findByTestId("tutor-new-round-action");
     expect(newRound).toHaveTextContent("Neue Lernrunde starten");
     expect(newRound.querySelector("svg.lucide-message-circle-plus")).toBeInTheDocument();
     fireEvent.click(newRound);
     expect(resetDialog).toHaveBeenCalledOnce();
-    expect(generateQuestion).toHaveBeenCalledWith("void setup(){}");
+    expect(generateQuestion).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByTestId("tutor-new-round-action")).not.toBeInTheDocument());
 
     // An answer that closed the question: the question stays with the answer, its feedback and its stars;
