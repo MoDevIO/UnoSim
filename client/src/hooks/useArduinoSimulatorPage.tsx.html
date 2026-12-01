@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">64.19% </span>
+                <span class="strong">66.66% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>104/162</span>
+                <span class='fraction'>102/153</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">35.93% </span>
+                <span class="strong">42.59% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>23/64</span>
+                <span class='fraction'>23/54</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">28.57% </span>
+                <span class="strong">26.47% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>10/35</span>
+                <span class='fraction'>9/34</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">68.91% </span>
+                <span class="strong">71.63% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>102/148</span>
+                <span class='fraction'>101/141</span>
             </div>
         
             
@@ -986,18 +986,7 @@
 <a name='L921'></a><a href='#L921'>921</a>
 <a name='L922'></a><a href='#L922'>922</a>
 <a name='L923'></a><a href='#L923'>923</a>
-<a name='L924'></a><a href='#L924'>924</a>
-<a name='L925'></a><a href='#L925'>925</a>
-<a name='L926'></a><a href='#L926'>926</a>
-<a name='L927'></a><a href='#L927'>927</a>
-<a name='L928'></a><a href='#L928'>928</a>
-<a name='L929'></a><a href='#L929'>929</a>
-<a name='L930'></a><a href='#L930'>930</a>
-<a name='L931'></a><a href='#L931'>931</a>
-<a name='L932'></a><a href='#L932'>932</a>
-<a name='L933'></a><a href='#L933'>933</a>
-<a name='L934'></a><a href='#L934'>934</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L924'></a><a href='#L924'>924</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1251,9 +1240,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">10x</span>
@@ -1279,23 +1265,15 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1355,6 +1333,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">10x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1378,6 +1357,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1974,7 +1954,6 @@ import { getServerCapabilities, isSimulateControlDisabled } from "@/lib/server-c
 import { setActiveBoard } from "@/lib/active-board";
 import { boardSerialPortCount } from "@shared/board-pins";
 import { getRuntimeHub } from "@/lib/runtime/runtime-hub";
-import { createRuntimeCommandRouter } from "@/lib/runtime/runtime-commands";
 import { useSimulationRuntimeSelection } from "@/hooks/use-simulation-runtime";
 import { useBrowserRunInfo } from "@/hooks/use-browser-run-info";
 &nbsp;
@@ -2184,9 +2163,6 @@ export function useArduinoSimulatorPage() {
     [backendReachable, browserRun.active],
   );
 &nbsp;
-  // Run commands of a browser run go to the browser runtime (it needs no connection);
-  // everything else shares the offline guard of the WebSocket commands.
-  const commandRouter = useMemo(() =&gt; createRuntimeCommandRouter(getRuntimeHub()), []);
   const runtimeSelection = useSimulationRuntimeSelection();
   // Selected board (Tools → Board): the server's default until the user chooses another.
   const board = runtimeSelection.board?.displayName ?? <span class="branch-1 cbranch-no" title="branch not covered" >"Arduino UNO";</span>
@@ -2202,34 +2178,26 @@ export function useArduinoSimulatorPage() {
   useEffect(() =&gt; {
     setSerialPortCount(boardSerialPorts);
   }, [boardSerialPorts, setSerialPortCount]);
-  // The run commands (start, stop, pause, resume) are logged where they are issued; every other message
-  // the page sends (serial input, pin values, code changes) is logged here, with the way it takes.
-  const logOutgoing = <span class="fstat-no" title="function not covered" >useCallback((m</span>essage: IncomingArduinoMessage, viaBrowser: boolean) =&gt; {
+  // Messages to the server share the offline guard. The run commands (start, stop, pause, resume) are
+  // logged where they are issued; every other message (serial input, pin values) is logged here.
+  const logOutgoing = <span class="fstat-no" title="function not covered" >useCallback((m</span>essage: IncomingArduinoMessage) =&gt; {
 <span class="cstat-no" title="statement not covered" >    if (LOGGED_ELSEWHERE.has(message.type)) <span class="cstat-no" title="statement not covered" >return;</span></span>
-<span class="cstat-no" title="statement not covered" >    addDebugMessage("frontend", viaBrowser ? `browser: ${message.type}` : message.type, JSON.stringify(message, null, 2), viaBrowser ? "worker" : "websocket");</span>
+<span class="cstat-no" title="statement not covered" >    addDebugMessage("frontend", message.type, JSON.stringify(message, null, 2), "websocket");</span>
   }, [addDebugMessage]);
   const sendMessage = <span class="fstat-no" title="function not covered" >useCallback((m</span>essage: IncomingArduinoMessage) =&gt; {
-<span class="cstat-no" title="statement not covered" >    if (commandRouter.route(message)) <span class="cstat-no" title="statement not covered" >return logOutgoing(message, true);</span></span>
 <span class="cstat-no" title="statement not covered" >    if (!capabilities.canUseRealtimeControls) <span class="cstat-no" title="statement not covered" >return;</span></span>
-<span class="cstat-no" title="statement not covered" >    logOutgoing(message, false);</span>
+<span class="cstat-no" title="statement not covered" >    logOutgoing(message);</span>
 <span class="cstat-no" title="statement not covered" >    sendMessageRaw(message);</span>
-  }, [capabilities, sendMessageRaw, commandRouter, logOutgoing]);
+  }, [capabilities, sendMessageRaw, logOutgoing]);
   const sendMessageImmediateGuarded = <span class="fstat-no" title="function not covered" >useCallback((m</span>essage: IncomingArduinoMessage) =&gt; {
-<span class="cstat-no" title="statement not covered" >    if (commandRouter.route(message)) {</span>
-<span class="cstat-no" title="statement not covered" >      logOutgoing(message, true);</span>
-<span class="cstat-no" title="statement not covered" >      return true;</span>
-    }
 <span class="cstat-no" title="statement not covered" >    if (!capabilities.canUseRealtimeControls) <span class="cstat-no" title="statement not covered" >return false;</span></span>
-<span class="cstat-no" title="statement not covered" >    logOutgoing(message, false);</span>
+<span class="cstat-no" title="statement not covered" >    logOutgoing(message);</span>
 <span class="cstat-no" title="statement not covered" >    return sendMessageImmediate(message);</span>
-  }, [capabilities, sendMessageImmediate, commandRouter, logOutgoing]);
-  const sendAnalogValue = <span class="fstat-no" title="function not covered" >useCallback((p</span>in: number, value: number) =&gt; {
-<span class="cstat-no" title="statement not covered" >    if (commandRouter.setAnalog(pin, value)) {</span>
-<span class="cstat-no" title="statement not covered" >      addDebugMessage("frontend", "browser: set_analog", JSON.stringify({ type: "set_analog", pin, value }, null, 2), "worker");</span>
-    } else {
-<span class="cstat-no" title="statement not covered" >      sendMessage({ type: "set_pin_value", pin, value });</span>
-    }
-  }, [commandRouter, sendMessage, addDebugMessage]);
+  }, [capabilities, sendMessageImmediate, logOutgoing]);
+  // A browser run takes its commands without the connection; they are logged as the worker's.
+  const logBrowserCommand = <span class="fstat-no" title="function not covered" >useCallback((c</span>ommand: string, detail: Record&lt;string, unknown&gt;) =&gt; {
+<span class="cstat-no" title="statement not covered" >    addDebugMessage("frontend", `browser: ${command}`, JSON.stringify({ type: command, ...detail }, null, 2), "worker");</span>
+  }, [addDebugMessage]);
 &nbsp;
   // placeholder for compilation-start callback
   const startSimulationRef = useRef&lt;(() =&gt; void) | null&gt;(null);
@@ -2273,6 +2241,7 @@ export function useArduinoSimulatorPage() {
     setDockerGccPhase,
     simulationStatus,
     run,
+    commands,
     setHasCompiledOnce,
     simulationTimeout,
     setSimulationTimeout,
@@ -2323,6 +2292,7 @@ export function useArduinoSimulatorPage() {
     toast,
     sendMessage,
     sendMessageImmediate: sendMessageImmediateGuarded,
+    logBrowserCommand,
     serialEventQueueRef,
     pendingPinConflicts,
     setPendingPinConflicts,
@@ -2536,7 +2506,7 @@ export function useArduinoSimulatorPage() {
 &nbsp;
   const { handleSerialSend, handleClearSerialOutput } =
     useSimulatorSerialPanel({
-      sendMessage,
+      sendSerial: commands.sendSerial,
       simulationStatus,
       toast,
       setTxActivity,
@@ -2573,8 +2543,8 @@ export function useArduinoSimulatorPage() {
 &nbsp;
   // Pin control handlers are extracted into a dedicated hook for better separation of concerns.
   const { handlePinToggle, handleAnalogChange } = useSimulatorPinControls({
-    sendMessage,
-    sendAnalogValue,
+    setPin: commands.setPin,
+    setAnalog: commands.setAnalog,
     capabilities,
     simulationStatus,
     toast,
@@ -2706,7 +2676,7 @@ export function useArduinoSimulatorPage() {
     handleResume,
     setCode: loadExternalCode,
     waitForConnection: run.waitForConnection,
-    sendMessage,
+    pinCommands: commands,
     pinStates,
     handleSerialSend,
     setSimulationTimeout,
@@ -2869,7 +2839,7 @@ export type ArduinoSimulatorPageState = ReturnType&lt;typeof useArduinoSimulator
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-01T08:29:23.810Z
+                at 2026-12-01T09:41:15.046Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
