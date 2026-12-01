@@ -4,7 +4,8 @@ import { buildAssignmentGuidance, namesAssignmentSite, TUTOR_ASSIGNMENT_GUIDANCE
 import { createTutorProgressionState } from "../../../../server/services/tutor/curriculum/progression-state";
 import { hasUnanchoredReference } from "../../../../server/services/tutor/question-concreteness";
 import type { TutorPlanningContentContext } from "../../../../server/services/tutor/tutor-planning";
-import { aspectFixtures, fixtureText, TEMPERATURE_CONTROLLER } from "./support/aspect-fixtures";
+import { aspectFixtures, fixtureText, SITE_COMPLEXITY, TEMPERATURE_CONTROLLER } from "./support/aspect-fixtures";
+import { createAspectSessionState } from "../../../../server/services/tutor/curriculum/competence-state";
 import { curriculumTopicSchema, validateCurriculumTopic } from "../../../../server/services/tutor/curriculum/curriculum-schema";
 import { parse as parseYaml } from "yaml";
 import { CurriculumTutorAdapter } from "../../../../server/services/tutor/curriculum-tutor-adapter";
@@ -275,6 +276,19 @@ describe("aspect flow in the Tutor service", () => {
       expect(flow.topicId).toBe("aspect-program-flow");
       expect(flow.question).toMatch(/`(setup|loop)\(\)`/);
       expect(hasUnanchoredReference(flow.question)).toBe(false);
+    });
+
+    it("draws the diagram of a simple statement at difficulty 0 and of a complex one at difficulty 100", async () => {
+      const diagramAt = async (difficulty: number) => {
+        const context = content(["branching", "diagrams"]);
+        context.progressionState.aspects = createAspectSessionState();
+        setFocus(context.progressionState.aspects, "diagrams");
+        const plan = await new CurriculumTutorAdapter().planInitial({ code: SITE_COMPLEXITY, history: [], difficulty, courseContent: context });
+        if (!plan || "kind" in plan) throw new Error("plan expected");
+        return [plan.topicId, plan.assignment?.level, plan.assignment?.site.function];
+      };
+      expect(await diagramAt(0)).toEqual(["aspect-diagrams", 1, "meldeBereitschaft"]);
+      expect(await diagramAt(100)).toEqual(["aspect-diagrams", 3, "bewerteMesswert"]);
     });
 
     it("offers the diagram aspect only where a diagram can be shown, and plans it only on request", async () => {

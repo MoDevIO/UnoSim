@@ -121,10 +121,25 @@ function siteKind(site: AspectSite): string {
   return `${site.function ?? ""}|${site.has.join(",")}`;
 }
 
+/**
+ * The complexity a level asks for, as a share of the range the aspect's sites span: level 1 the simplest
+ * site, level 2 one in the middle, levels 3 and 4 the most complex one. The level carries the learner's
+ * difficulty before ratings exist and the ratings afterwards, so both decide the site the same way.
+ */
+const COMPLEXITY_TARGET: Readonly<Record<AspectLevel, number>> = { 1: 0, 2: 0.5, 3: 1, 4: 1 };
+
+/** The sites closest to the complexity the level asks for first; sites equally close keep the code's order. */
+function byComplexity(sites: readonly AspectSite[], level: AspectLevel): AspectSite[] {
+  const values = [...new Set(sites.map(({ complexity }) => complexity))].sort((left, right) => left - right);
+  const span = Math.max(1, values.length - 1);
+  const distance = ({ complexity }: AspectSite) => Math.abs(values.indexOf(complexity) / span - COMPLEXITY_TARGET[level]);
+  return [...sites].sort((left, right) => distance(left) - distance(right));
+}
+
 function pickOnLevel(aspect: AspectDefinition, sites: readonly AspectSite[], progress: AspectProgress, level: AspectLevel): { assignment: AspectAssignment; site: AspectSite } | null {
   const assignments = aspect.assignments.filter((assignment) => assignment.level === level);
   const fresh = assignments.filter(({ id }) => !progress.usedAssignmentIds.includes(id));
-  const usable = sites.filter(quotable);
+  const usable = byComplexity(sites.filter(quotable), level);
   // Among the sites not asked about yet, one of another kind comes first: a sketch with five pin
   // constants should not get three questions about pin constants.
   const usedKinds = new Set(sites.filter(({ id }) => progress.usedSiteIds.includes(id)).map(siteKind));
@@ -174,7 +189,7 @@ export function openStep(state: AspectSessionState, aspects: readonly DetectedAs
   const assignment = aspect?.assignments.find(({ id }) => id === open.assignmentId);
   if (!aspect || !assignment) return undefined;
   const site = findSite(aspects, open.aspectId, open.siteId)
-    ?? { id: open.siteId, line: 0, endLine: 0, code: open.siteCode, names: open.siteNames, has: [] };
+    ?? { id: open.siteId, line: 0, endLine: 0, code: open.siteCode, names: open.siteNames, has: [], complexity: 1 };
   return { aspect, assignment, level: open.level, site, fallbackQuestion: open.fallback };
 }
 

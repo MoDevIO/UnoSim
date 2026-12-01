@@ -248,8 +248,10 @@ With the switch on and aspect files present:
    branching, loops, functions, arrays, scope, serial, pins, timing,
    program flow and diagrams (the `if`, `while` and `for` statements an
    activity diagram can be drawn for). Each aspect has places ("sites": function, lines, a quotable
-   code text, the identifiers that name it, the features it offers) and a
-   weight. A site id does not contain line numbers.
+   code text, the identifiers that name it, the features it offers, its
+   complexity) and a weight. A site id does not contain line numbers. The
+   complexity of a site is the cyclomatic complexity of its statement: 1 plus
+   one per `if`, loop, `case` (not `default`), `?:`, `&&` and `||` inside it.
 2. **Planning.** The planner is deterministic: the same sketch, answers and
    ratings give the same sequence of aspect, level, assignment and site.
    - The first question of a session probes the heaviest aspect with
@@ -258,6 +260,14 @@ With the switch on and aspect files present:
      (explain) up to 50, level 3 (predict) above. Level 4 (change) is not an
      entry level; it stays the deepening after an aspect was shown. A
      request without a difficulty starts on level 2.
+   - The level also chooses the site: level 1 asks about the simplest site
+     of the aspect, level 2 about one of middle complexity, levels 3 and 4
+     about the most complex one. The sites are ranked by their distinct
+     complexity values; sites equally close to the level's rank keep the
+     code's order. A site of another kind than the ones already asked about
+     still comes first, and a site must offer the features the assignment
+     needs. So the difficulty decides the site through the entry level, and
+     the ratings decide it afterwards.
    - A rating of 4 or 5 raises the level by one; on level 3 or 4 the aspect
      counts as shown. A rating of 3 keeps the level and takes another site,
      or another assignment when no other site fits. A rating of 1 or 2 keeps

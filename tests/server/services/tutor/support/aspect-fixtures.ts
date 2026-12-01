@@ -14,3 +14,6 @@ export function aspectFixtures(ids: readonly string[] = ["branching", "loops", "
 }
 
 export const TEMPERATURE_CONTROLLER = fixtureText("tutor-quality/TQ-REG-003-temperature-controller.ino");
+
+/** Branches of complexity 2, 6 (with a nested branch of 2) and 3, in this order in the code. */
+export const SITE_COMPLEXITY = fixtureText("tutor-aspects/site-complexity.ino");
