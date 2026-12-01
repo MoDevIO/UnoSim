@@ -5,7 +5,8 @@ import type { PinState } from "../../../client/src/hooks/use-simulation-store";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 
 const createParams = (overrides: Record<string, unknown> = {}) => ({
-  sendMessage: vi.fn(),
+  setPin: vi.fn(),
+  setAnalog: vi.fn(),
   simulationStatus: "running" as const,
   toast: vi.fn(),
   setPinStates: vi.fn(),
@@ -15,7 +16,8 @@ const createParams = (overrides: Record<string, unknown> = {}) => ({
 describe("useSimulatorPinControls", () => {
   it("does not send pin changes while the backend is offline", () => {
     const params = {
-      sendMessage: vi.fn(),
+      setPin: vi.fn(),
+  setAnalog: vi.fn(),
       simulationStatus: "running" as const,
       toast: vi.fn(),
       setPinStates: vi.fn(),
@@ -26,13 +28,14 @@ describe("useSimulatorPinControls", () => {
     act(() => result.current.handlePinToggle(13, 1));
     act(() => result.current.handleAnalogChange(14, 128));
 
-    expect(params.sendMessage).not.toHaveBeenCalled();
+    expect(params.setPin).not.toHaveBeenCalled();
+    expect(params.setAnalog).not.toHaveBeenCalled();
     expect(params.setPinStates).not.toHaveBeenCalled();
     expect(params.toast).not.toHaveBeenCalled();
   });
 
   describe("handlePinToggle", () => {
-    it("sends set_pin_value message and updates local state", () => {
+    it("sends the pin value and updates local state", () => {
       const params = createParams();
       const { result } = renderHook(() => useSimulatorPinControls(params));
 
@@ -40,11 +43,7 @@ describe("useSimulatorPinControls", () => {
         result.current.handlePinToggle(13, 1);
       });
 
-      expect(params.sendMessage).toHaveBeenCalledWith({
-        type: "set_pin_value",
-        pin: 13,
-        value: 1,
-      });
+      expect(params.setPin).toHaveBeenCalledWith(13, 1);
       expect(params.setPinStates).toHaveBeenCalled();
     });
 
@@ -56,7 +55,7 @@ describe("useSimulatorPinControls", () => {
         result.current.handlePinToggle(13, 1);
       });
 
-      expect(params.sendMessage).not.toHaveBeenCalled();
+      expect(params.setPin).not.toHaveBeenCalled();
       expect(params.toast).toHaveBeenCalledWith(
         expect.objectContaining({ title: "Simulation not active" }),
       );
@@ -82,7 +81,7 @@ describe("useSimulatorPinControls", () => {
   });
 
   describe("handleAnalogChange", () => {
-    it("sends set_pin_value message for analog pin", () => {
+    it("sends the analog value for an analog pin", () => {
       const params = createParams();
       const { result } = renderHook(() => useSimulatorPinControls(params));
 
@@ -90,11 +89,7 @@ describe("useSimulatorPinControls", () => {
         result.current.handleAnalogChange(14, 512);
       });
 
-      expect(params.sendMessage).toHaveBeenCalledWith({
-        type: "set_pin_value",
-        pin: 14,
-        value: 512,
-      });
+      expect(params.setAnalog).toHaveBeenCalledWith(14, 512);
     });
 
     it("shows toast when simulation is idle", () => {
@@ -105,7 +100,7 @@ describe("useSimulatorPinControls", () => {
         result.current.handleAnalogChange(14, 512);
       });
 
-      expect(params.sendMessage).not.toHaveBeenCalled();
+      expect(params.setAnalog).not.toHaveBeenCalled();
       expect(params.toast).toHaveBeenCalled();
     });
 

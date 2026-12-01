@@ -1,21 +1,21 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 
 import type { ToastFn } from "@/hooks/use-toast";
-import type { IncomingArduinoMessage } from "@/types/websocket";
 import type { SimulationStatus } from "@shared/types/arduino.types";
 import type { PinState } from "@/hooks/use-simulation-store";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
 
 export function useSimulatorPinControls(params: {
   capabilities?: ServerCapabilities;
-  sendMessage: (message: IncomingArduinoMessage) => void;
-  /** Analog slider values; a browser run takes them as ADC values, otherwise they go out as before. */
-  sendAnalogValue?: (pin: number, value: number) => void;
+  /** A digital input value for the current run's runtime. */
+  setPin: (pin: number, value: number) => void;
+  /** An analog slider value 0–1023 for the current run's runtime. */
+  setAnalog: (pin: number, value: number) => void;
   simulationStatus: SimulationStatus;
   toast: ToastFn;
   setPinStates: Dispatch<SetStateAction<PinState[]>>;
 }) {
-  const { sendMessage, simulationStatus, toast, setPinStates } = params;
+  const { setPin, setAnalog, simulationStatus, toast, setPinStates } = params;
 
   const showSimulationNotActiveToast = useCallback(() => {
     toast({
@@ -33,8 +33,7 @@ export function useSimulatorPinControls(params: {
         return;
       }
 
-      // Send the new pin value to the server
-      sendMessage({ type: "set_pin_value", pin, value: newValue });
+      setPin(pin, newValue);
 
       // Update local pin state immediately for responsive UI
       setPinStates((prev) => {
@@ -49,10 +48,9 @@ export function useSimulatorPinControls(params: {
         return newStates;
       });
     },
-    [simulationStatus, sendMessage, setPinStates, showSimulationNotActiveToast, params.capabilities],
+    [simulationStatus, setPin, setPinStates, showSimulationNotActiveToast, params.capabilities],
   );
 
-  const { sendAnalogValue } = params;
   const handleAnalogChange = useCallback(
     (pin: number, newValue: number) => {
       if (params.capabilities && !params.capabilities.canUseRealtimeControls) return;
@@ -61,8 +59,7 @@ export function useSimulatorPinControls(params: {
         return;
       }
 
-      if (sendAnalogValue) sendAnalogValue(pin, newValue);
-      else sendMessage({ type: "set_pin_value", pin, value: newValue });
+      setAnalog(pin, newValue);
 
       // Update local pin state immediately for responsive UI
       setPinStates((prev) => {
@@ -80,7 +77,7 @@ export function useSimulatorPinControls(params: {
         return newStates;
       });
     },
-    [simulationStatus, sendMessage, sendAnalogValue, setPinStates, showSimulationNotActiveToast, params.capabilities],
+    [simulationStatus, setAnalog, setPinStates, showSimulationNotActiveToast, params.capabilities],
   );
 
   return {

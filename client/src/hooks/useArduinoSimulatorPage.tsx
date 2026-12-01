@@ -43,7 +43,6 @@ import { getServerCapabilities, isSimulateControlDisabled } from "@/lib/server-c
 import { setActiveBoard } from "@/lib/active-board";
 import { boardSerialPortCount } from "@shared/board-pins";
 import { getRuntimeHub } from "@/lib/runtime/runtime-hub";
-import { createRuntimeCommandRouter } from "@/lib/runtime/runtime-commands";
 import { useSimulationRuntimeSelection } from "@/hooks/use-simulation-runtime";
 import { useBrowserRunInfo } from "@/hooks/use-browser-run-info";
 
@@ -253,9 +252,6 @@ export function useArduinoSimulatorPage() {
     [backendReachable, browserRun.active],
   );
 
-  // Run commands of a browser run go to the browser runtime (it needs no connection);
-  // everything else shares the offline guard of the WebSocket commands.
-  const commandRouter = useMemo(() => createRuntimeCommandRouter(getRuntimeHub()), []);
   const runtimeSelection = useSimulationRuntimeSelection();
   // Selected board (Tools → Board): the server's default until the user chooses another.
   const board = runtimeSelection.board?.displayName ?? "Arduino UNO";
@@ -271,34 +267,26 @@ export function useArduinoSimulatorPage() {
   useEffect(() => {
     setSerialPortCount(boardSerialPorts);
   }, [boardSerialPorts, setSerialPortCount]);
-  // The run commands (start, stop, pause, resume) are logged where they are issued; every other message
-  // the page sends (serial input, pin values, code changes) is logged here, with the way it takes.
-  const logOutgoing = useCallback((message: IncomingArduinoMessage, viaBrowser: boolean) => {
+  // Messages to the server share the offline guard. The run commands (start, stop, pause, resume) are
+  // logged where they are issued; every other message (serial input, pin values) is logged here.
+  const logOutgoing = useCallback((message: IncomingArduinoMessage) => {
     if (LOGGED_ELSEWHERE.has(message.type)) return;
-    addDebugMessage("frontend", viaBrowser ? `browser: ${message.type}` : message.type, JSON.stringify(message, null, 2), viaBrowser ? "worker" : "websocket");
+    addDebugMessage("frontend", message.type, JSON.stringify(message, null, 2), "websocket");
   }, [addDebugMessage]);
   const sendMessage = useCallback((message: IncomingArduinoMessage) => {
-    if (commandRouter.route(message)) return logOutgoing(message, true);
     if (!capabilities.canUseRealtimeControls) return;
-    logOutgoing(message, false);
+    logOutgoing(message);
     sendMessageRaw(message);
-  }, [capabilities, sendMessageRaw, commandRouter, logOutgoing]);
+  }, [capabilities, sendMessageRaw, logOutgoing]);
   const sendMessageImmediateGuarded = useCallback((message: IncomingArduinoMessage) => {
-    if (commandRouter.route(message)) {
-      logOutgoing(message, true);
-      return true;
-    }
     if (!capabilities.canUseRealtimeControls) return false;
-    logOutgoing(message, false);
+    logOutgoing(message);
     return sendMessageImmediate(message);
-  }, [capabilities, sendMessageImmediate, commandRouter, logOutgoing]);
-  const sendAnalogValue = useCallback((pin: number, value: number) => {
-    if (commandRouter.setAnalog(pin, value)) {
-      addDebugMessage("frontend", "browser: set_analog", JSON.stringify({ type: "set_analog", pin, value }, null, 2), "worker");
-    } else {
-      sendMessage({ type: "set_pin_value", pin, value });
-    }
-  }, [commandRouter, sendMessage, addDebugMessage]);
+  }, [capabilities, sendMessageImmediate, logOutgoing]);
+  // A browser run takes its commands without the connection; they are logged as the worker's.
+  const logBrowserCommand = useCallback((command: string, detail: Record<string, unknown>) => {
+    addDebugMessage("frontend", `browser: ${command}`, JSON.stringify({ type: command, ...detail }, null, 2), "worker");
+  }, [addDebugMessage]);
 
   // placeholder for compilation-start callback
   const startSimulationRef = useRef<(() => void) | null>(null);
@@ -342,6 +330,7 @@ export function useArduinoSimulatorPage() {
     setDockerGccPhase,
     simulationStatus,
     run,
+    commands,
     setHasCompiledOnce,
     simulationTimeout,
     setSimulationTimeout,
@@ -392,6 +381,7 @@ export function useArduinoSimulatorPage() {
     toast,
     sendMessage,
     sendMessageImmediate: sendMessageImmediateGuarded,
+    logBrowserCommand,
     serialEventQueueRef,
     pendingPinConflicts,
     setPendingPinConflicts,
@@ -605,7 +595,7 @@ export function useArduinoSimulatorPage() {
 
   const { handleSerialSend, handleClearSerialOutput } =
     useSimulatorSerialPanel({
-      sendMessage,
+      sendSerial: commands.sendSerial,
       simulationStatus,
       toast,
       setTxActivity,
@@ -642,8 +632,8 @@ export function useArduinoSimulatorPage() {
 
   // Pin control handlers are extracted into a dedicated hook for better separation of concerns.
   const { handlePinToggle, handleAnalogChange } = useSimulatorPinControls({
-    sendMessage,
-    sendAnalogValue,
+    setPin: commands.setPin,
+    setAnalog: commands.setAnalog,
     capabilities,
     simulationStatus,
     toast,
@@ -775,7 +765,7 @@ export function useArduinoSimulatorPage() {
     handleResume,
     setCode: loadExternalCode,
     waitForConnection: run.waitForConnection,
-    sendMessage,
+    pinCommands: commands,
     pinStates,
     handleSerialSend,
     setSimulationTimeout,

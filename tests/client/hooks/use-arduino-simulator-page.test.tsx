@@ -32,6 +32,7 @@ vi.mock("@/hooks/use-compile-and-run", () => ({
     setDockerGccPhase: noop,
     simulationStatus: "stopped",
     run: { report: () => "apply", acceptsEvent: () => true, end: noop, waitForConnection: noop, connectionLost: noop, stop: noop },
+    commands: { sendSerial: noop, setPin: noop, setAnalog: noop },
     hasCompiledOnce: false,
     setHasCompiledOnce: noop,
     simulationTimeout: 0,
