@@ -48,6 +48,7 @@ const FONT_SCALE_OPTIONS = [
   { value: "1.125", label: "L (16px)", px: 16 },
   { value: "1.25", label: "XL (18px)", px: 18 },
   { value: "1.5", label: "XXL (20px)", px: 20 },
+  { value: "1.75", label: "XXXL (24px)", px: 24 },
 ] as const;
 
 function SettingsSection({
@@ -222,7 +223,7 @@ export default function SettingsDialog({
           >
             <SettingsRow
               label="UI Font Size"
-              description="Scale the interface and editor text (S/M/L/XL/XXL)."
+              description="Scale the interface and editor text (S/M/L/XL/XXL/XXXL)."
             >
               <select
                 aria-label="ui font scale"

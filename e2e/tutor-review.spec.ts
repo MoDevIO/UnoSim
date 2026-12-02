@@ -62,7 +62,7 @@ async function open(page: Page) {
     localStorage.setItem("unoDebugMode", "1");
     localStorage.setItem("unoExperimentalWorkspaceLayout", "1");
     localStorage.setItem("unoExperimentalWorkspaceColumns", JSON.stringify({ code: true, simulation: false, tutor: true }));
-    localStorage.setItem("unoFontScale", "1.5");
+    localStorage.setItem("unoFontScale", "1.75");
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { (globalThis as unknown as Record<string, unknown>).__copied = text; } } });
   });
   await page.route("**/api/config", async (route) => {
@@ -128,7 +128,7 @@ test("copies one complete, self-contained Tutor review independent of filters an
   await expect(panel).toContainText("complete run, independent of the message filter");
   await expect(page.getByTestId("tutor-review-size")).toHaveText(/^\d+\.\d KiB$/);
 
-  // Keyboard and XXL: a step opens with Enter, and its text is wrapped plain text inside the panel.
+  // Keyboard and XXXL: a step opens with Enter, and its text is wrapped plain text inside the panel.
   const steps = panel.getByText(/^Review steps \(\d+\)$/);
   await steps.focus();
   await page.keyboard.press("Enter");

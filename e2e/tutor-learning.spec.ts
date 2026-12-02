@@ -134,9 +134,9 @@ test.describe("Tutor learning flow", () => {
     expect(await editorValue(page)).not.toContain("PIN_LED");
   });
 
-  test("stays readable in a narrow window with XXL text", async ({ page }) => {
+  test("stays readable in a narrow window with XXXL text", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
-    await page.addInitScript(() => localStorage.setItem("unoFontScale", "1.5"));
+    await page.addInitScript(() => localStorage.setItem("unoFontScale", "1.75"));
     await openTutor(page);
     await page.route("**/api/tutor/question", (route) => route.fulfill({
       json: {
@@ -329,7 +329,7 @@ test.describe("Tutor learning flow", () => {
     expect(dialogCalls).toBe(1);
   });
 
-  // The feedback of an answer that closed its question, with XXL text: its rating and start in view, Weiter focused
+  // The feedback of an answer that closed its question, with XXXL text: its rating and start in view, Weiter focused
   // and visible, and no text under the floating mobile navigation (review of 2356be848, R2 and R3). On tablets the
   // floating navigation is shown too; a real click on Weiter's arrow reaches Weiter (review of 0fa5bda47, N1).
   for (const layout of [
@@ -340,7 +340,7 @@ test.describe("Tutor learning flow", () => {
   ] as const) {
     test(`keeps the rating and the start of the feedback in view and no text under the navigation on ${layout.name}`, async ({ page }) => {
       await page.setViewportSize({ width: layout.width, height: layout.height });
-      await page.addInitScript(() => localStorage.setItem("unoFontScale", "1.5"));
+      await page.addInitScript(() => localStorage.setItem("unoFontScale", "1.75"));
       await openTutor(page, layout.columns);
       const question = "Wie oft läuft die Schleife, wenn `wert` mit 2000 startet, und woran erkennst du das in der Ausgabe des Sketches?";
       await page.route("**/api/tutor/question", (route) => route.fulfill({ json: { question, responseStyle: "normal", provider: "kiconnect", model: "pilot-model" } }));
@@ -420,14 +420,14 @@ test.describe("Tutor learning flow", () => {
     });
   }
 
-  // Every unlocked help, with XXL text: on a phone beside the mobile navigation, and in a narrow third column (review R3).
+  // Every unlocked help, with XXXL text: on a phone beside the mobile navigation, and in a narrow third column (review R3).
   for (const layout of [
     { name: "a 320 px phone", width: 320, height: 640, columns: { code: true, simulation: false, tutor: true } },
     { name: "a short desktop with three columns", width: 1100, height: 360, columns: { code: true, simulation: true, tutor: true } },
   ]) {
-    test(`learning support: all unlocked actions fit ${layout.name} with XXL text`, async ({ page }) => {
+    test(`learning support: all unlocked actions fit ${layout.name} with XXXL text`, async ({ page }) => {
       await page.setViewportSize({ width: layout.width, height: layout.height });
-      await page.addInitScript(() => localStorage.setItem("unoFontScale", "1.5"));
+      await page.addInitScript(() => localStorage.setItem("unoFontScale", "1.75"));
       await openTutor(page, layout.columns);
       await page.route("**/api/tutor/question", (route) => route.fulfill({
         json: {

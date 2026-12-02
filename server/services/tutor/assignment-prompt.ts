@@ -9,7 +9,7 @@ export const TUTOR_ASSIGNMENT_GUIDANCE_TEXT = {
   followUp: "Frageauftrag der Anwendung für die Folgefrage (verbindlich für `question`, Vorrang vor allgemeinen Hinweisen zur Folgefrage). Er hängt von deinem answerRating ab:",
   rule: "Die Frage betrifft genau diese Stelle und nennt sie wörtlich: den Code der Stelle in Backticks oder einen ihrer Bezeichner. Sie nennt die gesuchte Antwort nicht.",
   parts: "Verlangt ein Auftrag der Stufe 4 zwei Teile (etwa eine Änderung und eine Beobachtung im Simulator), nennt die Frage beide ausdrücklich als Teile der erwarteten Antwort, mit „erstens“ und „zweitens“, und bleibt dabei ein einziger Fragesatz.",
-  errorDiagram: "Die Anwendung zeigt zur Frage ein Aktivitätsdiagramm dieser Anweisung, in das sie genau einen Fehler eingebaut hat. Die Frage fordert auf, den Fehler im Diagramm durch Vergleich mit dem Code zu finden und zu begründen; sie verrät weder die Stelle noch die Art des Fehlers. Eingebauter Fehler, nur für deine Bewertung:",
+  errorDiagram: "Die Anwendung zeigt zur Frage ein Aktivitätsdiagramm dieser Anweisung, in das sie genau einen Fehler eingebaut hat. Die Frage fordert auf, den Fehler im Diagramm durch Vergleich mit dem Code zu finden und zu begründen; sie verrät weder die Stelle (etwa „die erste Entscheidung“) noch die Art des Fehlers (etwa „vertauscht“, „Operator“) und zitiert keine Bedingung, weder aus dem Code noch aus dem Diagramm. Eingebauter Fehler, nur für deine Bewertung:",
   graphic: "Zur Frage zeigt die Anwendung eine Grafik. Die Frage verlangt nichts, was wörtlich in der Grafik steht und nur abgelesen werden müsste, etwa eine Kantenbeschriftung oder den Text eines Knotens; sie fragt nach Bedeutung, Zuordnung zum Code oder Ablauf. Das gilt auch bei niedriger Schwierigkeit.",
   weak: "Bei answerRating 1 oder 2 bleibt die aktuelle Frage offen: gib im feedback einen Hinweis und wiederhole in `question` die aktuelle Frage sinngemäß.",
 } as const;
@@ -69,4 +69,45 @@ export function namesAssignmentSite(question: string, site: Pick<TutorAssignment
   if (site.names.some((name) => words.has(name))) return true;
   const code = squeeze(site.code);
   return code.length >= 3 && squeeze(question).includes(code);
+}
+
+/** Ordinals and places in the drawing, without their ending: erste, zweite, letzte, obere, untere, linke, innere … */
+const POSITION_STEMS = ["erst", "zweit", "dritt", "viert", "letzt", "oberst", "ober", "unterst", "unter", "link", "recht", "äußer", "inner", "mittler"];
+const POSITION_ENDINGS = new Set(["e", "en", "er", "es", "em"]);
+/** Diagram elements a question could point at. */
+const DIAGRAM_ELEMENTS = new Set([
+  "entscheidungsknoten", "entscheidung", "raute", "verzweigung", "abzweigung", "bedingung", "abfrage", "prüfung", "vergleich", "knoten", "kante", "zweig", "pfad", "aktion",
+]);
+
+function isPosition(word: string): boolean {
+  return POSITION_STEMS.some((stem) => word.startsWith(stem) && POSITION_ENDINGS.has(word.slice(stem.length)));
+}
+
+/** "die erste Entscheidung", "der oberen Raute", "die zweite geprüfte Bedingung" (review8): a position at most one word before an element. */
+function pointsAtElement(question: string): boolean {
+  const words = question.toLowerCase().match(/\p{L}+/gu) ?? [];
+  return words.some((word, index) => isPosition(word) && [words[index + 1], words[index + 2]].some((next) => next !== undefined && DIAGRAM_ELEMENTS.has(next)));
+}
+
+/** Words that name the kind of the built-in error: a reversed comparison or swapped branches. */
+const NAMES_ERROR_KIND = /vertausch|umgekehrt|umgedreht|verdreht|Vergleichsoperator|Vergleichszeichen|Relationszeichen|Operator/iu;
+/** A quoted comparison, from the code or from the diagram: `wert > 700`, `wert < 700`, wert>=700. */
+const QUOTES_COMPARISON = /\w\s?(?:[<>]=?|[=!]=)\s?[\w(-]/u;
+
+/**
+ * Whether a question about an `activity-error` diagram gives the error away: it points at one element of
+ * the diagram, names the kind of the error or quotes a condition. A bounded wording rule, like
+ * `namesAssignmentSite`; the learner has to find the place by comparing diagram and code.
+ */
+export function revealsDiagramError(question: string): boolean {
+  return pointsAtElement(question) || NAMES_ERROR_KIND.test(question) || QUOTES_COMPARISON.test(question);
+}
+
+/**
+ * Whether the model's question may replace the assignment's fallback: it names the assigned site and,
+ * beside a diagram with a built-in error, does not give the error away.
+ */
+export function keepsAssignmentQuestion(question: string, assignment: Pick<TutorAssignment, "site" | "graphic">): boolean {
+  if (!namesAssignmentSite(question, assignment.site)) return false;
+  return assignment.graphic !== "activity-error" || !revealsDiagramError(question);
 }
