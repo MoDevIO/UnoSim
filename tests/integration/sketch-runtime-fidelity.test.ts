@@ -7,12 +7,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SketchFileBuilder } from "../../server/services/sketch-file-builder";
 
 const execFileAsync = promisify(execFile);
-const RUN_TIMEOUT_MS = 10_000;
+/** Time from the start of the built program to DONE: about 0.1 s alone, much longer beside the other suites. */
+const RUN_TIMEOUT_MS = 25_000;
+/** Compiling plus running; the compile alone can take seconds under load. */
+const TEST_TIMEOUT_MS = 60_000;
 
 function decodeSerial(stderr: string): string {
   return [...stderr.matchAll(/\[\[SERIAL_EVENT:\d+:([A-Za-z0-9+/=]*)\]\]/g)]
     .map((match) => Buffer.from(match[1], "base64").toString("utf8"))
     .join("");
+}
+
+/** What the program wrote to stderr besides serial events, for a failure message: the end of it. */
+function otherOutput(stderr: string): string {
+  const rest = stderr.replaceAll(/\[\[SERIAL_EVENT:\d+:[A-Za-z0-9+/=]*\]\]\n?/g, "").trim();
+  return rest.length > 500 ? `…${rest.slice(-500)}` : rest;
 }
 
 /** Builds a sketch like the local runner, runs it, and returns its serial output once it prints DONE. */
@@ -29,10 +38,16 @@ async function runUntilDone(
   return new Promise((resolve, reject) => {
     const child = spawn(exeFile, [], { stdio: ["pipe", "ignore", "pipe"] });
     let stderr = "";
+    const fail = (reason: string) =>
+      reject(new Error(`Sketch ${id} ${reason} before DONE; serial output: ${decodeSerial(stderr)}; other output: ${otherOutput(stderr)}`));
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
-      reject(new Error(`Sketch ${id} did not print DONE; serial output: ${decodeSerial(stderr)}`));
+      fail(`ran ${RUN_TIMEOUT_MS} ms`);
     }, RUN_TIMEOUT_MS);
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      fail(`exited (code ${String(code)}, signal ${String(signal)})`);
+    });
     child.stderr.on("data", (chunk: Buffer) => {
       stderr += chunk.toString("utf8");
       const serial = decodeSerial(stderr);
@@ -68,7 +83,7 @@ void setup() {
 void loop() {}
 `);
     expect(serial).toContain("PIN2=1");
-  }, 30_000);
+  }, TEST_TIMEOUT_MS);
 
   it("runs a sketch whose helper signatures use a typedef", async () => {
     const serial = await runUntilDone(root, "typedef", `
@@ -83,7 +98,7 @@ void loop() {}
 Vektor addieren(Vektor v, Vektor s) { v.x += s.x; v.y += s.y; return v; }
 `);
     expect(serial).toContain("4.0");
-  }, 30_000);
+  }, TEST_TIMEOUT_MS);
 
   it("runs a sketch whose header uses constant array sizes and default arguments", async () => {
     const header = `
@@ -109,5 +124,5 @@ void scale(double mat[M][M], double factor) { mat[0][0] *= factor; }
 `, [{ name: "mat.h", content: header }]);
     expect(serial).toContain("M3.00");
     expect(serial).toContain("A3.0");
-  }, 30_000);
+  }, TEST_TIMEOUT_MS);
 });
