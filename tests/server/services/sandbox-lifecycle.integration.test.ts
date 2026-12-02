@@ -19,6 +19,21 @@ async function containerPaused(runner: SandboxRunner): Promise<boolean | undefin
   return inspect.code === 0 ? JSON.parse(inspect.stdout ?? "[]")[0]?.State?.Paused === true : undefined;
 }
 
+/**
+ * Waits until Docker reports the paused state `expected`. A confirmed `docker pause` can show up in
+ * `docker inspect` a moment later when Docker is under load (full ./run-tests.sh); a state that does not
+ * change within the window still fails, naming the last reported one.
+ */
+async function waitForContainerPaused(runner: SandboxRunner, expected: boolean): Promise<void> {
+  let last: boolean | undefined;
+  await waitFor(
+    async () => (last = await containerPaused(runner)) === expected,
+    2_000,
+    () => `docker inspect to report Paused=${expected} (last: ${String(last)})`,
+    100,
+  );
+}
+
 maybeDescribe("SandboxRunner — lifecycle integration (real processes)", () => {
   let runner: SandboxRunner;
 
@@ -75,7 +90,7 @@ maybeDescribe("SandboxRunner — lifecycle integration (real processes)", () => 
 
     expect(runner.pause()).toBe(true);
     expect(await within(runner.controlResult, 10_000, "the confirmed docker pause")).toBe(true);
-    expect(await containerPaused(runner)).toBe(true);
+    await waitForContainerPaused(runner, true);
 
     // Observation windows: a paused container produces no output (one line may still be in the pipe).
     const atPause = output.lines().length;
@@ -88,7 +103,7 @@ maybeDescribe("SandboxRunner — lifecycle integration (real processes)", () => 
 
     expect(runner.resume()).toBe(true);
     expect(await within(runner.controlResult, 10_000, "the confirmed docker unpause")).toBe(true);
-    expect(await containerPaused(runner)).toBe(false);
+    await waitForContainerPaused(runner, false);
     runner.sendSerialInput("R");
     await waitFor(() => output.lines().includes("ECHO AFTER RESUME"), 10_000, "the echo of input sent after the resume");
     expect(output.lines().length).toBeGreaterThan(frozen);
