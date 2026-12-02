@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TutorDialogTurn } from "@shared/tutor";
-import { buildAssignmentGuidance, namesAssignmentSite, TUTOR_ASSIGNMENT_GUIDANCE_TEXT } from "../../../../server/services/tutor/assignment-prompt";
+import { buildAssignmentGuidance, keepsAssignmentQuestion, namesAssignmentSite, revealsDiagramError, TUTOR_ASSIGNMENT_GUIDANCE_TEXT } from "../../../../server/services/tutor/assignment-prompt";
+import { fillFallback } from "../../../../server/services/tutor/curriculum/aspect-schema";
 import { createTutorProgressionState } from "../../../../server/services/tutor/curriculum/progression-state";
 import { hasUnanchoredReference } from "../../../../server/services/tutor/question-concreteness";
 import type { TutorPlanningContentContext } from "../../../../server/services/tutor/tutor-planning";
@@ -51,6 +52,56 @@ describe("aspect flow in the Tutor service", () => {
     expect(namesAssignmentSite("Betrachte `( temperature<TEMP_MIN )`: was folgt?", { code: site.code, names: [] })).toBe(true);
     expect(namesAssignmentSite("Was passiert bei der Temperatur?", site)).toBe(false);
     expect(namesAssignmentSite("Was ist x?", { code: "x", names: [] })).toBe(false);
+  });
+
+  describe("beside a diagram with a built-in error (review8)", () => {
+    /** The sketch of review8: one `if` chain in loop() whose first comparison the error diagram reverses. */
+    const TRAFFIC_LIGHT = "const int SENSOR_PIN = A0;\nconst int LED_ROT = 9;\nconst int LED_GRUEN = 11;\nvoid setup() { pinMode(LED_ROT, OUTPUT); pinMode(LED_GRUEN, OUTPUT); }\nvoid loop() {\n  int wert = analogRead(SENSOR_PIN);\n  if (wert > 700) {\n    digitalWrite(LED_GRUEN, HIGH);\n  } else if (wert > 300) {\n    digitalWrite(LED_ROT, LOW);\n  } else {\n    digitalWrite(LED_ROT, HIGH);\n  }\n  delay(500);\n}\n";
+    const LEAKING = "Vergleiche im gezeigten Aktivitätsdiagramm die erste Entscheidung in `loop()` zur geprüften Variable `wert` mit dem Sketch: Welche Stelle des Diagramms weicht vom Code ab, und wie würde sich der Sketch für LED- und Serial-Ausgabe verhalten, wenn der Diagrammablauf statt des Codes ausgeführt würde?";
+    const CLEAN = "Vergleiche das gezeigte Aktivitätsdiagramm zur Prüfung von `wert` in `loop()` mit dem Code: Wo weicht es ab, und wie würde sich der Sketch verhalten, wenn er so abliefe wie im Diagramm?";
+
+    it("finds a question that names the place, the kind of the error or a condition", () => {
+      expect(revealsDiagramError(LEAKING)).toBe(true);
+      expect.soft(revealsDiagramError("Welcher Fehler steckt in der oberen Raute zu `wert`?")).toBe(true);
+      expect.soft(revealsDiagramError("Was ist an der zweiten geprüften Bedingung zu `wert` falsch?")).toBe(true);
+      expect.soft(revealsDiagramError("Welche Zweige sind im Diagramm zu `wert` vertauscht?")).toBe(true);
+      expect.soft(revealsDiagramError("Welcher Operator im Diagramm zu `wert` stimmt nicht?")).toBe(true);
+      expect.soft(revealsDiagramError("Stimmt im Diagramm `wert < 700` mit dem Code überein?")).toBe(true);
+      expect.soft(revealsDiagramError("Stimmt im Diagramm wert>=700 mit dem Code überein?")).toBe(true);
+      expect(revealsDiagramError(CLEAN)).toBe(false);
+      expect(revealsDiagramError("Unter welcher Bedingung leuchtet die LED, und wo weicht das Diagramm zu `wert` vom Code ab?")).toBe(false);
+    });
+
+    it("keeps the fallback questions of the error assignments free of such hints", () => {
+      for (const assignment of aspectFixtures(["diagrams"]).flatMap(({ assignments }) => assignments).filter(({ graphic }) => graphic === "activity-error")) {
+        expect(revealsDiagramError(fillFallback(assignment.fallback, { code: "(wert > 700)", function: "loop", name: "wert" })), assignment.id).toBe(false);
+      }
+    });
+
+    it("applies the rule only to an error diagram", () => {
+      const site = { function: "loop", line: 7, endLine: 13, code: "(wert > 700)", names: ["wert"] };
+      expect(keepsAssignmentQuestion(LEAKING, { site, graphic: "activity-error" })).toBe(false);
+      expect(keepsAssignmentQuestion(CLEAN, { site, graphic: "activity-error" })).toBe(true);
+      expect(keepsAssignmentQuestion("Welcher Knoten gehört zur ersten Entscheidung `wert > 700`?", { site, graphic: "activity" })).toBe(true);
+      expect(keepsAssignmentQuestion("Wo weicht das Diagramm ab?", { site, graphic: "activity-error" })).toBe(false);
+    });
+
+    it("delivers the fallback instead of the model's question that gives the error away, and keeps a clean one", async () => {
+      const deliver = async (question: string) => {
+        const context = { ...courseContent(true, ["branching", "diagrams"]), diagrams: true };
+        context.progressionState.aspects = createAspectSessionState();
+        setFocus(context.progressionState.aspects, "diagrams");
+        const trace = await runTutorQualityScenario({ id: "aspect/error-diagram", code: TRAFFIC_LIGHT, action: { kind: "initial" }, provider: { kind: "result", result: { question } }, courseContent: context, aspectPlanning: true, difficulty: 100 });
+        expect(trace.error).toBeUndefined();
+        expect(trace.providerRequests[0]?.userPrompt).toContain("die erste Entscheidung");
+        return trace.result;
+      };
+      const leaked = await deliver(LEAKING);
+      expect(leaked?.questionId).toBe("diagrams-find-error");
+      expect(leaked?.question).toContain("enthält genau einen Fehler");
+      expect(revealsDiagramError(leaked?.question ?? "")).toBe(false);
+      expect((await deliver(CLEAN))?.question).toBe(CLEAN);
+    });
   });
 
   it("stays off without the switch and without aspect files: the Topic catalog plans", async () => {

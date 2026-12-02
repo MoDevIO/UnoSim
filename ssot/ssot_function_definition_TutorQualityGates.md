@@ -327,8 +327,12 @@ With the switch on and aspect files present:
    of the session state for each rating from 3 to 5 and the prompt carries the
    assignment per rating, so one provider call yields the rating and the final
    follow-up question. The provider's question is delivered when it contains
-   an identifier of the site or the site's code; otherwise the assignment's
-   fallback question, filled with the site, is delivered. Invariant 10 holds
+   an identifier of the site or the site's code and, for an assignment with
+   `graphic: activity-error`, does not give the built-in error away: it
+   points at no element of the diagram by position ("die erste
+   Entscheidung", "die obere Raute"), names no kind of error ("vertauscht",
+   "Operator") and quotes no comparison (`wert > 700`). Otherwise the
+   assignment's fallback question, filled with the site, is delivered. Invariant 10 holds
    for both. The session state is committed as in invariant 2.
    An assignment of level 4 that asks for two parts (a change and its
    observation) makes the question name both, with "erstens" and "zweitens".

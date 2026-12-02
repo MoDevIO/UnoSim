@@ -37,7 +37,7 @@ import {
   type TutorPlanningExtension,
   type TutorPlanningTransition,
 } from "./tutor-planning";
-import { buildAssignmentGuidance, buildFollowUpAssignmentGuidance, namesAssignmentSite, TUTOR_ASSIGNMENT_GUIDANCE_TEXT } from "./assignment-prompt";
+import { buildAssignmentGuidance, buildFollowUpAssignmentGuidance, keepsAssignmentQuestion, TUTOR_ASSIGNMENT_GUIDANCE_TEXT } from "./assignment-prompt";
 import {
   BUILT_IN_TUTOR_STRATEGY,
   resolveEffectiveTutorStrategy,
@@ -701,8 +701,9 @@ function applyPlanningResult(result: TutorContentResult, plan: TutorPlan): Tutor
       ? `${result.feedback} ${scaffoldFeedback}`.slice(0, INPUT_LIMITS.tutor.maxFeedbackChars)
       : scaffoldFeedback;
   }
-  // An assignment leaves the wording to the model: its question stays when it names the assigned site.
-  const question = plan.assignment && namesAssignmentSite(result.question, plan.assignment.site) ? result.question : plan.question;
+  // An assignment leaves the wording to the model: its question stays when it names the assigned site and
+  // does not give away the error of an error diagram.
+  const question = plan.assignment && keepsAssignmentQuestion(result.question, plan.assignment) ? result.question : plan.question;
   return {
     ...graphicForQuestion(result, question),
     responseStyle: "normal",
@@ -1680,7 +1681,9 @@ export const TUTOR_PROMPT_REVISION = {
   // v19: the source files of a UML request come as numbered lines; the model counted the lines of a JSON
   // string and referred to the line after the right one (review5). Activity diagrams show for loops. A
   // question beside an application graphic asks for no label that is only read off it (review6).
-  id: "tutor-prompts-v19",
+  // v20: a question beside an error diagram named its place ("die erste Entscheidung", review8); the
+  // guidance names the forbidden hints, and the application replaces such a question with the fallback.
+  id: "tutor-prompts-v20",
   sources: TUTOR_PROMPT_TEMPLATE_SOURCES,
   templateDigest: digestTutorPromptTemplates(TUTOR_PROMPT_TEMPLATE_SOURCES),
 } as const;
