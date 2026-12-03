@@ -27,6 +27,21 @@ function scrollImage(event: KeyboardEvent<HTMLElement>, viewport: HTMLElement | 
   }
 }
 
+/**
+ * The smallest share of its natural width the question's image shrinks to so that it fits the panel. A
+ * wider diagram scrolls at this size instead, because the text in it must stay readable.
+ */
+const FIT_MIN_SCALE = 0.7;
+
+/**
+ * In the zoom the image has its natural width. In the question it fills the panel's width when that costs
+ * no more than `FIT_MIN_SCALE` of it, so a diagram is seen whole as soon as there is room for it.
+ */
+function pictureWidth(width: number, zoom: boolean): string {
+  const natural = `calc(${width}px * max(1, var(--ui-font-scale, 1)))`;
+  return zoom ? natural : `max(min(${natural}, 100%), calc(${natural} * ${FIT_MIN_SCALE}))`;
+}
+
 /** The same short-lived image is used in the question and in its keyboard-accessible zoom. */
 export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorUmlDiagram; readonly subject: object }) {
   const t = useTutorStrings();
@@ -66,8 +81,8 @@ export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorU
   if (failed === subject) return <output className="mt-2 block text-ui-sm text-muted-foreground">{t.question.graphicRenderFailed}</output>;
   if (resource?.subject !== subject || resource?.image !== image || !image) return null;
   const description = `${t.uml.diagrams[diagram.kind]}: ${diagram.purpose}`;
-  const picture = (zoom: boolean) => <section ref={zoom ? zoomViewport : imageViewport} id={zoom ? undefined : viewportId} aria-label={zoom ? t.uml.zoomedViewport : t.uml.viewport} aria-describedby={keyboardHelpId} tabIndex={-1} className={`${zoom ? "max-h-[70vh]" : "max-h-96"} min-w-0 overflow-auto rounded border bg-white`}>
-    <img src={resource.url} alt={description} width={image.width} height={image.height} style={{ width: `calc(${image.width}px * max(1, var(--ui-font-scale, 1)))`, height: "auto", maxWidth: "none" }}
+  const picture = (zoom: boolean) => <section ref={zoom ? zoomViewport : imageViewport} id={zoom ? undefined : viewportId} aria-label={zoom ? t.uml.zoomedViewport : t.uml.viewport} aria-describedby={keyboardHelpId} tabIndex={-1} className={`${zoom ? "max-h-[70vh]" : "max-h-[70dvh]"} min-w-0 overflow-auto rounded border bg-white`}>
+    <img src={resource.url} alt={description} width={image.width} height={image.height} style={{ width: pictureWidth(image.width, zoom), height: "auto", maxWidth: "none" }}
       onLoad={() => { if (reported.current !== resource) { reported.current = resource; reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "rendered", bytes: image.bytes, width: image.width, height: image.height }); } }}
       onError={() => { setFailed(subject); setOpen(false); reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "failed", reason: "renderer-failed" }); }} />
   </section>;
