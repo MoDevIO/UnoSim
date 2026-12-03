@@ -238,6 +238,7 @@ class Collector {
   private earlyReturns = 0;
   private calls = 0;
   private stateNames: string[] = [];
+  private writeCounts: Map<string, number> | undefined;
 
   constructor(private readonly source: Source, root: SyntaxNode) {
     this.all = descendants(root);
@@ -261,13 +262,20 @@ class Collector {
     return surrounding + (this.writes(names[0]) > 0 ? 1 : 0);
   }
 
-  /** How often the sketch assigns to or counts a name after its declaration. */
+  /** How often the sketch assigns to or counts a name after its declaration; the tree is read once. */
   private writes(name: string): number {
-    return this.all.filter(({ name: kind, firstChild, lastChild }) => {
-      if (kind !== "AssignmentExpression" && kind !== "UpdateExpression") return false;
+    this.writeCounts ??= this.countWrites();
+    return this.writeCounts.get(name) ?? 0;
+  }
+
+  private countWrites(): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const { name: kind, firstChild, lastChild } of this.all) {
+      if (kind !== "AssignmentExpression" && kind !== "UpdateExpression") continue;
       const target = firstChild?.name === "Identifier" ? firstChild : lastChild;
-      return target?.name === "Identifier" && this.source.of(target) === name;
-    }).length;
+      if (target?.name === "Identifier") counts.set(this.source.of(target), (counts.get(this.source.of(target)) ?? 0) + 1);
+    }
+    return counts;
   }
 
   private functionName(definition: SyntaxNode | null): string | undefined {
