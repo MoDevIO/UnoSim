@@ -71,6 +71,15 @@ describe("aspect detector", () => {
     expect(complexity("void setup() {}\nvoid loop() { while (digitalRead(2)) { if (digitalRead(3)) { delay(1); } } }", "branching")).toEqual([2]);
   });
 
+  it("marks a variable the sketch changes after its declaration as state", () => {
+    const sketch = "const int led = 13;\nint count = 0;\nint shown = 0;\nvoid setup() {}\nvoid loop() { count++; shown; int local = 1; local = 2; }";
+    const has = (name: string) => detectAspects(sketch).find(({ id }) => id === "variables")?.sites.find(({ names }) => names[0] === name)?.has ?? [];
+    expect(has("count")).toContain("state");
+    expect(has("local")).toContain("state");
+    expect(has("shown")).not.toContain("state");
+    expect(has("led")).not.toContain("state");
+  });
+
   it("tells a fixed wait from a clock reading", () => {
     const has = (call: string) => detectAspects(`void setup() {}\nvoid loop() { ${call}; }`).find(({ id }) => id === "timing")?.sites[0]?.has;
     expect(has("delay(100)")).toEqual(["duration"]);

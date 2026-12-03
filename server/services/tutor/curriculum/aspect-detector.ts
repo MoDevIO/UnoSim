@@ -305,6 +305,8 @@ class Collector {
     for (const { name, array, initialized } of declaredNames(this.source, node)) {
       if (type) this.types.add(type);
       const has = new Set<SiteFeature>(initialized ? ["type", kind, "initial-value"] : ["type", kind]);
+      // A variable the sketch changes after the declaration keeps a value that depends on the passes.
+      if (kind === "variable" && !array && this.writes(name) > 0) has.add("state");
       this.add(array ? "arrays" : "variables", { function: inFunction, node, code, names: [name], has });
       if (owner) this.localScope(node, name, inFunction, code);
       else this.globals.add(name);
