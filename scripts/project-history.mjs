@@ -1,0 +1,193 @@
+// Measures the project history for docs/PROJEKTBERICHT.md and draws its chart.
+//
+//   node scripts/project-history.mjs --end ebc1cc337 --svg docs/PROJEKTBERICHT_ENTWICKLUNG2.svg --table
+//
+// Every value comes from the Git snapshot of a measuring day, never from the working tree. A snapshot is
+// the newest commit (committer date) at or before 23:59:59 UTC of that day among the ancestors of --end.
+// Metrics:
+// - loc: non-empty lines of the .ts/.tsx production files (PRODUCTION_FILE, test files excluded),
+// - tests: static it(/test( definitions in *.test.* and *.spec.* files (an .each counts once),
+// - commits: ancestors of --end up to the day,
+// - complex / functions: functions with an ESLint cyclomatic complexity above 15, and all functions.
+// Options: --end <rev> (default HEAD), --svg <path>, --json <path>, --table (Markdown table on stdout).
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { ESLint } from "eslint";
+import tsParser from "@typescript-eslint/parser";
+import { renderHistoryChart } from "./project-history-chart.mjs";
+
+const REPO = process.cwd();
+const COMPLEXITY_LIMIT = 15;
+
+/** Measuring days: dense around growth spurts, refactorings and the summer pause. */
+const DAYS = [
+  "2025-12-03", "2025-12-10", "2025-12-18", "2025-12-31", "2026-01-05", "2026-01-15", "2026-01-22",
+  "2026-01-29", "2026-02-06", "2026-02-13", "2026-02-15", "2026-02-22", "2026-02-28", "2026-03-07",
+  "2026-03-22", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-31", "2026-04-15", "2026-04-30",
+  "2026-05-12", "2026-05-26", "2026-06-30", "2026-08-01", "2026-09-01", "2026-09-02", "2026-09-06",
+  "2026-09-13", "2026-09-20", "2026-09-30", "2026-10-09", "2026-10-18", "2026-10-19", "2026-10-23",
+  "2026-10-31", "2026-11-07", "2026-11-14", "2026-11-21", "2026-11-30", "2026-12-01", "2026-12-02",
+];
+
+const PRODUCTION_FILE = /^(client\/src|server|shared|packages\/avr-emulator\/src)\/.*\.tsx?$/;
+const TEST_PATH = /(^|\/)(tests|e2e|__tests__)\/|\.(test|spec)\./;
+const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
+const TEST_DEFINITION = /^(?:it|test)(?:\.(?:only|skip|todo|concurrent|fails|each))*(?:<[^>]*>)?\s*\(/;
+
+function git(args, options = {}) {
+  const result = spawnSync("git", ["-C", REPO, ...args], { maxBuffer: 1 << 30, ...options }); // NOSONAR S4036 - the maintainer's git, as in the other repository scripts
+  if (result.status !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr}`);
+  return result.stdout;
+}
+
+/** Ancestors of `end`, newest first, with their committer dates. */
+function readCommits(end) {
+  return git(["log", "--format=%H %cI", end])
+    .toString()
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const [sha, date] = line.split(" ");
+      return { sha, time: Date.parse(date) };
+    });
+}
+
+/** Contents of the given blobs, read in one `git cat-file --batch` call. */
+function readBlobs(shas) {
+  const out = git(["cat-file", "--batch"], { input: shas.join("\n") + "\n" });
+  const blobs = new Map();
+  let offset = 0;
+  for (const sha of shas) {
+    const headerEnd = out.indexOf(10, offset);
+    const size = Number(out.subarray(offset, headerEnd).toString().split(" ")[2]);
+    blobs.set(sha, out.subarray(headerEnd + 1, headerEnd + 1 + size).toString("utf8"));
+    offset = headerEnd + 1 + size + 1;
+  }
+  return blobs;
+}
+
+function listFiles(commit) {
+  return git(["ls-tree", "-r", "-z", commit])
+    .toString()
+    .split("\0")
+    .filter(Boolean)
+    .map((entry) => {
+      const [meta, path] = entry.split("\t");
+      return { sha: meta.split(" ")[2], path };
+    });
+}
+
+const countLines = (text) => text.split("\n").filter((line) => line.trim() !== "").length;
+const countTests = (text) => text.split("\n").filter((line) => TEST_DEFINITION.test(line.trimStart())).length;
+
+const eslint = new ESLint({
+  cwd: REPO,
+  overrideConfigFile: true,
+  overrideConfig: [{
+    files: ["**/*.ts", "**/*.tsx"],
+    languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    rules: { complexity: ["warn", 0] },
+  }],
+});
+
+/** Cyclomatic complexity of every function in a file; cached per blob. */
+const complexityCache = new Map();
+async function complexities(sha, path, text) {
+  if (!complexityCache.has(sha)) {
+    const [result] = await eslint.lintText(text, { filePath: join(REPO, path) });
+    if (result.messages.some((message) => message.fatal)) throw new Error(`cannot parse ${path} (${sha})`);
+    const values = result.messages
+      .filter((message) => message.ruleId === "complexity")
+      .map((message) => Number(/complexity of (\d+)/.exec(message.message)[1]));
+    complexityCache.set(sha, values);
+  }
+  return complexityCache.get(sha);
+}
+
+const blobCache = new Map();
+function contentsOf(files) {
+  const missing = [...new Set(files.map((file) => file.sha))].filter((sha) => !blobCache.has(sha));
+  for (const [sha, text] of readBlobs(missing)) blobCache.set(sha, text);
+}
+
+async function measureSnapshot(commit) {
+  const files = listFiles(commit);
+  const production = files.filter((file) => PRODUCTION_FILE.test(file.path) && !TEST_PATH.test(file.path));
+  const tests = files.filter((file) => TEST_FILE.test(file.path));
+  contentsOf([...production, ...tests]);
+  const metrics = { loc: 0, tests: 0, functions: 0, complex: 0 };
+  for (const file of production) {
+    const text = blobCache.get(file.sha);
+    metrics.loc += countLines(text);
+    if (file.path.endsWith(".d.ts")) continue;
+    const values = await complexities(file.sha, file.path, text);
+    metrics.functions += values.length;
+    metrics.complex += values.filter((value) => value > COMPLEXITY_LIMIT).length;
+  }
+  for (const file of tests) metrics.tests += countTests(blobCache.get(file.sha));
+  return metrics;
+}
+
+/** Longest stretches without a commit: gaps of at least `minDays` between consecutive commits. */
+function commitPauses(commits, minDays) {
+  const times = commits.map((commit) => commit.time).sort((a, b) => a - b);
+  const pauses = [];
+  for (let i = 1; i < times.length; i++) {
+    const days = (times[i] - times[i - 1]) / 86_400_000;
+    if (days >= minDays) pauses.push({ last: new Date(times[i - 1]), next: new Date(times[i]) });
+  }
+  return pauses;
+}
+
+function markdownTable(rows) {
+  const de = (value, digits = 0) =>
+    value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const lines = [
+    "| Stichtag | TS/TSX-Zeilen | Testdefinitionen | Commits kumuliert | Funktionen > 15 | Funktionen gesamt | je 1.000 Funktionen |",
+    "|---|---:|---:|---:|---:|---:|---:|",
+  ];
+  for (const row of rows) {
+    const [year, month, day] = row.day.split("-");
+    lines.push(`| ${day}.${month}.${year} | ${de(row.loc)} | ${de(row.tests)} | ${de(row.commits)} | ${row.complex} | ${de(row.functions)} | ${de(row.complexPerThousand, 1)} |`);
+  }
+  return lines.join("\n");
+}
+
+const { values: options } = parseArgs({
+  options: {
+    end: { type: "string", default: "HEAD" },
+    svg: { type: "string" },
+    json: { type: "string" },
+    table: { type: "boolean", default: false },
+  },
+});
+const commits = readCommits(options.end);
+const endCommit = git(["rev-parse", "--short=9", options.end]).toString().trim();
+const rows = [];
+for (const day of DAYS) {
+  const cutoff = Date.parse(`${day}T23:59:59Z`);
+  const included = commits.filter((commit) => commit.time <= cutoff);
+  const snapshot = included.reduce((newest, commit) => (commit.time > newest.time ? commit : newest), included[0]);
+  const metrics = await measureSnapshot(snapshot.sha);
+  rows.push({
+    day,
+    commit: snapshot.sha.slice(0, 9),
+    commits: included.length,
+    ...metrics,
+    complexPerThousand: (1000 * metrics.complex) / metrics.functions,
+  });
+  process.stderr.write(`${day} ${snapshot.sha.slice(0, 9)}\n`);
+}
+
+const history = {
+  end: endCommit,
+  first: new Date(Math.min(...commits.map((commit) => commit.time))),
+  last: new Date(Math.max(...commits.map((commit) => commit.time))),
+  pauses: commitPauses(commits, 30),
+  rows,
+};
+if (options.json) writeFileSync(options.json, JSON.stringify(history, null, 1) + "\n");
+if (options.svg) writeFileSync(options.svg, renderHistoryChart(history));
+if (options.table) console.log(markdownTable(rows));

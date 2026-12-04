@@ -75,6 +75,10 @@ Bei Änderungen zuerst die zuständige normative Quelle aktualisieren.
   zurückgestellte Punkte.
 - [QUALITY_AUDIT.md](QUALITY_AUDIT.md) – einmaliges Qualitätsaudit mit
   priorisiertem Handlungsplan (Stand `2026-11-30`).
+- [PROJEKTBERICHT.md](PROJEKTBERICHT.md) – kompakter Bericht zu Entwicklung,
+  Aufwand, Produktmerkmalen und Qualitätskennzahlen.
+- [PROJEKTBERICHT_GLIEDERUNG.md](PROJEKTBERICHT_GLIEDERUNG.md) – ausfüllbare
+  Gliederung für einen Gesamtbericht über UnoSim.
 
 ## Laufende Umsetzung (nicht normativ)
 
