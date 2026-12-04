@@ -131,7 +131,7 @@ der letzte Commit (Commit-Datum) bis 23:59 UTC des Stichtags. Tabelle und
 Grafik erzeugt:
 
 ```bash
-node scripts/project-history.mjs --end ebc1cc337 --svg docs/PROJEKTBERICHT_ENTWICKLUNG2.svg --table
+node scripts/project-history.mjs --end ebc1cc337 --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
 ```
 
 Alle Größen sind bewusst als **Proxys** definiert:
@@ -218,7 +218,7 @@ unabhängig skalierten Y-Achsen links** (Skalen: 0–100.000 Zeilen, 0–5.000
 Testdefinitionen, 0–2.500 Commits, 0–25 komplexe Funktionen je 1.000). Linien
 verbinden nur die Messpunkte; dazwischen sind keine Werte gemessen.
 
-![Liniendiagramm von LOC, Testdefinitionen, kumulierten Commits und dem Anteil komplexer Funktionen über die Projektlaufzeit](PROJEKTBERICHT_ENTWICKLUNG2.svg)
+![Liniendiagramm von LOC, Testdefinitionen, kumulierten Commits und dem Anteil komplexer Funktionen über die Projektlaufzeit](PROJEKTBERICHT_ENTWICKLUNG.svg)
 
 Oberhalb des Plots stehen Feature-Ereignisse (Dreiecke), Refactoring-
 Ereignisse (Rauten) und Qualitäts-Tooling (Quadrate). Sie sind anhand der Commit-Historie datiert:
