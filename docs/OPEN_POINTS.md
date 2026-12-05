@@ -2,7 +2,7 @@
 
 > **Nicht normativ.** Die einzige Stelle für alles Offene: priorisierte
 > Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und Wartung.
-> Stand 2026-12-05 gegen `main` @ `d9e26994f`. Erledigte Punkte werden aus
+> Stand 2026-12-05 gegen `main` @ `957ba99d8`. Erledigte Punkte werden aus
 > dieser Liste entfernt (Verlauf: `git log`, [CHANGELOG.md](../CHANGELOG.md),
 > [archive/refactoring/REFACTORING_OPL.md](archive/refactoring/REFACTORING_OPL.md)).
 > Die Tabellen ab „Sicherheit und Verträge“ wurden zuletzt am 2026-10-11
@@ -23,21 +23,19 @@ Vorschlag, keine Entscheidung.
 
 | Rang | ID | Was zu tun ist | Aufwand | Warum jetzt |
 |---|---|---|---|---|
-| 1 | P7.3-TAG | Versions-PR [#421](https://github.com/MoDevIO/UnoSim/pull/421) (`v2.0.0-beta.2`) mergen, dann den Tag `v2.0.0-beta.2` auf `main` setzen und pushen, danach die Pilot-Instanz ausrollen. `v2.0.0-beta.1` (vorbereitet mit #344 am 2026-10-24) wurde nie getaggt und entfällt. Ablauf: [human-tests.md, Teil 7](proposals/human-tests.md) und [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md). | 10 min + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
+| 1 | P7.3-TAG | Der Versions-PR [#421](https://github.com/MoDevIO/UnoSim/pull/421) (`v2.0.0-beta.2`) ist gemergt; jetzt den Tag `v2.0.0-beta.2` auf `main` setzen und pushen, danach die Pilot-Instanz ausrollen. `v2.0.0-beta.1` (vorbereitet mit #344 am 2026-10-24) wurde nie getaggt und entfällt. Ablauf: [human-tests.md, Teil 7](proposals/human-tests.md) und [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md). | 10 min + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
 | 2 | P0.1-ADR | ADR 0009 (Browser-Emulation) und ADR 0010 (Compile-Sandbox) stehen auf `Proposed`; Annahme durch die Maintainer | 30 min Lesen | Beide Verträge sind schon umgesetzt; schließt `S1-ASM` und macht die ADRs verbindlich |
 | 3 | CI-376 | Zeitbudget `unit-coverage` (150 s Limit, [Issue #376](https://github.com/MoDevIO/UnoSim/issues/376)): erst messen (≥ 5 Läufe desselben Commits), dann Tests oder Budget anpassen | 1–2 h | Kann jeden PR rot färben, ohne dass ein Test fehlschlägt |
-| 4 | DEC-QUICK | Fünf kleine Entscheidungen auf einmal treffen: `R10-HANDSHAKE`, `T3`, `D4`, `D5`, `D1` (Tabelle „Produktentscheidungen“). Empfehlung: `T3` Client-Ratings nicht als Mastery-Evidenz zählen (ADR 0007); `D4` gleitende TTL mit absoluter Obergrenze; `D5` vorhandene Grenzen genügen, bis der Pilot das Gegenteil zeigt; `R10-HANDSHAKE` Vertragstext anpassen statt Schema ändern | 1 h Entscheidung, danach je 1 kleiner PR | Alle fünf blockieren nur durch fehlende Antwort; jede Entscheidung ist klein |
-| 5 | AVR8JS-PATCHES | Meldungen an avr8js absetzen (Entwürfe in [human-tests.md, Teil 5](proposals/human-tests.md)) | 30 min | Sechs eigene Korrekturen bleiben sonst bei jedem avr8js-Update ein Risiko |
-| 6 | EXAMPLES-README | README von UnoSim-Examples um das Manifestfeld `board` ergänzen (Text fertig: [human-tests.md, Teil 6](proposals/human-tests.md)); Repository `UnoSim-Examples` | 15 min | Beispielmenü fragt sonst bei Boardwechsel ohne dokumentierten Vertrag |
-| 7 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
-| 8 | PARSER-COST | Lasttest mit erzeugten krummen Eingaben je Regex-Muster in die Unit-Suite | 0,5 Tag | Einziger Punkt mit Denial-of-Service-Bezug im einen Serverprozess |
-| 9 | A2-DEAD | `acquireCacheLock` und `drain()` samt 48 Testreferenzen entfernen (Teständerung braucht Freigabe) | 2 h | Toter Code; erst nach Freigabe der Teständerung |
-| 10 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
-| 11 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
-| 12 | IDEEN | `EMU-*` und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Siehe Abschnitt „Erweiterungen“ |
+| 4 | AVR8JS-PATCHES | Meldungen an avr8js absetzen (Entwürfe in [human-tests.md, Teil 5](proposals/human-tests.md)) | 30 min | Sechs eigene Korrekturen bleiben sonst bei jedem avr8js-Update ein Risiko |
+| 5 | EXAMPLES-README | README von UnoSim-Examples um das Manifestfeld `board` ergänzen (Text fertig: [human-tests.md, Teil 6](proposals/human-tests.md)); Repository `UnoSim-Examples` | 15 min | Beispielmenü fragt sonst bei Boardwechsel ohne dokumentierten Vertrag |
+| 6 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
+| 7 | A2-DEAD | `acquireCacheLock` und `drain()` samt 48 Testreferenzen entfernen (Teständerung braucht Freigabe) | 2 h | Toter Code; erst nach Freigabe der Teständerung |
+| 8 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
+| 9 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
+| 10 | IDEEN | `EMU-*` und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Siehe Abschnitt „Erweiterungen“ |
 
 Erledigt seit dem Audit vom 2026-11-30 und deshalb nicht mehr offen:
-`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `QA-PROXY`/`R10-PROXY` (#405),
+`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `R10-HANDSHAKE` (#426), `D5` (#427), `T3` (#428), `D4` (#429), `D1` (#430), Parser-Muster von `PARSER-COST` (#425), `QA-PROXY`/`R10-PROXY` (#405),
 `QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs`-Override,
 `SimulationControls`, `sonar.sourceEncoding`, Tests für `error-boundary` und
 `safe-error-log-metadata`. Nicht neu geprüft: Puffer des Bundle-Budgets nach #400.
@@ -53,16 +51,11 @@ ganz in der Frage zeigen).
 | ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
 |---|---|---|---|---|---|
 | S1-ASM | Die GAS-Direktive `.include` im Inline-Assembler gibt die ersten Zeichen jeder Zeile einer lesbaren Datei als Fehlermeldung aus. Ein Textfilter lässt sich per String-Konkatenation umgehen. Im Docker-Profil kompiliert der REST-Compile seit P2.4 in der Compile-Sandbox (nur Dateien des öffentlichen Images lesbar); offen bleibt das lokale Profil (ein Entwickler, Loopback), Restrisiko in [SECURITY.md](SECURITY.md). | gering | Marker-Präfix in der Assemblermeldung reproduziert; Vertragstest `compile-sandbox-contract.test.ts` | BLOCKED_DECISION | Annahme von ADR 0010 durch die Maintainer; lokales Profil bewusst ohne Sandbox |
-| R10-HANDSHAKE | [EXTERNAL_API.md](EXTERNAL_API.md) beschreibt einen initialen `handshake` mit `protocolVersion`. Der Server sendet ihn nur, wenn der Client eine `testRunId` mitschickt. | gering | [simulation.ws.ts:889-895](../server/routes/simulation.ws.ts#L889-L895) | BLOCKED_DECISION | Handshake immer senden (Schemaänderung, `testRunId` optional) oder Vertragstext anpassen |
 
 ## Produktentscheidungen
 
 | ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
 |---|---|---|---|---|---|
-| T3 | Vom Client gesendete `answerRating`-Werte zählen als Mastery-Evidenz, solange für die Frage keine gespeicherte Evidenz existiert. Wirkt nur auf den eigenen Lernstand, widerspricht aber der deterministischen Mastery aus ADR 0007. | gering | [curriculum-tutor-adapter.ts:493-515](../server/services/tutor/curriculum-tutor-adapter.ts#L493-L515), [learning-planner.ts:193-200](../server/services/tutor/curriculum/learning-planner.ts#L193-L200) | BLOCKED_DECISION | Dürfen Client-Ratings Mastery beeinflussen? |
-| D1 | LEARN nach schwacher oder mittlerer Antwort, wenn das aktuelle Concept keine frische Frage mehr hat, das Topic aber noch andere Fragen bietet. Die SSOT regelt nur den Fall, dass das ganze Topic nicht mehr abfragbar ist (`content-exhausted`). | gering | [LearningQuestions §Zustandsübergänge](../ssot/ssot_function_definition_LearningQuestions.md) | BLOCKED_DECISION | Gewünschtes Tutor-Verhalten festlegen, dann SSOT ergänzen |
-| D4 | Tutor-Sessions laufen nach einer absoluten TTL ab (Default 1 h, per `TUTOR_SESSION_TTL_MS` einstellbar), auch bei laufender Nutzung. | gering | [config.ts:412](../server/config.ts#L412), [course-content-session.ts:107](../server/services/course-content/course-content-session.ts#L107) | BLOCKED_DECISION | Absolute oder gleitende TTL? |
-| D5 | Nur Host-Mock (Browser-Läufe belegen keinen Server-Slot): Ein laufender Sketch hält seinen Simulationsslot bis zum Lauf-Timeout (Default 60 s, Client-Maximum 300 s). Pausierte Läufe enden nach `SIMULATION_MAX_PAUSED_SECONDS` (600 s), jeder Container nach `SANDBOX_MAX_LIFETIME_SECONDS` (2 h). Einen Inaktivitäts-Timeout für laufende Simulationen gibt es nicht. | gering | [input-limits.ts:40-42](../shared/input-limits.ts#L40-L42), [config.ts:246-247](../server/config.ts#L246-L247) | BLOCKED_DECISION | Reichen die vorhandenen Grenzen, oder soll eine Simulation ohne Nutzerinteraktion früher enden? |
 | HOSTMOCK-REMOVAL | Der Host-Mock bleibt nach ADR 0009 (E9) als Rückfallebene neben der Browser-Emulation; zwei Laufzeiten bedeuten doppelte Wartung (Runner-Pool, Laufzeit-Sandbox, WebSocket-Simulation, Mock-Tests). | gering | [ARCHITECTURE.md, Host-Mock als Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene) | DEFERRED | Nach `v2.0.0` und einem Semester ohne Rückfall: eigene ADR über den Abbau nach den dort festgeschriebenen Kriterien und Umfang |
 
 ## Erweiterungen

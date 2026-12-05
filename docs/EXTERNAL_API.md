@@ -20,9 +20,10 @@ and the `X-UnoSim-API-Version` response header. Clients may send
 `Accept-Version: 1`, `1.0`, `1.0.0`, `1.1` or `1.1.0`; unsupported versions receive HTTP 406
 with `error: "unsupported_api_version"` and the supported version list.
 
-The WebSocket contract is `1.0.0`. The server's initial `handshake` message
-includes `protocolVersion`; clients that do not use this field remain
-compatible. A future incompatible WebSocket change requires a new protocol
+The WebSocket contract is `1.0.0`. The server sends a `handshake` message with
+`protocolVersion` only to a client that opened the connection with a `testRunId`
+(the test harness); other clients receive no `handshake` and must not wait for
+one. Clients that do not use this field remain compatible. A future incompatible WebSocket change requires a new protocol
 version and an explicit migration/parallel-operation period.
 
 ### Connection to the server

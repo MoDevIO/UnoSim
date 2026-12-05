@@ -229,7 +229,7 @@ question-preserving retry/clarification and an authorized reference-answer
 action under LearningQuestions R-SUP-7. These exceptions must not disable the
 guards globally. Fake-provider tests prove the protocol, not correct grading
 by a real model; the complementary live/HTTP requirements are in
-[TutorQualityEvaluation section 15](ssot_function_definition_TutorQualityEvaluation.md#15-planned-learning-support-and-http-dialog-evaluation-not-implemented).
+[TutorQualityEvaluation section 15](ssot_function_definition_TutorQualityEvaluation.md#15-learning-support-and-http-dialog-evaluation).
 
 ## 9. Aspect flow
 

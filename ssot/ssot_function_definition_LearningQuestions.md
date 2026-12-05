@@ -586,6 +586,7 @@ without formal Topic mastery claims.
 | Current phase | Condition | Next phase | Active Topic | Strategy behavior |
 |---|---|---|---|---|
 | LEARN | Topic mastery criteria not all true | LEARN | unchanged Topic | LEARN precedence |
+| LEARN | Weak or medium answer, the current Concept has no fresh question left, another unmastered Concept of the Topic with mastered prerequisites has one | LEARN | unchanged Topic | next such Concept in Topic order; the weak Concept stays unmastered and is not marked as exhausted |
 | LEARN | Topic A mastered; applicable unmastered Topic B exists | LEARN | highest-precedence unmastered Topic | acquisition precedence; mastered Topics skipped |
 | LEARN | No probeable unmastered Topic, but unresolved unmastered Topic remains | LEARN (blocked) | highest-precedence unresolved Topic | `progressionBlockedReason: content-exhausted`; bounded free fallback only |
 | LEARN | All relevant acquisition Topics mastered or no longer fact-applicable; no unresolved blocker | DEEPEN | same mastered Topic | post-mastery resolution begins |
