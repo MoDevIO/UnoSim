@@ -366,7 +366,8 @@ Akzeptanzkriterien steht in
 | `UNOSIM_TUTOR_AUTO_MODELS` | `openai-gpt5.5` | exakte Modell-IDs, die **Automatic** verwenden darf, in dieser Reihenfolge; leer = **Automatic** aus, nur manuelle Wahl |
 | `TUTOR_RATE_LIMIT_MAX_REQUESTS` | `20` | Tutor-Anfragen pro Identität und Fenster |
 | `TUTOR_RATE_LIMIT_WINDOW_MS` | `60000` | Fenster für das Tutor-Limit |
-| `TUTOR_SESSION_TTL_MS` | `3600000` | absolute Lebensdauer einer Tutor-Sitzung |
+| `TUTOR_SESSION_TTL_MS` | `3600000` | Leerlaufzeit, nach der eine Tutor-Sitzung abläuft; jede Nutzung verlängert sie |
+| `TUTOR_SESSION_MAX_AGE_MS` | `28800000` | absolute Obergrenze der Lebensdauer einer Tutor-Sitzung, auch bei laufender Nutzung; nicht kleiner als `TUTOR_SESSION_TTL_MS` |
 | `TUTOR_SESSION_MAX_PER_SUBJECT` | `5` | gleichzeitige Tutor-Sitzungen pro Identität |
 
 Für **Automatic** nimmt der Server das erste Modell aus

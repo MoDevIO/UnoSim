@@ -400,7 +400,10 @@ function parseGitHubToken(value: string | undefined): { githubToken?: string } {
 }
 
 export interface ParsedTutorSessionConfig {
+  /** Idle time after which a Course Content session expires; each use renews it. */
   ttlMs: number;
+  /** Upper bound of a Course Content session's lifetime since it was created, however often it is used. */
+  maxAgeMs: number;
   maxSessions: number;
   maxSessionsPerSubject: number;
   maxPinnedContentBytes: number;
@@ -417,6 +420,9 @@ export function parseTutorSessionConfig(env: NodeJS.ProcessEnv, examplesMaxTotal
   const maxSessions = int("TUTOR_SESSION_MAX_SESSIONS", 1_000, 10, 10_000);
   const maxSessionsPerSubject = int("TUTOR_SESSION_MAX_PER_SUBJECT", 5, 1, 50);
   const maxPinnedContentBytes = int("TUTOR_SESSION_MAX_PINNED_CONTENT_BYTES", 64 * 1_048_576, 1_048_576, 512 * 1_048_576);
+  const ttlMs = int("TUTOR_SESSION_TTL_MS", 3_600_000, 60_000, 86_400_000);
+  const maxAgeMs = int("TUTOR_SESSION_MAX_AGE_MS", 28_800_000, 60_000, 604_800_000);
+  if (maxAgeMs < ttlMs) throw new Error("TUTOR_SESSION_MAX_AGE_MS must not be below TUTOR_SESSION_TTL_MS");
   if (maxSessionsPerSubject > maxSessions) {
     throw new Error("TUTOR_SESSION_MAX_PER_SUBJECT must not exceed TUTOR_SESSION_MAX_SESSIONS");
   }
@@ -424,7 +430,8 @@ export function parseTutorSessionConfig(env: NodeJS.ProcessEnv, examplesMaxTotal
     throw new Error("TUTOR_SESSION_MAX_PINNED_CONTENT_BYTES must cover UNOSIM_EXAMPLES_MAX_TOTAL_BYTES");
   }
   return {
-    ttlMs: int("TUTOR_SESSION_TTL_MS", 3_600_000, 60_000, 86_400_000),
+    ttlMs,
+    maxAgeMs,
     maxSessions,
     maxSessionsPerSubject,
     maxPinnedContentBytes,
