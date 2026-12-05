@@ -217,7 +217,7 @@ costs roughly 1 ms of wall time without coverage and 5–25 ms with it.
 `tests/fixtures/runtime-corpus/` holds the cases that decide whether the
 emulation behaves like the board: `probes/<case>/` (sketch, `case.json`,
 `expected.<board>.txt`) and precompiled `hex/<board>/<case>.hex`, so the unit
-gate (`unit-emulator`, `packages/avr-emulator/tests/runtime-corpus.test.ts`)
+gate (`unit-emulator`, `packages/avr-emulator/tests/runtime-corpus-*.test.ts`)
 needs no toolchain. Every case belongs to exactly one class, and a pass proves
 exactly that much:
 
@@ -329,7 +329,7 @@ Folgende Dateien sind aktuell die größten Hotspots und sollten gezielt mit Tes
 | `client/src/hooks/use-compile-and-run.ts` | 85,5% | >80% | Compile→Start-Orchestrierung |
 | `server/routes/simulation.ws.ts` | ~55% | >70% | WebSocket-Lifecycle |
 | `server/services/arduino-compiler.ts` | ~60% | >75% | Compiler-Logik |
-| `server/services/execution-manager.ts` | ~45% | >70% | Sandbox-Ausführung |
+| `server/services/sandbox/execution-manager.ts` | ~45% | >70% | Sandbox-Ausführung |
 | `client/src/hooks/useArduinoSimulatorPage.tsx` | ~50% | >75% | ViewModel-Komposition |
 
 **Aktueller Coverage-Hinweis:** Die extrahierten Hooks liegen bei mindestens 94,0%
