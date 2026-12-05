@@ -29,17 +29,15 @@ Vorschlag, keine Entscheidung.
 | 4 | DEC-QUICK | Fünf kleine Entscheidungen auf einmal treffen: `R10-HANDSHAKE`, `T3`, `D4`, `D5`, `D1` (Tabelle „Produktentscheidungen“). Empfehlung: `T3` Client-Ratings nicht als Mastery-Evidenz zählen (ADR 0007); `D4` gleitende TTL mit absoluter Obergrenze; `D5` vorhandene Grenzen genügen, bis der Pilot das Gegenteil zeigt; `R10-HANDSHAKE` Vertragstext anpassen statt Schema ändern | 1 h Entscheidung, danach je 1 kleiner PR | Alle fünf blockieren nur durch fehlende Antwort; jede Entscheidung ist klein |
 | 5 | AVR8JS-PATCHES | Meldungen an avr8js absetzen (Entwürfe in [human-tests.md, Teil 5](proposals/human-tests.md)) | 30 min | Sechs eigene Korrekturen bleiben sonst bei jedem avr8js-Update ein Risiko |
 | 6 | EXAMPLES-README | README von UnoSim-Examples um das Manifestfeld `board` ergänzen (Text fertig: [human-tests.md, Teil 6](proposals/human-tests.md)); Repository `UnoSim-Examples` | 15 min | Beispielmenü fragt sonst bei Boardwechsel ohne dokumentierten Vertrag |
-| 7 | R10-SSOTREF | Verweis auf `ssot_function_tutor_model_registration.md` entfernen oder Datei versionieren (die Datei fehlt im Repository) | 10 min | Toter Verweis in einer normativen SSOT |
-| 8 | PKG-NAME | `package.json` trägt noch den Template-Namen `rest-express` (Fund aus [QUALITY_AUDIT.md](QUALITY_AUDIT.md), Maßnahme 5); Name und Lockfile angleichen | 10 min | Kosmetik |
-| 9 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
-| 10 | PARSER-COST | Lasttest mit erzeugten krummen Eingaben je Regex-Muster in die Unit-Suite | 0,5 Tag | Einziger Punkt mit Denial-of-Service-Bezug im einen Serverprozess |
-| 11 | A2-DEAD | `acquireCacheLock` und `drain()` samt 48 Testreferenzen entfernen (Teständerung braucht Freigabe) | 2 h | Toter Code; erst nach Freigabe der Teständerung |
-| 12 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
-| 13 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
-| 14 | IDEEN | `EMU-*` und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Siehe Abschnitt „Erweiterungen“ |
+| 7 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
+| 8 | PARSER-COST | Lasttest mit erzeugten krummen Eingaben je Regex-Muster in die Unit-Suite | 0,5 Tag | Einziger Punkt mit Denial-of-Service-Bezug im einen Serverprozess |
+| 9 | A2-DEAD | `acquireCacheLock` und `drain()` samt 48 Testreferenzen entfernen (Teständerung braucht Freigabe) | 2 h | Toter Code; erst nach Freigabe der Teständerung |
+| 10 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
+| 11 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
+| 12 | IDEEN | `EMU-*` und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Siehe Abschnitt „Erweiterungen“ |
 
 Erledigt seit dem Audit vom 2026-11-30 und deshalb nicht mehr offen:
-`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `QA-PROXY`/`R10-PROXY` (#405),
+`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `QA-PROXY`/`R10-PROXY` (#405),
 `QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs`-Override,
 `SimulationControls`, `sonar.sourceEncoding`, Tests für `error-boundary` und
 `safe-error-log-metadata`. Nicht neu geprüft: Puffer des Bundle-Budgets nach #400.
@@ -89,7 +87,6 @@ ganz in der Frage zeigen).
 | PARSER-COST | Die Parser (`shared/parser-patterns.ts`, `io-registry-parser`, `code-parser`, Tutor-Sketch-Fakten) werten Quelltext bis 128 KiB mit regulären Ausdrücken im einzigen Serverprozess aus. Zwei quadratische Fälle sind behoben (unterminierte Blockkommentare: 96 KB in 6,6 s; Feld-Deklarationen ohne schließende Klammer: 1,3 s). Geprüft wurden 14 krumme Eingaben an fünf Auswertungen, nicht jedes Muster beweisbar. | gering | [tests/shared/strip-comments-linear.test.ts](../tests/shared/strip-comments-linear.test.ts), [sketch-facts-linear.test.ts](../tests/server/services/tutor/sketch-facts-linear.test.ts) | DEFERRED | Ein Lasttest mit erzeugten krummen Eingaben je Muster (Zeitgrenze) in die Unit-Suite; Auswertung langer Quelltexte langfristig im Worker statt im Hauptprozess |
 | AVR8JS-PATCHES | Das Paket korrigiert sechs Abweichungen von avr8js 0.21.1 im eigenen Code (RXC beim Schreiben von UCSR0B, REFS2 und GIMSK/GIFR sowie Timer-1-PWM des ATtiny85, Mega-Vektoren und Pin-Change-Verdrahtung). Ein Update von avr8js kann sie brechen oder überflüssig machen; die Meldungen an avr8js stehen aus. | gering | [README des Pakets](../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences) | OPEN | Meldungen an avr8js (Entwürfe in [human-tests.md](proposals/human-tests.md)); vor jedem Update die Korrekturen gegen die Tests prüfen |
 | EDITOR-INDENT | Betrifft nur die **Einrückung beim Tippen** (Enter, Einrückungsregeln von Monaco): Sie rückt `case`-Marken und ein `else` zu einem verschachtelten `if` ohne Klammern nicht wie erwartet ein (die klammerlose Anweisung selbst rückt sie richtig ein, siehe `editor-typing.spec.ts`); Monacos zeilenweise Regeln können diese Fälle nicht unterscheiden. **„Format Code“** ist eine eigene Funktion und rückt diese Fälle nach der Programmstruktur ein ([SSOT CodeFormatting](../ssot/ssot_function_definition_CodeFormatting.md)); wer beim Tippen falsch eingerückt hat, korrigiert es damit. | gering | [arduino-language-configuration.ts](../client/src/lib/editor/arduino-language-configuration.ts), [editor-typing.spec.ts](../e2e/editor-typing.spec.ts) | DEFERRED | Einrückung beim Tippen über einen eigenen `onEnter`-Handler an den Formatter anbinden, oder so lassen |
-| R10-SSOTREF | Die SSOT TutorQualityEvaluation verweist auf `ssot_function_tutor_model_registration.md`, die nicht im Repository liegt. | gering | [TutorQualityEvaluation:23](../ssot/ssot_function_definition_TutorQualityEvaluation.md) | DEFERRED | Datei versionieren oder Verweis entfernen (Owner) |
 
 ## Wo liegt was (bewusst nicht in diese Datei verschoben)
 
@@ -100,7 +97,7 @@ Beleg, Verfahren oder Vertrag ist und nicht Aufgabe:
 |---|---|---|
 | [proposals/human-tests.md](proposals/human-tests.md) | Schritt-für-Schritt-Anleitungen zu den `HUMAN`-Punkten | Verfahren mit Befehlen, zu lang für eine Liste; wird mit dem Browser-Emulationsplan gelöscht |
 | [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan und Verlauf der Browser-Emulation | Historie mit PR-Belegen; wird nach Abschluss gelöscht |
-| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-11-30 | Momentaufnahme; sein Handlungsplan ist bis auf `PKG-NAME` erledigt |
+| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-11-30 | Momentaufnahme; sein Handlungsplan ist erledigt (`PKG-NAME` mit #422) |
 | [superpowers/](superpowers/) | Pläne, Specs und Prompts je Feature | Entwurfsverlauf, nicht offen |
 | [adr/](adr/), [../ssot/](../ssot/) | Entscheidungen und Verträge | Normativ |
 | GitHub-Issues (#243, #376) | Diskussion zu einzelnen Punkten | Hier nur verlinkt |
