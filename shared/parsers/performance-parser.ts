@@ -117,19 +117,34 @@ export class PerformanceParser {
     return messages;
   }
 
-  private _findFunctionBodyEnd(functionStart: number): number {
-    let braceCount = 0;
-    let foundOpenBrace = false;
-    for (let i = functionStart; i < this.uncommentedCode.length; i++) {
-      if (this.uncommentedCode[i] === "{") {
-        braceCount++;
-        foundOpenBrace = true;
-      } else if (this.uncommentedCode[i] === "}") {
-        braceCount--;
-        if (foundOpenBrace && braceCount === 0) return i;
+  /** Index of the `}` closing each `{` (a stack scan once); an unclosed `{` is missing. */
+  private closingBraces: Map<number, number> | undefined;
+
+  private braceTable(): Map<number, number> {
+    if (this.closingBraces) return this.closingBraces;
+    const table = new Map<number, number>();
+    const open: number[] = [];
+    for (let i = 0; i < this.uncommentedCode.length; i++) {
+      const char = this.uncommentedCode[i];
+      if (char === "{") open.push(i);
+      else if (char === "}") {
+        const start = open.pop();
+        if (start !== undefined) table.set(start, i);
       }
     }
-    return functionStart;
+    this.closingBraces = table;
+    return table;
+  }
+
+  /**
+   * End of the function body starting at `functionStart`: the `}` that closes the first `{` from there, or
+   * `functionStart` if none does. Both function patterns end at their `{`, so no `}` precedes it; a table
+   * built once replaces a rescan to the end of the text for every definition of an unbalanced sketch.
+   */
+  private _findFunctionBodyEnd(functionStart: number): number {
+    const firstOpen = this.uncommentedCode.indexOf("{", functionStart);
+    if (firstOpen < 0) return functionStart;
+    return this.braceTable().get(firstOpen) ?? functionStart;
   }
 
   private findLineInFull(pattern: RegExp): number | undefined {

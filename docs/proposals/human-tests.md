@@ -351,7 +351,7 @@ außerdem nur die frühere Simulation. Vorschlag für einen PR in
 
 Danach die Zeile P4.6 in der Statusdatei auf „erledigt“ setzen.
 
-## Teil 7 – Vorabversion `v2.0.0-beta.1`
+## Teil 7 – Vorabversion `v2.0.0-beta.2`
 
 Die technischen Voraussetzungen erfüllt der Integrationsbranch (M1, P2.4,
 P7.2; Plan 9.2). Ablauf und Abnahmekriterien stehen im
@@ -360,15 +360,14 @@ Ein Mensch entscheidet:
 
 1. **Ob und wann:** Zeitpunkt der Pilot-Instanz (Semesterplanung).
 2. **Version und CHANGELOG:** Der Abschnitt „Unreleased“ im CHANGELOG ist
-   vollständig. Für die Beta wird er zu `## v2.0.0-beta.1 – <Datum>` und die
-   Version gesetzt: `npm version 2.0.0-beta.1 --no-git-tag-version`. Ein
-   vorbereiteter PR macht genau das.
-3. **Tag nach dem Merge** von #344 und der Korrekturen #346–#350 (der
-   CHANGELOG von `v2.0.0-beta.1` nennt sie) und grüner CI:
+   vollständig. Für die Beta wird er zu `## v2.0.0-beta.2 – <Datum>` und die
+   Version gesetzt: `npm version 2.0.0-beta.2 --no-git-tag-version`. Ein
+   vorbereiteter PR macht genau das (`beta.1` wurde nie getaggt).
+3. **Tag nach dem Merge** des Versions-PRs und grüner CI auf `main`:
 
    ```sh
-   git fetch origin && git checkout feature/browser-emulation && git pull --ff-only
-   git tag -a v2.0.0-beta.1 -m "UnoSim v2.0.0-beta.1" && git push origin v2.0.0-beta.1
+   git fetch origin && git checkout main && git pull --ff-only
+   git tag -a v2.0.0-beta.2 -m "UnoSim v2.0.0-beta.2" && git push origin v2.0.0-beta.2
    ```
 
 4. **Pilot-Instanz:** Images aus diesem Tag bauen, nach
@@ -376,4 +375,4 @@ Ein Mensch entscheidet:
    mit `UNOSIM_DEFAULT_RUNTIME=browser` neben der V1-Instanz ausrollen. Vor
    dem Unterricht: Teil 3 (Kapazität) auf dem Pilot-Host.
 5. **Rückmeldungen** aus dem Unterricht als Issues; der Agent behebt sie in
-   PRs gegen den Integrationsbranch.
+   PRs gegen `main`.

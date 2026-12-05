@@ -10,12 +10,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 /** Two separate for-loop regexes to avoid super-linear backtracking (S5843). */
 // Groups: 1=type/empty, 2=var, 3=start, 4=op, 5=limit
-export const FOR_LOOP_TYPED = /\bfor\s*\(\s*(\w+)\s+(\w+)\s*=\s*(\d+)\s*;\s*\w+\s*([<>]=?)\s*(\w+)\s*;[^)]*\)/g;
-export const FOR_LOOP_BARE = /\bfor\s*\(\s*()(\w+)\s*=\s*(\d+)\s*;\s*\w+\s*([<>]=?)\s*(\w+)\s*;[^)]*\)/g;
+export const FOR_LOOP_TYPED = /\bfor\s*\(\s*(\w+)\s+(\w+)\s*=\s*(\d+)\s*;\s*\w+\s*([<>]=?)\s*(\w+)\s*;[^)]{0,512}\)/g;
+export const FOR_LOOP_BARE = /\bfor\s*\(\s*()(\w+)\s*=\s*(\d+)\s*;\s*\w+\s*([<>]=?)\s*(\w+)\s*;[^)]{0,512}\)/g;
 
 /** Two separate function-def regexes to reduce alternation complexity (S5843). */
-export const FUNCTION_DEF_BASIC = /(?:void|int|bool|byte|long|float|double|char|String)\s+(\w+)\s*\([^)]*\)\s*\{/g;
-export const FUNCTION_DEF_UNSIGNED = /unsigned\s+(?:int|long)\s+(\w+)\s*\([^)]*\)\s*\{/g;
+export const FUNCTION_DEF_BASIC = /(?:void|int|bool|byte|long|float|double|char|String)\s+(\w+)\s*\([^)]{0,512}\)\s*\{/g;
+export const FUNCTION_DEF_UNSIGNED = /unsigned\s+(?:int|long)\s+(\w+)\s*\([^)]{0,512}\)\s*\{/g;
 
 /** Serial configuration patterns. */
 export const SERIAL_PATTERNS = {
@@ -30,15 +30,15 @@ export const SERIAL_PATTERNS = {
 /** Structure patterns. */
 export const STRUCTURE_PATTERNS = {
   SETUP_FUNCTION: /void\s+setup\s*\(\s*\)/,
-  SETUP_ANY: /void\s+setup\s*\([^)]*\)/,
+  SETUP_ANY: /void\s+setup\s*\([^)]{0,512}\)/,
   LOOP_FUNCTION: /void\s+loop\s*\(\s*\)/,
-  LOOP_ANY: /void\s+loop\s*\([^)]*\)/,
+  LOOP_ANY: /void\s+loop\s*\([^)]{0,512}\)/,
 } as const;
 
 /** Performance patterns. */
 export const PERFORMANCE_PATTERNS = {
   WHILE_TRUE: /while\s*\(\s*true\s*\)/,
-  FOR_NO_EXIT: /for *\( *[^;\n]+; *; *[^)\n]+\)/, // NOSONAR S5843
+  FOR_NO_EXIT: /for {0,16}\( {0,16}[^;\n]{1,512}; {0,16}; {0,16}[^)\n]{1,512}\)/, // NOSONAR S5843
   LARGE_ARRAY: /\[\s*(\d{4,})\s*\]/,
 } as const;
 
@@ -179,11 +179,4 @@ export function findLineNumber(code: string, pattern: RegExp): number | undefine
   if (!match) return undefined;
   const upToMatch = code.slice(0, Math.max(0, match.index));
   return upToMatch.split("\n").length;
-}
-
-/**
- * 1-based line number for a character position in a string.
- */
-export function lineAt(code: string, pos: number): number {
-  return code.slice(0, pos).split("\n").length;
 }
