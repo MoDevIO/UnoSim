@@ -14,7 +14,7 @@ Die **Pause/Resume-Funktionalität** ermöglicht es dem Benutzer, die laufende A
 ## 2. Geltungsbereich
 
 - **Backend-Komponenten**: `server/routes/simulation.ws.ts`, `server/services/sandbox-runner.ts`
-- **Frontend-Komponenten**: `client/src/components/features/app-header.tsx`, `client/src/components/simulator/SimulationControls.tsx` und `client/src/components/simulator/ArduinoSimulatorPageLayout.tsx`
+- **Frontend-Komponenten**: `client/src/components/features/app-header.tsx` und `client/src/components/simulator/ArduinoSimulatorPageLayout.tsx`
 - **Shared-Schema**: `shared/schema.ts` (WebSocket-Messages)
 - **UI-Element**: Simulate-Toggle Button (wird zum Pause/Resume-Button)
 - **Trigger**: Benutzerklick auf Pause/Resume Button
