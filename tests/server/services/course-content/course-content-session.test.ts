@@ -9,7 +9,7 @@ import {
 const MiB = 1_048_576;
 
 function limits(overrides: Partial<ParsedTutorSessionConfig> = {}): ParsedTutorSessionConfig {
-  return { ttlMs: 60_000, maxSessions: 100, maxSessionsPerSubject: 5, maxPinnedContentBytes: 64 * MiB, ...overrides };
+  return { ttlMs: 60_000, maxAgeMs: 600_000, maxSessions: 100, maxSessionsPerSubject: 5, maxPinnedContentBytes: 64 * MiB, ...overrides };
 }
 
 function content(revisionChar = "a", contentBytes = 1_000): PinnedTutorCourseContent {
@@ -88,20 +88,49 @@ describe("Course Content Tutor session expiry", () => {
     expect(store.get("subject-a", first)).toBeNull();
     expect(store.get("subject-b", second)).not.toBeNull();
 
-    time.advance(30_000);
+    time.advance(60_000);
     expect(store.stats()).toMatchObject({ sessions: 0, subjects: 0, pinnedRevisions: 0, pinnedContentBytes: 0, expired: 2 });
   });
 
-  it("keeps an absolute lifetime that use does not extend", () => {
+  it("expires an idle session after the TTL", () => {
     const time = clock();
     const store = new TutorCourseContentSessionStore(limits({ ttlMs: 60_000 }), time.now);
     const handle = store.commit("subject-a", content());
 
     time.advance(59_999);
     expect(store.get("subject-a", handle)).not.toBeNull();
+    time.advance(60_000);
+    expect(store.get("subject-a", handle)).toBeNull();
+    expect(store.stats()).toMatchObject({ sessions: 0, expired: 1 });
+  });
+
+  it("renews the TTL on every use", () => {
+    const time = clock();
+    const store = new TutorCourseContentSessionStore(limits({ ttlMs: 60_000, maxAgeMs: 600_000 }), time.now);
+    const handle = store.commit("subject-a", content());
+
+    for (let step = 0; step < 5; step += 1) {
+      time.advance(50_000);
+      expect(store.get("subject-a", handle)).not.toBeNull();
+    }
+    time.advance(60_000);
+    expect(store.get("subject-a", handle)).toBeNull();
+  });
+
+  it("ends a session at the maximum age however often it is used", () => {
+    const time = clock();
+    const store = new TutorCourseContentSessionStore(limits({ ttlMs: 60_000, maxAgeMs: 150_000 }), time.now);
+    const handle = store.commit("subject-a", content());
+
+    time.advance(50_000);
+    expect(store.get("subject-a", handle)).not.toBeNull();
+    time.advance(50_000);
+    expect(store.get("subject-a", handle)).not.toBeNull();
+    time.advance(49_999);
+    expect(store.get("subject-a", handle)).not.toBeNull();
     time.advance(1);
     expect(store.get("subject-a", handle)).toBeNull();
-    expect(store.stats().sessions).toBe(0);
+    expect(store.stats()).toMatchObject({ sessions: 0, pinnedRevisions: 0, expired: 1 });
   });
 
   it("sweeps expired sessions of other subjects on any access", () => {
@@ -229,15 +258,23 @@ describe("Tutor session configuration", () => {
   it("uses bounded defaults", () => {
     expect(parseTutorSessionConfig({}, MiB)).toEqual({
       ttlMs: 3_600_000,
+      maxAgeMs: 28_800_000,
       maxSessions: 1_000,
       maxSessionsPerSubject: 5,
       maxPinnedContentBytes: 64 * MiB,
     });
   });
 
+  it("rejects a maximum age below the TTL", () => {
+    expect(() => parseTutorSessionConfig({ TUTOR_SESSION_TTL_MS: "7200000", TUTOR_SESSION_MAX_AGE_MS: "3600000" }, MiB))
+      .toThrow("TUTOR_SESSION_MAX_AGE_MS must not be below TUTOR_SESSION_TTL_MS");
+  });
+
   it.each([
     ["TUTOR_SESSION_TTL_MS", "59999"],
     ["TUTOR_SESSION_TTL_MS", "86400001"],
+    ["TUTOR_SESSION_MAX_AGE_MS", "59999"],
+    ["TUTOR_SESSION_MAX_AGE_MS", "604800001"],
     ["TUTOR_SESSION_MAX_SESSIONS", "9"],
     ["TUTOR_SESSION_MAX_SESSIONS", "10001"],
     ["TUTOR_SESSION_MAX_PER_SUBJECT", "0"],
