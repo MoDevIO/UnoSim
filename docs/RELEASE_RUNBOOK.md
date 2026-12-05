@@ -174,7 +174,7 @@ npm run check:docs
 ```
 
 **Erwartung:** Alle Markdown-Links, `npm run`-Skripte, in Code-Spans genannten
-Dateien (`server/foo.ts`), Überschriften-Anker und Zeilenlinks (`#L12-L20`)
+Dateien (Pfad in Backticks), Überschriften-Anker und Zeilenlinks (`#L12-L20`)
 existieren. Historische Dokumente (Archiv, Berichte, Pläne) und Namen erzeugter
 Ausgaben sind in `scripts/docs-references.mjs` mit Begründung ausgenommen; eine
 neue Ausnahme braucht dort eine Zeile mit Grund. Die Regeln selbst prüft

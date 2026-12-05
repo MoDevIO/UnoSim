@@ -15,7 +15,7 @@ const HISTORICAL_PREFIXES = [
   "docs/superpowers/",
   "docs/proposals/spike-", // measurements of a past spike
 ];
-const HISTORICAL_FILES = [
+const HISTORICAL_FILES = new Set([
   "CHANGELOG.md",
   "docs/QUALITY_AUDIT.md", // dated report; its measures name files it removed
   "docs/proposals/browser-emulation-plan.md", // plan, deleted when the work is done
@@ -28,7 +28,7 @@ const HISTORICAL_FILES = [
   "docs/proposals/review-tutor-classic-uml-2026-11-13.md",
   "docs/proposals/review-tutor-review-capture-2026-11-11.md",
   "docs/proposals/review-tutor-test-completion-2026-11-12.md",
-];
+]);
 
 /**
  * Names a document may use without the file being in the repository, each with
@@ -77,7 +77,7 @@ const FILE_EXTENSION = /\.(md|ts|tsx|mjs|cjs|js|json|yml|yaml|sh|svg|css|html|pr
 const NOT_A_PATH = /[*<>{}$|()\\]/;
 
 function isHistorical(file) {
-  return HISTORICAL_FILES.includes(file) || HISTORICAL_PREFIXES.some((prefix) => file.startsWith(prefix));
+  return HISTORICAL_FILES.has(file) || HISTORICAL_PREFIXES.some((prefix) => file.startsWith(prefix));
 }
 
 function isKnownAbsent(path, documentFile) {
@@ -104,8 +104,17 @@ export function headingSlug(heading) {
 
 function headingSlugs(text) {
   const slugs = new Set();
-  for (const match of text.matchAll(/^#{1,6}[ \t]+(.+?)[ \t]*$/gm)) slugs.add(headingSlug(match[1]));
+  for (const line of text.split("\n")) {
+    const heading = /^#{1,6}[ \t]+(\S.*)$/.exec(line);
+    if (heading) slugs.add(headingSlug(heading[1]));
+  }
   return slugs;
+}
+
+/** `file.ts:12` and `file.md#heading` name the file `file.ts` / `file.md`. */
+function stripLocation(token) {
+  const cut = token.search(/[#:]/);
+  return cut === -1 ? token : token.slice(0, cut);
 }
 
 /** A path named in a code span: does something in the repository carry it? */
@@ -121,7 +130,7 @@ function codeSpanProblems(file, text, tracked, basenames) {
   const problems = [];
   withoutFences(text).split("\n").forEach((line, index) => {
     for (const match of line.matchAll(/`([^`\s]+)`/g)) {
-      const token = match[1].replace(/[#:].*$/, "").replace(/^\.\//, "");
+      const token = stripLocation(match[1]).replace(/^\.\//, "");
       const looksLikeFile = FILE_EXTENSION.test(token) && !NOT_A_PATH.test(token) && !token.startsWith("http") && !token.startsWith("/");
       const bareExtension = token.startsWith(".") && !token.includes("/");
       if (!looksLikeFile || bareExtension || isKnownAbsent(token, file)) continue;
