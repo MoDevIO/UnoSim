@@ -71,8 +71,9 @@ Bei Änderungen zuerst die zuständige normative Quelle aktualisieren.
 
 ## Offene Punkte und Berichte (nicht normativ)
 
-- [OPEN_POINTS.md](OPEN_POINTS.md) – geprüfte offene Entscheidungen und
-  zurückgestellte Punkte.
+- [OPEN_POINTS.md](OPEN_POINTS.md) – die eine Liste für alles Offene:
+  priorisierte Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und
+  Wartung.
 - [QUALITY_AUDIT.md](QUALITY_AUDIT.md) – einmaliges Qualitätsaudit mit
   priorisiertem Handlungsplan (Stand `2026-11-30`).
 - [PROJEKTBERICHT.md](PROJEKTBERICHT.md) – kompakter Bericht zu Entwicklung,
