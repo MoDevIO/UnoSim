@@ -21,7 +21,6 @@ Statuswerte: `BLOCKED_DECISION` (wartet auf eine Entscheidung) · `DEFERRED`
 | ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
 |---|---|---|---|---|---|
 | S1-ASM | Die GAS-Direktive `.include` im Inline-Assembler gibt die ersten Zeichen jeder Zeile einer lesbaren Datei als Fehlermeldung aus. Ein Textfilter lässt sich per String-Konkatenation umgehen. Im Docker-Profil kompiliert der REST-Compile seit P2.4 in der Compile-Sandbox (nur Dateien des öffentlichen Images lesbar); offen bleibt das lokale Profil (ein Entwickler, Loopback), Restrisiko in [SECURITY.md](SECURITY.md). | gering | Marker-Präfix in der Assemblermeldung reproduziert; Vertragstest `compile-sandbox-contract.test.ts` | BLOCKED_DECISION | Annahme von ADR 0010 durch die Maintainer; lokales Profil bewusst ohne Sandbox |
-| R10-HANDSHAKE | [EXTERNAL_API.md](EXTERNAL_API.md) beschreibt einen initialen `handshake` mit `protocolVersion`. Der Server sendet ihn nur, wenn der Client eine `testRunId` mitschickt. | gering | [simulation.ws.ts:889-895](../server/routes/simulation.ws.ts#L889-L895) | BLOCKED_DECISION | Handshake immer senden (Schemaänderung, `testRunId` optional) oder Vertragstext anpassen |
 
 ## Produktentscheidungen
 
