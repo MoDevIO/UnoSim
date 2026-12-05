@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TutorUmlPreview } from "@/components/simulator/tutor-uml-preview";
 import { acceptTutorUmlImage, boundTutorUmlResponse, normalizeTutorUmlPayload } from "@/lib/tutor-uml-image";
@@ -32,6 +32,9 @@ it("uses one Blob image at natural size, shares it with zoom, returns focus on E
   expect(img).toHaveAttribute("src", "blob:uml");
   expect(img).toHaveAttribute("width", "800");
   expect(img.style.maxWidth).toBe("none");
+  // In the question the image fits the panel down to 70 % of its natural width; the zoom keeps the natural width.
+  expect(img.style.width).toContain("100%");
+  expect(img.style.width).toContain("* 0.7");
   expect(view.container.querySelector("svg")).toBeNull();
   fireEvent.load(img);
   const trigger = screen.getByRole("button", { name: "UML-Grafik vergrößern" });
@@ -39,6 +42,8 @@ it("uses one Blob image at natural size, shares it with zoom, returns focus on E
   await user.click(trigger);
   expect(screen.getByRole("dialog", { name: "UML-Grafik zur aktuellen Frage" })).toBeInTheDocument();
   expect(screen.getAllByRole("img").every((node) => node.getAttribute("src") === "blob:uml")).toBe(true);
+  const zoomed = within(screen.getByRole("dialog")).getByRole("img");
+  expect(zoomed.style.width).not.toContain("100%");
   await user.keyboard("{Escape}");
   await waitFor(() => expect(trigger).toHaveFocus());
   expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
