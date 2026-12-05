@@ -282,7 +282,8 @@ function selectRemediation(context: RatingSelectionContext): { concept: Curricul
     const target = topic.concepts.find(({ id }) => id === scaffoldQuestion.concept);
     if (target) return { concept: target, question: scaffoldQuestion, scaffold };
   }
-  return chooseQuestionInConcept(topic, facts, concept, currentQuestion, usedQuestionIds, difficulty, context.strategy);
+  return chooseQuestionInConcept(topic, facts, concept, currentQuestion, usedQuestionIds, difficulty, context.strategy)
+    ?? selectOtherConceptQuestion(context);
 }
 
 function selectClarification(context: RatingSelectionContext): { concept: CurriculumConcept; question: CurriculumQuestion } | null {
@@ -290,7 +291,21 @@ function selectClarification(context: RatingSelectionContext): { concept: Curric
   const indicatorQuestion = strategy?.clarification === "new-indicator"
     ? topic.questions.find((question) => question.concept === concept.id && question.indicator !== currentQuestion.indicator && questionApplies(question, facts) && !usedQuestionIds.has(question.id))
     : topic.questions.find((question) => question.concept === concept.id && question.indicator === currentQuestion.indicator && questionApplies(question, facts) && !usedQuestionIds.has(question.id));
-  return indicatorQuestion ? { concept, question: indicatorQuestion } : chooseQuestionInConcept(topic, facts, concept, currentQuestion, usedQuestionIds, difficulty, strategy);
+  return indicatorQuestion
+    ? { concept, question: indicatorQuestion }
+    : chooseQuestionInConcept(topic, facts, concept, currentQuestion, usedQuestionIds, difficulty, strategy) ?? selectOtherConceptQuestion(context);
+}
+
+/**
+ * A weak or medium answer in a Concept that has no fresh question left must not end LEARN while the Topic
+ * still offers questions (LearningQuestions SSOT, LEARN transitions): the next unmastered Concept whose
+ * prerequisites are mastered continues the dialog. The weak Concept stays unmastered and can be asked again later.
+ */
+function selectOtherConceptQuestion(context: RatingSelectionContext): { concept: CurriculumConcept; question: CurriculumQuestion } | null {
+  const { topic, facts, concept, observations, usedQuestionIds, difficulty, strategy } = context;
+  const nextConcept = selectNextConcept(topic, facts, observations, usedQuestionIds, concept.id, strategy);
+  const question = nextConcept ? selectQuestion(topic, nextConcept, facts, usedQuestionIds, difficulty, undefined, strategy) : null;
+  return nextConcept && question ? { concept: nextConcept, question } : null;
 }
 
 function selectAdvance(context: RatingSelectionContext): { concept: CurriculumConcept; question: CurriculumQuestion } | null {
