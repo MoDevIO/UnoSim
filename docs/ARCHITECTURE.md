@@ -28,7 +28,7 @@ Diese Datei beschreibt die grundlegende Architektur von UnoSim mit Fokus auf Dat
   umgesetzten Stand. Bis zur Annahme können die Maintainer Entscheidungen
   daraus noch ändern.
 - Externe iframe-API-Verträge liegen in `EXTERNAL_API.md`; Feature-Details liegen in den thematischen SSOT-Dateien unter `../ssot/`.
-- Versionsverträge: REST `1.1.0` (`1.0.0` weiterhin akzeptiert; `Accept-Version`/`X-UnoSim-API-Version`), WebSocket `1.0.0` (`handshake.protocolVersion`) und iframe `postMessage` `1.5.0`; inkompatible Änderungen benötigen eine neue Major-Version und Migration.
+- Versionsverträge: REST `1.1.0` (`1.0.0` weiterhin akzeptiert; `Accept-Version`/`X-UnoSim-API-Version`), WebSocket `1.0.0` (`handshake.protocolVersion`, nur für Verbindungen mit `testRunId`) und iframe `postMessage` `1.5.0`; inkompatible Änderungen benötigen eine neue Major-Version und Migration.
 - Neben normativer Dokumentation enthält der Tree als historisch oder nicht
   normativ gekennzeichnete Analysen, Pläne und Berichte (Kennzeichnung im
   Dokumentkopf). Sie beschreiben einen Stand oder eine Entscheidungsgrundlage,
