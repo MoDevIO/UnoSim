@@ -1,20 +1,54 @@
-# UnoSim – Offene Punkte (OPL)
+# UnoSim – Offene Punkte, TODOs und Ideen (OPL)
 
-> **Nicht normativ.** Enthält nur offene Punkte. Jeder Punkt wurde am
-> 2026-10-11 gegen `main` @ `4dcc1ae9` geprüft. Erledigte Punkte werden aus
-> dieser Liste entfernt; die abgeschlossene Refactoring-Serie mit Verlauf steht
-> in [archive/refactoring/REFACTORING_OPL.md](archive/refactoring/REFACTORING_OPL.md).
-> Die Punkte der Browser-Emulation (`EMU-*`, `AVR8JS-PATCHES`,
-> `EDITOR-INDENT`) und die Umbauten aus der Refactoring-Analyse vom 2026-10-24
-> (`RUNTIME-STATE-OWNER`, `SOURCE-CONTEXT`, `BUILD-IDENTITY-SERVICE`; die
-> Analyse selbst liegt nicht im Repository) wurden am 2026-10-24 gegen
-> `feature/browser-emulation` geprüft.
+> **Nicht normativ.** Die einzige Stelle für alles Offene: priorisierte
+> Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und Wartung.
+> Stand 2026-12-05 gegen `main` @ `d9e26994f`. Erledigte Punkte werden aus
+> dieser Liste entfernt (Verlauf: `git log`, [CHANGELOG.md](../CHANGELOG.md),
+> [archive/refactoring/REFACTORING_OPL.md](archive/refactoring/REFACTORING_OPL.md)).
+> Die Tabellen ab „Sicherheit und Verträge“ wurden zuletzt am 2026-10-11
+> (Browser-Emulation und Refactoring-Analyse: 2026-10-24) im Detail geprüft;
+> die Auswahl und Reihenfolge oben ist vom 2026-12-05.
 > Normative Verträge bleiben ADRs und SSOTs.
 
 Kein offener Punkt ist mit Risiko „hoch“ bewertet.
 
 Statuswerte: `BLOCKED_DECISION` (wartet auf eine Entscheidung) · `DEFERRED`
-(bewusst zurückgestellt) · `OPEN` (entschieden, noch nicht umgesetzt)
+(bewusst zurückgestellt) · `OPEN` (entschieden, noch nicht umgesetzt) ·
+`HUMAN` (nur eine Person kann es tun, Anleitung verlinkt)
+
+## Priorisierte Reihenfolge
+
+Rang nach Wirkung und Blockadewirkung, nicht nach Aufwand. „Empfehlung“ ist ein
+Vorschlag, keine Entscheidung.
+
+| Rang | ID | Was zu tun ist | Aufwand | Warum jetzt |
+|---|---|---|---|---|
+| 1 | P7.3-TAG | Tag `v2.0.0-beta.1` setzen und pushen (Version und CHANGELOG sind mit #344 gemerged, der Tag fehlt auf `origin`); danach Pilot-Instanz ausrollen. Ablauf: [human-tests.md, Teil 7](proposals/human-tests.md) und [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md). Die Anleitung nennt noch den Branch `feature/browser-emulation`; er ist nicht mehr vorhanden. Der CHANGELOG-Abschnitt `v2.0.0-beta.1` ist vom 2026-10-24, `main` trägt inzwischen viel unter „Unreleased“: entweder den Tag auf den damaligen Merge-Commit von #344 setzen oder eine neue Beta (`beta.2`) schneiden. | 10 min + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
+| 2 | P0.1-ADR | ADR 0009 (Browser-Emulation) und ADR 0010 (Compile-Sandbox) stehen auf `Proposed`; Annahme durch die Maintainer | 30 min Lesen | Beide Verträge sind schon umgesetzt; schließt `S1-ASM` und macht die ADRs verbindlich |
+| 3 | CI-376 | Zeitbudget `unit-coverage` (150 s Limit, [Issue #376](https://github.com/MoDevIO/UnoSim/issues/376)): erst messen (≥ 5 Läufe desselben Commits), dann Tests oder Budget anpassen | 1–2 h | Kann jeden PR rot färben, ohne dass ein Test fehlschlägt |
+| 4 | DEC-QUICK | Fünf kleine Entscheidungen auf einmal treffen: `R10-HANDSHAKE`, `T3`, `D4`, `D5`, `D1` (Tabelle „Produktentscheidungen“). Empfehlung: `T3` Client-Ratings nicht als Mastery-Evidenz zählen (ADR 0007); `D4` gleitende TTL mit absoluter Obergrenze; `D5` vorhandene Grenzen genügen, bis der Pilot das Gegenteil zeigt; `R10-HANDSHAKE` Vertragstext anpassen statt Schema ändern | 1 h Entscheidung, danach je 1 kleiner PR | Alle fünf blockieren nur durch fehlende Antwort; jede Entscheidung ist klein |
+| 5 | AVR8JS-PATCHES | Meldungen an avr8js absetzen (Entwürfe in [human-tests.md, Teil 5](proposals/human-tests.md)) | 30 min | Sechs eigene Korrekturen bleiben sonst bei jedem avr8js-Update ein Risiko |
+| 6 | EXAMPLES-README | README von UnoSim-Examples um das Manifestfeld `board` ergänzen (Text fertig: [human-tests.md, Teil 6](proposals/human-tests.md)); Repository `UnoSim-Examples` | 15 min | Beispielmenü fragt sonst bei Boardwechsel ohne dokumentierten Vertrag |
+| 7 | R10-SSOTREF | Verweis auf `ssot_function_tutor_model_registration.md` entfernen oder Datei versionieren (die Datei fehlt im Repository) | 10 min | Toter Verweis in einer normativen SSOT |
+| 8 | PKG-NAME | `package.json` trägt noch den Template-Namen `rest-express` (Fund aus [QUALITY_AUDIT.md](QUALITY_AUDIT.md), Maßnahme 5); Name und Lockfile angleichen | 10 min | Kosmetik |
+| 9 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
+| 10 | PARSER-COST | Lasttest mit erzeugten krummen Eingaben je Regex-Muster in die Unit-Suite | 0,5 Tag | Einziger Punkt mit Denial-of-Service-Bezug im einen Serverprozess |
+| 11 | A2-DEAD | `acquireCacheLock` und `drain()` samt 48 Testreferenzen entfernen (Teständerung braucht Freigabe) | 2 h | Toter Code; erst nach Freigabe der Teständerung |
+| 12 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
+| 13 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
+| 14 | IDEEN | `EMU-*` und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Siehe Abschnitt „Erweiterungen“ |
+
+Erledigt seit dem Audit vom 2026-11-30 und deshalb nicht mehr offen:
+`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `QA-PROXY`/`R10-PROXY` (#405),
+`QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs`-Override,
+`SimulationControls`, `sonar.sourceEncoding`, Tests für `error-boundary` und
+`safe-error-log-metadata`. Nicht neu geprüft: Puffer des Bundle-Budgets nach #400.
+
+## Kurz-Backlog aus laufenden Pull Requests
+
+Offene PRs sind keine offenen Punkte, nur Arbeit in Bewegung: #417 (Tutor:
+Deklarationen und Aufrufe nach Umgebung einstufen) und #418 (Tutor: UML-Bild
+ganz in der Frage zeigen).
 
 ## Sicherheit und Verträge
 
@@ -56,3 +90,21 @@ Statuswerte: `BLOCKED_DECISION` (wartet auf eine Entscheidung) · `DEFERRED`
 | AVR8JS-PATCHES | Das Paket korrigiert sechs Abweichungen von avr8js 0.21.1 im eigenen Code (RXC beim Schreiben von UCSR0B, REFS2 und GIMSK/GIFR sowie Timer-1-PWM des ATtiny85, Mega-Vektoren und Pin-Change-Verdrahtung). Ein Update von avr8js kann sie brechen oder überflüssig machen; die Meldungen an avr8js stehen aus. | gering | [README des Pakets](../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences) | OPEN | Meldungen an avr8js (Entwürfe in [human-tests.md](proposals/human-tests.md)); vor jedem Update die Korrekturen gegen die Tests prüfen |
 | EDITOR-INDENT | Betrifft nur die **Einrückung beim Tippen** (Enter, Einrückungsregeln von Monaco): Sie rückt `case`-Marken und ein `else` zu einem verschachtelten `if` ohne Klammern nicht wie erwartet ein (die klammerlose Anweisung selbst rückt sie richtig ein, siehe `editor-typing.spec.ts`); Monacos zeilenweise Regeln können diese Fälle nicht unterscheiden. **„Format Code“** ist eine eigene Funktion und rückt diese Fälle nach der Programmstruktur ein ([SSOT CodeFormatting](../ssot/ssot_function_definition_CodeFormatting.md)); wer beim Tippen falsch eingerückt hat, korrigiert es damit. | gering | [arduino-language-configuration.ts](../client/src/lib/editor/arduino-language-configuration.ts), [editor-typing.spec.ts](../e2e/editor-typing.spec.ts) | DEFERRED | Einrückung beim Tippen über einen eigenen `onEnter`-Handler an den Formatter anbinden, oder so lassen |
 | R10-SSOTREF | Die SSOT TutorQualityEvaluation verweist auf `ssot_function_tutor_model_registration.md`, die nicht im Repository liegt. | gering | [TutorQualityEvaluation:23](../ssot/ssot_function_definition_TutorQualityEvaluation.md) | DEFERRED | Datei versionieren oder Verweis entfernen (Owner) |
+
+## Wo liegt was (bewusst nicht in diese Datei verschoben)
+
+Diese Datei führt, was **offen** ist. Alles andere bleibt, wo es ist, weil es
+Beleg, Verfahren oder Vertrag ist und nicht Aufgabe:
+
+| Dokument | Rolle | Warum getrennt |
+|---|---|---|
+| [proposals/human-tests.md](proposals/human-tests.md) | Schritt-für-Schritt-Anleitungen zu den `HUMAN`-Punkten | Verfahren mit Befehlen, zu lang für eine Liste; wird mit dem Browser-Emulationsplan gelöscht |
+| [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan und Verlauf der Browser-Emulation | Historie mit PR-Belegen; wird nach Abschluss gelöscht |
+| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-11-30 | Momentaufnahme; sein Handlungsplan ist bis auf `PKG-NAME` erledigt |
+| [superpowers/](superpowers/) | Pläne, Specs und Prompts je Feature | Entwurfsverlauf, nicht offen |
+| [adr/](adr/), [../ssot/](../ssot/) | Entscheidungen und Verträge | Normativ |
+| GitHub-Issues (#243, #376) | Diskussion zu einzelnen Punkten | Hier nur verlinkt |
+
+**Ideen** gehören in den Abschnitt „Erweiterungen“ (Status `DEFERRED`, mit der
+Frage, die ihre Umsetzung entscheidet). Eine neue Idee beginnt dort als Zeile;
+kommt sie auf die Prioritätenliste, bekommt sie einen Rang.
