@@ -23,7 +23,6 @@ reviews can cite them.
 | Didactic phases, mastery, deepening, extensions | `ssot_function_definition_LearningQuestions.md` |
 | Course Content schemas and loader | `ssot_function_definition_CourseContent.md` |
 | Runtime Tutor invariants (Stage 1 PR gate) | `ssot_function_definition_TutorQualityGates.md` |
-| Model registration | `ssot_function_tutor_model_registration.md` (protected; never edited by Tutor-Quality work) |
 | Corpus, execution runs, deterministic evaluation checks, Judge, report, verdict | this document |
 
 This document operationalizes the didactic model for tests. If it
