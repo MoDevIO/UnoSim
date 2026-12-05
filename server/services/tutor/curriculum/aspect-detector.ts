@@ -14,7 +14,7 @@ export type AspectId = typeof ASPECT_IDS[number];
 /** What a site offers; a question assignment names what it needs (`needs`). */
 export const SITE_FEATURES = [
   "condition", "relational", "variable", "constant", "type", "initial-value", "else-branch", "else-if", "early-return", "nested",
-  "counter", "bound", "index", "parameter", "return-value", "call", "output-value", "input", "output", "pin", "mode", "interval", "state", "repeated",
+  "counter", "bound", "index", "parameter", "return-value", "call", "output-value", "input", "output", "pin", "mode", "interval", "duration", "state", "repeated",
 ] as const;
 export type SiteFeature = typeof SITE_FEATURES[number];
 
@@ -31,7 +31,10 @@ export interface AspectSite {
   readonly has: readonly SiteFeature[];
   /**
    * How hard the site's code is to follow: the cyclomatic complexity of its statement (1 plus one per
-   * decision inside it). The planner prefers simple sites on low levels and complex ones on high levels.
+   * decision inside it). A site that is a single declaration or call (variables, pins, serial, timing) has
+   * no decision of its own, so what surrounds it counts instead: the decisions it stands in, and for a
+   * variable that it changes during the run. The planner prefers simple sites on low levels and complex
+   * ones on high levels.
    */
   readonly complexity: number;
 }
@@ -61,7 +64,7 @@ const LOOP_NODES = new Set(["ForStatement", "WhileStatement", "DoStatement"]);
 const BRANCH_NODES = new Set(["IfStatement", "SwitchStatement"]);
 const NOT_A_NAME = new Set(["HIGH", "LOW", "INPUT", "OUTPUT", "INPUT_PULLUP", "true", "false", "Serial", "LED_BUILTIN"]);
 
-type Site = { function?: string; node: SyntaxNode; code: string; names: string[]; has: Set<SiteFeature> };
+type Site = { function?: string; node: SyntaxNode; code: string; names: string[]; has: Set<SiteFeature>; context?: number };
 type Collected = Record<AspectId, Site[]>;
 
 function kids(node: SyntaxNode): SyntaxNode[] {
@@ -205,6 +208,10 @@ function operatorCount(node: SyntaxNode): number {
   return own + descendants(node).filter(({ name }) => name === "BinaryExpression").length;
 }
 
+const FUNCTION_NODE: ReadonlySet<string> = new Set(["FunctionDefinition"]);
+/** Aspects whose sites are single declarations or calls, rated by what surrounds them. */
+const CONTEXT_ASPECTS: ReadonlySet<AspectId> = new Set(["variables", "pins", "serial", "timing"]);
+
 const DECISION_NODES = new Set(["IfStatement", "ForStatement", "WhileStatement", "DoStatement", "ConditionalExpression"]);
 const SHORT_CIRCUIT_OPERATORS = new Set(["&&", "||", "and", "or"]);
 
@@ -219,7 +226,6 @@ function siteComplexity(source: Source, node: SyntaxNode): number {
   return 1 + [node, ...descendants(node)].filter((child) => isDecision(source, child)).length;
 }
 
-const FUNCTION_NODE = new Set(["FunctionDefinition"]);
 
 /** Walks the tree once and files every node under the aspects it shows. */
 class Collector {
@@ -241,7 +247,27 @@ class Collector {
   }
 
   private add(aspect: AspectId, site: Site): void {
-    if (this.sites[aspect].length < MAX_SITES_PER_ASPECT) this.sites[aspect].push(site);
+    if (this.sites[aspect].length >= MAX_SITES_PER_ASPECT) return;
+    this.sites[aspect].push(CONTEXT_ASPECTS.has(aspect) ? { ...site, context: this.context(aspect, site) } : site);
+  }
+
+  /** What surrounds a single declaration or call: the decisions it stands in, and a variable that changes. */
+  private context(aspect: AspectId, { node, names }: Site): number {
+    let surrounding = 0;
+    for (let parent = node.parent; parent && !FUNCTION_NODE.has(parent.name); parent = parent.parent) {
+      if (isDecision(this.source, parent)) surrounding++;
+    }
+    if (aspect !== "variables" || hasKeyword(node, "const") || !names[0]) return surrounding;
+    return surrounding + (this.writes(names[0]) > 0 ? 1 : 0);
+  }
+
+  /** How often the sketch assigns to or counts a name after its declaration. */
+  private writes(name: string): number {
+    return this.all.filter(({ name: kind, firstChild, lastChild }) => {
+      if (kind !== "AssignmentExpression" && kind !== "UpdateExpression") return false;
+      const target = firstChild?.name === "Identifier" ? firstChild : lastChild;
+      return target?.name === "Identifier" && this.source.of(target) === name;
+    }).length;
   }
 
   private functionName(definition: SyntaxNode | null): string | undefined {
@@ -279,6 +305,8 @@ class Collector {
     for (const { name, array, initialized } of declaredNames(this.source, node)) {
       if (type) this.types.add(type);
       const has = new Set<SiteFeature>(initialized ? ["type", kind, "initial-value"] : ["type", kind]);
+      // A variable the sketch changes after the declaration keeps a value that depends on the passes.
+      if (kind === "variable" && !array && this.writes(name) > 0) has.add("state");
       this.add(array ? "arrays" : "variables", { function: inFunction, node, code, names: [name], has });
       if (owner) this.localScope(node, name, inFunction, code);
       else this.globals.add(name);
@@ -334,7 +362,7 @@ class Collector {
     const args = kids(node).find(({ name }) => name === "ArgumentList");
     const site = { function: inFunction, node, code: this.source.compact(node), names: args ? identifiers(this.source, args) : [] };
     if (PIN_CALLS.has(callee)) this.add("pins", { ...site, has: new Set(["pin", pinFeature(callee)]) });
-    if (TIMING_CALLS.has(callee)) this.add("timing", { ...site, has: new Set(callee.startsWith("delay") ? [] : ["interval"]) });
+    if (TIMING_CALLS.has(callee)) this.add("timing", { ...site, has: new Set([callee.startsWith("delay") ? "duration" : "interval"]) });
     if (callee.startsWith("Serial.")) this.add("serial", { ...site, has: serialFeatures(callee, site.names) });
   }
 
@@ -412,7 +440,7 @@ function serialFeatures(callee: string, argumentNames: readonly string[]): Set<S
 
 function publicSites(source: Source, aspect: AspectId, sites: readonly Site[]): AspectSite[] {
   const seen = new Map<string, number>();
-  return sites.map(({ function: inFunction, node, code, names, has }) => {
+  return sites.map(({ function: inFunction, node, code, names, has, context }) => {
     const base = `${aspect}:${inFunction ?? ""}:${code}`;
     const occurrence = (seen.get(base) ?? 0) + 1;
     seen.set(base, occurrence);
@@ -424,7 +452,7 @@ function publicSites(source: Source, aspect: AspectId, sites: readonly Site[]): 
       code,
       names,
       has: SITE_FEATURES.filter((feature) => has.has(feature)),
-      complexity: siteComplexity(source, node),
+      complexity: siteComplexity(source, node) + (context ?? 0),
     };
   });
 }
