@@ -55,7 +55,8 @@ type SessionEntry = {
   readonly identity: string;
   readonly content: PinnedTutorCourseContent;
   readonly revisionKey: string;
-  readonly expiresAt: number;
+  readonly hardExpiresAt: number;
+  expiresAt: number;
 };
 
 type PinnedRevision = {
@@ -64,7 +65,8 @@ type PinnedRevision = {
 };
 
 /**
- * Subject-owned Tutor sessions with an absolute TTL and three bounds: sessions per
+ * Subject-owned Tutor sessions with a sliding TTL (every use renews it) capped by an absolute
+ * maximum age, and three bounds: sessions per
  * subject, sessions overall, and the Tutor data of distinct pinned revisions.
  * Each map iterates least recently used first; a successful lookup refreshes the
  * session, its subject slot, and its revision. Eviction drops whole sessions, so
@@ -108,7 +110,7 @@ export class TutorCourseContentSessionStore {
 
     const handle = randomUUID();
     const expiresAt = now + this.limits.ttlMs;
-    this.sessions.set(handle, { identity, content, revisionKey, expiresAt });
+    this.sessions.set(handle, { identity, content, revisionKey, hardExpiresAt: now + this.limits.maxAgeMs, expiresAt });
     this.subjects.set(identity, (this.subjects.get(identity) ?? new Set()).add(handle));
     const revision = this.revisions.get(revisionKey) ?? { contentBytes, handles: new Set<string>() };
     if (revision.handles.size === 0) this.pinnedContentBytes += contentBytes;
@@ -124,6 +126,7 @@ export class TutorCourseContentSessionStore {
     const entry = this.sessions.get(handle);
     if (entry?.identity !== identity) return null;
     this.touch(handle, entry);
+    entry.expiresAt = Math.min(this.now() + this.limits.ttlMs, entry.hardExpiresAt);
     return entry.content;
   }
 
@@ -156,7 +159,7 @@ export class TutorCourseContentSessionStore {
     if (this.remove(handle)) this.evicted[reason] += 1;
   }
 
-  /** Expiry is absolute; the scan runs only once the earliest known expiry has passed. */
+  /** Renewal only moves an expiry later, so the earliest known expiry stays a lower bound; the scan runs once it has passed. */
   private sweepExpired(now: number): void {
     if (now < this.nextExpiryAt) return;
     let nextExpiryAt = Number.POSITIVE_INFINITY;
