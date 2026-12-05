@@ -271,6 +271,26 @@ describe("mastery progression domain classification", () => {
       .resolves.toMatchObject({ learningPhase: "DEEPEN", activeTopicId: source.id });
   });
 
+  it("ignores ratings in the dialog history sent by the browser (ADR 0007)", async () => {
+    const source = await topic();
+    const state = createTutorProgressionState(revision);
+    const history: TutorDialogTurn[] = source.questions.map((question) => ({
+      question: question.text ?? question.id,
+      questionId: question.id,
+      answer: "Antwort",
+      responseStyle: "normal",
+      answerRating: 5,
+    }));
+    const result = await plannerWithCourseContent(async () => ({
+      revision,
+      progressionState: state,
+      tutor: { status: "valid" as const, manifest: { schemaVersion: 1 as const, topics: [], strategies: [] }, topics: [source], strategies: [] },
+    })).planInitial({ code: "int values[] = {1, 2};", history, difficulty: 30 });
+    expect(result).not.toMatchObject({ learningPhase: "DEEPEN" });
+    expect(state.masteredTopicIds).toEqual([]);
+    expect(state.masteryEvidence[source.id] ?? []).toEqual([]);
+  });
+
   it("returns a controlled DEEPEN exhaustion result instead of free Tutor fallback", async () => {
     const source = await topic();
     const state = createTutorProgressionState(revision);
