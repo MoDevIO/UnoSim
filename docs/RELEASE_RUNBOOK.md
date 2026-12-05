@@ -333,31 +333,30 @@ git push origin vX.Y.Z
 
 ## Vorabversionen und v2.0.0 (Browser-Emulation)
 
-V2 entsteht im Integrationsbranch `feature/browser-emulation`
+V2 entsteht seit dem Merge des Integrationsbranchs `feature/browser-emulation` in `main`
 ([Plan, Abschnitt 9](proposals/browser-emulation-plan.md#9-rollout-und-rückfall)).
 Bis zum Abschluss gilt:
 
 | Version | Branch | Voraussetzung | Einsatz |
 | --- | --- | --- | --- |
 | `v1.0.x` | Arbeitsbranch → `main` | Pflichtgates | Unterricht, Referenz und Rückkehr |
-| `v2.0.0-beta.N` | `feature/browser-emulation` | M1, Compile-Sandbox (P2.4), Deployment (P7.2), Pflichtgates | Pilot-Instanz neben der V1-Instanz, Browser-Emulation Standard (`UNOSIM_DEFAULT_RUNTIME=browser`), „Legacy“ wählbar |
-| `v2.0.0-rc.N` | `feature/browser-emulation` | alle Abnahmekriterien unten, Funktionsstopp im Integrationsbranch | letzte Erprobung im Unterricht, nur Fehlerbehebungen |
-| `v2.0.0` | Merge-Commit `feature/browser-emulation` → `main` | ein Release-Kandidat ohne neue Befunde über mindestens zwei Wochen Unterricht | Standardbetrieb |
+| `v2.0.0-beta.N` | `main` | M1, Compile-Sandbox (P2.4), Deployment (P7.2), Pflichtgates | Pilot-Instanz neben der V1-Instanz, Browser-Emulation Standard (`UNOSIM_DEFAULT_RUNTIME=browser`), „Legacy“ wählbar |
+| `v2.0.0-rc.N` | `main` | alle Abnahmekriterien unten, Funktionsstopp für neue Funktionen | letzte Erprobung im Unterricht, nur Fehlerbehebungen |
+| `v2.0.0` | Tag auf `main` | ein Release-Kandidat ohne neue Befunde über mindestens zwei Wochen Unterricht | Standardbetrieb |
 
 **Ablauf einer Vorabversion** (Release Manager):
 
-1. Im Integrationsbranch per PR `package.json`/`package-lock.json`
+1. Auf `main` per PR `package.json`/`package-lock.json`
    (`npm version <version> --no-git-tag-version`) und `CHANGELOG.md` auf die
    Version setzen; der CHANGELOG nennt Verhaltensänderungen ausdrücklich.
 2. Pflichtgates auf dem Merge-Commit grün (CI und `./run-tests.sh`).
 3. Annotierten Tag auf diesen Commit setzen und pushen:
-   `git tag -a v2.0.0-beta.1 -m "UnoSim v2.0.0-beta.1" && git push origin v2.0.0-beta.1`.
+   `git tag -a v2.0.0-beta.2 -m "UnoSim v2.0.0-beta.2" && git push origin v2.0.0-beta.2`.
 4. Images aus demselben Commit bauen (`unosim-server`, `unosim-sandbox`,
    `unosim-compile-sandbox`) und die Pilot-Instanz nach
    [INSTALL_SERVER.md](INSTALL_SERVER.md) mit `UNOSIM_DEFAULT_RUNTIME=browser`
    ausrollen; die V1-Instanz bleibt unverändert.
-5. Befunde aus dem Unterricht als Issues; Behebungen als PRs in den
-   Integrationsbranch.
+5. Befunde aus dem Unterricht als Issues; Behebungen als PRs gegen `main`.
 
 **Abnahmekriterien für `v2.0.0`:**
 
@@ -375,8 +374,7 @@ Bis zum Abschluss gilt:
 
 **Nach `v2.0.0`:** V1-Fehlerbehebungen nur noch in `release/v1.x` ab dem
 letzten V1-Tag, ein Semester lang und nur für sicherheits- oder
-unterrichtskritische Fehler. `main` wird bis dahin mindestens alle zwei Wochen
-per Merge (nie per Rebase) in den Integrationsbranch übernommen.
+unterrichtskritische Fehler.
 
 ---
 
@@ -419,6 +417,7 @@ Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene).
 | --- | --- | --- |
 | 1.0.0 | 2026-09-06 | Initiale normative Runbook-Version; der aktuelle Implementierungsstand ist in den verlinkten Architektur-, Security- und Skalierungsdokumenten beschrieben. |
 | 1.1.0 | 2026-10-24 | Vorabversionen aus dem Integrationsbranch, Abnahmekriterien für v2.0.0, V1-Pflege über `release/v1.x` (Plan Browser-Emulation, P7.3). |
+| 1.2.0 | 2026-12-05 | Der Integrationsbranch ist in `main` aufgegangen; Vorabversionen und `v2.0.0` werden auf `main` getaggt. |
 
 ---
 
