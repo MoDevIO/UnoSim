@@ -666,7 +666,6 @@ function sessionHistory(
 ): TutorDialogTurn[] {
   const textById = new Map(topic.questions.map((question) => [question.id, question.text ?? question.template ?? question.id]));
   const mastery = state.masteryEvidence[topic.id] ?? [];
-  const storedRatingIds = new Set(mastery.map(({ questionId }) => questionId));
   const evidenceTurns = [
     ...mastery.map((observation) => ({ observation, rated: true })),
     ...(state.postMasteryEvidence[topic.id] ?? []).map((observation) => ({ observation, rated: false })),
@@ -684,11 +683,12 @@ function sessionHistory(
     answer: "",
     responseStyle: "normal",
   }));
+  // The dialog turns come from the browser. Their ratings never count as mastery evidence (ADR 0007):
+  // only the evidence the server recorded does. A turn stays a used question, without a rating.
   const dialogTurns = history.map((turn) => {
+    const { answerRating: _clientRating, ...unrated } = turn;
     const questionId = resolveTurnQuestion(topic, turn)?.id;
-    if (questionId === undefined || !storedRatingIds.has(questionId)) return turn;
-    const { answerRating: _storedInstead, ...unrated } = turn;
-    return { ...unrated, questionId };
+    return questionId === undefined ? unrated : { ...unrated, questionId };
   });
   return [...evidenceTurns, ...leftTurns, ...dialogTurns];
 }
