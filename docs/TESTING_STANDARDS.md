@@ -184,18 +184,27 @@ validates both `lcov` files and requires at least 90 % line coverage for
 ### Application coverage pass
 
 The application pass of `npm run test:coverage` (`unit-client`, `unit-node`,
-`unit-node-http`; budget `unit-coverage`) has a warning at 100 s and a hard
-fail at 180 s. It was 75 s / 120 s until 2026-10-25 and 100 s / 150 s until
-2026-11-13.
+`unit-node-http`; budget `unit-coverage`) has a warning at 180 s and a hard
+fail at 240 s. It was 75 s / 120 s until 2026-10-25, 100 s / 150 s until
+2026-11-13 and 100 s / 180 s until 2026-12-07.
 
-The hard fail was raised to 180 s because the runner, not the suite, decided
+The limits were raised on 2026-12-07 by maintainer decision
+([#376](https://github.com/MoDevIO/UnoSim/issues/376)), although the paragraph
+on the 150 s limit below had asked to split the pass instead. 34 CI runs from
+2026-12-02 to 2026-12-07 took 105 s to 180 s (median 133 s), 9 of them more than
+170 s and one 179.9 s. The times form two groups, about 105–140 s and 168–180 s,
+and in the slow group the large files are slower alike, which points to the
+runner rather than to single tests. 240 s keeps about 33 % headroom over the
+slowest run. The warning moved to 180 s because at 100 s it fired on every run.
+A run above 180 s is the signal to split the pass.
+
+Before that, the hard fail was raised to 180 s because the runner, not the suite, decided
 whether the pass stayed under 150 s. Between 2026-11-10 and 2026-11-13 the pass
 took 101 s to 168 s on the runners; the same commit took 167.9 s and, rerun,
 104.2 s. A slow runner stretches every file by about the same factor (median
 1.34× to 1.65×), including environment setup and imports, which no test change
 reaches. Two rounds of test speedups (PRs #380 and #381) cut the local pass by
-about 12–20 % but could not absorb that spread. The warning stays at 100 s and
-still shows the trend; no test was removed or skipped.
+about 12–20 % but could not absorb that spread. No test was removed or skipped.
 
 Before that change, measured on the GitHub
 runners, 14 runs: 78 s to 120 s; on 2026-10-25 every run was between 115.8 s
@@ -205,9 +214,7 @@ was set (3,658 tests), V8 coverage costs roughly 50 % more than the plain pass
 (`test:unit:app`, 80 s on the runner, limits unchanged), and no single test
 dominates: the three slowest files take about a third of the summed file time
 (compile tests with a faked CLI at roughly 150 ms per compile). The 150 s limit
-kept 25 % headroom over the slowest run seen then. A run that approaches
-180 s on a normal runner is the signal to split the pass or speed up the
-slowest files, not to raise the limit again.
+kept 25 % headroom over the slowest run seen then.
 
 Emulator tests should keep simulated time short: about 1 ms of simulated time
 costs roughly 1 ms of wall time without coverage and 5–25 ms with it.
