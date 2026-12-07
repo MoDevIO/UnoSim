@@ -54,6 +54,39 @@ describe("aspect detector", () => {
     expect(complexity("const int ledPin = 13;\nvoid setup() {}\nvoid loop() {}", "variables")).toEqual([1]);
   });
 
+  it("rates a single declaration or call by what surrounds it", () => {
+    const complexity = (code: string, aspect: AspectId) => detectAspects(code).find(({ id }) => id === aspect)?.sites.map((site) => site.complexity);
+    const sketch = [
+      "const int led = 13;", "int count = 0;", "int shown = 0;",
+      "void setup() { pinMode(led, OUTPUT); Serial.begin(9600); }",
+      "void loop() { count++; delay(100); if (digitalRead(2) == LOW) { digitalWrite(led, HIGH); Serial.println(count); delay(10); } }",
+    ].join("\n");
+    // A constant and a variable nobody changes are the plainest; one that changes during the run is harder.
+    expect(complexity(sketch, "variables")).toEqual([1, 2, 1]);
+    // A call in setup() stands in no decision; the one that is tested and the one in the branch stand in one.
+    expect(complexity(sketch, "pins")).toEqual([1, 2, 2]);
+    expect(complexity(sketch, "serial")).toEqual([1, 2]);
+    expect(complexity(sketch, "timing")).toEqual([1, 2]);
+    // Statements with a decision of their own are rated by it alone, wherever they stand.
+    expect(complexity("void setup() {}\nvoid loop() { while (digitalRead(2)) { if (digitalRead(3)) { delay(1); } } }", "branching")).toEqual([2]);
+  });
+
+  it("marks a variable the sketch changes after its declaration as state", () => {
+    const sketch = "const int led = 13;\nint count = 0;\nint shown = 0;\nvoid setup() {}\nvoid loop() { count++; shown; int local = 1; local = 2; }";
+    const has = (name: string) => detectAspects(sketch).find(({ id }) => id === "variables")?.sites.find(({ names }) => names[0] === name)?.has ?? [];
+    expect(has("count")).toContain("state");
+    expect(has("local")).toContain("state");
+    expect(has("shown")).not.toContain("state");
+    expect(has("led")).not.toContain("state");
+  });
+
+  it("tells a fixed wait from a clock reading", () => {
+    const has = (call: string) => detectAspects(`void setup() {}\nvoid loop() { ${call}; }`).find(({ id }) => id === "timing")?.sites[0]?.has;
+    expect(has("delay(100)")).toEqual(["duration"]);
+    expect(has("delayMicroseconds(5)")).toEqual(["duration"]);
+    expect(has("unsigned long now = millis()")).toEqual(["interval"]);
+  });
+
   it("gives a site an id that survives a shifted line", () => {
     const shifted = `// a new first line\n${TEMPERATURE_CONTROLLER}`;
     const siteIds = (code: string) => detectAspects(code).flatMap(({ sites }) => sites.map(({ id }) => id));
