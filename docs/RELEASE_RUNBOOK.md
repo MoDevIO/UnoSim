@@ -356,7 +356,7 @@ Bis zum Abschluss gilt:
    Version setzen; der CHANGELOG nennt Verhaltensänderungen ausdrücklich.
 2. Pflichtgates auf dem Merge-Commit grün (CI und `./run-tests.sh`).
 3. Annotierten Tag auf diesen Commit setzen und pushen:
-   `git tag -a v2.0.0-beta.2 -m "UnoSim v2.0.0-beta.2" && git push origin v2.0.0-beta.2`.
+   `git tag -a v2.0.0-beta.3 -m "UnoSim v2.0.0-beta.3" && git push origin v2.0.0-beta.3`.
 4. Images aus demselben Commit bauen (`unosim-server`, `unosim-sandbox`,
    `unosim-compile-sandbox`) und die Pilot-Instanz nach
    [INSTALL_SERVER.md](INSTALL_SERVER.md) mit `UNOSIM_DEFAULT_RUNTIME=browser`

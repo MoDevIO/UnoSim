@@ -1,7 +1,7 @@
 # UnoSim – Kurzbericht
 
 **Stand:** 3. Dezember 2026 · **Repository-Stand:** `ebc1cc337`  
-**Produktversion laut `package.json`:** `2.0.0-beta.2`
+**Produktversion laut `package.json`:** `2.0.0-beta.3`
 
 ## Kurzfassung
 

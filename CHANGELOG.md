@@ -2,6 +2,36 @@
 
 All notable changes to UnoSim. Versions follow [Semantic Versioning](https://semver.org/).
 
+## v2.0.0-beta.3 – 2026-12-07
+
+Third pre-release of version 2, cut from `main`. Contracts as in
+`v2.0.0-beta.2`.
+
+**Update the server together with the Course Content.** UnoSim-Examples `main`
+now uses the site features `duration` and `state` (from commit `f22f88a`). An
+older UnoSim rejects the whole Tutor bundle of that content; examples keep
+working, the Course Content questions are missing. A server without
+`UNOSIM_EXAMPLES_REF` follows `main` and needs this release.
+
+### Changed
+
+- **Tutor picks more telling places** for variables, pins, Serial and timing:
+  a place inside a decision and a variable the sketch changes count as more
+  demanding. A question about a duration is asked of `delay` and
+  `delayMicroseconds` only, not of `millis`.
+
+### Fixed
+
+- **UML diagram in the Tutor question** fills the panel width, down to 70 % of
+  its natural size, and may use 70 % of the window height; a wider diagram
+  scrolls. The zoom keeps the natural size.
+
+### Internal
+
+- The unused compile cache lock API and `drain()` of the gatekeeper are
+  removed. The `unit-coverage` CI budget warns at 180 s and fails at 240 s.
+  ADR 0007, 0009 and 0010 are accepted.
+
 ## v2.0.0-beta.2 – 2026-12-05
 
 Second pre-release of version 2, cut from `main` (the integration branch
@@ -11,6 +41,12 @@ Contracts as in `v2.0.0-beta.1`, plus the changes below.
 
 ### Changed
 
+- **Tutor session stays alive while used:** each request renews the idle time
+  (`TUTOR_SESSION_TTL_MS`, one hour); `TUTOR_SESSION_MAX_AGE_MS` (new, default
+  eight hours) is the upper limit.
+- **Tutor moves on instead of ending:** after a weak or medium answer in a
+  concept without a fresh question, a question of the next open concept
+  follows; the weak concept stays open.
 - **Tutor panel focuses on the current question** (LearningQuestions 10.7–10.9):
   the question, the feedback that belongs to it and the answer field stand
   together; **Senden** is the one primary action. The help (question mark at
@@ -95,6 +131,10 @@ Contracts as in `v2.0.0-beta.1`, plus the changes below.
 
 ### Fixed
 
+- **Ratings sent by the browser no longer count as mastery evidence**; only
+  what the server recorded counts (ADR 0007).
+- **Parsers stay linear on crooked source text:** further patterns could block
+  the server process for 1 to 10 s on a 128 KiB request.
 - **Format Code shows the program's structure** (SSOT CodeFormatting): the
   statement after a brace-less `if`, `else`, `for`, `while` or `do` is indented
   one level deeper, nested ones further, and `else` stays with the `if` it
