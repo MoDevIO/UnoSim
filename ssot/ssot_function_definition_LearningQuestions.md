@@ -842,7 +842,9 @@ Kanonische Artefakte werden vor Arbeit reserviert (64 MiB global, 8 MiB
 Identität, 4 MiB Supportsession); Support und Replay halten private Referenzen
 statt Bildkopien. Gültige Replays werden nicht zur Platzgewinnung verdrängt.
 Browserbilder aktiver/gehaltener Fragen bleiben insgesamt unter 4 MiB. Anzeige
-nur als Blob/`img`, natürliche Schriftgröße, Scrollen und zugänglicher Zoom;
+nur als Blob/`img`, in der Frage
+auf die Panelbreite eingepasst, aber nie unter 70 % der natürlichen Größe,
+sonst Scrollen; zugänglicher Zoom in natürlicher Größe;
 Theme/Weiter/Replay erzeugen keine neue Grafik. Fehler lassen Text, Bewertung
 und Fortschritt nutzbar und verändern die endgültige Frage nicht. Abbruch vor
 Commit bucht keinen Lernschritt und gibt ungebundene Artefakte frei.
@@ -850,7 +852,7 @@ Commit bucht keinen Lernschritt und gibt ungebundene Artefakte frei.
 Review und Debug halten Profil, Vorschlag, Belege, Entscheidungen und Revision
 fest, niemals SVG, private Handles oder rohe Providerantworten. Credential-
 bereinigung und bestehende Erfassungsgrenzen bleiben unverändert. Verbindliches
-Profil und Qualitätsfälle: [freigegebenes Konzept](../docs/superpowers/specs/2026-11-12-tutor-classic-uml-design.md).
+Profil und Qualitätsfälle: [UML-Profil](ssot_function_definition_TutorUmlProfile.md).
 
 #### Legacy-Mermaid ohne ausgehandeltes UML-Profil
 

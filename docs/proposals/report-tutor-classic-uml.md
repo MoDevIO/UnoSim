@@ -1,6 +1,6 @@
 # Klassische UML-Grafiken für Tutorfragen – Arbeitsbericht
 
-Stand: 2026-11-13. Umsetzung, unabhängige Gesamt-/Nachprüfung und sämtliche Abschlussgates bestanden. Kein Commit, kein Push/Merge und keine echten Tutor-/Judge-Aufrufe. Die vorherige Erweiterung „Grafiken immer anfordern“ bleibt im selben Arbeitsbestand erhalten. Maßgeblich ist das [freigegebene Konzept](../superpowers/specs/2026-11-12-tutor-classic-uml-design.md).
+Stand: 2026-11-13. Umsetzung, unabhängige Gesamt-/Nachprüfung und sämtliche Abschlussgates bestanden. Kein Commit, kein Push/Merge und keine echten Tutor-/Judge-Aufrufe. Die vorherige Erweiterung „Grafiken immer anfordern“ bleibt im selben Arbeitsbestand erhalten. Maßgeblich ist das freigegebene Konzept (gelöscht, siehe Git-Historie).
 
 ## Verhalten gegenüber vorher
 

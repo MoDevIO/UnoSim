@@ -77,7 +77,6 @@ Beleg, Verfahren oder Vertrag ist und nicht Aufgabe:
 | [proposals/human-tests.md](proposals/human-tests.md) | Schritt-für-Schritt-Anleitungen zu den `HUMAN`-Punkten | Verfahren mit Befehlen, zu lang für eine Liste; wird mit dem Browser-Emulationsplan gelöscht |
 | [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan und Verlauf der Browser-Emulation | Historie mit PR-Belegen; wird nach Abschluss gelöscht |
 | [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-11-30 | Momentaufnahme; sein Handlungsplan ist erledigt (`PKG-NAME` mit #422) |
-| [superpowers/](superpowers/) | Pläne, Specs und Prompts je Feature | Entwurfsverlauf, nicht offen |
 | [adr/](adr/), [../ssot/](../ssot/) | Entscheidungen und Verträge | Normativ |
 | GitHub-Issues (#243) | Diskussion zu einzelnen Punkten | Hier nur verlinkt |
 

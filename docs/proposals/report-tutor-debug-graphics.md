@@ -90,11 +90,11 @@ Die Browserprüfung deckte außerdem einen überlappenden Debug-Kopf bei umgebro
 
 Die gezielte Browserprüfung ist kein vollständiger Lauf sämtlicher bestehender E2E-, Docker- oder Toolchain-Integrationstests. Es wurde nichts gepusht oder veröffentlicht. Die Laufprotokolle und Screenshots liegen lokal unter `.superpowers/sdd/2026-11-11-tutor-debug-graphics/`; die neuen Unit- und Browserregressionen gehören zum Änderungsumfang.
 
-Maßgeblicher Vertrag: [LearningQuestions-SSOT](../../ssot/ssot_function_definition_LearningQuestions.md). Konzept und Umsetzungsentscheidungen: [Konzept](../superpowers/specs/2026-11-11-tutor-debug-graphics-design.md), [Plan](../superpowers/plans/2026-11-11-tutor-debug-graphics.md).
+Maßgeblicher Vertrag: [LearningQuestions-SSOT](../../ssot/ssot_function_definition_LearningQuestions.md). Konzept und Umsetzungsentscheidungen: Konzept (gelöscht, siehe Git-Historie), Plan (gelöscht, siehe Git-Historie).
 
 ## Etappe 4: Lokaler Tutor-Mitschnitt (2026-11-11)
 
-Umgesetzt nach [Konzept §12](../superpowers/specs/2026-11-11-tutor-debug-graphics-design.md) und [Umsetzungsprompt](../superpowers/prompts/2026-11-11-tutor-review-capture.md); Vertrag in [LearningQuestions §12.7](../../ssot/ssot_function_definition_LearningQuestions.md), Format in [Tutor-Review-Format](../tutor-review-format.md).
+Umgesetzt nach Konzept §12 (gelöscht, siehe Git-Historie) und Umsetzungsprompt (gelöscht, siehe Git-Historie); Vertrag in [LearningQuestions §12.7](../../ssot/ssot_function_definition_LearningQuestions.md), Format in [Tutor-Review-Format](../tutor-review-format.md).
 
 **Ergebnis.** Im Debug-Tab (Kategorie *Tutor*) kopiert **Copy Tutor review** einen Mitschnitt vollständig, unabhängig von Filtern und vom 500er-Puffer: Kopf mit Vollständigkeit und Größe, chronologisches Protokoll (Frage, Antwort, Einstufung, Bewertung, Feedback, Folgefrage, Grafik, Modell), alle gesendeten Codekontexte mit Headern und Board, Legende aus den Tutor-eigenen Rubrik- und Schwierigkeitstexten (`shared/tutor-assessment-guidance.ts`, Prompt-Digest unverändert), JSON und Abschlussmarkierung. Der Server ergänzt im `review`-Block (höchstens 128 KiB) den normalisierten Modellentwurf, Entscheidungen mit Auslöser (`planner-question`, `repetition-fallback`, `retain-open-question`, `planned-question-rejected`, `non-learning-fallback`, `assisted-question-left`), Ergebnisquelle, Sketchfakten, Einstufung, Replay sowie Promptrevision und Template-Digest.
 

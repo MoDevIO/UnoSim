@@ -1,6 +1,6 @@
 # Unabhängige Prüfung: Tutor-Testergänzungen
 
-Stand: 2026-11-12, Branch `feature/tutor-test-completion`, Basis `c60eac9d8` (Merge PR #378), aktueller uncommitteter Working Tree einschließlich neuer Dateien. Geprüft gegen den [Arbeitsplan](../superpowers/plans/2026-11-11-tutor-test-completion.md) und [Sonnet-Auftrag](../superpowers/prompts/2026-11-11-tutor-test-completion-sonnet.md).
+Stand: 2026-11-12, Branch `feature/tutor-test-completion`, Basis `c60eac9d8` (Merge PR #378), aktueller uncommitteter Working Tree einschließlich neuer Dateien. Geprüft gegen den Arbeitsplan (gelöscht, siehe Git-Historie) und Sonnet-Auftrag (gelöscht, siehe Git-Historie).
 
 **Ergebnis: vor Commit als vollständig umgesetzter Auftrag nachbessern.** Drei wesentliche Lücken betreffen die Gültigkeit zweier Qualitätsproben und die Synchronisation eines Browsernachweises. Kein Critical-/Sicherheitsbefund am neuen Evaluator wurde festgestellt. Der Implementierungsbericht ist eine nachvollziehbare Selbstprüfung; seine grünen Läufe ersetzen diese fachlichen Gegenbeispiele nicht.
 
@@ -82,11 +82,11 @@ Keine echten Tutor-/Judge-Anfragen. Browserlauf, Build, Coverage und Sonar wurde
 
 ## 5. Konsequenz
 
-Kein Commit als vollständig abgenommene Testergänzung und keine Git-Integration in diesem Prüflauf. Der [gezielte Nachbesserungsauftrag](../superpowers/prompts/2026-11-12-tutor-test-completion-corrections-sonnet.md) schließt A–C und die kleinere Fake-Abweichung, ohne die bereits belegte Umsetzung erneut aufzubauen. Danach fokussiert nachprüfen und erst bei geschlossenem Befundstand die Commitentscheidung erneuern.
+Kein Commit als vollständig abgenommene Testergänzung und keine Git-Integration in diesem Prüflauf. Der gezielte Nachbesserungsauftrag (gelöscht, siehe Git-Historie) schließt A–C und die kleinere Fake-Abweichung, ohne die bereits belegte Umsetzung erneut aufzubauen. Danach fokussiert nachprüfen und erst bei geschlossenem Befundstand die Commitentscheidung erneuern.
 
 ## 6. Nachbesserung
 
-Stand: 2026-11-12, gleicher Branch, weiterhin uncommittet. Umgesetzt nach dem [Nachbesserungsauftrag](../superpowers/prompts/2026-11-12-tutor-test-completion-corrections-sonnet.md) durch den implementierenden Agenten. Die Befunde in Abschnitt 2 und 3 bleiben als historischer Stand erhalten. Dies ist **keine** erneute unabhängige Prüfung. Modellbudget: 0 Calls.
+Stand: 2026-11-12, gleicher Branch, weiterhin uncommittet. Umgesetzt nach dem Nachbesserungsauftrag (gelöscht, siehe Git-Historie) durch den implementierenden Agenten. Die Befunde in Abschnitt 2 und 3 bleiben als historischer Stand erhalten. Dies ist **keine** erneute unabhängige Prüfung. Modellbudget: 0 Calls.
 
 | Befund | Geschlossener Datenweg beziehungsweise Nachweis | Gegenprobe (Schutz kurz deaktiviert, danach bytegenau wiederhergestellt) |
 | --- | --- | --- |

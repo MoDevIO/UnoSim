@@ -4,7 +4,7 @@ Stand: 2026-11-11. Nicht normativ. Ergebnis: **Nachbesserung erforderlich; noch 
 
 Aktueller Stand nach der vierten unabhängigen Nachprüfung: Die zuletzt offenen drei Restbereiche sind geschlossen; offen bleibt die unten dokumentierte Bereinigung fester Strukturcodes. Frühere Befunde und Nachbesserungen bleiben als Prüfverlauf erhalten.
 
-Geprüft wurde der uncommittete Working Tree auf `feature/tutor-debug-graphics`, einschließlich unversionierter Dateien. Basis und HEAD: `da65ea1b7478c2c8d394fbc0868ae93c74fd42be`. Maßstab: [Konzept §12](../superpowers/specs/2026-11-11-tutor-debug-graphics-design.md), [Umsetzungsprompt](../superpowers/prompts/2026-11-11-tutor-review-capture.md) und LearningQuestions-SSOT §12.7.
+Geprüft wurde der uncommittete Working Tree auf `feature/tutor-debug-graphics`, einschließlich unversionierter Dateien. Basis und HEAD: `da65ea1b7478c2c8d394fbc0868ae93c74fd42be`. Maßstab: Konzept §12 (gelöscht, siehe Git-Historie), Umsetzungsprompt (gelöscht, siehe Git-Historie) und LearningQuestions-SSOT §12.7.
 
 Die unabhängige Prüfung erfolgte durch einen getrennten Agenten mit frischem Kontext; der Hauptagent prüfte zusätzlich Secret-Ausschluss, Vollständigkeit und konkrete Grenzfälle. Produktcode und bestehende Tests wurden bei dieser Nachprüfung nicht verändert. Reproduktionen verwendeten ausschließlich synthetische Daten und lokale Modulaufrufe, keine Provideranfragen oder echten Zugangsdaten.
 
