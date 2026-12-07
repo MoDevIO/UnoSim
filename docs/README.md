@@ -50,11 +50,10 @@ eigenen Reverse Proxy gilt [INSTALL_SERVER.md](INSTALL_SERVER.md).
 
 ## Entscheidungen und Fachverträge
 
-- [adr/](adr/) – akzeptierte Architekturentscheidungen. Als Entwurf
-  (`Proposed`) liegen dort
+- [adr/](adr/) – akzeptierte Architekturentscheidungen, darunter
   [ADR 0009](adr/0009-browser-emulation-runtime.md) (Browser-Emulation als
   Laufzeit) und [ADR 0010](adr/0010-compile-sandbox-and-flash-artifact.md)
-  (Compile-Sandbox und Flash-Abbild); sie gelten erst nach ihrer Annahme.
+  (Compile-Sandbox und Flash-Abbild).
 - [../ssot/](../ssot/) – fachliche Single Sources of Truth für UI und Verhalten,
   für die Browser-Emulation vor allem
   [Boards](../ssot/ssot_function_definition_Boards.md) (Katalog, Pinbelegung,
