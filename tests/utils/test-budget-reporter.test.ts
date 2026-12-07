@@ -78,14 +78,14 @@ describe("TestBudgetReporter", () => {
     return JSON.parse(readFileSync(metricsPath, "utf8")) as Metrics;
   }
 
-  it("configures the application coverage pass with a 100-second warning and a 180-second hard-fail budget", () => {
+  it("configures the application coverage pass with a 180-second warning and a 240-second hard-fail budget", () => {
     const packageJson = JSON.parse(readFileSync(path.join(process.cwd(), "package.json"), "utf8")) as {
       scripts: Record<string, string>;
     };
     const coverageScript = packageJson.scripts["test:coverage"];
 
-    // Measured on the runners (docs/TESTING_STANDARDS.md, "Application coverage pass"): 101 s to 168 s.
-    expect(coverageScript).toContain("TEST_BUDGET_SUITE=unit-coverage TEST_BUDGET_WARN_MS=100000 TEST_BUDGET_FAIL_MS=180000");
+    // Measured on the runners (docs/TESTING_STANDARDS.md, "Application coverage pass"): 105 s to 180 s.
+    expect(coverageScript).toContain("TEST_BUDGET_SUITE=unit-coverage TEST_BUDGET_WARN_MS=180000 TEST_BUDGET_FAIL_MS=240000");
     expect(coverageScript).toContain("TEST_BUDGET_SUITE=unit-emulator-coverage TEST_BUDGET_WARN_MS=60000 TEST_BUDGET_FAIL_MS=120000");
   });
 

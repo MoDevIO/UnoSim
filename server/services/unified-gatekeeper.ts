@@ -1,12 +1,11 @@
 /**
- * Unified Gatekeeper - Concurrency & Cache Management
+ * Unified Gatekeeper - Compile Concurrency
  * 
  * Centralized system for:
  * 1. Compile slot allocation (semaphore-based)
- * 2. Cache Read-Write locking (multiple readers, single writer)
- * 3. TTL-based deadlock prevention (auto-release after timeout)
- * 4. Priority queuing (system checks prioritized over regular tasks)
- * 5. Event-driven architecture (eliminates polling overhead)
+ * 2. TTL-based deadlock prevention (auto-release after timeout)
+ * 3. Priority queuing (system checks prioritized over regular tasks)
+ * 4. Event-driven architecture (eliminates polling overhead)
  * 
  * Replaces the previous dual-gatekeeper pattern with atomic, deadlock-safe operations.
  * Performance: O(1) event notification instead of O(n) polling overhead.
@@ -21,14 +20,6 @@ import { EventEmitter } from "node:events";
 export enum TaskPriority {
   HIGH = 0,    // System health checks, cleanup, user interactions
   NORMAL = 1,  // Regular compilations
-}
-
-interface CacheLockEntry {
-  key: string;
-  lockType: "read" | "write";
-  acquiredAt: number;
-  expiresAt: number;
-  owner: string;
 }
 
 interface CompileSlotEntry {
@@ -70,9 +61,6 @@ export class UnifiedGatekeeper extends EventEmitter {
   private readonly activeSlots: Map<string, CompileSlotEntry> = new Map();
   private compileQueue: QueuedTask[] = [];
   
-  // Cache locks: key -> [lock entries]
-  private readonly cacheLocks: Map<string, CacheLockEntry[]> = new Map();
-  
   // Lock monitoring
   private lockCheckInterval: NodeJS.Timeout | null = null;
   private readonly lockTTL = config.timeouts.gatekeeperLockTTLMs;
@@ -86,7 +74,6 @@ export class UnifiedGatekeeper extends EventEmitter {
   // Statistics
   private stats = {
     totalCompileSlotRequests: 0,
-    totalCacheLockRequests: 0,
     expiredLocks: 0,
     deadlocksAvoided: 0,
   };
@@ -94,7 +81,7 @@ export class UnifiedGatekeeper extends EventEmitter {
   constructor(maxConcurrent?: number) {
     super();
     
-    // Allow unlimited event listeners for high-contention scenarios (200+ waiters)
+    // No listener limit: observers of "slot_released" are unbounded
     this.setMaxListeners(0);
     
     // In worker threads, disable gatekeeper since the worker pool controls concurrency
@@ -167,7 +154,7 @@ export class UnifiedGatekeeper extends EventEmitter {
         );
 
         // Return release function bound to this owner
-        resolve(this.createReleaseFunction(ownerId, "compile"));
+        resolve(this.createReleaseFunction(ownerId));
       };
 
       if (this.availableSlots > 0) {
@@ -238,104 +225,6 @@ export class UnifiedGatekeeper extends EventEmitter {
   }
 
   /**
-   * Clean up timeout and event listener after a cache lock is acquired or timed out.
-   */
-  private _cleanupLockWaiter(
-    key: string,
-    timeoutHandle: NodeJS.Timeout | null,
-    eventListener: (() => void) | null,
-  ): void {
-    if (timeoutHandle) clearTimeout(timeoutHandle);
-    if (eventListener) this.off(`cache_lock_released:${key}`, eventListener);
-  }
-
-  /**
-   * Acquire a cache lock (read or write)
-   * Read locks: multiple readers allowed
-   * Write locks: exclusive, no other locks allowed
-   * Uses event-driven approach - no polling overhead
-   */
-  async acquireCacheLock(
-    key: string,
-    lockType: "read" | "write" = "read",
-    timeoutMs: number = config.timeouts.compileGatekeeperAcquireMs,
-    owner: string = "unknown",
-  ): Promise<() => Promise<void>> {
-    this.stats.totalCacheLockRequests++;
-    const ownerId = `${owner}-${Date.now()}-${crypto.randomUUID()}`;
-
-    return new Promise((resolve, reject) => {
-      let timeoutHandle: NodeJS.Timeout | null = null;
-      let eventListener: (() => void) | null = null;
-
-      const tryAcquire = (): boolean => {
-        const locks = this.cacheLocks.get(key) || [];
-        const now = Date.now();
-
-        // Filter out expired locks
-        const activeLocks = locks.filter(l => l.expiresAt > now);
-        
-        if (lockType === "read") {
-          // Read lock: allowed if no write locks exist
-          const hasWriteLock = activeLocks.some(l => l.lockType === "write");
-          if (!hasWriteLock) {
-            const entry: CacheLockEntry = {
-              key,
-              lockType: "read",
-              acquiredAt: now,
-              expiresAt: now + this.lockTTL,
-              owner: ownerId,
-            };
-            activeLocks.push(entry);
-            this.cacheLocks.set(key, activeLocks);
-            this.logger.debug(`✓ Read lock acquired for ${key} by ${owner}`);
-            this._cleanupLockWaiter(key, timeoutHandle, eventListener);
-            resolve(this.createCacheLockReleaser(key, ownerId));
-            return true;
-          }
-        } else if (activeLocks.length === 0) {
-          // Write lock: exclusive, no other locks allowed
-          const entry: CacheLockEntry = {
-            key,
-            lockType: "write",
-            acquiredAt: now,
-            expiresAt: now + this.lockTTL,
-            owner: ownerId,
-          };
-          this.cacheLocks.set(key, [entry]);
-          this.logger.debug(`✓ Write lock acquired for ${key} by ${owner}`);
-          this._cleanupLockWaiter(key, timeoutHandle, eventListener);
-          resolve(this.createCacheLockReleaser(key, ownerId));
-          return true;
-        }
-
-        return false;
-      };
-
-      // Try immediate acquisition
-      if (tryAcquire()) {
-        return;
-      }
-
-      // Set up event-driven waiting (no polling)
-      const eventName = `cache_lock_released:${key}`;
-      eventListener = () => {
-        tryAcquire(); // Event fires when lock might be available
-      };
-      
-      this.on(eventName, eventListener);
-
-      // Timeout handling with cleanup
-      timeoutHandle = setTimeout(() => {
-        if (eventListener) {
-          this.off(eventName, eventListener);
-        }
-        reject(new Error(`Cache lock timeout (${lockType}) for ${key} after ${timeoutMs}ms`));
-      }, timeoutMs);
-    });
-  }
-
-  /**
    * Grant the next task from the compile queue a slot.
    * Called after a slot is released to wake up a waiting requester.
    */
@@ -344,7 +233,7 @@ export class UnifiedGatekeeper extends EventEmitter {
     const task = this.compileQueue.shift();
     if (!task) return;
     try {
-      task.resolver(this.createReleaseFunction(task.ownerId, "compile"));
+      task.resolver(this.createReleaseFunction(task.ownerId));
     } catch (err) {
       this.logger.error(
         `Failed to grant queued slot to ${task.owner}: ${err instanceof Error ? err.message : String(err)}`,
@@ -354,7 +243,7 @@ export class UnifiedGatekeeper extends EventEmitter {
         const next = this.compileQueue.shift();
         if (!next) return;
         try {
-          next.resolver(this.createReleaseFunction(next.ownerId, "compile"));
+          next.resolver(this.createReleaseFunction(next.ownerId));
         } catch {
           // Silently drop — slot stays available
         }
@@ -366,41 +255,17 @@ export class UnifiedGatekeeper extends EventEmitter {
    * Release a compile slot
    * Emits event for monitoring and triggers next queued task
    */
-  private createReleaseFunction(ownerId: string, type: "compile" | "cache"): () => void {
+  private createReleaseFunction(ownerId: string): () => void {
     return () => {
-      if (type === "compile") {
-        const entry = this.activeSlots.get(ownerId);
-        if (entry) {
-          this.activeSlots.delete(ownerId);
-          this.availableSlots++;
-          this.logger.debug(
-            `✓ Compile slot released (available: ${this.availableSlots}, active: ${this.activeSlots.size})`,
-          );
-          this.emit("slot_released");
-          this._grantNextQueuedSlot();
-        }
-      }
-    };
-  }
-
-  /**
-   * Create a cache lock releaser function
-   * Emits event to wake up waiting tasks (event-driven, no polling)
-   */
-  private createCacheLockReleaser(key: string, ownerId: string): () => Promise<void> {
-    return async () => {
-      const locks = this.cacheLocks.get(key);
-      if (locks) {
-        const filteredLocks = locks.filter(l => l.owner !== ownerId);
-        if (filteredLocks.length === 0) {
-          this.cacheLocks.delete(key);
-        } else {
-          this.cacheLocks.set(key, filteredLocks);
-        }
-        this.logger.debug(`✓ Lock released for ${key}`);
-        
-        // Emit event to wake up waiting tasks (O(1) notification instead of polling)
-        this.emit(`cache_lock_released:${key}`);
+      const entry = this.activeSlots.get(ownerId);
+      if (entry) {
+        this.activeSlots.delete(ownerId);
+        this.availableSlots++;
+        this.logger.debug(
+          `✓ Compile slot released (available: ${this.availableSlots}, active: ${this.activeSlots.size})`,
+        );
+        this.emit("slot_released");
+        this._grantNextQueuedSlot();
       }
     };
   }
@@ -408,7 +273,7 @@ export class UnifiedGatekeeper extends EventEmitter {
   /**
    * Monitor for expired locks and clean them up automatically
    * Prevents deadlocks caused by crashed processes
-   * Emits events to wake up waiting tasks
+   * Hands each freed slot to the next waiter
    */
   private startLockMonitoring(): void {
     if (this.lockCheckInterval) {
@@ -418,7 +283,6 @@ export class UnifiedGatekeeper extends EventEmitter {
     this.lockCheckInterval = setInterval(() => {
       const now = Date.now();
       let expiredCount = 0;
-      const releasedKeys = new Set<string>();
 
       // Check compile slots
       for (const [ownerId, slot] of this.activeSlots.entries()) {
@@ -433,29 +297,6 @@ export class UnifiedGatekeeper extends EventEmitter {
           // Nothing listens for slot_released; hand the freed slot to the next waiter directly.
           this._grantNextQueuedSlot();
         }
-      }
-
-      // Check cache locks
-      for (const [key, locks] of this.cacheLocks.entries()) {
-        const activeLocks = locks.filter(l => l.expiresAt > now);
-        const expiredInKey = locks.length - activeLocks.length;
-        expiredCount += expiredInKey;
-
-        if (activeLocks.length === 0) {
-          this.cacheLocks.delete(key);
-        } else {
-          this.cacheLocks.set(key, activeLocks);
-        }
-
-        if (expiredInKey > 0) {
-          this.logger.warn(`⚠ ${expiredInKey} cache lock(s) TTL expired for ${key}, auto-releasing`);
-          releasedKeys.add(key);
-        }
-      }
-
-      // Emit events for all released cache locks (O(1) per key)
-      for (const key of releasedKeys) {
-        this.emit(`cache_lock_released:${key}`);
       }
 
       if (expiredCount > 0) {
@@ -487,32 +328,10 @@ export class UnifiedGatekeeper extends EventEmitter {
       availableSlots: this.availableSlots,
       activeCompiles: this.activeSlots.size,
       queuedCompiles: this.compileQueue.length,
-      activeCacheLocks: this.cacheLocks.size,
       totalCompileRequests: this.stats.totalCompileSlotRequests,
-      totalCacheLockRequests: this.stats.totalCacheLockRequests,
       expiredLocks: this.stats.expiredLocks,
       deadlocksAvoided: this.stats.deadlocksAvoided,
     };
-  }
-
-  /**
-   * Gracefully drain all queues and wait for completion
-   */
-  async drain(): Promise<void> {
-    return new Promise((resolve) => {
-      const checkEmpty = () => {
-        if (
-          this.activeSlots.size === 0 &&
-          this.compileQueue.length === 0 &&
-          this.cacheLocks.size === 0
-        ) {
-          resolve();
-        } else {
-          setTimeout(checkEmpty, 100);
-        }
-      };
-      checkEmpty();
-    });
   }
 
   /**
@@ -522,11 +341,9 @@ export class UnifiedGatekeeper extends EventEmitter {
   reset(): void {
     this.activeSlots.clear();
     this.compileQueue = [];
-    this.cacheLocks.clear();
     this.availableSlots = this.maxCompileConcurrent;
     this.stats = {
       totalCompileSlotRequests: 0,
-      totalCacheLockRequests: 0,
       expiredLocks: 0,
       deadlocksAvoided: 0,
     };

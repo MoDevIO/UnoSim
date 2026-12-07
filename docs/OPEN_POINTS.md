@@ -1,36 +1,54 @@
-# UnoSim – Offene Punkte (OPL)
+# UnoSim – Offene Punkte, TODOs und Ideen (OPL)
 
-> **Nicht normativ.** Enthält nur offene Punkte. Jeder Punkt wurde am
-> 2026-10-11 gegen `main` @ `4dcc1ae9` geprüft. Erledigte Punkte werden aus
-> dieser Liste entfernt; die abgeschlossene Refactoring-Serie mit Verlauf steht
-> in [archive/refactoring/REFACTORING_OPL.md](archive/refactoring/REFACTORING_OPL.md).
-> Die Punkte der Browser-Emulation (`EMU-*`, `AVR8JS-PATCHES`,
-> `EDITOR-INDENT`) und die Umbauten aus der Refactoring-Analyse vom 2026-10-24
-> (`RUNTIME-STATE-OWNER`, `SOURCE-CONTEXT`, `BUILD-IDENTITY-SERVICE`; die
-> Analyse selbst liegt nicht im Repository) wurden am 2026-10-24 gegen
-> `feature/browser-emulation` geprüft.
+> **Nicht normativ.** Die einzige Stelle für alles Offene: priorisierte
+> Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und Wartung.
+> Stand 2026-12-07. Erledigte Punkte werden aus
+> dieser Liste entfernt (Verlauf: `git log`, [CHANGELOG.md](../CHANGELOG.md),
+> [archive/refactoring/REFACTORING_OPL.md](archive/refactoring/REFACTORING_OPL.md)).
+> Die Tabellen ab „Produktentscheidungen“ wurden zuletzt am 2026-10-11
+> (Browser-Emulation und Refactoring-Analyse: 2026-10-24) im Detail geprüft;
+> die Auswahl und Reihenfolge oben ist vom 2026-12-05.
 > Normative Verträge bleiben ADRs und SSOTs.
 
 Kein offener Punkt ist mit Risiko „hoch“ bewertet.
 
 Statuswerte: `BLOCKED_DECISION` (wartet auf eine Entscheidung) · `DEFERRED`
-(bewusst zurückgestellt) · `OPEN` (entschieden, noch nicht umgesetzt)
+(bewusst zurückgestellt) · `OPEN` (entschieden, noch nicht umgesetzt) ·
+`HUMAN` (nur eine Person kann es tun, Anleitung verlinkt)
+
+## Priorisierte Reihenfolge
+
+Rang nach Wirkung und Blockadewirkung, nicht nach Aufwand. „Empfehlung“ ist ein
+Vorschlag, keine Entscheidung.
+
+| Rang | ID | Was zu tun ist | Aufwand | Warum jetzt |
+|---|---|---|---|---|
+| 1 | P7.3-PILOT | Der Tag `v2.0.0-beta.2` ist gesetzt; jetzt die Pilot-Instanz ausrollen und vorher die Kapazität auf dem Pilot-Host messen ([human-tests.md, Teile 7 und 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0,5 Tage + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
+| 2 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
+| 3 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
+| 4 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
+| 5 | IDEEN | `EMU-*` und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Siehe Abschnitt „Erweiterungen“ |
+
+Erledigt seit dem Audit vom 2026-11-30 und deshalb nicht mehr offen:
+`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `R10-HANDSHAKE` (#426), `D5` (#427), `T3` (#428), `D4` (#429), `D1` (#430), Parser-Muster von `PARSER-COST` (#425), `QA-PROXY`/`R10-PROXY` (#405),
+`QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs`-Override,
+`SimulationControls`, `sonar.sourceEncoding`, Tests für `error-boundary` und
+`safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), Zeitbudget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)). Nicht neu geprüft: Puffer des Bundle-Budgets nach #400.
+
+## Kurz-Backlog aus laufenden Pull Requests
+
+Offene PRs sind keine offenen Punkte, nur Arbeit in Bewegung: #417 (Tutor:
+Deklarationen und Aufrufe nach Umgebung einstufen) und #418 (Tutor: UML-Bild
+ganz in der Frage zeigen).
 
 ## Sicherheit und Verträge
 
-| ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
-|---|---|---|---|---|---|
-| S1-ASM | Die GAS-Direktive `.include` im Inline-Assembler gibt die ersten Zeichen jeder Zeile einer lesbaren Datei als Fehlermeldung aus. Ein Textfilter lässt sich per String-Konkatenation umgehen. Im Docker-Profil kompiliert der REST-Compile seit P2.4 in der Compile-Sandbox (nur Dateien des öffentlichen Images lesbar); offen bleibt das lokale Profil (ein Entwickler, Loopback), Restrisiko in [SECURITY.md](SECURITY.md). | gering | Marker-Präfix in der Assemblermeldung reproduziert; Vertragstest `compile-sandbox-contract.test.ts` | BLOCKED_DECISION | Annahme von ADR 0010 durch die Maintainer; lokales Profil bewusst ohne Sandbox |
-| R10-HANDSHAKE | [EXTERNAL_API.md](EXTERNAL_API.md) beschreibt einen initialen `handshake` mit `protocolVersion`. Der Server sendet ihn nur, wenn der Client eine `testRunId` mitschickt. | gering | [simulation.ws.ts:889-895](../server/routes/simulation.ws.ts#L889-L895) | BLOCKED_DECISION | Handshake immer senden (Schemaänderung, `testRunId` optional) oder Vertragstext anpassen |
+Kein Punkt offen. Das Restrisiko des lokalen Profils (Compile ohne Sandbox, ADR 0010) steht in [SECURITY.md](SECURITY.md).
 
 ## Produktentscheidungen
 
 | ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
 |---|---|---|---|---|---|
-| T3 | Vom Client gesendete `answerRating`-Werte zählen als Mastery-Evidenz, solange für die Frage keine gespeicherte Evidenz existiert. Wirkt nur auf den eigenen Lernstand, widerspricht aber der deterministischen Mastery aus ADR 0007. | gering | [curriculum-tutor-adapter.ts:493-515](../server/services/tutor/curriculum-tutor-adapter.ts#L493-L515), [learning-planner.ts:193-200](../server/services/tutor/curriculum/learning-planner.ts#L193-L200) | BLOCKED_DECISION | Dürfen Client-Ratings Mastery beeinflussen? |
-| D1 | LEARN nach schwacher oder mittlerer Antwort, wenn das aktuelle Concept keine frische Frage mehr hat, das Topic aber noch andere Fragen bietet. Die SSOT regelt nur den Fall, dass das ganze Topic nicht mehr abfragbar ist (`content-exhausted`). | gering | [LearningQuestions §Zustandsübergänge](../ssot/ssot_function_definition_LearningQuestions.md) | BLOCKED_DECISION | Gewünschtes Tutor-Verhalten festlegen, dann SSOT ergänzen |
-| D4 | Tutor-Sessions laufen nach einer absoluten TTL ab (Default 1 h, per `TUTOR_SESSION_TTL_MS` einstellbar), auch bei laufender Nutzung. | gering | [config.ts:412](../server/config.ts#L412), [course-content-session.ts:107](../server/services/course-content/course-content-session.ts#L107) | BLOCKED_DECISION | Absolute oder gleitende TTL? |
-| D5 | Nur Host-Mock (Browser-Läufe belegen keinen Server-Slot): Ein laufender Sketch hält seinen Simulationsslot bis zum Lauf-Timeout (Default 60 s, Client-Maximum 300 s). Pausierte Läufe enden nach `SIMULATION_MAX_PAUSED_SECONDS` (600 s), jeder Container nach `SANDBOX_MAX_LIFETIME_SECONDS` (2 h). Einen Inaktivitäts-Timeout für laufende Simulationen gibt es nicht. | gering | [input-limits.ts:40-42](../shared/input-limits.ts#L40-L42), [config.ts:246-247](../server/config.ts#L246-L247) | BLOCKED_DECISION | Reichen die vorhandenen Grenzen, oder soll eine Simulation ohne Nutzerinteraktion früher enden? |
 | HOSTMOCK-REMOVAL | Der Host-Mock bleibt nach ADR 0009 (E9) als Rückfallebene neben der Browser-Emulation; zwei Laufzeiten bedeuten doppelte Wartung (Runner-Pool, Laufzeit-Sandbox, WebSocket-Simulation, Mock-Tests). | gering | [ARCHITECTURE.md, Host-Mock als Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene) | DEFERRED | Nach `v2.0.0` und einem Semester ohne Rückfall: eigene ADR über den Abbau nach den dort festgeschriebenen Kriterien und Umfang |
 
 ## Erweiterungen
@@ -49,10 +67,26 @@ Statuswerte: `BLOCKED_DECISION` (wartet auf eine Entscheidung) · `DEFERRED`
 
 | ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
 |---|---|---|---|---|---|
-| A2-DEAD | Die Cache-Lock-API (`acquireCacheLock`) und `drain()` im Gatekeeper werden im Produktionscode nicht genutzt; 48 Testreferenzen hängen daran. | gering | [unified-gatekeeper.ts:259](../server/services/unified-gatekeeper.ts#L259), [unified-gatekeeper.ts:502](../server/services/unified-gatekeeper.ts#L502) | DEFERRED | Entfernen samt Tests (Teständerung braucht Freigabe) |
 | BUILD-IDENTITY-SERVICE | Route, Compiler und Worker halten eigene Cache-Regeln (Fingerprints, Locks, Aufräumen); HEX, Ausgabe und Build-Record werden einzeln und in zwei Ablagen veröffentlicht, ohne gemeinsamen Veröffentlichungszeitpunkt. Die Umgehung der Build-Identität durch den Route-Cache ist behoben (#349). | gering | Analyse 24.10.2026, Paket 3; [arduino-compiler.ts](../server/services/arduino-compiler.ts), [compile-worker.ts](../server/services/workers/compile-worker.ts) | DEFERRED | Umbau: ein Compiler-Service besitzt Identität, Gültigkeit und das Build-Ergebnis als Einheit (Diagnosen, Abbild, Metadaten), Route und Worker nur Transport und Scheduling; Migration bestehender Cache-Einträge ist Teil des Pakets |
 | SOURCE-CONTEXT | Teile der Oberfläche lesen das gewählte Board aus einem global veränderlichen Zustand (`lib/active-board.ts`), den die Seite beim Rendern schreibt; Projekt-Snapshot und Board werden nicht als gemeinsamer Kontext mit Quellstand weitergereicht. Die nachgewiesenen Fehler (Tutor ohne Board und Header, Registry nach Uno-Regel) sind behoben (#346, #347). | gering | Analyse 24.10.2026, Paket 2; [active-board.ts](../client/src/lib/active-board.ts) | DEFERRED | Verarbeitungskontext aus `SourceProject`, Board und Snapshot-Identität für Analyse, Compile, Tutor und UI-Helfer; Pins intern numerisch, Namen nur an den Grenzen |
-| PARSER-COST | Die Parser (`shared/parser-patterns.ts`, `io-registry-parser`, `code-parser`, Tutor-Sketch-Fakten) werten Quelltext bis 128 KiB mit regulären Ausdrücken im einzigen Serverprozess aus. Zwei quadratische Fälle sind behoben (unterminierte Blockkommentare: 96 KB in 6,6 s; Feld-Deklarationen ohne schließende Klammer: 1,3 s). Geprüft wurden 14 krumme Eingaben an fünf Auswertungen, nicht jedes Muster beweisbar. | gering | [tests/shared/strip-comments-linear.test.ts](../tests/shared/strip-comments-linear.test.ts), [sketch-facts-linear.test.ts](../tests/server/services/tutor/sketch-facts-linear.test.ts) | DEFERRED | Ein Lasttest mit erzeugten krummen Eingaben je Muster (Zeitgrenze) in die Unit-Suite; Auswertung langer Quelltexte langfristig im Worker statt im Hauptprozess |
-| AVR8JS-PATCHES | Das Paket korrigiert sechs Abweichungen von avr8js 0.21.1 im eigenen Code (RXC beim Schreiben von UCSR0B, REFS2 und GIMSK/GIFR sowie Timer-1-PWM des ATtiny85, Mega-Vektoren und Pin-Change-Verdrahtung). Ein Update von avr8js kann sie brechen oder überflüssig machen; die Meldungen an avr8js stehen aus. | gering | [README des Pakets](../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences) | OPEN | Meldungen an avr8js (Entwürfe in [human-tests.md](proposals/human-tests.md)); vor jedem Update die Korrekturen gegen die Tests prüfen |
+| PARSER-COST | Die Parser (`shared/parser-patterns.ts`, `io-registry-parser`, `code-parser`, Tutor-Sketch-Fakten) werten Quelltext bis 128 KiB mit regulären Ausdrücken im einzigen Serverprozess aus. Die bekannten quadratischen Fälle sind behoben, ein Lauf mit krummen Eingaben und Zeitgrenze steht in der Unit-Suite; bewiesen ist die Linearität nicht für jedes Muster. | gering | [tests/shared/parser-cost.test.ts](../tests/shared/parser-cost.test.ts) | DEFERRED | Auswertung langer Quelltexte langfristig im Worker statt im Hauptprozess |
+| AVR8JS-PATCHES | Das Paket korrigiert vier Fehler von avr8js 0.21.1 im eigenen Code (RXC beim Schreiben von UCSR0B, REFS2 und GIMSK/GIFR sowie Timer-1-PWM des ATtiny85); dazu kommt die eigene Konfiguration für den Mega 2560, die avr8js nicht mitbringt. Nicht selbst korrigiert sind falsche Statusflags einiger Rechenbefehle ([#186](https://github.com/wokwi/avr8js/issues/186), Korrektur in [PR #187](https://github.com/wokwi/avr8js/pull/187) offen); kompilierte Sketches lesen sie nach der Prüfung vom 2026-12-07 nicht, nur eigenes Lesen von `SREG` oder Inline-Assembler sähe sie. Ein Update von avr8js kann die Korrekturen brechen oder überflüssig machen; gemeldet am 2026-12-07 als [#191](https://github.com/wokwi/avr8js/issues/191), [#192](https://github.com/wokwi/avr8js/issues/192), [#193](https://github.com/wokwi/avr8js/issues/193), [#194](https://github.com/wokwi/avr8js/issues/194). | gering | [README des Pakets](../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences) | DEFERRED | Auf Antwort von avr8js warten; vor jedem Update die Korrekturen gegen die Tests prüfen |
 | EDITOR-INDENT | Betrifft nur die **Einrückung beim Tippen** (Enter, Einrückungsregeln von Monaco): Sie rückt `case`-Marken und ein `else` zu einem verschachtelten `if` ohne Klammern nicht wie erwartet ein (die klammerlose Anweisung selbst rückt sie richtig ein, siehe `editor-typing.spec.ts`); Monacos zeilenweise Regeln können diese Fälle nicht unterscheiden. **„Format Code“** ist eine eigene Funktion und rückt diese Fälle nach der Programmstruktur ein ([SSOT CodeFormatting](../ssot/ssot_function_definition_CodeFormatting.md)); wer beim Tippen falsch eingerückt hat, korrigiert es damit. | gering | [arduino-language-configuration.ts](../client/src/lib/editor/arduino-language-configuration.ts), [editor-typing.spec.ts](../e2e/editor-typing.spec.ts) | DEFERRED | Einrückung beim Tippen über einen eigenen `onEnter`-Handler an den Formatter anbinden, oder so lassen |
-| R10-SSOTREF | Die SSOT TutorQualityEvaluation verweist auf `ssot_function_tutor_model_registration.md`, die nicht im Repository liegt. | gering | [TutorQualityEvaluation:23](../ssot/ssot_function_definition_TutorQualityEvaluation.md) | DEFERRED | Datei versionieren oder Verweis entfernen (Owner) |
+
+## Wo liegt was (bewusst nicht in diese Datei verschoben)
+
+Diese Datei führt, was **offen** ist. Alles andere bleibt, wo es ist, weil es
+Beleg, Verfahren oder Vertrag ist und nicht Aufgabe:
+
+| Dokument | Rolle | Warum getrennt |
+|---|---|---|
+| [proposals/human-tests.md](proposals/human-tests.md) | Schritt-für-Schritt-Anleitungen zu den `HUMAN`-Punkten | Verfahren mit Befehlen, zu lang für eine Liste; wird mit dem Browser-Emulationsplan gelöscht |
+| [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan und Verlauf der Browser-Emulation | Historie mit PR-Belegen; wird nach Abschluss gelöscht |
+| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-11-30 | Momentaufnahme; sein Handlungsplan ist erledigt (`PKG-NAME` mit #422) |
+| [superpowers/](superpowers/) | Pläne, Specs und Prompts je Feature | Entwurfsverlauf, nicht offen |
+| [adr/](adr/), [../ssot/](../ssot/) | Entscheidungen und Verträge | Normativ |
+| GitHub-Issues (#243) | Diskussion zu einzelnen Punkten | Hier nur verlinkt |
+
+**Ideen** gehören in den Abschnitt „Erweiterungen“ (Status `DEFERRED`, mit der
+Frage, die ihre Umsetzung entscheidet). Eine neue Idee beginnt dort als Zeile;
+kommt sie auf die Prioritätenliste, bekommt sie einen Rang.

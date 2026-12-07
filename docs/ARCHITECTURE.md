@@ -20,15 +20,12 @@ Diese Datei beschreibt die grundlegende Architektur von UnoSim mit Fokus auf Dat
   Course-Content-/Tutor-Vertrag in
   `adr/0006-unified-course-content-and-tutor-strategy.md`.
 - Die mastery-driven didaktische Phasenentscheidung ist in `adr/0007-mastery-driven-tutor-progression.md` normativ ergänzt.
-- Als Entwurf (`Proposed`, noch nicht normativ) liegen
-  `adr/0009-browser-emulation-runtime.md` (Browser-Emulation als Laufzeit,
-  Host-Mock als Rückfallebene) und `adr/0010-compile-sandbox-and-flash-artifact.md`
-  (Compile-Sandbox, Flash-Abbild, Build-Identität). Der Integrationsbranch
-  `feature/browser-emulation` setzt sie um; dieses Dokument beschreibt den
-  umgesetzten Stand. Bis zur Annahme können die Maintainer Entscheidungen
-  daraus noch ändern.
+- Die Browser-Emulation ist in `adr/0009-browser-emulation-runtime.md`
+  (Browser-Emulation als Laufzeit, Host-Mock als Rückfallebene) und
+  `adr/0010-compile-sandbox-and-flash-artifact.md` (Compile-Sandbox,
+  Flash-Abbild, Build-Identität) normativ festgelegt; beide sind angenommen.
 - Externe iframe-API-Verträge liegen in `EXTERNAL_API.md`; Feature-Details liegen in den thematischen SSOT-Dateien unter `../ssot/`.
-- Versionsverträge: REST `1.1.0` (`1.0.0` weiterhin akzeptiert; `Accept-Version`/`X-UnoSim-API-Version`), WebSocket `1.0.0` (`handshake.protocolVersion`) und iframe `postMessage` `1.5.0`; inkompatible Änderungen benötigen eine neue Major-Version und Migration.
+- Versionsverträge: REST `1.1.0` (`1.0.0` weiterhin akzeptiert; `Accept-Version`/`X-UnoSim-API-Version`), WebSocket `1.0.0` (`handshake.protocolVersion`, nur für Verbindungen mit `testRunId`) und iframe `postMessage` `1.5.0`; inkompatible Änderungen benötigen eine neue Major-Version und Migration.
 - Neben normativer Dokumentation enthält der Tree als historisch oder nicht
   normativ gekennzeichnete Analysen, Pläne und Berichte (Kennzeichnung im
   Dokumentkopf). Sie beschreiben einen Stand oder eine Entscheidungsgrundlage,
@@ -155,7 +152,7 @@ als Rückfallebene (nur Uno).
   - **Wiederverwendung:** Jeder Lauf trägt eine Generation und ein Abbruchsignal. Ein gestoppter Lauf, der noch auf einen Start-Slot wartet, startet nicht mehr und berührt den Folgelauf auf demselben Runner nicht; Ereignisse eines ersetzten Kindprozesses werden verworfen. Den Reset vor der Wiederverwendung besitzt der Runner (`resetForReuse`).
   - **Verwaiste Container:** Jeder Sandbox-Container trägt das Label `unosim.owner` – `instance.<UNOSIM_INSTANCE_ID>` (Compose: `unosim-server`) oder ohne ID `<host>:<pid>`. Beim Start und am Ende eines geordneten Shutdowns entfernt das Backend die Container dieses Owners, auch nach Absturz oder Redeploy; Container anderer Owner bleiben unberührt.
   - **Shutdown:** Runner werden parallel (höchstens 8) und je Runner höchstens 6 s lang gestoppt, danach entfernt ein Label-Sweep Reste; Compose gibt dem Backend 15 s vor SIGKILL.
-  - **Harte Lebensdauer:** `timeout --signal=KILL` beendet jede laufende Sandbox nach `SANDBOX_MAX_LIFETIME_SECONDS` (Standard 7200 s Wanduhrzeit), unabhängig vom Backend. `docker pause` friert diesen Timer ein; pausierte Läufe beendet deshalb das Backend nach insgesamt `SIMULATION_MAX_PAUSED_SECONDS` (Standard 600 s) Pausenzeit und gibt Runner, Admission und Container frei.
+  - **Harte Lebensdauer:** `timeout --signal=KILL` beendet jede laufende Sandbox nach `SANDBOX_MAX_LIFETIME_SECONDS` (Standard 7200 s Wanduhrzeit), unabhängig vom Backend. `docker pause` friert diesen Timer ein; pausierte Läufe beendet deshalb das Backend nach insgesamt `SIMULATION_MAX_PAUSED_SECONDS` (Standard 600 s) Pausenzeit und gibt Runner, Admission und Container frei. Einen Inaktivitäts-Timeout für laufende Simulationen gibt es bewusst nicht: Ein Lauf hält seinen Slot höchstens bis zum Lauf-Timeout (Standard 60 s, Client-Maximum 300 s), und ein Sketch ohne Eingaben ist legitim aktiv.
   - **Isolation:** Jeder Sketch läuft in eigenem Container
   - **Ressourcenkontrolle:** CPU/Memory/PID-Limits pro Container
 

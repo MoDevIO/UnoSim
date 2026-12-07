@@ -221,11 +221,13 @@ describe("relaxed repetition keeps its normative revisit", () => {
     expect(new Set(ids.slice(0, firstRepeat))).toEqual(new Set(valuesQuestions));
   });
 
-  it("strict never revisits once the weak learner has used every question of the Concept", async () => {
+  it("strict never revisits; a weak learner who used every question of the Concept moves on to the next Concept (D1)", async () => {
     const { served } = await runSession({ turns: 5, window: 0, rating: () => 1 });
     const ids = plannedIds(served);
 
     expect(duplicates(ids)).toEqual([]);
-    expect(new Set(ids)).toEqual(new Set(["values-application", "values-concept", "values-prediction"]));
+    expect(ids.slice(0, 3).sort()).toEqual(["values-application", "values-concept", "values-prediction"]);
+    expect(ids.slice(3).every((id) => id.startsWith("output-"))).toBe(true);
+    expect(ids.length).toBeGreaterThan(3);
   });
 });

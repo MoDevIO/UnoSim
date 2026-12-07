@@ -79,8 +79,8 @@ requirements.
 
 ## Browser runtime boundary
 
-With the browser backend ([ADR 0009](adr/0009-browser-emulation-runtime.md),
-`Proposed`) a sketch runs in the user's browser: avr8js interprets the AVR
+With the browser backend ([ADR 0009](adr/0009-browser-emulation-runtime.md))
+a sketch runs in the user's browser: avr8js interprets the AVR
 machine code of the flash image in a Web Worker. Sketch code is never executed
 as JavaScript and reaches neither the DOM, the network nor the page's storage;
 its effects are the emulated pins, serial ports and EEPROM of the tab. A
@@ -219,11 +219,16 @@ development startup reject the flag.
   issues and about 100 MiB of heap).
 - The parsers read sketch text of up to 128 KiB on the single server process
   (compile, Tutor, I/O analysis), so their cost must be linear in that text. Two
-  quadratic cases were found and fixed: unterminated block comments (48 KB took
-  1.7 s, 96 KB 6.6 s) and array declarations without a closing bracket or brace
-  in the Tutor's sketch facts (1.3 s). Tests keep the comment scan identical to
-  the former regex and bound the time of such inputs; there is no proof for every
-  other pattern (OPEN_POINTS, `PARSER-COST`).
+  quadratic cases were found early (unterminated block comments, 96 KB in
+  6.6 s; array declarations without a closing bracket in the Tutor's sketch
+  facts, 1.3 s). A systematic run over 140 crooked texts of 128 KiB for nine
+  analyses then found more (an unclosed `[^)]*` after `void setup(`, `for(` and
+  function heads, `[^}]+` after `int a[]={`, whitespace beside whitespace in an
+  array head, a newline count from the start for every call); each took 1 to 10
+  s and is linear now. `tests/shared/parser-cost.test.ts` keeps that run in the
+  unit suite with a limit of 1 s per text. It covers the pieces of the language
+  it generates, not every pattern; evaluating long texts in a worker instead of
+  the main process stays open (OPEN_POINTS, `PARSER-COST`).
 - Mutating `/api` requests with a body must be `application/json` (else 415),
   so a foreign page cannot send them as a CORS-simple form or text request.
   Browsers that report `Sec-Fetch-Site: cross-site` or `same-site` are refused

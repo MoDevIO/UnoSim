@@ -283,6 +283,15 @@ Known differences (not modelled by avr8js): compare-match C interrupts of the
 them); sketches above 64 KB of PROGMEM may push the core's pin tables out of
 the `lpm` range, as on the board (spike P0.6).
 
+Known differences of the CPU on all boards (not corrected here;
+[wokwi/avr8js#186](https://github.com/wokwi/avr8js/issues/186)): the
+half-carry flag H is taken from bit 0 instead of bit 3, `SBIW` changes H,
+`NEG` of `0x80` leaves V clear and sets S, and `FMULSU` inverts Z. Checked on
+2026-12-07 with `arduino:avr@1.8.8`: no code in the avr-libc, libm and libgcc
+archives of avr25, avr5 and avr6 or in builds of the example and test sketches
+for Uno and Mega reads these results. A sketch that reads `SREG` or uses its
+own inline assembler can see them.
+
 ## ATtiny85 profile
 
 `src/mcu/attiny85.ts` (plan P6.2, spike P0.5): one port (B), timer 0 with its

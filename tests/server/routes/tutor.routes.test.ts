@@ -446,7 +446,7 @@ describe("Tutor Course Content session lifecycle", () => {
   const revision = "d".repeat(40);
   const courseContent = { repository: "owner/repo", ref: "main", revision };
   const resolved = { ...courseContent, tutor: { status: "absent" as const }, contentBytes: 2_048 };
-  const sessionLimits = { ttlMs: 60_000, maxSessions: 50, maxSessionsPerSubject: 3, maxPinnedContentBytes: 1_048_576 };
+  const sessionLimits = { ttlMs: 60_000, maxAgeMs: 600_000, maxSessions: 50, maxSessionsPerSubject: 3, maxPinnedContentBytes: 1_048_576 };
 
   async function startSessions(
     service: object,
