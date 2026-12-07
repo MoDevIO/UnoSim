@@ -421,6 +421,7 @@ Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene).
 | 1.0.0 | 2026-09-06 | Initiale normative Runbook-Version; der aktuelle Implementierungsstand ist in den verlinkten Architektur-, Security- und Skalierungsdokumenten beschrieben. |
 | 1.1.0 | 2026-10-24 | Vorabversionen aus dem Integrationsbranch, Abnahmekriterien für v2.0.0, V1-Pflege über `release/v1.x` (Plan Browser-Emulation, P7.3). |
 | 1.2.0 | 2026-12-05 | Der Integrationsbranch ist in `main` aufgegangen; Vorabversionen und `v2.0.0` werden auf `main` getaggt. |
+| 1.3.0 | 2026-12-07 | Alle Instanzen werden auf den V2-Stand aktualisiert; keine parallele V1-Instanz und keine V1-Pflege. |
 
 ---
 
