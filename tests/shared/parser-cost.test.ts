@@ -19,11 +19,14 @@ const sketchFacts = new DefaultSketchFactExtractor();
 const analyses: Array<[string, (code: string) => unknown]> = [
   ["stripComments", stripComments],
   ["blankCommentsAndLiterals", blankCommentsAndLiterals],
-  ["analyzeStaticIO", analyzeStaticIO],
+  // Both checks read the facts of one static analysis; running it once per check would only repeat its cost.
+  ["static I/O and the checks on its facts", (code) => {
+    const analysis = analyzeStaticIO(code);
+    codeParser.parseHardwareCompatibility(code, analysis);
+    codeParser.parsePinConflicts(code, analysis);
+  }],
   ["serial configuration", (code) => codeParser.parseSerialConfiguration(code)],
   ["structure", (code) => codeParser.parseStructure(code)],
-  ["hardware compatibility", (code) => codeParser.parseHardwareCompatibility(code)],
-  ["pin conflicts", (code) => codeParser.parsePinConflicts(code)],
   ["performance", (code) => codeParser.parsePerformance(code)],
   ["sketch facts", (code) => sketchFacts.extract(code)],
 ];
@@ -40,7 +43,7 @@ const runs = [" ", "\t", "\n", "a", "1", ",", " a"];
 const repeated = (piece: string) => piece.repeat(Math.ceil(LIMIT_CHARS / piece.length)).slice(0, LIMIT_CHARS);
 const crooked: Array<[string, string]> = [
   ...pieces.map((piece): [string, string] => [`${JSON.stringify(piece)} repeated`, repeated(piece)]),
-  ...heads.flatMap((head) => runs.map((run): [string, string] => [`${JSON.stringify(head)} then ${JSON.stringify(run)} run`, head + run.repeat(LIMIT_CHARS)])),
+  ...heads.flatMap((head) => runs.map((run): [string, string] => [`${JSON.stringify(head)} then ${JSON.stringify(run)} run`, (head + run.repeat(LIMIT_CHARS)).slice(0, LIMIT_CHARS)])),
   ...heads.flatMap((head) => runs.map((run): [string, string] => [`${JSON.stringify(head + run.repeat(40))} repeated`, repeated(head + run.repeat(40))])),
 ];
 

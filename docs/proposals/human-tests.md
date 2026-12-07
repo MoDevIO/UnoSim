@@ -273,51 +273,9 @@ eigener Schritt.
 `attiny_adc_read` erwartet 2,51 V an A1 (Pin 7), 5 V an A2 (Pin 3) und 0,5 V
 an A3 (Pin 2). `attiny_serial_echo` sendet der Adapter selbst.
 
-## Teil 5 – Meldungen an avr8js (rund 30 Minuten)
+## Teil 5 – Meldungen an avr8js
 
-UnoSim korrigiert vier Fehler von avr8js 0.21.1 im eigenen Code
-([README des Pakets](../../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences)).
-Wer sie meldet, hilft anderen Nutzern und macht ein späteres Update leichter.
-Vorher in [wokwi/avr8js/issues](https://github.com/wokwi/avr8js/issues) nach
-einem passenden Issue suchen. Am 2026-10-24 gab es keins; #136 (ADC im
-Free-Running-Modus) und #178 (Timer 0 und `delay()` mit ATTinyCore) betreffen
-andere Fehler. Je Fehler ein Issue, Texte zum Kopieren:
-
-**1. USART: writing UCSRnB clears a pending RXC**
-
-> avr8js 0.21.1 clears the RXC flag on every write to UCSRnB while RXEN stays
-> set. On the ATmega328P only reading UDRn clears RXC (datasheet, UCSRnA). The
-> Arduino core writes UCSR0B in every `Serial.write` (to enable UDRIE), so a
-> byte that arrives while the sketch prints loses its interrupt, and the next
-> byte overwrites it. Reproduce: a sketch that echoes input while printing
-> continuously; send two bytes in quick succession; one is lost.
-
-**2. ATtiny85 ADC: REFS2 is read at bit 3 instead of bit 4**
-
-> On the ATtiny25/45/85, ADMUX has REFS1:0 at bits 7:6 and REFS2 at bit 4;
-> bit 3 is MUX3 (datasheet, ADMUX). avr8js reads REFS2 at bit 3, so
-> `analogReference(INTERNAL2V56)` (ATTinyCore) measures against VCC: 0.5 V on
-> A3 reads 102 instead of 200.
-
-**3. ATtiny85: INT0 and the pin-change interrupt share GIMSK and GIFR**
-
-> GIMSK holds INT0 (bit 6) and PCIE (bit 5), GIFR holds INTF0 (bit 6) and PCIF
-> (bit 5). avr8js hooks GIMSK only for the external interrupt and GIFR only for
-> the pin-change interrupt. Setting PCIE does not raise a pending pin change,
-> and writing 1 to INTF0 does not clear a pending INT0.
-
-**4. ATtinyTimer1: PWM mode counts phase-correct and drives no OC1x with CTC1**
-
-> In PWM mode (PWM1A or PWM1B) timer 1 of the ATtiny85 counts up from 0 to
-> OCR1C and restarts at 0, with or without CTC1 (datasheet, "Timer/Counter1 in
-> PWM Mode"). OC1x is set
-> at 0 and cleared on a match with OCR1x (COM1x = 01/10), inverted with 11.
-> `ATtinyTimer1` counts phase-correct when CTC1 is clear, and with CTC1 set (as
-> ATTinyCore configures `analogWrite` on PB1/PB4) it drives no waveform at all:
-> `updateCompPinNonPwm` is skipped because PWM is on, and `phasePwmCount` is
-> not used because CTC1 is on.
-
-Die Issue-Links in die Statusdatei eintragen (Zeile P6.2) oder dem Agenten geben.
+Erledigt: Die vier Fehler sind als [#191](https://github.com/wokwi/avr8js/issues/191), [#192](https://github.com/wokwi/avr8js/issues/192), [#193](https://github.com/wokwi/avr8js/issues/193), [#194](https://github.com/wokwi/avr8js/issues/194) gemeldet.
 
 ## Teil 6 – README von UnoSim-Examples
 
