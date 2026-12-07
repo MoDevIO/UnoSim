@@ -1,6 +1,6 @@
 # Tutor-Testmatrix
 
-Stand: 2026-11-11, nachgebessert 2026-11-12 (unabhängige Prüfung, Befunde A–C und SD-Fake), Basis `main` `c60eac9d8` plus Arbeitszweig `feature/tutor-test-completion`. Erstellt und gepflegt im Rahmen von `docs/superpowers/plans/2026-11-11-tutor-test-completion.md`; Arbeitsbericht: `docs/proposals/report-tutor-test-completion.md`.
+Stand: 2026-11-11, nachgebessert 2026-11-12 (unabhängige Prüfung, Befunde A–C und SD-Fake), Basis `main` `c60eac9d8` plus Arbeitszweig `feature/tutor-test-completion`. Erstellt und gepflegt im Rahmen des Plans zur Tutor-Testergänzung vom 2026-11-11 (gelöscht, siehe Git-Historie); Arbeitsbericht: `docs/proposals/report-tutor-test-completion.md`.
 
 Status ausschließlich: `belegt`, `zu ergänzen`, `Produktbefund`, `Modellmessung offen`. `belegt` bedeutet: die genannten Assertions erzwingen die Regel mit kontrolliertem Provider; es ist kein Beleg für Modellqualität. Pfade stehen bewusst ohne Link, weil geplante Dateien noch nicht existieren.
 

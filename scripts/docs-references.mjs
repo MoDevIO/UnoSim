@@ -12,7 +12,6 @@ import { basename, dirname, join } from "node:path";
 const HISTORICAL_PREFIXES = [
   "docs/archive/",
   "docs/proposals/results/",
-  "docs/superpowers/",
   "docs/proposals/spike-", // measurements of a past spike
 ];
 const HISTORICAL_FILES = new Set([

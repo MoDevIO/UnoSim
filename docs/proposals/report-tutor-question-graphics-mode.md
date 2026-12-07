@@ -1,7 +1,7 @@
 # Arbeitsbericht: Grafiken für Tutorfragen immer anfordern
 
 Stand: 2026-11-12. Branch `feature/tutor-question-graphics-mode`, Basis `1f5c59512`.
-Auftrag: [freigegebener Entwurf](../superpowers/specs/2026-11-12-tutor-question-graphics-mode-design.md).
+Auftrag: freigegebener Entwurf (gelöscht, siehe Git-Historie).
 
 ## Ergebnis
 
