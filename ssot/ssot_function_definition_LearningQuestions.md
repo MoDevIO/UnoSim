@@ -2096,14 +2096,8 @@ Nicht Teil des MVP:
 
 ## 19. Mögliche spätere Erweiterungen
 
-Nicht normativ für den MVP:
-
-- Challenge-Modus mit kleinen Programmieraufgaben,
-- gezielte Fragen zu beobachteter Runtime-Telemetrie,
-- Lehrenden-Vorgaben für Themen oder Lernziele,
-- institutionelle zentrale Provider-Kontingente,
-- kursbezogene Tutor-Konfiguration,
-- optionale Lernverlaufsanalyse nach eigenständiger Datenschutz- und Didaktikentscheidung.
+Nicht normativ. Ideen für den Tutor werden zentral geführt:
+[OPEN_POINTS, Ideen](../docs/OPEN_POINTS.md#ideen).
 
 ---
 
