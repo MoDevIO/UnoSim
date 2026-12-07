@@ -28,8 +28,8 @@ jobs:
     env:
       TEST_METRICS_FILE: test-results/unit-shard-${{ matrix.shard }}-metrics.json
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -42,7 +42,7 @@ jobs:
       - run: npm run test:unit:app -- --shard=${{ matrix.shard }}/2
       - name: Upload clean-room shard metrics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: clean-room-unit-shard-${{ matrix.shard }}-metrics
           path: test-results/unit-shard-${{ matrix.shard }}-metrics.json
@@ -71,8 +71,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -94,7 +94,7 @@ jobs:
       - run: npm run build
       - name: Upload clean-room metrics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: clean-room-metrics
           path: |
@@ -112,10 +112,10 @@ jobs:
       contents: write
       pages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: "npm"
@@ -163,7 +163,7 @@ jobs:
 
       - name: Upload unit test metrics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unit-test-metrics
           path: |
@@ -181,10 +181,10 @@ jobs:
     # ubuntu-latest can move to a release whose Chromium binary is not available yet.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: "npm"
@@ -199,7 +199,7 @@ jobs:
         run: npm run build
 
       - name: Cache E2E Assets (Arduino, Playwright, Sketches)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.arduino15
@@ -229,7 +229,7 @@ jobs:
 
       - name: Upload Playwright report artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
@@ -239,7 +239,7 @@ jobs:
 
       - name: Upload failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: failure-test-results
           path: |
@@ -252,10 +252,10 @@ jobs:
     name: Arduino Toolchain Integration
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: "npm"
@@ -264,7 +264,7 @@ jobs:
         run: npm ci
 
       - name: Cache Arduino Toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.arduino15
@@ -284,7 +284,7 @@ jobs:
 
       - name: Upload toolchain test metrics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: toolchain-test-metrics
           path: test-results/integration-toolchain-metrics.json
@@ -296,10 +296,10 @@ jobs:
     name: Docker Sandbox Integration
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: "npm"
@@ -308,10 +308,10 @@ jobs:
         run: npm ci
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build Sandbox Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.sandbox
@@ -321,7 +321,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Build Compile Sandbox Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.compile-sandbox
@@ -335,7 +335,7 @@ jobs:
 
       - name: Upload Docker test metrics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docker-test-metrics
           path: test-results/integration-docker-metrics.json
@@ -349,10 +349,10 @@ jobs:
     # A hung Docker or Compose call must fail the gate, not hold the runner.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: "npm"
@@ -361,10 +361,10 @@ jobs:
         run: npm ci
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build Sandbox Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.sandbox
@@ -374,7 +374,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Build Compile Sandbox Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.compile-sandbox
@@ -384,7 +384,7 @@ jobs:
           cache-to: type=gha,scope=compile-sandbox,mode=max
 
       - name: Build Production Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile
