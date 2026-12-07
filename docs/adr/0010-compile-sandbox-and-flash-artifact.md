@@ -1,16 +1,14 @@
 # ADR 0010: Compile sandbox and delivery of the flash image
 
-- Status: Proposed
+- Status: Accepted (2026-12-07)
 - Date: 2026-10-18
 - Owners: UnoSim maintainers and platform operators
 - Plan: [browser-emulation-plan.md](../proposals/browser-emulation-plan.md)
   (decisions E6, E15)
 - Related: [ADR 0009](0009-browser-emulation-runtime.md),
-  [SECURITY.md](../SECURITY.md) "Compile boundary",
-  [open points](../OPEN_POINTS.md) S1-ASM
+  [SECURITY.md](../SECURITY.md) "Compile boundary"
 
-> Draft. Spike P0.2 has met its criterion; the ADR is accepted by the
-> maintainers, not by an implementation session.
+> Accepted by the maintainers on 2026-12-07. Spike P0.2 has met its criterion.
 
 ## Context
 
@@ -59,8 +57,8 @@ toolchain change must not serve an old build.
 ## Consequences
 
 - S1-ASM is resolved for the Docker profile once the sandbox is implemented
-  (plan package P2.4); OPEN_POINTS changes S1-ASM to decided when this ADR is
-  accepted.
+  (plan package P2.4). The local profile (one developer, loopback) stays
+  without a sandbox; see [SECURITY.md](../SECURITY.md).
 - Each compile in the Docker profile starts a container; core caches in the
   image and cache hits for unchanged examples keep the start of a lesson
   bounded. Capacity calibration gains a compile scenario.
