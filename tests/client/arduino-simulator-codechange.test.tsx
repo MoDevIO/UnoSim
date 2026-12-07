@@ -1,5 +1,4 @@
 import { render, waitFor, act } from "@testing-library/react";
-import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let messageQueue: Array<{ type: string; status?: string }> = [];
