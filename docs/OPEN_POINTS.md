@@ -23,7 +23,7 @@ Vorschlag, keine Entscheidung.
 
 | Rang | ID | Was zu tun ist | Aufwand | Warum jetzt |
 |---|---|---|---|---|
-| 1 | P7.3-PILOT | Der Tag `v2.0.0-beta.2` ist gesetzt; jetzt die Pilot-Instanz ausrollen und vorher die Kapazität auf dem Pilot-Host messen ([human-tests.md, Teile 7 und 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0,5 Tage + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
+| 1 | P7.3-PILOT | Nach dem Tag `v2.0.0-beta.3` alle Instanzen darauf aktualisieren (ältere lehnen die aktuellen Tutor-Inhalte ab), die Pilot-Instanz ausrollen und vorher die Kapazität auf dem Pilot-Host messen ([human-tests.md, Teile 7 und 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0,5 Tage + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
 | 2 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
 | 3 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
 | 4 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
@@ -34,12 +34,6 @@ Erledigt seit dem Audit vom 2026-11-30 und deshalb nicht mehr offen:
 `QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs`-Override,
 `SimulationControls`, `sonar.sourceEncoding`, Tests für `error-boundary` und
 `safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), Zeitbudget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)). Nicht neu geprüft: Puffer des Bundle-Budgets nach #400.
-
-## Kurz-Backlog aus laufenden Pull Requests
-
-Offene PRs sind keine offenen Punkte, nur Arbeit in Bewegung: #417 (Tutor:
-Deklarationen und Aufrufe nach Umgebung einstufen) und #418 (Tutor: UML-Bild
-ganz in der Frage zeigen).
 
 ## Sicherheit und Verträge
 

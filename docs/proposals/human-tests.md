@@ -281,7 +281,7 @@ Erledigt: Die vier Fehler sind als [#191](https://github.com/wokwi/avr8js/issues
 
 Erledigt: README und Manifest von `UnoSim-Examples` nennen das Feld `board`.
 
-## Teil 7 – Vorabversion `v2.0.0-beta.2`
+## Teil 7 – Vorabversion `v2.0.0-beta.3`
 
 Die technischen Voraussetzungen erfüllt der Integrationsbranch (M1, P2.4,
 P7.2; Plan 9.2). Ablauf und Abnahmekriterien stehen im
@@ -290,19 +290,22 @@ Ein Mensch entscheidet:
 
 1. **Ob und wann:** Zeitpunkt der Pilot-Instanz (Semesterplanung).
 2. **Version und CHANGELOG:** Der Abschnitt „Unreleased“ im CHANGELOG ist
-   vollständig. Für die Beta wird er zu `## v2.0.0-beta.2 – <Datum>` und die
-   Version gesetzt: `npm version 2.0.0-beta.2 --no-git-tag-version`. Ein
+   vollständig. Für die Beta wird er zu `## v2.0.0-beta.3 – <Datum>` und die
+   Version gesetzt: `npm version 2.0.0-beta.3 --no-git-tag-version`. Ein
    vorbereiteter PR macht genau das (`beta.1` wurde nie getaggt).
 3. **Tag nach dem Merge** des Versions-PRs und grüner CI auf `main`:
 
    ```sh
    git fetch origin && git checkout main && git pull --ff-only
-   git tag -a v2.0.0-beta.2 -m "UnoSim v2.0.0-beta.2" && git push origin v2.0.0-beta.2
+   git tag -a v2.0.0-beta.3 -m "UnoSim v2.0.0-beta.3" && git push origin v2.0.0-beta.3
    ```
 
 4. **Pilot-Instanz:** Images aus diesem Tag bauen, nach
    [INSTALL_SERVER.md, Pilot](../INSTALL_SERVER.md#browser-emulation-im-docker-profil-pilot)
    mit `UNOSIM_DEFAULT_RUNTIME=browser` neben der V1-Instanz ausrollen. Vor
-   dem Unterricht: Teil 3 (Kapazität) auf dem Pilot-Host.
+   dem Unterricht: Teil 3 (Kapazität) auf dem Pilot-Host. Alle laufenden
+   Instanzen brauchen mindestens `beta.3`: Ohne `UNOSIM_EXAMPLES_REF` folgen
+   sie `main` von UnoSim-Examples, dessen Tutor-Inhalte ein älterer Server
+   ablehnt.
 5. **Rückmeldungen** aus dem Unterricht als Issues; der Agent behebt sie in
    PRs gegen `main`.
