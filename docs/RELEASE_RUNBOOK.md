@@ -344,8 +344,8 @@ Bis zum Abschluss gilt:
 
 | Version | Branch | Voraussetzung | Einsatz |
 | --- | --- | --- | --- |
-| `v1.0.x` | Arbeitsbranch → `main` | Pflichtgates | Unterricht, Referenz und Rückkehr |
-| `v2.0.0-beta.N` | `main` | M1, Compile-Sandbox (P2.4), Deployment (P7.2), Pflichtgates | Pilot-Instanz neben der V1-Instanz, Browser-Emulation Standard (`UNOSIM_DEFAULT_RUNTIME=browser`), „Legacy“ wählbar |
+| `v1.0.1` | Tag | – | letzter V1-Stand, nur noch für die Rückkehr im Notfall |
+| `v2.0.0-beta.N` | `main` | M1, Compile-Sandbox (P2.4), Deployment (P7.2), Pflichtgates | Alle Instanzen, Browser-Emulation Standard (`UNOSIM_DEFAULT_RUNTIME=browser`), „Legacy“ wählbar |
 | `v2.0.0-rc.N` | `main` | alle Abnahmekriterien unten, Funktionsstopp für neue Funktionen | letzte Erprobung im Unterricht, nur Fehlerbehebungen |
 | `v2.0.0` | Tag auf `main` | ein Release-Kandidat ohne neue Befunde über mindestens zwei Wochen Unterricht | Standardbetrieb |
 
@@ -358,9 +358,9 @@ Bis zum Abschluss gilt:
 3. Annotierten Tag auf diesen Commit setzen und pushen:
    `git tag -a v2.0.0-beta.3 -m "UnoSim v2.0.0-beta.3" && git push origin v2.0.0-beta.3`.
 4. Images aus demselben Commit bauen (`unosim-server`, `unosim-sandbox`,
-   `unosim-compile-sandbox`) und die Pilot-Instanz nach
-   [INSTALL_SERVER.md](INSTALL_SERVER.md) mit `UNOSIM_DEFAULT_RUNTIME=browser`
-   ausrollen; die V1-Instanz bleibt unverändert.
+   `unosim-compile-sandbox`) und alle Instanzen nach
+   [INSTALL_SERVER.md](INSTALL_SERVER.md) darauf aktualisieren, mit
+   `UNOSIM_DEFAULT_RUNTIME=browser`.
 5. Befunde aus dem Unterricht als Issues; Behebungen als PRs gegen `main`.
 
 **Abnahmekriterien für `v2.0.0`:**
@@ -377,9 +377,7 @@ Bis zum Abschluss gilt:
 - ADR 0009 und 0010 sind angenommen; die Standardwerte des Docker-Profils
   stehen auf `browser`.
 
-**Nach `v2.0.0`:** V1-Fehlerbehebungen nur noch in `release/v1.x` ab dem
-letzten V1-Tag, ein Semester lang und nur für sicherheits- oder
-unterrichtskritische Fehler.
+Eine V1-Pflege gibt es nicht: Alle Instanzen laufen auf V2.
 
 ---
 
@@ -423,6 +421,7 @@ Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene).
 | 1.0.0 | 2026-09-06 | Initiale normative Runbook-Version; der aktuelle Implementierungsstand ist in den verlinkten Architektur-, Security- und Skalierungsdokumenten beschrieben. |
 | 1.1.0 | 2026-10-24 | Vorabversionen aus dem Integrationsbranch, Abnahmekriterien für v2.0.0, V1-Pflege über `release/v1.x` (Plan Browser-Emulation, P7.3). |
 | 1.2.0 | 2026-12-05 | Der Integrationsbranch ist in `main` aufgegangen; Vorabversionen und `v2.0.0` werden auf `main` getaggt. |
+| 1.3.0 | 2026-12-07 | Alle Instanzen werden auf den V2-Stand aktualisiert; keine parallele V1-Instanz und keine V1-Pflege. |
 
 ---
 
