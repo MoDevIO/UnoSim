@@ -122,7 +122,9 @@ for (const fixture of [
     await expect(img).toBeVisible();
     await page.evaluate((value) => document.documentElement.style.setProperty("--ui-font-scale", String(value)), scale);
     const metrics = await img.evaluate((node: HTMLImageElement) => ({ rendered: node.getBoundingClientRect().width, natural: node.naturalWidth, parentWidth: node.parentElement!.clientWidth, scrollWidth: node.parentElement!.scrollWidth, overflow: getComputedStyle(node.parentElement!).overflowX }));
-    expect(metrics.rendered).toBeCloseTo(metrics.natural * scale, 0);
+    // The preview fills the panel when that keeps at least 70 % of the full size; a wider diagram scrolls at 70 %.
+    const full = metrics.natural * scale;
+    expect(metrics.rendered).toBeCloseTo(Math.max(Math.min(full, metrics.parentWidth), full * 0.7), 0);
     expect(metrics.scrollWidth).toBeGreaterThanOrEqual(metrics.rendered - 1);
     expect(metrics.overflow).toBe("auto");
     expect(metrics.parentWidth).toBeLessThanOrEqual(width);
@@ -135,6 +137,9 @@ for (const fixture of [
   await trigger.focus(); await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "UML-Grafik zur aktuellen Frage" }); await expect(dialog).toBeVisible();
   await expect(dialog.locator("img")).toHaveAttribute("src", url!);
+  const natural = await dialog.locator("img").evaluate((node: HTMLImageElement) => node.naturalWidth);
+  // The dialog opens with a scaling animation; the layout width is what the user ends up with.
+  await expect.poll(() => dialog.locator("img").evaluate((node: HTMLImageElement) => node.getBoundingClientRect().width)).toBeCloseTo(natural * 1.5, 0);
   await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
   expect(modelCalls).toHaveLength(1); expect(renderCalls).toBe(1);
 });
