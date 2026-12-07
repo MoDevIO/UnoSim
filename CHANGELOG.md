@@ -2,7 +2,12 @@
 
 All notable changes to UnoSim. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v2.0.0-beta.2 – 2026-12-05
+
+Second pre-release of version 2, cut from `main` (the integration branch
+`feature/browser-emulation` no longer exists). `v2.0.0-beta.1` was prepared on
+2026-10-24 but never tagged; this release replaces it for the pilot instance.
+Contracts as in `v2.0.0-beta.1`, plus the changes below.
 
 ### Changed
 

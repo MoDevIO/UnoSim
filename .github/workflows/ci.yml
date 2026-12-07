@@ -130,6 +130,7 @@ jobs:
         run: |
           npm run check
           npm run check:docs
+          npm run test:docs
           npm run lint
           npm run test:coverage
 

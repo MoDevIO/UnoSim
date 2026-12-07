@@ -1,15 +1,14 @@
 # ADR 0009: Browser emulation as runtime, host mock as fallback
 
-- Status: Proposed
+- Status: Accepted (2026-12-07)
 - Date: 2026-10-18
 - Owners: UnoSim maintainers
 - Plan: [browser-emulation-plan.md](../proposals/browser-emulation-plan.md)
   (decisions E1–E5, E7–E14, E16)
 - Proposal: [browser-emulation.md](../proposals/browser-emulation.md)
 
-> Draft. Every spike report this ADR depends on exists (P0.2–P0.6); P0.3 is
-> a synthetic measurement. The ADR is accepted by the maintainers, not by an
-> implementation session.
+> Accepted by the maintainers on 2026-12-07. Every spike report this ADR
+> depends on exists (P0.2–P0.6); P0.3 is a synthetic measurement.
 
 ## Context
 

@@ -36,6 +36,7 @@
         "scripts/check-tutor-uml-runtime.ts!",
         "scripts/wait-for-backend.mjs!",
         "scripts/test-budget-reporter.mjs!",
+        "scripts/project-history.mjs!",
         "playwright.scalability.config.ts"
       ],
       "project": [

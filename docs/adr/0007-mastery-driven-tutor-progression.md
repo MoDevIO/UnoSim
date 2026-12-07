@@ -1,6 +1,6 @@
 # ADR 0007: Mastery-driven Tutor progression
 
-- Status: Proposed
+- Status: Accepted (2026-12-07)
 - Date: 2026-09-26
 - Owners: UnoSim maintainers and platform operators
 
@@ -203,8 +203,9 @@ expressions). It is educational guidance, not activation authority.
 Conceptually, the phase state is pinned to the existing opaque Tutor session
 and immutable Course revision and contains the active Topic, current phase,
 per-Topic mastery state/evidence, retained per-Topic post-mastery phase, and a
-progression-blocked reason when applicable. It remains process-local with the
-current one-hour TTL. Horizontal multi-instance deployment requires shared
+progression-blocked reason when applicable. It remains process-local; the
+session expires after one idle hour (`TUTOR_SESSION_TTL_MS`, sliding) and at
+the latest after eight hours (`TUTOR_SESSION_MAX_AGE_MS`). Horizontal multi-instance deployment requires shared
 state or a deliberately designed equivalent such as sticky sessions.
 
 Course source/ref/revision/context changes reset the dialog and didactic state.

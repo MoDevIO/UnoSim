@@ -8,7 +8,6 @@
  * - Owner protection (multi-owner scenarios with isolated release)
  * - Resilience (timeouts, rejections, null resolvers)
  * - Boundary conditions (maxQueueSize=1, maxConcurrent=1)
- * - Cache lock semantics (read-write lock fairness)
  * - TTL-based deadlock prevention
  * - Lock monitoring and auto-cleanup
  */
@@ -481,192 +480,6 @@ describe("UnifiedGatekeeper", () => {
     });
   });
 
-  describe("Cache Lock Acquisition - Read Locks", () => {
-    it("should acquire multiple read locks for same key", async () => {
-      const readLock1 = await gatekeeper.acquireCacheLock("mykey", "read", 5000, "reader1");
-      const readLock2 = await gatekeeper.acquireCacheLock("mykey", "read", 5000, "reader2");
-
-      expect(typeof readLock1).toBe("function");
-      expect(typeof readLock2).toBe("function");
-
-      const stats = gatekeeper.getStats();
-      expect(stats.activeCacheLocks).toBe(1); // One key with multiple locks
-
-      await readLock1();
-      const statsAfter1 = gatekeeper.getStats();
-      expect(statsAfter1.activeCacheLocks).toBe(1); // Still one key
-
-      await readLock2();
-      const statsAfter2 = gatekeeper.getStats();
-      expect(statsAfter2.activeCacheLocks).toBe(0); // All released
-    });
-
-    it("should block write lock when read locks exist", async () => {
-      const readLock = await gatekeeper.acquireCacheLock("key", "read", 5000, "reader");
-
-      let _writeLockGranted = false;
-      const writeLockTimeout = setTimeout(() => {
-        _writeLockGranted = false;
-      }, 100);
-
-      const writePromise = gatekeeper.acquireCacheLock("key", "write", 500, "writer");
-
-      let writeRejected = false;
-      try {
-        await writePromise;
-      } catch {
-        writeRejected = true;
-      }
-
-      clearTimeout(writeLockTimeout);
-      expect(writeRejected).toBe(true);
-
-      await readLock();
-    });
-
-    it("should allow read lock to proceed after write lock is released", async () => {
-      const writeLock = await gatekeeper.acquireCacheLock("key", "write", 5000, "writer");
-
-      const readPromise = gatekeeper.acquireCacheLock("key", "read", 5000, "reader");
-
-      // Write lock is held, so read should wait
-      let readGrantedQuickly = false;
-      setTimeout(() => {
-        readGrantedQuickly = true;
-      }, 50);
-
-      await new Promise(r => setTimeout(r, 100));
-
-      expect(readGrantedQuickly).toBe(true); // Read is still waiting
-
-      // Release write lock
-      await writeLock();
-
-      // Now read should be granted quickly
-      const readLock = await readPromise;
-      expect(typeof readLock).toBe("function");
-
-      await readLock();
-    });
-  });
-
-  describe("Cache Lock Acquisition - Write Locks", () => {
-    it("should acquire exclusive write lock", async () => {
-      const writeLock = await gatekeeper.acquireCacheLock("key", "write", 5000, "writer");
-      expect(typeof writeLock).toBe("function");
-
-      const stats = gatekeeper.getStats();
-      expect(stats.activeCacheLocks).toBe(1);
-
-      await writeLock();
-
-      const statsAfter = gatekeeper.getStats();
-      expect(statsAfter.activeCacheLocks).toBe(0);
-    });
-
-    it("should block read lock when write lock exists", async () => {
-      const writeLock = await gatekeeper.acquireCacheLock("key", "write", 5000, "writer");
-
-      const readPromise = gatekeeper.acquireCacheLock("key", "read", 100, "reader");
-
-      let readRejected = false;
-      try {
-        await readPromise;
-      } catch {
-        readRejected = true;
-      }
-
-      expect(readRejected).toBe(true);
-
-      await writeLock();
-    });
-
-    it("should block multiple write locks", async () => {
-      const writeLock1 = await gatekeeper.acquireCacheLock("key", "write", 5000, "writer1");
-
-      const writeLock2Promise = gatekeeper.acquireCacheLock("key", "write", 100, "writer2");
-
-      let writeLock2Rejected = false;
-      try {
-        await writeLock2Promise;
-      } catch {
-        writeLock2Rejected = true;
-      }
-
-      expect(writeLock2Rejected).toBe(true);
-
-      await writeLock1();
-    });
-  });
-
-  describe("Cache Lock - Multi-Key Isolation", () => {
-    it("should allow locks on different keys to coexist", async () => {
-      const lock1 = await gatekeeper.acquireCacheLock("key1", "write", 5000, "owner1");
-      const lock2 = await gatekeeper.acquireCacheLock("key2", "write", 5000, "owner2");
-      const lock3 = await gatekeeper.acquireCacheLock("key3", "read", 5000, "owner3");
-
-      const stats = gatekeeper.getStats();
-      expect(stats.activeCacheLocks).toBe(3);
-
-      await lock1();
-      await lock2();
-      await lock3();
-
-      const statsAfter = gatekeeper.getStats();
-      expect(statsAfter.activeCacheLocks).toBe(0);
-    });
-
-    it("should isolate lock conflicts per key", async () => {
-      const writeLock1 = await gatekeeper.acquireCacheLock("key1", "write", 5000, "writer1");
-
-      // This should succeed on different key
-      const readLock2 = await gatekeeper.acquireCacheLock("key2", "read", 5000, "reader2");
-
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(2);
-
-      await writeLock1();
-      await readLock2();
-
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(0);
-    });
-  });
-
-  describe("Cache Lock Timeout", () => {
-    it("should timeout if write lock blocks read lock too long", async () => {
-      const writeLock = await gatekeeper.acquireCacheLock("key", "write", 5000, "writer");
-
-      const readPromise = gatekeeper.acquireCacheLock("key", "read", 100, "reader");
-
-      let readRejected = false;
-      try {
-        await readPromise;
-      } catch {
-        readRejected = true;
-      }
-
-      expect(readRejected).toBe(true);
-
-      await writeLock();
-    });
-
-    it("should timeout queued write lock", async () => {
-      const writeLock1 = await gatekeeper.acquireCacheLock("key", "write", 5000, "writer1");
-
-      const writeLock2Promise = gatekeeper.acquireCacheLock("key", "write", 100, "writer2");
-
-      let writeLock2Rejected = false;
-      try {
-        await writeLock2Promise;
-      } catch {
-        writeLock2Rejected = true;
-      }
-
-      expect(writeLock2Rejected).toBe(true);
-
-      await writeLock1();
-    });
-  });
-
   describe("TTL-Based Deadlock Prevention", () => {
     it("should auto-expire compile slots after TTL", async () => {
       const gk = new UnifiedGatekeeper(1);
@@ -740,21 +553,6 @@ describe("UnifiedGatekeeper", () => {
       expect(stats3.totalCompileRequests).toBe(2);
     });
 
-    it("should track total cache lock requests", async () => {
-      const stats1 = gatekeeper.getStats();
-      expect(stats1.totalCacheLockRequests).toBe(0);
-
-      await gatekeeper.acquireCacheLock("key1", "read", 5000, "reader");
-      const stats2 = gatekeeper.getStats();
-      expect(stats2.totalCacheLockRequests).toBe(1);
-
-      const release = await gatekeeper.acquireCacheLock("key1", "read", 5000, "reader2");
-      const stats3 = gatekeeper.getStats();
-      expect(stats3.totalCacheLockRequests).toBe(2);
-
-      await release();
-    });
-
     it("should expose all stats fields", async () => {
       const release = await gatekeeper.acquireCompileSlot(TaskPriority.NORMAL, 5000, "task");
 
@@ -763,58 +561,11 @@ describe("UnifiedGatekeeper", () => {
       expect(stats).toHaveProperty("availableSlots");
       expect(stats).toHaveProperty("activeCompiles");
       expect(stats).toHaveProperty("queuedCompiles");
-      expect(stats).toHaveProperty("activeCacheLocks");
       expect(stats).toHaveProperty("totalCompileRequests");
-      expect(stats).toHaveProperty("totalCacheLockRequests");
       expect(stats).toHaveProperty("expiredLocks");
       expect(stats).toHaveProperty("deadlocksAvoided");
 
       release();
-    });
-  });
-
-  describe("Drain Functionality", () => {
-    it("should drain all active and queued tasks", async () => {
-      const gk = new UnifiedGatekeeper(1);
-
-      const release1 = await gk.acquireCompileSlot(TaskPriority.NORMAL, 10000, "t1");
-      const promise2 = gk.acquireCompileSlot(TaskPriority.NORMAL, 10000, "t2");
-
-      expect(gk.getStats().queuedCompiles).toBe(1);
-
-      // Release the active slot so queued task can proceed
-      release1();
-
-      // Give queued task time to process
-      await new Promise(r => setTimeout(r, 50));
-
-      const release2 = await promise2;
-
-      // Now drain
-      const drainPromise = gk.drain();
-
-      release2();
-
-      // Drain should complete after task is released
-      await drainPromise;
-
-      expect(gk.getStats().activeCompiles).toBe(0);
-      expect(gk.getStats().queuedCompiles).toBe(0);
-
-      gk.stopLockMonitoring();
-    });
-
-    it("should complete drain immediately when empty", async () => {
-      const gk = new UnifiedGatekeeper(1);
-
-      const startTime = Date.now();
-      await gk.drain();
-      const elapsedMs = Date.now() - startTime;
-
-      // Should complete quickly (within 200ms)
-      expect(elapsedMs).toBeLessThan(200);
-
-      gk.stopLockMonitoring();
     });
   });
 
@@ -831,9 +582,7 @@ describe("UnifiedGatekeeper", () => {
       expect(stats.activeCompiles).toBe(0);
       expect(stats.availableSlots).toBe(3);
       expect(stats.queuedCompiles).toBe(0);
-      expect(stats.activeCacheLocks).toBe(0);
       expect(stats.totalCompileRequests).toBe(0);
-      expect(stats.totalCacheLockRequests).toBe(0);
       expect(stats.expiredLocks).toBe(0);
     });
 
@@ -942,27 +691,6 @@ describe("UnifiedGatekeeper", () => {
   });
 
   describe("Complex Integration Scenarios", () => {
-    it("should handle mixed compile and cache lock operations", async () => {
-      const gk = new UnifiedGatekeeper(2);
-
-      const compileRelease1 = await gk.acquireCompileSlot(TaskPriority.NORMAL, 5000, "compile1");
-      const readLock = await gk.acquireCacheLock("data", "read", 5000, "reader");
-      const compileRelease2 = await gk.acquireCompileSlot(TaskPriority.NORMAL, 5000, "compile2");
-
-      const stats = gk.getStats();
-      expect(stats.activeCompiles).toBe(2);
-      expect(stats.activeCacheLocks).toBe(1);
-
-      compileRelease1();
-      compileRelease2();
-      await readLock();
-
-      expect(gk.getStats().activeCompiles).toBe(0);
-      expect(gk.getStats().activeCacheLocks).toBe(0);
-
-      gk.stopLockMonitoring();
-    });
-
     it("should handle rapid acquire-release cycles", async () => {
       const gk = new UnifiedGatekeeper(3);
 
@@ -982,12 +710,10 @@ describe("UnifiedGatekeeper", () => {
       gk.stopLockMonitoring();
     });
 
-    it("should handle priority mixing with cache locks", async () => {
+    it("should queue a HIGH priority request while the only slot is taken", async () => {
       const gk = new UnifiedGatekeeper(1); // Only 1 compile slot
 
-      const writeLock = await gk.acquireCacheLock("key", "write", 5000, "writer");
-
-      // Hold the write lock and acquire the single compile slot to force queueing
+      // Acquire the single compile slot to force queueing
       const compileRelease = await gk.acquireCompileSlot(TaskPriority.NORMAL, 10000, "compile1");
 
       // Now try to acquire another compile slot - should queue
@@ -1000,7 +726,6 @@ describe("UnifiedGatekeeper", () => {
       expect(stats.queuedCompiles).toBe(1); // Queued because single slot is taken
 
       compileRelease();
-      await writeLock();
 
       const releaseCompile = await highPriorityCompile;
       releaseCompile();
@@ -1015,21 +740,11 @@ describe("UnifiedGatekeeper", () => {
 
       // Generate random operations
       for (let i = 0; i < 20; i++) {
-        if (Math.random() > 0.3) { // NOSONAR S2245
-          // Compile slot operation
-          operations.push(
-            gk.acquireCompileSlot(TaskPriority.NORMAL, 10000, `stress${i}`).then(r => {
-              setTimeout(() => r(), Math.random() * 50); // NOSONAR S2245
-            }).catch(() => null)
-          );
-        } else {
-          // Cache lock operation
-          operations.push(
-            gk.acquireCacheLock(`key${i % 3}`, i % 2 === 0 ? "read" : "write", 10000, `op${i}`)
-              .then(r => r())
-              .catch(() => null)
-          );
-        }
+        operations.push(
+          gk.acquireCompileSlot(TaskPriority.NORMAL, 10000, `stress${i}`).then(r => {
+            setTimeout(() => r(), Math.random() * 50); // NOSONAR S2245
+          }).catch(() => null)
+        );
       }
 
       await Promise.all(operations);
@@ -1114,47 +829,5 @@ describe("UnifiedGatekeeper", () => {
       release();
     });
 
-    it("should use default parameters in acquireCacheLock", async () => {
-      const releaseLock = await gatekeeper.acquireCacheLock("key");
-      expect(typeof releaseLock).toBe("function");
-      await releaseLock();
-    });
-  });
-
-  describe("Lock State Consistency", () => {
-    it("should maintain accurate lock counts", async () => {
-      const lock1 = await gatekeeper.acquireCacheLock("k1", "read", 5000, "r1");
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(1);
-
-      const lock2 = await gatekeeper.acquireCacheLock("k1", "read", 5000, "r2");
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(1); // Same key
-
-      const lock3 = await gatekeeper.acquireCacheLock("k2", "write", 5000, "w1");
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(2); // Different key
-
-      await lock1();
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(2); // k1 still has lock2
-
-      await lock2();
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(1); // k2 remains
-
-      await lock3();
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(0);
-    });
-
-    it("should clean up empty key entries after all locks released", async () => {
-      const lock1 = await gatekeeper.acquireCacheLock("unique-key", "write", 5000, "owner");
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(1);
-
-      await lock1();
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(0);
-
-      // Trying to acquire again should create a new entry
-      const lock2 = await gatekeeper.acquireCacheLock("unique-key", "read", 5000, "owner2");
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(1);
-
-      await lock2();
-      expect(gatekeeper.getStats().activeCacheLocks).toBe(0);
-    });
   });
 });

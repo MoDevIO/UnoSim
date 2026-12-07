@@ -9,7 +9,7 @@
 > [browser-emulation-status.md](browser-emulation-status.md).
 
 Alle Befehle laufen im Hauptverzeichnis des Repositorys auf dem Branch
-`feature/browser-emulation` (nach dem Merge dieser Änderung), nach `npm ci`.
+`main`, nach `npm ci`.
 
 ## Teil 1 – P0.3: Leistung im Browser (rund 1,5 Stunden)
 
@@ -158,7 +158,7 @@ abweichenden Zeilen.
 | Das Board startet während der Aufnahme neu | USB-Kabel oder Hub wackelt; direkt am Rechner anschließen |
 
 **Danach:** Geänderte Dateien (`case.json`, `expected.uno.txt` der
-übernommenen Fälle) per Pull Request gegen `feature/browser-emulation` geben
+übernommenen Fälle) per Pull Request gegen `main` geben
 oder dem Agenten übergeben. Fälle mit Abweichung getrennt melden.
 
 ## Teil 3 – P7.1: Compile-Kapazität auf dem Referenz-Host (rund 30 Minuten)
@@ -273,85 +273,15 @@ eigener Schritt.
 `attiny_adc_read` erwartet 2,51 V an A1 (Pin 7), 5 V an A2 (Pin 3) und 0,5 V
 an A3 (Pin 2). `attiny_serial_echo` sendet der Adapter selbst.
 
-## Teil 5 – Meldungen an avr8js (rund 30 Minuten)
+## Teil 5 – Meldungen an avr8js
 
-UnoSim korrigiert vier Fehler von avr8js 0.21.1 im eigenen Code
-([README des Pakets](../../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences)).
-Wer sie meldet, hilft anderen Nutzern und macht ein späteres Update leichter.
-Vorher in [wokwi/avr8js/issues](https://github.com/wokwi/avr8js/issues) nach
-einem passenden Issue suchen. Am 2026-10-24 gab es keins; #136 (ADC im
-Free-Running-Modus) und #178 (Timer 0 und `delay()` mit ATTinyCore) betreffen
-andere Fehler. Je Fehler ein Issue, Texte zum Kopieren:
+Erledigt: Die vier Fehler sind als [#191](https://github.com/wokwi/avr8js/issues/191), [#192](https://github.com/wokwi/avr8js/issues/192), [#193](https://github.com/wokwi/avr8js/issues/193), [#194](https://github.com/wokwi/avr8js/issues/194) gemeldet.
 
-**1. USART: writing UCSRnB clears a pending RXC**
+## Teil 6 – README von UnoSim-Examples
 
-> avr8js 0.21.1 clears the RXC flag on every write to UCSRnB while RXEN stays
-> set. On the ATmega328P only reading UDRn clears RXC (datasheet, UCSRnA). The
-> Arduino core writes UCSR0B in every `Serial.write` (to enable UDRIE), so a
-> byte that arrives while the sketch prints loses its interrupt, and the next
-> byte overwrites it. Reproduce: a sketch that echoes input while printing
-> continuously; send two bytes in quick succession; one is lost.
+Erledigt: README und Manifest von `UnoSim-Examples` nennen das Feld `board`.
 
-**2. ATtiny85 ADC: REFS2 is read at bit 3 instead of bit 4**
-
-> On the ATtiny25/45/85, ADMUX has REFS1:0 at bits 7:6 and REFS2 at bit 4;
-> bit 3 is MUX3 (datasheet, ADMUX). avr8js reads REFS2 at bit 3, so
-> `analogReference(INTERNAL2V56)` (ATTinyCore) measures against VCC: 0.5 V on
-> A3 reads 102 instead of 200.
-
-**3. ATtiny85: INT0 and the pin-change interrupt share GIMSK and GIFR**
-
-> GIMSK holds INT0 (bit 6) and PCIE (bit 5), GIFR holds INTF0 (bit 6) and PCIF
-> (bit 5). avr8js hooks GIMSK only for the external interrupt and GIFR only for
-> the pin-change interrupt. Setting PCIE does not raise a pending pin change,
-> and writing 1 to INTF0 does not clear a pending INT0.
-
-**4. ATtinyTimer1: PWM mode counts phase-correct and drives no OC1x with CTC1**
-
-> In PWM mode (PWM1A or PWM1B) timer 1 of the ATtiny85 counts up from 0 to
-> OCR1C and restarts at 0, with or without CTC1 (datasheet, "Timer/Counter1 in
-> PWM Mode"). OC1x is set
-> at 0 and cleared on a match with OCR1x (COM1x = 01/10), inverted with 11.
-> `ATtinyTimer1` counts phase-correct when CTC1 is clear, and with CTC1 set (as
-> ATTinyCore configures `analogWrite` on PB1/PB4) it drives no waveform at all:
-> `updateCompPinNonPwm` is skipped because PWM is on, and `phasePwmCount` is
-> not used because CTC1 is on.
-
-Die Issue-Links in die Statusdatei eintragen (Zeile P6.2) oder dem Agenten geben.
-
-## Teil 6 – README von UnoSim-Examples (rund 15 Minuten)
-
-UnoSim liest seit P4.6 das optionale Manifestfeld `board`
-([ExternalExamples-SSOT 7.1](../../ssot/ssot_function_definition_ExternalExamples.md)).
-Das README des Beispiel-Repositorys nennt es noch nicht und beschreibt
-außerdem nur die frühere Simulation. Vorschlag für einen PR in
-`ttbombadil/unosim-examples`:
-
-1. Nach dem Absatz über Headerdateien einfügen:
-
-   > Every example may name its board in `manifest.json` with the optional
-   > field `board`: `uno`, `nano`, `mega2560` or `attiny85`. Without it an
-   > example fits every board. UnoSim versions that do not know an ID treat
-   > it as not given; from version 2 on, UnoSim asks before it loads an
-   > example for another board than the selected one. The examples of this
-   > catalog are written for the Uno and carry no `board`.
-
-2. Den Absatz „UnoSim does not run the sketch as Uno machine code …“ ersetzen
-   durch:
-
-   > UnoSim 1.x runs a sketch as a program on the server, so a few
-   > observations differ from the hardware: `int` is 32 bits wide, `double`
-   > 64 bits, and a float printed without a precision shows `2.5` instead of
-   > `2.50`. UnoSim 2 emulates the board's microcontroller and matches the
-   > hardware here ("Legacy" keeps the former behaviour). The examples avoid
-   > these cases (overflow is shown with `byte`, floats are always printed
-   > with a precision), so they behave the same in both versions. Keep it
-   > that way in new examples; the UnoSim user guide lists all differences in
-   > its section "Grenzen der Simulation".
-
-Danach die Zeile P4.6 in der Statusdatei auf „erledigt“ setzen.
-
-## Teil 7 – Vorabversion `v2.0.0-beta.1`
+## Teil 7 – Vorabversion `v2.0.0-beta.2`
 
 Die technischen Voraussetzungen erfüllt der Integrationsbranch (M1, P2.4,
 P7.2; Plan 9.2). Ablauf und Abnahmekriterien stehen im
@@ -360,15 +290,14 @@ Ein Mensch entscheidet:
 
 1. **Ob und wann:** Zeitpunkt der Pilot-Instanz (Semesterplanung).
 2. **Version und CHANGELOG:** Der Abschnitt „Unreleased“ im CHANGELOG ist
-   vollständig. Für die Beta wird er zu `## v2.0.0-beta.1 – <Datum>` und die
-   Version gesetzt: `npm version 2.0.0-beta.1 --no-git-tag-version`. Ein
-   vorbereiteter PR macht genau das.
-3. **Tag nach dem Merge** von #344 und der Korrekturen #346–#350 (der
-   CHANGELOG von `v2.0.0-beta.1` nennt sie) und grüner CI:
+   vollständig. Für die Beta wird er zu `## v2.0.0-beta.2 – <Datum>` und die
+   Version gesetzt: `npm version 2.0.0-beta.2 --no-git-tag-version`. Ein
+   vorbereiteter PR macht genau das (`beta.1` wurde nie getaggt).
+3. **Tag nach dem Merge** des Versions-PRs und grüner CI auf `main`:
 
    ```sh
-   git fetch origin && git checkout feature/browser-emulation && git pull --ff-only
-   git tag -a v2.0.0-beta.1 -m "UnoSim v2.0.0-beta.1" && git push origin v2.0.0-beta.1
+   git fetch origin && git checkout main && git pull --ff-only
+   git tag -a v2.0.0-beta.2 -m "UnoSim v2.0.0-beta.2" && git push origin v2.0.0-beta.2
    ```
 
 4. **Pilot-Instanz:** Images aus diesem Tag bauen, nach
@@ -376,4 +305,4 @@ Ein Mensch entscheidet:
    mit `UNOSIM_DEFAULT_RUNTIME=browser` neben der V1-Instanz ausrollen. Vor
    dem Unterricht: Teil 3 (Kapazität) auf dem Pilot-Host.
 5. **Rückmeldungen** aus dem Unterricht als Issues; der Agent behebt sie in
-   PRs gegen den Integrationsbranch.
+   PRs gegen `main`.

@@ -34,7 +34,6 @@ import {
   FOR_LOOP_TYPED,
   FOR_LOOP_BARE,
   blankCommentsAndLiterals,
-  lineAt,
 } from "@shared/parser-patterns";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,7 +74,11 @@ const MODE_MAP: Record<string, PinMode> = {
 const DEFINE_PATTERN = /^#define\s+([A-Za-z_]\w*)\s+(\w+)/gm;
 const CONST_PATTERN = /\bconst\s+(?:int|byte|uint8_t|uint16_t|short|long)\s+([A-Za-z_]\w*)\s*=\s*(\w+)\s*;/g;
 const VAR_PATTERN = /\b(?:int|byte|uint8_t)\s+([A-Za-z_]\w*)\s*=\s*(\w+)\s*;/g;
-const ARRAY_PATTERN = /\b(?:const\s+)?(?:int|byte|uint8_t)\s+([A-Za-z_]\w*)\s*\[\s*(?:\d+|[A-Za-z_]\w*)?\s*\]\s*=\s*\{([^}]+)\}/g; // NOSONAR S5843
+/**
+ * The head of an initialized array, up to its opening brace. The closing brace is found with `indexOf`: a
+ * `[^}]+` after every head rescans the rest of the text when no brace closes (128 KiB of `int a[]={` took 2 s).
+ */
+const ARRAY_HEAD_PATTERN = /\b(?:const\s+)?(?:int|byte|uint8_t)\s+([A-Za-z_]\w*)\s*\[\s*(?:(?:\d+|[A-Za-z_]\w*)\s*)?\]\s*=\s*\{/g; // NOSONAR S5843
 const FOR_BRACE_TAIL_RE = /^ *(\{)?/;
 const ARRAY_ACCESS_PATTERN = /^([A-Za-z_]\w*)\s*\[\s*(\d+|[A-Za-z_]\w*)\s*\]$/;
 const FUNCTION_CALL_PATTERN = /\b(pinMode|digitalRead|digitalWrite|analogRead|analogWrite)\s*\(\s*(\w+(?:\[\w+\])?)(?:\s*,\s*(\w+))?/g;
@@ -211,11 +214,15 @@ function buildArrays(
   syms: Map<string, number>,
 ): Map<string, number[]> {
   const arrays = new Map<string, number[]>();
+  ARRAY_HEAD_PATTERN.lastIndex = 0;
   let m: RegExpExecArray | null;
-  while ((m = ARRAY_PATTERN.exec(clean)) !== null) {
-    const vals = m[2]
-      .split(",")
-      .map((v) => resolveToken(v.trim(), syms));
+  while ((m = ARRAY_HEAD_PATTERN.exec(clean)) !== null) {
+    const close = clean.indexOf("}", ARRAY_HEAD_PATTERN.lastIndex);
+    if (close < 0) break; // no brace closes here, so none closes for a later head either
+    const body = clean.slice(ARRAY_HEAD_PATTERN.lastIndex, close);
+    if (body.length === 0) continue;
+    ARRAY_HEAD_PATTERN.lastIndex = close + 1;
+    const vals = body.split(",").map((v) => resolveToken(v.trim(), syms));
     if (vals.every((v): v is number => v !== undefined)) {
       arrays.set(m[1], vals);
     }
@@ -764,13 +771,18 @@ function analyzeStaticIOForActiveBoard(code: string): StaticIOAnalysis {
    *   [3] optional second argument (mode for pinMode, ignored otherwise)
    */
 
+  // The matches come in order: count the newlines since the last match instead of from the start for every
+  // call (`lineAt` is O(position); 128 KiB of calls over many lines took 0.9 s).
+  let line = 1;
+  let scanned = 0;
   let m: RegExpExecArray | null;
   while ((m = FUNCTION_CALL_PATTERN.exec(clean)) !== null) {
+    for (; scanned < m.index; scanned++) if (clean.codePointAt(scanned) === 10) line++;
     const op = m[1] as StaticIOOperation;
     const pinExpr = m[2].trim();
     const secondArg = (m[3] ?? "").trim();
     const callPos = m.index;
-    const callLine = lineAt(clean, callPos);
+    const callLine = line;
 
     processCallExpression(
       op,
