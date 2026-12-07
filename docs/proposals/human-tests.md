@@ -9,7 +9,7 @@
 > [browser-emulation-status.md](browser-emulation-status.md).
 
 Alle Befehle laufen im Hauptverzeichnis des Repositorys auf dem Branch
-`feature/browser-emulation` (nach dem Merge dieser Änderung), nach `npm ci`.
+`main`, nach `npm ci`.
 
 ## Teil 1 – P0.3: Leistung im Browser (rund 1,5 Stunden)
 
@@ -158,7 +158,7 @@ abweichenden Zeilen.
 | Das Board startet während der Aufnahme neu | USB-Kabel oder Hub wackelt; direkt am Rechner anschließen |
 
 **Danach:** Geänderte Dateien (`case.json`, `expected.uno.txt` der
-übernommenen Fälle) per Pull Request gegen `feature/browser-emulation` geben
+übernommenen Fälle) per Pull Request gegen `main` geben
 oder dem Agenten übergeben. Fälle mit Abweichung getrennt melden.
 
 ## Teil 3 – P7.1: Compile-Kapazität auf dem Referenz-Host (rund 30 Minuten)
@@ -319,37 +319,9 @@ andere Fehler. Je Fehler ein Issue, Texte zum Kopieren:
 
 Die Issue-Links in die Statusdatei eintragen (Zeile P6.2) oder dem Agenten geben.
 
-## Teil 6 – README von UnoSim-Examples (rund 15 Minuten)
+## Teil 6 – README von UnoSim-Examples
 
-UnoSim liest seit P4.6 das optionale Manifestfeld `board`
-([ExternalExamples-SSOT 7.1](../../ssot/ssot_function_definition_ExternalExamples.md)).
-Das README des Beispiel-Repositorys nennt es noch nicht und beschreibt
-außerdem nur die frühere Simulation. Vorschlag für einen PR in
-`ttbombadil/unosim-examples`:
-
-1. Nach dem Absatz über Headerdateien einfügen:
-
-   > Every example may name its board in `manifest.json` with the optional
-   > field `board`: `uno`, `nano`, `mega2560` or `attiny85`. Without it an
-   > example fits every board. UnoSim versions that do not know an ID treat
-   > it as not given; from version 2 on, UnoSim asks before it loads an
-   > example for another board than the selected one. The examples of this
-   > catalog are written for the Uno and carry no `board`.
-
-2. Den Absatz „UnoSim does not run the sketch as Uno machine code …“ ersetzen
-   durch:
-
-   > UnoSim 1.x runs a sketch as a program on the server, so a few
-   > observations differ from the hardware: `int` is 32 bits wide, `double`
-   > 64 bits, and a float printed without a precision shows `2.5` instead of
-   > `2.50`. UnoSim 2 emulates the board's microcontroller and matches the
-   > hardware here ("Legacy" keeps the former behaviour). The examples avoid
-   > these cases (overflow is shown with `byte`, floats are always printed
-   > with a precision), so they behave the same in both versions. Keep it
-   > that way in new examples; the UnoSim user guide lists all differences in
-   > its section "Grenzen der Simulation".
-
-Danach die Zeile P4.6 in der Statusdatei auf „erledigt“ setzen.
+Erledigt: README und Manifest von `UnoSim-Examples` nennen das Feld `board`.
 
 ## Teil 7 – Vorabversion `v2.0.0-beta.2`
 

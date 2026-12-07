@@ -79,8 +79,8 @@ requirements.
 
 ## Browser runtime boundary
 
-With the browser backend ([ADR 0009](adr/0009-browser-emulation-runtime.md),
-`Proposed`) a sketch runs in the user's browser: avr8js interprets the AVR
+With the browser backend ([ADR 0009](adr/0009-browser-emulation-runtime.md))
+a sketch runs in the user's browser: avr8js interprets the AVR
 machine code of the flash image in a Web Worker. Sketch code is never executed
 as JavaScript and reaches neither the DOM, the network nor the page's storage;
 its effects are the emulated pins, serial ports and EEPROM of the tab. A
