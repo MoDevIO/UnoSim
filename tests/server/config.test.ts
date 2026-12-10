@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as configModule from "../../server/config";
-import { getClientConfig, parseCapacityTestRunId, parseEnvInt, parseInstanceId, parseListenHost, parseRuntimeProfile, rejectObsoleteTutorCurriculumEnv, validateSimulationCapacity } from "../../server/config";
+import { getClientConfig, parseAllowedFrameAncestors, parseCapacityTestRunId, parseDisableRateLimit, parseEnvInt, parseInstanceId, parseListenHost, parseRuntimeProfile, rejectObsoleteTutorCurriculumEnv, validateSimulationCapacity } from "../../server/config";
 
 describe("central configuration validation", () => {
   it("provides one parser for the complete runtime profile", () => {
@@ -52,6 +52,34 @@ describe("central configuration validation", () => {
     expect(() => parseRuntimeProfile({ NODE_ENV: "test", [key]: "legacy" })).toThrow(
       new RegExp(`${key}.*no longer supported`),
     );
+  });
+
+  it("rejects the removed ALLOW_EMBED_ORIGINS variable", () => {
+    expect(() => parseRuntimeProfile({ NODE_ENV: "test", ALLOW_EMBED_ORIGINS: "https://x.example" })).toThrow(
+      /ALLOW_EMBED_ORIGINS.*no longer supported/,
+    );
+  });
+
+  it("embeds production only from its own origin by default", () => {
+    expect(parseAllowedFrameAncestors({}, "production")).toEqual(["'self'"]);
+    expect(parseAllowedFrameAncestors({}, "development")).toContain("http://localhost:5173");
+    expect(parseAllowedFrameAncestors({}, "test")).toContain("http://localhost:3000");
+  });
+
+  it("takes the embedding origins from SIMULATOR_ALLOWED_PARENT_ORIGINS", () => {
+    expect(
+      parseAllowedFrameAncestors({ SIMULATOR_ALLOWED_PARENT_ORIGINS: "'self', https://moodle.example" }, "production"),
+    ).toEqual(["'self'", "https://moodle.example"]);
+  });
+
+  it("allows DISABLE_RATE_LIMIT only with NODE_ENV=test", () => {
+    expect(() => parseDisableRateLimit({ DISABLE_RATE_LIMIT: "true" }, "production")).toThrow(
+      "DISABLE_RATE_LIMIT is only supported with NODE_ENV=test",
+    );
+    expect(() => parseDisableRateLimit({ DISABLE_RATE_LIMIT: "1" }, "development")).toThrow(/NODE_ENV=test/);
+    expect(parseDisableRateLimit({ DISABLE_RATE_LIMIT: "true" }, "test")).toBe(true);
+    expect(parseDisableRateLimit({ DISABLE_RATE_LIMIT: "false" }, "production")).toBe(false);
+    expect(parseDisableRateLimit({}, "production")).toBe(false);
   });
 
   it("exposes one semantic capacity configuration with unchanged defaults", () => {

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function getAllowedFrameAncestors(): string {
-  const envValue = process.env.SIMULATOR_ALLOWED_PARENT_ORIGINS ?? process.env.ALLOW_EMBED_ORIGINS;
+  const envValue = process.env.SIMULATOR_ALLOWED_PARENT_ORIGINS;
   const defaultOrigins = [
     "'self'",
     "http://localhost:3000",
