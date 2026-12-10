@@ -24,7 +24,6 @@ describe("compile response payload", () => {
       compilationCache: compilationCache as never,
       hashCode: (code: string) => `hash:${code}`,
       CACHE_TTL: 60_000,
-      setLastCompiledCode: vi.fn(),
       logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
     });
     server = app.listen(0, "127.0.0.1");

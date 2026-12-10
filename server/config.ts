@@ -677,7 +677,6 @@ export const config = {
     /** Time-to-live for compile result cache entries */
     resultCacheTtlMs: 5 * 60 * 1000,
     /** Subjects whose last compiled code is kept for code-less simulation starts */
-    lastCompiledCodeMaxSubjects: 1000,
     /** Max queued compile requests in the unified gatekeeper */
     gatekeeperMaxQueueSize: 500,
     /**

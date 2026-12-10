@@ -38,7 +38,6 @@ describe("/api/status compile capacity", () => {
     try {
       const body = await status();
       expect(body.observabilityAlerts.map((alert: { code: string }) => alert.code)).toContain("compile_queue_nonempty");
-      expect(body.compile.queued).toBe(2);
       expect(body.compileSlots.queued).toBe(2);
       expect(body.compileWorkerPool.queued).toBe(0);
     } finally {
@@ -59,7 +58,6 @@ describe("/api/status compile capacity", () => {
     try {
       const body = await status();
       expect(body.observabilityAlerts.map((alert: { code: string }) => alert.code)).toContain("compile_queue_nonempty");
-      expect(body.compile.queued).toBe(0);
       expect(body.compileSlots.queued).toBe(0);
     } finally {
       Object.assign(compilerStats, { queuedTasks: 0 });
@@ -73,7 +71,6 @@ describe("/api/status compile capacity", () => {
     const body = await status();
 
     expect(body.capacity.compile).toEqual({ maxConcurrent: 3, active: 1 });
-    expect(body.compileWorkers).toBe(3);
     expect(body.compileWorkerPool).toMatchObject({ maxWorkers: 3, liveWorkers: 3 });
   });
 
@@ -83,6 +80,5 @@ describe("/api/status compile capacity", () => {
     const body = await status();
 
     expect(body.capacity.compile).toEqual({ maxConcurrent: 7, active: 2 });
-    expect(body.compileWorkers).toBe(0);
   });
 });

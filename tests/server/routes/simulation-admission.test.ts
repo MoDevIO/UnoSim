@@ -90,7 +90,7 @@ async function createHarness(options: {
     }),
     getSimulationAdmissionController: () => admission,
     shouldSendSimulationEndMessage: () => true,
-    getLastCompiledCode: () => null,
+   
     logger: logger(),
     runnerPool: pool as unknown as SandboxRunnerPool,
     trust: options.gateway

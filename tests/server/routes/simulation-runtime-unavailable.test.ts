@@ -28,7 +28,7 @@ async function connect(runtimeBackends: string[]) {
     getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
     getSimulationAdmissionController: () => new SimulationAdmissionController(25),
     shouldSendSimulationEndMessage: () => true,
-    getLastCompiledCode: () => null,
+   
     logger,
     runnerPool: {
       acquireRunner,

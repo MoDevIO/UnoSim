@@ -85,7 +85,7 @@ describe("simulation startup readiness", () => {
       SandboxRunner: class {} as typeof SandboxRunner,
       getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
       shouldSendSimulationEndMessage: () => true,
-      getLastCompiledCode: () => null,
+     
       logger: logger(),
       runnerPool: pool as unknown as SandboxRunnerPool,
       trust: { mode: "local" },
@@ -158,7 +158,7 @@ describe("simulation startup readiness", () => {
       SandboxRunner: class {} as typeof SandboxRunner,
       getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
       shouldSendSimulationEndMessage: () => true,
-      getLastCompiledCode: () => null,
+     
       logger: logger(),
       runnerPool: pool as unknown as SandboxRunnerPool,
       trust: { mode: "local" },
@@ -207,7 +207,7 @@ describe("simulation startup readiness", () => {
     registerSimulationWebSocket(server, {
       SandboxRunner: class {} as typeof SandboxRunner,
       getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
-      shouldSendSimulationEndMessage: () => true, getLastCompiledCode: () => null, logger: logger(),
+      shouldSendSimulationEndMessage: () => true, logger: logger(),
       runnerPool: pool as unknown as SandboxRunnerPool, trust: { mode: "local" },
       allowedWebSocketOrigins: [], disableRateLimit: true,
     });
