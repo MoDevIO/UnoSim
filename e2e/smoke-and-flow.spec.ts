@@ -1,11 +1,25 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+/** Collects Content Security Policy violations of the page; the list must stay empty (QA-28). */
+async function collectCspViolations(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    (globalThis as unknown as Record<string, unknown>).__cspViolations = violations;
+    document.addEventListener('securitypolicyviolation', (event) => {
+      violations.push(`${event.violatedDirective} blocked ${event.blockedURI || 'inline'}`);
+    });
+  });
+  return () => page.evaluate(() => [...((globalThis as unknown as Record<string, string[]>).__cspViolations ?? [])]);
+}
 
 // small smoke and basic flow to verify core UI functionality
 
 // Test 1: smoke page load
 test('smoke - home loads and start button visible', async ({ page }) => {
+  const violations = await collectCspViolations(page);
   await page.goto('/');
   await expect(page.getByRole('button', { name: /start simulation/i })).toBeVisible();
+  expect(await violations()).toEqual([]);
 });
 
 // Test 2: golden path Blink example
@@ -13,6 +27,7 @@ test('smoke - home loads and start button visible', async ({ page }) => {
 // content injection — avoids flaky keyboard simulation in headless CI.
 
 test('golden path - load blink, start, see running & serial output', async ({ page }) => {
+  const violations = await collectCspViolations(page);
   await page.goto('/');
 
   const code = `void setup() {
@@ -79,11 +94,13 @@ void loop() {
   // (Docker g++ compilation with limited CPU can take 20-30 s in CI).
   const serialTimeout = process.env.CI ? 60000 : 10000;
   await expect(serial).toContainText(/LED/i, { timeout: serialTimeout });
+  expect(await violations()).toEqual([]);
 });
 
 // Test 3: dialog interactions
 
 test('dialogs - open and close settings menu', async ({ page }) => {
+  const violations = await collectCspViolations(page);
   await page.goto('/');
   // Wait for the app to fully mount so the 'open-settings' event listener is registered.
   // Without this wait, the event fires before the React effect has attached the listener.
@@ -95,4 +112,5 @@ test('dialogs - open and close settings menu', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.click('button:has-text("Close")');
   await expect(page.getByRole('dialog')).not.toBeVisible();
+  expect(await violations()).toEqual([]);
 });

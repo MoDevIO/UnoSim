@@ -1,3 +1,4 @@
+import { setLogLevel } from "@shared/logger";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,6 +13,7 @@ const silenceRenderErrorEvent = (event: ErrorEvent) => event.preventDefault();
 
 describe("ErrorBoundary", () => {
   beforeEach(() => {
+    setLogLevel("WARN"); // the npm scripts pass a lowercase level, which silences the logger
     globalThis.addEventListener("error", silenceRenderErrorEvent);
   });
 
@@ -43,9 +45,7 @@ describe("ErrorBoundary", () => {
     expect(screen.getByRole("heading", { name: "Something went wrong" })).not.toBeNull();
     expect(screen.getByText("render failed")).not.toBeNull();
     expect(consoleError).toHaveBeenCalledWith(
-      "[ErrorBoundary] Uncaught render error:",
-      expect.objectContaining({ message: "render failed" }),
-      expect.anything(),
+      expect.stringContaining("[ErrorBoundary] Uncaught render error: render failed"),
     );
   });
 

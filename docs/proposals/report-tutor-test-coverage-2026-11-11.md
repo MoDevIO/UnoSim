@@ -70,13 +70,13 @@ Ein konkretes Beispiel einer zu schwachen Einzelassertion steht in [mastery-prog
 
 ## 5. Die vorhandene Live-Evaluation ist bereits eine brauchbare Grundlage
 
-Der [normative Evaluationsvertrag](../../ssot/ssot_function_definition_TutorQualityEvaluation.md) trennt Anwendungsfehler, Modellqualität, technische Ausfälle und die Beurteilung durch einen Judge. Die [Implementierung](../../server/services/tutor/evaluation/real-provider-evaluation.ts) bietet dafür mehrere wichtige Eigenschaften:
+Der [normative Evaluationsvertrag](../../ssot/ssot_function_definition_TutorQualityEvaluation.md) trennt Anwendungsfehler, Modellqualität, technische Ausfälle und die Beurteilung durch einen Judge. Die [Implementierung](../../tools/tutor-evaluation/real-provider-evaluation.ts) bietet dafür mehrere wichtige Eigenschaften:
 
 - Feste Tutor- und Judge-Modellkennungen; `auto` ist in diesem Evaluator ausgeschlossen.
 - Getrennte Stichproben mit frischem Zustandskontext, versionierter Korpus und geprüfte Vorbedingungen; ein relevanter schmutziger Working Tree wird abgelehnt.
 - Begrenzte Anrufzahl, einschließlich Modelllisten und Judge, statt unbegrenzter Wiederholungen bis zum erwünschten Resultat.
 - Getrennte Erfassung ursprünglicher Providerergebnisse, endgültiger Tutorantworten, Zustände, technischer Fehler und tatsächlicher Modellkennungen.
-- [Manifest](../../server/services/tutor/evaluation/report.ts) mit Git-SHA, Korpus-/Sketch-Digests, Promptrevisionen und Prompt-Digests, angefragten und gelieferten Modellen sowie Temperaturen.
+- [Manifest](../../tools/tutor-evaluation/report.ts) mit Git-SHA, Korpus-/Sketch-Digests, Promptrevisionen und Prompt-Digests, angefragten und gelieferten Modellen sowie Temperaturen.
 - Auswertungszustände für nicht ausgeführte, ungültige und technisch gescheiterte Läufe. Fehlende Evidenz muss nicht als Erfolg gezählt werden.
 
 Der aktuelle [Korpus v15](../../evals/tutor-quality/anchor-corpus.yaml) enthält **28 Szenarien mit insgesamt 61 definierten Turns**, davon **19 Szenarien mit Judge-Kriterien** und **9 mit HTTP-Transport**. Das sind statisch gezählte Definitionen, keine Anzahl frisch ausgeführter Modellgespräche. Themen sind unter anderem Variablen, serielle Ausgabe, Pull-up, Bewertung, Wiederholung, Lernphasen, Strategien und die mehrschrittigen Lernhilfefälle IT06.4/IT06.1.
@@ -85,7 +85,7 @@ Das ist erheblich aussagekräftiger als nur „JSON kam zurück“. Es bleibt ab
 
 ### Der Judge ist ein Messinstrument mit eigenen Fehlern
 
-Der [Judge](../../server/services/tutor/evaluation/judge.ts) bekommt erlaubte Evidenz und fallbezogene Kriterien. Er muss `pass`, `fail` oder `unclear` liefern; ein Fehlerurteil benötigt ein im erlaubten Antworttext nachprüfbares Zitat. Parsertests prüfen Form, Kriterienkennungen, Dubletten und Zitatquellen. Das verhindert viele unbelegte oder kaputte Auswertungen.
+Der [Judge](../../tools/tutor-evaluation/judge.ts) bekommt erlaubte Evidenz und fallbezogene Kriterien. Er muss `pass`, `fail` oder `unclear` liefern; ein Fehlerurteil benötigt ein im erlaubten Antworttext nachprüfbares Zitat. Parsertests prüfen Form, Kriterienkennungen, Dubletten und Zitatquellen. Das verhindert viele unbelegte oder kaputte Auswertungen.
 
 Ein belegbares Zitat beweist allerdings nur, dass der zitierte Text vorhanden ist. Es beweist nicht, dass der Judge ihn fachlich oder didaktisch richtig interpretiert. Der SSOT nennt einen zweiten unabhängigen Judge ausdrücklich als noch nicht umgesetzt. Historische Smoke-Messungen sind an ihre damalige Promptrevision gebunden und keine allgemeine heutige Kalibrierung.
 
@@ -97,7 +97,7 @@ Grafik ist eine besondere Lücke: Im aktuellen Korpus gibt es keine ausdrücklic
 
 ### 6.1 Der allgemeine Qualitätsstatus toleriert einzelne Modellbefunde
 
-Die [Verdict-Regel](../../server/services/tutor/evaluation/quality-verdict.ts) verwendet für wiederholte Befunde je Fall:
+Die [Verdict-Regel](../../tools/tutor-evaluation/quality-verdict.ts) verwendet für wiederholte Befunde je Fall:
 
 `k(n) = max(2, floor(n / 2) + 1)`
 
@@ -109,7 +109,7 @@ Die praktische Folge: **Ein einzelner fachlich kritischer Befund kann mit einem 
 
 ### 6.2 Der spezielle Lernhilfe-Live-Test urteilt nur über die Anwendung
 
-`eval:tutor-learning-support:live` hat eine [andere Ergebnisregel](../../server/services/tutor/evaluation/learning-support-live.ts): Ein fehlgeschlagener Anwendungscheck führt zu `fail`; `pass` verlangt vollständige Stichproben mit bestandenen Anwendungschecks. **Die mitprotokollierten Modellchecks entscheiden diesen Status ausdrücklich nicht.**
+`eval:tutor-learning-support:live` hat eine [andere Ergebnisregel](../../tools/tutor-evaluation/learning-support-live.ts): Ein fehlgeschlagener Anwendungscheck führt zu `fail`; `pass` verlangt vollständige Stichproben mit bestandenen Anwendungschecks. **Die mitprotokollierten Modellchecks entscheiden diesen Status ausdrücklich nicht.**
 
 Das ist für eine Messung der Anwendungskorrektur sinnvoll. Es darf nur nicht als positives Qualitätsurteil über das rohe Modell gelesen werden. Der Spezialtest verwendet außerdem teilweise enge Textmuster für „falsch“ beziehungsweise Lösungsverrat. Eine andere Formulierung kann unentdeckt bleiben; bloß unterschiedliche Klärungstexte müssen noch keine unterschiedlich hilfreichen Erklärungen sein. Sein Standardmodell ist `auto`, anders als beim allgemeinen Evaluator. Für Vergleichsläufe sollte hier ebenfalls ein Modell explizit festgelegt werden.
 

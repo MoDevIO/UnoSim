@@ -58,6 +58,7 @@ import type { BoardId } from "@shared/boards";
 import { holdsServerSimulation } from "@shared/types/arduino.types";
 import { isMac } from "@/lib/platform";
 import { detectParentOrigin } from "@/lib/parent-origin";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 /** Run commands the simulation controller already writes to the debug log when it issues them. */
 const LOGGED_ELSEWHERE: ReadonlySet<string> = new Set(["start_simulation", "stop_simulation", "pause_simulation", "resume_simulation"]);
@@ -232,10 +233,9 @@ export function useArduinoSimulatorPage() {
     isConnected,
     connectionState: wsConnectionState,
     hasEverConnected: wsHasEverConnected,
-    lastMessage: _lastMessage,
     sendMessage: sendMessageRaw,
     sendMessageImmediate,
-  } = useWebSocket();
+  } = useWebSocket({ receiveMessages: false });
 
   // Backend health check and recovery
   const {
@@ -387,7 +387,6 @@ export function useArduinoSimulatorPage() {
     pendingPinConflicts,
     setPendingPinConflicts,
     isModified,
-    handleCompileAndStart: () => {},
     startSimulationRef,
   });
 
@@ -475,7 +474,7 @@ export function useArduinoSimulatorPage() {
   const downloadAllFilesWithNotice = useCallback(async () => {
     await downloadAllFiles();
     const notice = downloadNotice(projectLibraries.libraries);
-    if (notice) toast({ title: "Nur Quelltext heruntergeladen", description: notice });
+    if (notice) toast({ title: "Source files only", description: notice });
   }, [downloadAllFiles, projectLibraries.libraries, toast]);
 
   const markProject = useChangeGuard([code, tabs, projectLibraries.libraries]);
@@ -564,7 +563,6 @@ export function useArduinoSimulatorPage() {
     setBaudRate,
     setSerialBaudrate,
     pinToNumber,
-    setParserMessages,
     setHasFirstOutput,
     toast,
   });
@@ -673,6 +671,7 @@ export function useArduinoSimulatorPage() {
     libraryHints: <LibraryHintsBar hints={projectLibraries.hints} onAdd={projectLibraries.addRequirement} />,
     // Loaded on first opening: the dialog is not part of the initial load path.
     librariesDialog: librariesDialog.open && (
+      <PanelErrorBoundary name="Libraries dialog" fallback={null}>
       <Suspense fallback={null}>
         <LibrariesDialog
         open={librariesDialog.open}
@@ -692,6 +691,7 @@ export function useArduinoSimulatorPage() {
         confirmReplace={!hasOnlyDefaultSketch || projectLibraries.libraries.length > 0}
         />
       </Suspense>
+      </PanelErrorBoundary>
     ),
     formatCode,
     editorRef,

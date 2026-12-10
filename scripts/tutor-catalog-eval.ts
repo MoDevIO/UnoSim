@@ -11,7 +11,7 @@ import path from "node:path";
 import { CourseContentLoader } from "../server/services/course-content/course-content-loader";
 import { CurriculumTutorAdapter } from "../server/services/tutor/curriculum-tutor-adapter";
 import { createTutorProgressionState } from "../server/services/tutor/curriculum/progression-state";
-import { analyzeCatalogSession, type CatalogIssue, type CatalogTurn } from "../server/services/tutor/evaluation/catalog-checks";
+import { analyzeCatalogSession, type CatalogIssue, type CatalogTurn } from "../tools/tutor-evaluation/catalog-checks";
 import { KiconnectProvider } from "../server/services/tutor/kiconnect-provider";
 import type { LLMProvider, StructuredLLMProvider } from "../server/services/tutor/llm-provider";
 import { TutorService } from "../server/services/tutor/tutor-service";

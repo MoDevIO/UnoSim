@@ -329,10 +329,9 @@ without retries, against 203 s serial.
 
 ## Coverage-Hotspots
 
-Folgende Dateien sind aktuell die größten Hotspots und sollten gezielt mit Tests abgedeckt werden:
+Aktuelle Coverage-Werte je Datei stehen in SonarQube bzw. in `coverage/` nach `npm run test:coverage`.
 
-| Datei | Aktuelle Coverage | Ziel | Verantwortung |
-|-------|------------------|------|---------------|
+-------|------------------|------|---------------|
 | `client/src/hooks/use-compile-and-run.ts` | 85,5% | >80% | Compile→Start-Orchestrierung |
 | `server/routes/simulation.ws.ts` | ~55% | >70% | WebSocket-Lifecycle |
 | `server/services/arduino-compiler.ts` | ~60% | >75% | Compiler-Logik |
@@ -500,7 +499,7 @@ security defaults, or open public host bindings.
 - Do **not** use `npx playwright test --update-snapshots` or similarly destructive flags in CI; snapshot changes must be reviewed explicitly.
 - When modifying timing-sensitive tests, ensure they still pass on low-end CI hosts by running:
   1. `npm run check`
-  2. `npm run test:fast`
+  2. `npm run test:unit`
   3. `./run-tests.sh`
 
 ## Verfügbarkeit von Beispielen

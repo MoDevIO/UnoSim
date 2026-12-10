@@ -2,11 +2,11 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAnchorCourseContent } from "../../../../../server/services/tutor/evaluation/anchor-course-content";
+import { createAnchorCourseContent } from "../../../../../tools/tutor-evaluation/anchor-course-content";
 import {
   runTutorQualityEvaluation,
   type TutorQualityEvaluationScenario,
-} from "../../../../../server/services/tutor/evaluation/real-provider-evaluation";
+} from "../../../../../tools/tutor-evaluation/real-provider-evaluation";
 import type { LLMProvider } from "../../../../../server/services/tutor/llm-provider";
 
 const directories: string[] = [];

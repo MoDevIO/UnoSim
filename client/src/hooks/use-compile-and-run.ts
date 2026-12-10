@@ -383,7 +383,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
       params.capabilities &&
       (!params.capabilities.canCompile || !params.capabilities.canSimulate)
     ) return;
-    if (!params.ensureBackendConnected("Simulation starten")) {
+    if (!params.ensureBackendConnected("Start simulation")) {
       simulation.run.end();
       return;
     }

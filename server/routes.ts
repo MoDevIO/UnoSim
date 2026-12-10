@@ -30,7 +30,6 @@ import { registerLibraryRoutes } from "./routes/libraries.routes";
 import { BuiltInProvider } from "./services/examples/built-in-provider";
 import { registerTutorRoutes } from "./routes/tutor.routes";
 import { registerSketchRoutes } from "./routes/sketches.routes";
-import { LastCompiledCodeStore } from "./services/last-compiled-code-store";
 import { ExamplesRepository } from "./services/examples/examples-repository";
 import { config, offeredBoards } from "./config";
 import { createUserAuthorizationMiddleware } from "./security/access-control";
@@ -104,14 +103,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Client configuration endpoint
   registerConfigRoutes(app);
 
-  /**
-   * Legacy compatibility fallback for clients that omit code in
-   * start_simulation. New clients must send the compiled code per session.
-   * Removal follows the deprecation policy in docs/ARCHITECTURE.md.
-   * Kept per subject: a start never runs code that another user compiled.
-   */
-  const lastCompiledCode = new LastCompiledCodeStore(config.compilation.lastCompiledCodeMaxSubjects);
-
   // Compilation Cache: Map<codeHash, CompilationResult>
   const compilationCache = new CompilationCache(config.compilation.resultCacheMaxEntries);
   const CACHE_TTL = config.compilation.resultCacheTtlMs; // 5 minutes
@@ -152,8 +143,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // --- COMPILATION (moved to modular route) ---
   // Delegate the /api/compile handler to the compiler module and inject
-  // the compilation cache + lastCompiledCode setter so behaviour is
-  // unchanged but implementation is modularized.
+  // the compilation cache so behaviour is unchanged but implementation is modularized.
   //
   // Use CompilerWithFallback which routes work through worker threads for parallelization
   const compiler = getCompilerWithFallback();
@@ -162,9 +152,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     compilationCache,
     hashCode: compileCacheKey,
     CACHE_TTL,
-    setLastCompiledCode: (subject: string, code: string) => {
-      lastCompiledCode.set(subject, code);
-    },
     logger,
     compileRateLimiter: getCompileRateLimiter(),
     disableRateLimit: config.server.disableRateLimit,
@@ -183,7 +170,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     getSimulationRateLimiter,
     getSimulationAdmissionController,
     shouldSendSimulationEndMessage,
-    getLastCompiledCode: (subject: string) => lastCompiledCode.get(subject),
     logger,
     runnerPool,
     trust: config.trust,

@@ -3,8 +3,9 @@
 - Status: Accepted (2026-12-07)
 - Date: 2026-10-18
 - Owners: UnoSim maintainers and platform operators
-- Plan: [browser-emulation-plan.md](../proposals/browser-emulation-plan.md)
-  (decisions E6, E15)
+- Plan: the browser-emulation implementation plan (decisions E6, E15, written
+  out in full under "Decision" below). The plan is deleted after completion and
+  stays in Git history.
 - Related: [ADR 0009](0009-browser-emulation-runtime.md),
   [SECURITY.md](../SECURITY.md) "Compile boundary"
 
@@ -36,7 +37,7 @@ toolchain change must not serve an old build.
    explicit minimal environment, never the backend's. The core cache is
    prebuilt per FQBN in the image and copied into the tmpfs for each compile
    (`ARDUINO_BUILD_CACHE_PATH`, output via `--output-dir`). Spike P0.2
-   ([report](../proposals/spike-p0-2-compile-sandbox.md)) measured at most
+   ([report](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/spike-p0-2-compile-sandbox.md)) measured at most
    +195 ms p95 against today's compile and no readable backend file or
    foreign project; a pool of warm containers is not needed.
 2. **Delivery gate.** The Docker profile returns `artifact` only when the

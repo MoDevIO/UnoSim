@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,10 +25,6 @@ export default defineConfig({
   // a larger per-test budget.  Locally 90 s is still the default.
   timeout: process.env.CI ? 180000 : 90000,
 
-  // queued-simulation-drain.spec.ts is a new (untracked) spec that still has
-  // timing issues under local parallel load – excluded until stable.
-  testIgnore: ["**/queued-simulation-drain.spec.ts"],
-
   // Global teardown: prints race-condition summary and runs leak check in CI
   globalTeardown: path.resolve(__dirname, "e2e/global-teardown.ts"),
 
@@ -47,6 +43,9 @@ export default defineConfig({
   projects: [
     { name: "browser", grepInvert: /@server-runs/ },
     { name: "server-runs", grep: /@server-runs/, workers: 1 },
+    // Cross-browser smoke: the basic flow only, in the other two engines.
+    { name: "firefox-smoke", testMatch: /smoke-and-flow\.spec\.ts/, grepInvert: /@server-runs/, use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit-smoke", testMatch: /smoke-and-flow\.spec\.ts/, grepInvert: /@server-runs/, use: { ...devices["Desktop Safari"] } },
   ],
   // The default template adds the project name; the baselines predate the projects.
   snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{-snapshotSuffix}{ext}",

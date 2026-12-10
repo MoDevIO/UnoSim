@@ -12,7 +12,7 @@ import { plannerWithCourseContent } from "./support/course-content-planner";
 const revision = "a".repeat(40);
 
 async function topic() {
-  return parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  return parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
 }
 
 function strategy(id: string, overrides: Partial<EffectiveTutorStrategy> = {}) {

@@ -12,7 +12,7 @@ function checkedExcerpt(code: string, site: string) {
   if (!checked.ok || checked.proposal.status !== "diagram") throw new Error("valid excerpt expected");
   return checked.proposal;
 }
-const source = () => readFile("docs/examples/tutor-uml/activity.puml", "utf8");
+const source = () => readFile("server/assets/tutor-uml/activity.puml", "utf8");
 
 it("renders with the real pinned runtime and checked output", async () => {
   const image = await new TutorUmlRenderer().render(await source(), "activity");

@@ -5,8 +5,8 @@ AVR emulation core of UnoSim, built on [avr8js](https://github.com/wokwi/avr8js)
 `arduino-cli` builds for a board: MCU profiles, board pin maps, peripherals,
 timing and the event protocol to the UI.
 
-Status: scaffold, simulation image, ATmega328P with Uno and Nano, ATmega2560 with Mega 2560, pin model with PWM, analog inputs, serial ports, timing and lifecycle, runtime I/O detection, diagnostics, event protocol, worker host (plan packages P1.1–P1.12, P5.1 and P5.2 of
-[browser-emulation-plan.md](../../docs/proposals/browser-emulation-plan.md)).
+Status: scaffold, simulation image, ATmega328P with Uno and Nano, ATmega2560 with Mega 2560, pin model with PWM, analog inputs, serial ports, timing and lifecycle, runtime I/O detection, diagnostics, event protocol, worker host (plan packages P1.1–P1.12, P5.1 and P5.2 of the browser-emulation plan; the decisions are in
+[ADR 0009](../../docs/adr/0009-browser-emulation-runtime.md)).
 The package is `private` and lives in the UnoSim npm workspace; moving it to
 its own repository is an optional follow-up (F1).
 
@@ -235,7 +235,7 @@ at least 90 % line coverage for `src/`.
   one frame time can lose a byte that the board would still deliver.
 - **Input before `Serial.begin()`** (resolved): the emulator used to hold
   such input and deliver it later, where a real Uno loses it
-  (`docs/proposals/results/p1-14/serial_before_begin`: `Serial.available()` 0
+  ([measurement](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/results/p1-14/serial_before_begin): `Serial.available()` 0
   on the board, 3 in the emulator). It now discards it like the chip and
   reports the diagnostic `serial-input-discarded`; the corpus case
   `probes/serial_before_begin` is recorded on the board.

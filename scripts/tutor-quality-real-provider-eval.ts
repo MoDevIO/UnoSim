@@ -5,14 +5,14 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { sha256 } from "../server/services/tutor/canonical";
-import { severeFindings } from "../server/services/tutor/evaluation/quality-verdict";
-import { createAnchorCourseContent, ANCHOR_COURSE_CONTENT_FIXTURE_IDS, type AnchorCourseContentFixtureId } from "../server/services/tutor/evaluation/anchor-course-content";
+import { severeFindings } from "../tools/tutor-evaluation/quality-verdict";
+import { createAnchorCourseContent, ANCHOR_COURSE_CONTENT_FIXTURE_IDS, type AnchorCourseContentFixtureId } from "../tools/tutor-evaluation/anchor-course-content";
 import { config } from "../server/config";
 import {
   parseTutorQualityCorpus,
   type TutorQualityHistoryEntrySource,
   type TutorQualityTurnSource,
-} from "../server/services/tutor/evaluation/anchor-corpus";
+} from "../tools/tutor-evaluation/anchor-corpus";
 import {
   MAX_TUTOR_QUALITY_CALLS,
   MAX_TUTOR_QUALITY_SAMPLES,
@@ -21,7 +21,7 @@ import {
   type TutorQualityEvaluationScenario,
   type TutorQualityGitState,
   type TutorQualityTurn,
-} from "../server/services/tutor/evaluation/real-provider-evaluation";
+} from "../tools/tutor-evaluation/real-provider-evaluation";
 import { KiconnectProvider } from "../server/services/tutor/kiconnect-provider";
 import type { LLMProvider } from "../server/services/tutor/llm-provider";
 

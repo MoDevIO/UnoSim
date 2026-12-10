@@ -123,7 +123,6 @@ function ColSep() {
 // ── Component interface ───────────────────────────────────────────────────────
 
 interface SimCockpitProps {
-  batchStats?: unknown;
   simulationStatus?: SimulationStatus;
   compilationStatus?: CompilationStatus;
   workerIndex?: number;

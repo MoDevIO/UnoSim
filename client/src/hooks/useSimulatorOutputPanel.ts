@@ -2,6 +2,9 @@ import { useCallback } from "react";
 import { useOutputPanel } from "@/hooks/use-output-panel";
 import type { ParserMessage } from "@shared/schema";
 import type { SourceNavigationTarget } from "@/types/source-navigation";
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("Usesimulatoroutputpanel");
 
 interface UseSimulatorOutputPanelProps {
   hasCompilationErrors: boolean;
@@ -95,7 +98,7 @@ export function useSimulatorOutputPanel({
     }
     // Preserve the legacy no-op behavior for callers that do not provide a navigator.
     const sourceLabel = typeof target === "number" ? String(target) : `${target.file}:${target.line}`;
-    console.debug(`Go to line: ${sourceLabel}`);
+    logger.debug(`Go to line: ${sourceLabel}`);
   }, [onNavigateToSource]);
 
   const handleRegistryClear = useCallback(() => {

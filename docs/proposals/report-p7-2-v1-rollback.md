@@ -2,7 +2,7 @@
 
 > **Nicht normativ.** Einmalige Prüfung aus Plan 9.3 zu
 > [browser-emulation-plan.md](browser-emulation-plan.md); wird mit dem Plan
-> gelöscht. Prüfskript: [spikes/p7-2/v1-rollback-check.mjs](../../spikes/p7-2/v1-rollback-check.mjs).
+> gelöscht. Prüfskript: [spikes/p7-2/v1-rollback-check.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p7-2/v1-rollback-check.mjs).
 
 ## Ziel
 
@@ -35,7 +35,7 @@ einmal geprüft, in beide Richtungen.
   3. Stopp, Start des nächsten Images auf demselben `storage/`.
 - Gerät: Apple M2 Pro, Docker Desktop 29.9.1 (linux/arm64), 23.10.2026.
 
-Befehl (im Repository, beide Sandbox-Images gebaut):
+Befehl (das Skript steht in der Git-Historie, siehe Permalink oben; beide Sandbox-Images gebaut):
 
 ```bash
 node spikes/p7-2/v1-rollback-check.mjs unosim-server:p72 unosim-server:v1.0.1-rollback

@@ -2,6 +2,8 @@ import express, { type NextFunction, type Request, type Response } from "express
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { registerRoutes } from "./routes";
+import { contentSecurityPolicyDirectives } from "./security/content-security-policy";
+import { registerApiNotFound } from "./routes/api-not-found";
 import { serveStatic, log } from "./vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,17 +60,7 @@ app.use(
   helmet({
     frameguard: false, // Deactivate X-Frame-Options; we use CSP frame-ancestors instead
     contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "blob:"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "blob:"],
-        connectSrc: ["'self'", "ws:", "wss:"],
-        fontSrc: ["'self'", "data:"],
-        workerSrc: ["'self'", "blob:", "data:"],
-        childSrc: ["'self'", "blob:"], // Wichtig für ältere Browser/Playwright
-        frameAncestors: parseAllowedFrameAncestors(),
-      },
+      directives: contentSecurityPolicyDirectives(config.nodeEnv, parseAllowedFrameAncestors()),
     },
   }),
 );
@@ -153,7 +145,11 @@ fs.mkdirSync(path.join(process.cwd(), "temp"), { recursive: true });
 const server = await registerRoutes(app);
 let cleanupTimer: NodeJS.Timeout | null = null;
 
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  registerApiNotFound(app);
+
+  app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+    // The response is already on its way; Express closes the connection.
+    if (res.headersSent) return next(error);
     const err = (error ?? {}) as { status?: number; statusCode?: number; message?: string };
     const status = err.status || err.statusCode || 500;
     const isProduction = config.serverMode === "docker";

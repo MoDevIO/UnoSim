@@ -6,10 +6,10 @@ import {
   type TutorQualityVerdictInput,
   type TutorQualityVerdictSample,
   type TutorQualityVerdictSemanticRecord,
-} from "../../../../../server/services/tutor/evaluation/quality-verdict";
+} from "../../../../../tools/tutor-evaluation/quality-verdict";
 
 // Synthetic, anonymized fixtures shaped after the baseline and rerun data
-// (docs/archive/tutor-quality/tutor-quality-baseline-2026-10-03.md, docs/archive/tutor-quality/tutor-quality-remediation-rerun-2026-10-03.md).
+// (https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality/tutor-quality-baseline-2026-10-03.md, https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality/tutor-quality-remediation-rerun-2026-10-03.md).
 
 function sample(scenarioId: string, sampleIndex: number, overrides: Partial<TutorQualityVerdictSample> = {}): TutorQualityVerdictSample {
   return { scenarioId, sampleIndex, executionStatus: "completed", violations: [], ...overrides };

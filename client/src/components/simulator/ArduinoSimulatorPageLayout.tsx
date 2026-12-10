@@ -24,6 +24,7 @@ import {
   CSS_CLASSES,
 } from "@/components/simulator/ArduinoSimulatorPage.styles";
 import type { ArduinoSimulatorPageState } from "@/hooks/useArduinoSimulatorPage";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 // The Tutor is an optional panel: its hook and schemas load after the first render.
 const TutorStateHost = lazy(() =>
@@ -180,7 +181,6 @@ export function ArduinoSimulatorPageLayout(
     pendingExternalStart,
   } = simulation;
   const {
-    batchStats,
     handlePinToggle,
     analogPinsUsed,
     handleAnalogChange,
@@ -320,9 +320,11 @@ export function ArduinoSimulatorPageLayout(
     <div
       className={`${CSS_CLASSES.MAIN_CONTAINER} ${showErrorGlitch ? "overflow-hidden" : ""}`}
     >
-      <Suspense fallback={null}>
-        <TutorStateHost capabilities={capabilities} onChange={setTutorPanel} />
-      </Suspense>
+      <PanelErrorBoundary name="Tutor" fallback={null}>
+        <Suspense fallback={null}>
+          <TutorStateHost capabilities={capabilities} onChange={setTutorPanel} />
+        </Suspense>
+      </PanelErrorBoundary>
       {/* Global Styles for Animations */}
       <style>{ANIMATION_KEYFRAMES}</style>
 
@@ -420,7 +422,6 @@ export function ArduinoSimulatorPageLayout(
             workerTotal={workerTotal}
             browserRun={browserRun}
             engine={engine}
-            batchStats={batchStats}
             simulationStatus={simulationStatus}
             compilationStatus={compilationStatus}
             backendReachable={backendReachable}

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ANCHOR_COURSE_CONTENT_FIXTURE_IDS,
   createAnchorCourseContent,
-} from "../../../../../server/services/tutor/evaluation/anchor-course-content";
+} from "../../../../../tools/tutor-evaluation/anchor-course-content";
 import { classifyTopic } from "../../../../../server/services/tutor/curriculum/learning-planner";
 import { hasMetDeepeningCriteria } from "../../../../../server/services/tutor/curriculum/progression-state";
 import { DefaultSketchFactExtractor } from "../../../../../server/services/tutor/curriculum/sketch-facts";

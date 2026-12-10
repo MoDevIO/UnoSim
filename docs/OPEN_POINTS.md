@@ -4,7 +4,7 @@
 > Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und Wartung.
 > Stand 2026-12-10. Erledigte Punkte werden aus
 > dieser Liste entfernt (Verlauf: `git log`, [CHANGELOG.md](../CHANGELOG.md),
-> [archive/refactoring/REFACTORING_OPL.md](archive/refactoring/REFACTORING_OPL.md)).
+> [REFACTORING_OPL.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/refactoring/REFACTORING_OPL.md)).
 > Die Tabellen ab „Produktentscheidungen“ wurden zuletzt am 2026-10-11
 > (Browser-Emulation und Refactoring-Analyse: 2026-10-24) im Detail geprüft;
 > die Auswahl und Reihenfolge oben ist vom 2026-12-05.

@@ -319,23 +319,23 @@ export function useSimulationController(
       uiFeedback.showStartFailedToast(blocked);
       return;
     }
-    if (!startsInBrowser() && !ensureBackendConnected("Simulation starten")) return;
+    if (!startsInBrowser() && !ensureBackendConnected("Start simulation")) return;
     startSimulation();
   }, [canSimulate, ensureBackendConnected, startSimulation, onStartOrStop, startBlockReason, uiFeedback, startsInBrowser]);
   const handleStop = useCallback(() => {
     onStartOrStop?.();
     if (!canSimulate) return;
-    if (!browserRunActive() && !ensureBackendConnected("Simulation stoppen")) return;
+    if (!browserRunActive() && !ensureBackendConnected("Stop simulation")) return;
     stopMutation.mutate();
   }, [canSimulate, ensureBackendConnected, stopMutation, onStartOrStop, browserRunActive]);
   const handlePause = useCallback(() => {
     if (!canSimulate) return;
-    if (!browserRunActive() && !ensureBackendConnected("Simulation pausieren")) return;
+    if (!browserRunActive() && !ensureBackendConnected("Pause simulation")) return;
     pauseMutation.mutate();
   }, [canSimulate, ensureBackendConnected, pauseMutation, browserRunActive]);
   const handleResume = useCallback(() => {
     if (!canSimulate) return;
-    if (!browserRunActive() && !ensureBackendConnected("Simulation fortsetzen")) return;
+    if (!browserRunActive() && !ensureBackendConnected("Resume simulation")) return;
     resumeMutation.mutate();
   }, [canSimulate, ensureBackendConnected, resumeMutation, browserRunActive]);
 

@@ -1,5 +1,14 @@
 import { checkTutorMermaid, type TutorMermaidRejection } from "@shared/tutor-mermaid-rules";
 
+/** The words the renderer adds itself; the Tutor strings supply them in the Tutor language. */
+export interface MermaidLabels {
+  readonly diagram: string;
+  readonly start: string;
+  readonly end: string;
+}
+
+const DEFAULT_LABELS: MermaidLabels = { diagram: "Mermaid diagram", start: "Start", end: "End" };
+
 const IDENTIFIER = "[A-Za-z](?:[A-Za-z0-9_]|-(?![-=>]))*";
 
 function escapeSvg(value: string): string {
@@ -17,16 +26,16 @@ function displayLabel(value: string | undefined, fallback: string): string {
   return label.length > 48 ? `${label.slice(0, 45)}…` : label;
 }
 
-function renderSvg(content: string, width: number, height: number, markerId: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Mermaid diagram" class="max-w-full" style="display:block;width:100%;min-width:${Math.min(width, 320)}px;height:auto"><defs><marker id="${markerId}" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${content}</g></svg>`;
+function renderSvg(content: string, width: number, height: number, markerId: string, diagramLabel: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeSvg(diagramLabel)}" class="max-w-full" style="display:block;width:100%;min-width:${Math.min(width, 320)}px;height:auto"><defs><marker id="${markerId}" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${content}</g></svg>`;
 }
 
 function estimateNodeWidth(label: string): number {
   return Math.min(220, Math.max(120, label.length * 7.2 + 36));
 }
 
-function renderFlowDiagram(lines: string[], markerId: string, direction: string): string | null {
-  const parsed = parseFlowLines(lines);
+function renderFlowDiagram(lines: string[], markerId: string, direction: string, labels: MermaidLabels): string | null {
+  const parsed = parseFlowLines(lines, labels);
   if (!parsed) return null;
   const { nodeLabels, edges } = parsed;
   if (nodeLabels.size < 2 || edges.length === 0) return null;
@@ -75,7 +84,7 @@ function renderFlowDiagram(lines: string[], markerId: string, direction: string)
     const position = positions.get(node.id)!;
     return `<rect x="${position.x - position.width / 2}" y="${position.y - position.height / 2}" width="${position.width}" height="${position.height}" rx="10" fill="var(--background)" stroke="currentColor" stroke-width="1.5"/><text x="${position.x}" y="${position.y + 5}" text-anchor="middle" fill="currentColor" stroke="none" font-size="14">${escapeSvg(node.label)}</text>`;
   }).join("");
-  return renderSvg(`${content}${boxes}`, width, height, markerId);
+  return renderSvg(`${content}${boxes}`, width, height, markerId, labels.diagram);
 }
 
 type FlowEdge = { from: string; to: string; label?: string };
@@ -91,18 +100,18 @@ function flowNodeId(rawId: string, target: boolean): string {
   return target ? "__end" : "__start";
 }
 
-function flowNodeFallbackLabel(id: string): string {
-  if (id === "__start") return "Start";
-  if (id === "__end") return "Ende";
+function flowNodeFallbackLabel(id: string, labels: MermaidLabels): string {
+  if (id === "__start") return labels.start;
+  if (id === "__end") return labels.end;
   return id;
 }
 
-function readFlowNode(text: string, target: boolean, nodeLabels: Map<string, string>): FlowNodeRead | null {
+function readFlowNode(text: string, target: boolean, nodeLabels: Map<string, string>, labels: MermaidLabels): FlowNodeRead | null {
   const match = FLOW_NODE_PATTERN.exec(text);
   if (!match) return null;
   const id = flowNodeId(match[1], target);
   const label = (match[2] ?? match[3] ?? match[4])?.replace(/^"(.*)"$/, "$1");
-  if (label !== undefined || !nodeLabels.has(id)) nodeLabels.set(id, displayLabel(label, flowNodeFallbackLabel(id)));
+  if (label !== undefined || !nodeLabels.has(id)) nodeLabels.set(id, displayLabel(label, flowNodeFallbackLabel(id, labels)));
   return { id, rest: text.slice(match[0].length).trim() };
 }
 
@@ -140,13 +149,13 @@ function readTransitionLabel(next: FlowNodeRead, label: string | undefined): str
 }
 
 /** Reads one line completely; any construct it does not understand rejects the whole diagram. */
-function parseFlowLine(line: string, nodeLabels: Map<string, string>, edges: FlowEdge[]): boolean {
-  let current = readFlowNode(line, false, nodeLabels);
+function parseFlowLine(line: string, nodeLabels: Map<string, string>, edges: FlowEdge[], labels: MermaidLabels): boolean {
+  let current = readFlowNode(line, false, nodeLabels, labels);
   if (!current) return false;
   while (current.rest) {
     const connector = readShorthandConnector(current.rest) ?? readArrowConnector(current.rest);
     if (!connector) return false;
-    const next = readFlowNode(connector.rest, true, nodeLabels);
+    const next = readFlowNode(connector.rest, true, nodeLabels, labels);
     if (!next) return false;
     const label = readTransitionLabel(next, connector.label);
     if (label === null) return false;
@@ -156,11 +165,11 @@ function parseFlowLine(line: string, nodeLabels: Map<string, string>, edges: Flo
   return true;
 }
 
-function parseFlowLines(lines: string[]): { nodeLabels: Map<string, string>; edges: FlowEdge[] } | null {
+function parseFlowLines(lines: string[], labels: MermaidLabels): { nodeLabels: Map<string, string>; edges: FlowEdge[] } | null {
   const nodeLabels = new Map<string, string>();
   const edges: FlowEdge[] = [];
   for (const line of lines) {
-    if (!parseFlowLine(line, nodeLabels, edges)) return null;
+    if (!parseFlowLine(line, nodeLabels, edges, labels)) return null;
   }
   return { nodeLabels, edges };
 }
@@ -192,7 +201,7 @@ function getFlowEdgeCoordinate(
   return coordinate + direction * size / 2;
 }
 
-function renderSequenceDiagram(lines: string[], markerId: string): string | null {
+function renderSequenceDiagram(lines: string[], markerId: string, labels: MermaidLabels): string | null {
   const participants = new Set<string>();
   const messages: Array<{ from: string; to: string; text: string }> = [];
   const participantPattern = new RegExp(String.raw`^\s*(?:participant|actor)\s+(${IDENTIFIER})\s*$`, "i");
@@ -230,14 +239,14 @@ function renderSequenceDiagram(lines: string[], markerId: string): string | null
       `<text x="${(start + end) / 2}" y="${y - 8}" text-anchor="middle" fill="currentColor" stroke="none" font-size="12">${escapeSvg(text)}</text>`,
     );
   });
-  return renderSvg(content.join(""), width, height, markerId);
+  return renderSvg(content.join(""), width, height, markerId, labels.diagram);
 }
 
 export type MermaidRenderResult =
   | { readonly status: "rendered"; readonly svg: string }
   | { readonly status: "rejected"; readonly reason: TutorMermaidRejection };
 
-export function renderMermaidDiagram(source: string, markerId: string): MermaidRenderResult {
+export function renderMermaidDiagram(source: string, markerId: string, labels: MermaidLabels = DEFAULT_LABELS): MermaidRenderResult {
   const rejection = checkTutorMermaid(source);
   if (rejection) return { status: "rejected", reason: rejection };
   if (!/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(markerId)) return { status: "rejected", reason: "invalid-marker-id" };
@@ -250,8 +259,8 @@ export function renderMermaidDiagram(source: string, markerId: string): MermaidR
     return { status: "rejected", reason: "syntax-unsupported" };
   }
   const svg = header === "sequencediagram"
-    ? renderSequenceDiagram(lines, markerId)
-    : renderFlowDiagram(lines, markerId, direction);
+    ? renderSequenceDiagram(lines, markerId, labels)
+    : renderFlowDiagram(lines, markerId, direction, labels);
   return svg ? { status: "rendered", svg } : { status: "rejected", reason: lines.length ? "syntax-unsupported" : "no-renderable-graph" };
 }
 

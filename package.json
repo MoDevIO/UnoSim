@@ -15,12 +15,12 @@
       "qs": "6.16.2"
     },
     "lodash": "4.18.1",
-    "postcss-selector-parser": "6.1.3",
+    "postcss-selector-parser": "6.1.6",
     "shell-quote": "1.12.0",
     "yaml": "2.9.0"
   },
   "scripts": {
-    "sonar": "npm run test:coverage && sonar-scanner -Dsonar.projectKey=unosim -Dsonar.sources=client/src,server,shared,scripts,packages/avr-emulator/src -Dsonar.tests=tests,packages/avr-emulator/tests -Dsonar.host.url=http://localhost:9000 -Dsonar.token=$SONAR_TOKEN -Dsonar.qualitygate.wait=true -Dsonar.scm.exclusions.disabled=true",
+    "sonar": "npm run test:coverage && sonar-scanner -Dsonar.projectVersion=$npm_package_version -Dsonar.token=$SONAR_TOKEN -Dsonar.qualitygate.wait=true",
     "dev": "UNOSIM_EXAMPLES_SOURCE=ttbombadil/unosim-examples UNOSIM_EXAMPLES_REF=main UNOSIM_EXAMPLES_ALLOWED_HOSTS=api.github.com,raw.githubusercontent.com node scripts/start-local-dev.mjs --node-env=development",
     "dev:e2e": "UNOSIM_EXAMPLES_SOURCE= UNOSIM_EXAMPLES_REF= ENABLE_TEST_ENDPOINTS=true DISABLE_RATE_LIMIT=true node scripts/start-local-dev.mjs --node-env=test",
     "dev:full": "concurrently -n \"BACKEND,CLIENT\" -c \"bgBlue,bgMagenta\" \"npm run dev\" \"node scripts/wait-for-backend.mjs && npm run dev:client\"",
@@ -29,8 +29,8 @@
     "build": "npm run build:client && npm run build:server && npm run build:tutor-uml-runtime && npm run build:worker && npm run build:copy-public",
     "build:client": "vite build client/ --config vite.config.ts && npm run check:bundle",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
-    "build:server": "esbuild server/index.ts --platform=node --bundle --format=esm --packages=external --outfile=dist/index.js --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\" --alias:@shared=./shared --alias:@unosim/avr-emulator/boards=./packages/avr-emulator/src/boards/index.ts --alias:@unosim/avr-emulator/image=./packages/avr-emulator/src/image/index.ts",
-    "build:worker": "mkdir -p dist/workers && esbuild server/services/workers/compile-worker.ts --platform=node --bundle --format=esm --packages=external --outfile=dist/workers/compile-worker.js --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\" --alias:@shared=./shared --alias:@unosim/avr-emulator/boards=./packages/avr-emulator/src/boards/index.ts --alias:@unosim/avr-emulator/image=./packages/avr-emulator/src/image/index.ts",
+    "build:server": "node scripts/build-bundles.mjs server",
+    "build:worker": "node scripts/build-bundles.mjs worker",
     "build:copy-public": "[ -d public ] && cp -r public dist/ || true",
     "build:sandbox": "docker build -f Dockerfile.sandbox -t unosim-sandbox:latest . && npm run build:compile-sandbox",
     "build:compile-sandbox": "docker build -f Dockerfile.compile-sandbox -t unosim-compile-sandbox:latest .",
@@ -42,17 +42,16 @@
     "check:reachability": "depcruise client/src server shared packages/avr-emulator/src --config .dependency-cruiser.cjs",
     "provision:libraries": "node scripts/provision-libraries.mjs",
     "check:raw-hex": "node scripts/check-raw-hex.cjs",
-    "lint:colors": "npm run check:raw-hex",
     "test": "npm run test:unit",
     "test:knip": "node --test tests/scripts/knip-*.test.mjs",
     "test:tutor-uml-provisioning": "node --test tests/scripts/tutor-uml-runtime.test.mjs",
-    "test:fast": "npm run test:unit",
     "test:unit": "npm run test:unit:app && npm run test:unit:emulator",
     "test:unit:app": "TEST_BUDGET_SUITE=unit TEST_BUDGET_WARN_MS=75000 TEST_BUDGET_FAIL_MS=120000 LOG_LEVEL=warn vitest run --project=unit-client --project=unit-node --project=unit-node-http --reporter=default --reporter=./scripts/test-budget-reporter.mjs",
     "test:unit:emulator": "TEST_BUDGET_SUITE=unit-emulator TEST_BUDGET_WARN_MS=45000 TEST_BUDGET_FAIL_MS=90000 LOG_LEVEL=warn vitest run --project=unit-emulator --reporter=default --reporter=./scripts/test-budget-reporter.mjs",
     "test:related": "TEST_BUDGET_SUITE=related TEST_BUDGET_MS=15000 LOG_LEVEL=warn vitest related --run --project=unit-client --project=unit-node --project=unit-node-http --project=unit-emulator --reporter=default --reporter=./scripts/test-budget-reporter.mjs",
     "test:integration": "TEST_BUDGET_SUITE=integration-toolchain TEST_BUDGET_MS=300000 LOG_LEVEL=warn vitest run --project=integration-toolchain --reporter=default --reporter=./scripts/test-budget-reporter.mjs",
     "test:docker": "NODE_ENV=test UNOSIM_SERVER_MODE=docker UNOSIM_DOCKER_TEST_BYPASS_GATEWAY=1 TEST_BUDGET_SUITE=integration-docker TEST_BUDGET_MS=240000 DOCKER_SANDBOX_IMAGE=unosim-sandbox:latest SKIP_HEAVY_TESTS=false LOG_LEVEL=warn vitest run --project=integration-docker --reporter=default --reporter=./scripts/test-budget-reporter.mjs",
+    "test:installer-args": "bash scripts/test-install-ubuntu-vbox.sh",
     "test:deployment": "tsx scripts/deployment/gateway-deployment.ts",
     "test:deployment:installer": "tsx scripts/deployment/installer-deployment.ts",
     "capacity:calibrate": "tsx scripts/calibrate-capacity.ts",
@@ -72,7 +71,6 @@
     "test:watch": "LOG_LEVEL=info vitest --project=unit-client --project=unit-node --project=unit-node-http --project=unit-emulator",
     "test:coverage": "node scripts/coverage-guard.mjs prepare && TEST_BUDGET_SUITE=unit-coverage TEST_BUDGET_WARN_MS=180000 TEST_BUDGET_FAIL_MS=240000 LOG_LEVEL=warn vitest run --coverage --project=unit-client --project=unit-node --project=unit-node-http --reporter=default --reporter=./scripts/test-budget-reporter.mjs && TEST_BUDGET_SUITE=unit-emulator-coverage TEST_BUDGET_WARN_MS=60000 TEST_BUDGET_FAIL_MS=120000 UNOSIM_SKIP_CORPUS=1 LOG_LEVEL=warn vitest run --coverage --coverage.reportsDirectory=coverage/emulator --coverage.include='packages/avr-emulator/src/**' --project=unit-emulator --reporter=default --reporter=./scripts/test-budget-reporter.mjs && node scripts/coverage-guard.mjs validate",
     "test:debug": "LOG_LEVEL=debug vitest run --project=unit-client --project=unit-node --project=unit-node-http --project=unit-emulator",
-    "test:ci": "npm run test:unit",
     "test:e2e": "ARDUINO_CACHE_DIR=./server/arduino-cache playwright test",
     "test:e2e:ci": "ARDUINO_CACHE_DIR=./server/arduino-cache playwright test && ./check-leaks.sh --cleanup",
     "test:e2e:ui": "playwright test --ui",
@@ -85,7 +83,7 @@
     "prepare": "husky",
     "provision:tutor-uml": "node scripts/provision-tutor-uml.mjs",
     "check:tutor-uml-runtime": "tsx scripts/check-tutor-uml-runtime.ts",
-    "build:tutor-uml-runtime": "esbuild scripts/check-tutor-uml-runtime.ts --platform=node --bundle --format=esm --packages=external --outfile=dist/tutor-uml-runtime-check.js --alias:@shared=./shared"
+    "build:tutor-uml-runtime": "node scripts/build-bundles.mjs tutor-uml-runtime"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
@@ -131,7 +129,7 @@
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@types/express": "4.17.21",
-    "@types/node": "^22.12.0",
+    "@types/node": "^24.19.4",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",
     "@types/ws": "^8.5.13",
@@ -139,8 +137,8 @@
     "@typescript-eslint/parser": "^8.56.0",
     "@unosim/avr-emulator": "0.1.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "@vitest/coverage-v8": "^4.1.0",
-    "@vitest/ui": "^4.1.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/ui": "^4.1.12",
     "concurrently": "^9.2.1",
     "dependency-cruiser": "^18.7.2",
     "esbuild": "^0.27.7",
@@ -159,10 +157,9 @@
     "tsx": "^4.20.5",
     "typescript": "^5.6.3",
     "vite": "^8.3.3",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.12"
   },
   "optionalDependencies": {
-    "@rollup/rollup-darwin-arm64": "^4.59.0",
     "bufferutil": "^4.0.8"
   },
   "lint-staged": {

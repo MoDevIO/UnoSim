@@ -36,6 +36,7 @@ function hasRegistryConflict(record: IOPinRecord): boolean {
 }
 
 import type { BoardId } from "@shared/boards";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 interface OutputPanelProps {
   readonly boardId?: BoardId;
@@ -170,6 +171,7 @@ export const OutputPanel = React.memo(function OutputPanel(props: OutputPanelPro
       </TabsContent>
 
       <TabsContent value="messages" className="flex-1 overflow-hidden m-0">
+        <PanelErrorBoundary name="Messages">
         <Suspense fallback={null}>
           <ParserOutput
             boardId={boardId}
@@ -182,16 +184,19 @@ export const OutputPanel = React.memo(function OutputPanel(props: OutputPanelPro
             hideHeader={true}
           />
         </Suspense>
+        </PanelErrorBoundary>
       </TabsContent>
 
       <TabsContent value="registry" className="flex-1 overflow-hidden m-0">
+        <PanelErrorBoundary name="IO registry">
         <Suspense fallback={null}>
           <ParserOutput boardId={boardId} messages={[]} ioRegistry={ioRegistry} onClear={onRegistryClear} onGoToLine={onParserGoToLine} hideHeader={true} defaultTab="registry" />
         </Suspense>
+        </PanelErrorBoundary>
       </TabsContent>
 
       <TabsContent value="debug" className="flex-1 overflow-hidden m-0 flex flex-col data-[state=inactive]:hidden">
-        {activeOutputTab === "debug" && <Suspense fallback={<BasicDebugOutput {...debugProps} enhancementPending={debugMessages.some((message) => message.category === "tutor")} />}><DebugOutput {...debugProps} /></Suspense>}
+        {activeOutputTab === "debug" && <PanelErrorBoundary name="Debug output" fallback={<BasicDebugOutput {...debugProps} enhancementPending={false} />}><Suspense fallback={<BasicDebugOutput {...debugProps} enhancementPending={debugMessages.some((message) => message.category === "tutor")} />}><DebugOutput {...debugProps} /></Suspense></PanelErrorBoundary>}
       </TabsContent>
     </Tabs>
   );

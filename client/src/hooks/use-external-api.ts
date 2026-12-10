@@ -1,10 +1,14 @@
 import { useEffect } from "react";
+import { detectParentOrigin } from "@/lib/parent-origin";
 import { isBoardPin } from "@shared/board-pins";
 import { type BoardId, DEFAULT_BOARD_ID, type RuntimeKind } from "@shared/boards";
 import {
   SimulatorActionType, API_VERSION, SimulatorEventType,
   type ExternalStateData, type SimulatorMessage, type SimulatorResponse, type SimulatorEventMessage, type SimulationStateEventData, type ServerStatusEventData, type OperationErrorEventData,
 } from "@/types/external-api";
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("UseExternalApi");
 
 interface UseExternalApiParams {
   /** Restrict inbound messages to this origin. Use "*" to allow all origins. */
@@ -37,8 +41,9 @@ interface UseExternalApiParams {
   getServerStatus: () => ServerStatusEventData | null;
 }
 
-// Global storage for the allowed origin (set by useExternalApi hook)
-const _allowedOriginRef = { value: "*" };
+// Global storage for the allowed origin (set by useExternalApi hook). Until then the event senders
+// address the detected parent origin, never "*".
+const _allowedOriginRef: { value: string | null } = { value: null };
 
 /**
  * Sends a response message to the parent frame.
@@ -299,11 +304,12 @@ export function useExternalApi(params: UseExternalApiParams): void {
 
 /**
  * Gets the currently configured allowed origin for external API communication.
- * Defaults to "*" if useExternalApi has not been called yet.
+ * Before useExternalApi has run this is the detected parent origin, so an event sent early
+ * reaches only the embedding page (or the simulator's own origin when it is not embedded).
  * The event senders of this module use it to address the correct origin.
  */
 function getAllowedOrigin(): string {
-  return _allowedOriginRef.value;
+  return _allowedOriginRef.value ?? detectParentOrigin();
 }
 
 /**
@@ -326,9 +332,7 @@ export function emitSerialOutput(output: string, port = 0): void {
   } catch (error) {
     // Silently ignore postMessage errors to prevent disrupting serial output
     // This is expected when the simulator is not embedded in an iframe
-    if (typeof console !== "undefined" && console.debug) {
-      console.debug("[External API] Serial event send failed (expected when not in iframe):", error);
-    }
+    logger.debug(`[External API] Serial event send failed (expected when not in iframe): ${String(error)}`);
   }
 }
 
