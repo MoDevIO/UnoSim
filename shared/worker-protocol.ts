@@ -10,7 +10,7 @@
  * - Generic WorkerMessage<T> ensures type safety across all message types
  */
 
-import type { CompilationResult } from "../server/services/arduino-compiler";
+import type { CompilationResult } from "./compilation-result";
 import type { BoardId } from "./boards";
 import type { ResolvedLibrary } from "./libraries";
 

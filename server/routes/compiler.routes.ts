@@ -1,5 +1,6 @@
 import type { Express, Response } from "express";
-import type { CompilationResult, CompileRequestOptions } from "../services/arduino-compiler";
+import type { CompileRequestOptions } from "../services/arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 import type { Logger } from "@shared/logger";
 import { compileRequestSchema } from "@shared/schema";
 import { type BoardCatalogEntry, type BoardId, DEFAULT_BOARD_ID, enabledBoards, findBoardByFqbn, getBoard } from "@shared/boards";

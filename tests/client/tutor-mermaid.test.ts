@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderMermaidSubset } from "@/lib/tutor-mermaid";
+import { renderMermaidDiagram, renderMermaidSubset } from "@/lib/tutor-mermaid";
 
 describe("local Tutor Mermaid renderer", () => {
   it("renders the supported flowchart subset as escaped SVG", () => {
@@ -34,5 +34,31 @@ describe("local Tutor Mermaid renderer", () => {
   it("renders a sequence diagram and drops unsupported syntax", () => {
     expect(renderMermaidSubset("sequenceDiagram\nA->>B: Frage", "diagram-3")).toContain("Frage");
     expect(renderMermaidSubset("pie\n\"A\": 1", "diagram-4")).toBeNull();
+  });
+});
+
+describe("Tutor Mermaid labels follow the Tutor language", () => {
+  const SOURCE = "stateDiagram-v2\n[*] --> A[Laden]\nA --> [*]";
+  const texts = (svg: string) => [...new DOMParser().parseFromString(svg, "image/svg+xml").querySelectorAll("text")].map((node) => node.textContent);
+
+  it("names the end node in English", () => {
+    const result = renderMermaidDiagram(SOURCE, "diagram-en", { diagram: "Diagram", start: "Start", end: "End" });
+
+    expect(result.status).toBe("rendered");
+    if (result.status === "rendered") {
+      expect(texts(result.svg)).toContain("End");
+      expect(texts(result.svg)).not.toContain("Ende");
+      expect(result.svg).toContain('aria-label="Diagram"');
+    }
+  });
+
+  it("names the end node in German", () => {
+    const result = renderMermaidDiagram(SOURCE, "diagram-de", { diagram: "Diagramm", start: "Start", end: "Ende" });
+
+    expect(result.status).toBe("rendered");
+    if (result.status === "rendered") {
+      expect(texts(result.svg)).toContain("Ende");
+      expect(result.svg).toContain('aria-label="Diagramm"');
+    }
   });
 });

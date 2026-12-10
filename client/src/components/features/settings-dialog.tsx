@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ExternalExamplesSettings } from "@/components/features/external-examples-settings";
+import { isMac } from "@/lib/platform";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { UnifiedScrollArea } from "@/components/ui/unified-scroll-area";
 import { useSimulationRuntimeSelection } from "@/hooks/use-simulation-runtime";
@@ -362,7 +363,7 @@ export default function SettingsDialog({
                   <span>Enable debug UI elements (telemetry displays, status light, CLI/GCC labels).</span>
                   <span className="mt-1 block">
                     <kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px]">
-                      {navigator.userAgent.toLowerCase().includes("mac") ? "⌘" : "Strg"}+D
+                      {isMac ? "⌘" : "Ctrl"}+D
                     </kbd>
                   </span>
                 </>

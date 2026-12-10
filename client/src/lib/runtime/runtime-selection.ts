@@ -1,4 +1,5 @@
 import { RUNTIME_KINDS, type RuntimeKind } from "@shared/boards";
+import { safeStorage } from "@/lib/safe-storage";
 
 /** localStorage key of the user's choice in File → Settings → "Simulation engine". */
 export const ENGINE_PREFERENCE_KEY = "unoSimulationEngine";
@@ -64,13 +65,5 @@ export function storeEnginePreference(kind: RuntimeKind | undefined, storage: Pi
     document.dispatchEvent(new CustomEvent(ENGINE_PREFERENCE_EVENT, { detail: { value: kind ?? null } }));
   } catch {
     // no document (tests without DOM)
-  }
-}
-
-function safeStorage(): Storage | undefined {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
   }
 }
