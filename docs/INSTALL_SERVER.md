@@ -297,6 +297,7 @@ muss diese Werte nicht ändern. Für größere Installationen können sie über
 | `UNOSIM_LOG_MAX_SIZE`, `UNOSIM_LOG_MAX_FILE` | Rotation des Backend-Logs (Docker `json-file`); Standard `10m` je Datei und `5` Dateien |
 | `SIMULATION_MAX_PAUSED_SECONDS` | maximale Gesamtpausenzeit eines Simulationslaufs; danach wird er beendet und gibt seine Kapazität frei; Standard `600`, muss kleiner als `SANDBOX_MAX_LIFETIME_SECONDS` sein |
 | `WS_HEARTBEAT_INTERVAL_MS` | Ping-Intervall der WebSocket-Verbindungen; eine Verbindung ohne Antwort auf den vorherigen Ping wird getrennt und gibt ihre Simulation frei; Standard `30000` ms |
+| `LOG_LEVEL` | Detailgrad des Backend-Logs: `NONE`, `ERROR`, `WARN`, `INFO` oder `DEBUG`; Standard `INFO` (im Test `WARN`). `DEBUG` gibt Debug-Zeilen sofort aus, auch in Produktion; Verbindungsauf- und -abbau erscheinen nur dort |
 
 Wie viele Simulationen gleichzeitig laufen, begrenzen zwei Werte gemeinsam:
 

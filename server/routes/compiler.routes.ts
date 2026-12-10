@@ -8,6 +8,7 @@ import { INPUT_LIMITS, TEST_RUN_ID_PATTERN } from "@shared/input-limits";
 import { resolvePathWithinRoot } from "../security/safe-paths";
 import { compileMetricsTracker } from "../services/server-metrics";
 import path from "node:path";
+import { config } from "../config";
 import type { RequestIdentity } from "../security/access-control";
 import type { RateLimitResult } from "../services/rate-limiter";
 import { operationError, SYSTEM_BUSY_MESSAGE } from "@shared/operation-errors";
@@ -31,6 +32,8 @@ type CompilerDeps = {
   logger: Logger;
   compileRateLimiter?: { checkLimit: (identity: string) => RateLimitResult };
   disableRateLimit?: boolean;
+  /** Whether `x-test-run-id` is honoured; only in test mode (the configuration) when omitted. */
+  acceptTestRunIds?: boolean;
   /** Whether the response may carry the flash image (`artifact`); false when omitted. */
   artifactDelivery?: boolean;
   /** Boards this deployment offers; the catalog default (plan 4.11) when omitted. */
@@ -252,7 +255,8 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
         return res.json({ ...cachedResult.result, cached: true });
       }
 
-      const testRunIdHeader = req.header("x-test-run-id");
+      // Test run IDs name temp directories; outside test mode the header is ignored.
+      const testRunIdHeader = (deps.acceptTestRunIds ?? config.isTest) ? req.header("x-test-run-id") : undefined;
       if (testRunIdHeader !== undefined && !TEST_RUN_ID_PATTERN.test(testRunIdHeader)) {
         return res.status(400).json({ error: "Invalid test run ID" });
       }

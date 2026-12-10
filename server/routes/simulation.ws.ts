@@ -18,7 +18,7 @@ import {
   getRequestAuthorization,
   type TrustConfig,
 } from "../security/access-control";
-import { INPUT_LIMITS } from "@shared/input-limits";
+import { INPUT_LIMITS, TEST_RUN_ID_PATTERN } from "@shared/input-limits";
 import { WsMessageRouter } from "./simulation/ws-message-router";
 import {
   type ClientState,
@@ -244,6 +244,8 @@ type SimulationDeps = {
   trust: TrustConfig;
   allowedWebSocketOrigins: readonly string[];
   disableRateLimit: boolean;
+  /** Whether `testRunId` of the URL is honoured; only in test mode (the configuration) when omitted. */
+  acceptTestRunIds?: boolean;
   heartbeatIntervalMs?: number;
   inboundMessageLimit?: { perSecond: number; burst: number };
   /** Backends this server offers (default: the configuration); a start needs `host-mock`. */
@@ -856,15 +858,20 @@ export function registerSimulationWebSocket(
     const identity = authorization.identity;
     const url = req.url || "";
     const urlParams = new URLSearchParams(url.split("?")[1] || "");
-    const testRunId = urlParams.get("testRunId") || undefined;
+    const requestedTestRunId = urlParams.get("testRunId") || undefined;
+    // A test run ID is accepted only in test mode and only in its safe form.
+    const testRunId =
+      (deps.acceptTestRunIds ?? config.isTest) && requestedTestRunId && TEST_RUN_ID_PATTERN.test(requestedTestRunId)
+        ? requestedTestRunId
+        : undefined;
     const testRunIdSuffix = testRunId ? ` [testRunId: ${testRunId}]` : "";
 
     _wsConnectAttempts++;
-    logger.warn(
+    logger.debug(
       `New WebSocket client connected for subject ${identity.subject}${testRunIdSuffix}. Total clients: ${wss.clients.size} (attempt #${_wsConnectAttempts})`,
     );
     if (_wsConnectAttempts % 10 === 0) {
-      logger.warn(
+      logger.info(
         `[WS milestone] ${_wsConnectAttempts} total connect attempts, ${wss.clients.size} currently open`,
       );
     }
@@ -924,7 +931,7 @@ export function registerSimulationWebSocket(
       // Clean up serial output buffer and timer
       outputBuffer.clearClient(ws);
 
-      logger.warn(
+      logger.debug(
         `Client disconnected (code=${code}, reason=${reason.toString() || "—"}). Remaining clients: ${wss.clients.size}`,
       );
     });
