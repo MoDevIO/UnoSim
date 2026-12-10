@@ -373,6 +373,8 @@ async function main(): Promise<void> {
       PWD: projectDir,
       UNOSIM_EXAMPLES_SOURCE: "",
       UNOSIM_EXAMPLES_REF: "",
+      // The trust check below reads the backend's connection lines, which log at debug level.
+      LOG_LEVEL: "DEBUG",
       DEPLOYMENT_SERVER_IMAGE: images.server,
       DEPLOYMENT_SANDBOX_IMAGE: images.sandbox,
       DEPLOYMENT_COMPILE_SANDBOX_IMAGE: images.compileSandbox,
