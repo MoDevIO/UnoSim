@@ -415,6 +415,68 @@ Frühere Topologie- und Kompatibilitätsschalter werden beim Start abgelehnt:
 `UNOSIM_SIMULATION_MODE`, `UNOSIM_TRUST_MODE`, `FORCE_DOCKER` und
 `UNOSIM_ALLOW_INSECURE_PRODUCTION_LOCAL`.
 
+## Weitere Konfigurationsvariablen
+
+Alle Werte stammen aus `server/config.ts` und `server/runtime-settings.ts`; ein Wert
+außerhalb des Bereichs verhindert den Start. Der Test `tests/scripts/config-docs.test.mjs`
+(`npm run test:docs`) stellt sicher, dass jede dort gelesene Variable in dieser Anleitung steht.
+
+### Prozess und Pfade
+
+| Variable | Standard | Zweck |
+|---|---|---|
+| `NODE_ENV` | `development` | `development`, `production` oder `test`; Compose setzt `production` |
+| `PORT` | `3000` | Port des Backends (1–65535) |
+| `UNOSIM_LISTEN_HOST` | Loopback im lokalen Profil | Adresse, an die das Backend bindet; im lokalen Profil nur numerische Loopback-Adressen |
+| `UNOSIM_UNSAFE_ALLOW_EXTERNAL_LOCAL_BIND` | `false` | erlaubt im lokalen Profil externe Clients; nicht für Betrieb gedacht (siehe [SECURITY](SECURITY.md)) |
+| `DOCKER_SANDBOX_IMAGE` | `unosim-sandbox:latest` | Image der Simulations-Sandbox |
+| `ARDUINO_CACHE_DIR` | `server/arduino-cache` | Cache der Arduino-Toolchain |
+| `BUILD_CACHE_DIR` | `storage/cache` | Cache der Build-Artefakte |
+| `BUILD_CACHE_MAX_BYTES` | 2 GiB | Obergrenze des Build-Caches (Byte, ab 1) |
+| `UNOSIM_LIBRARIES_DIR` | `storage/libraries` | Pakete der Projektbibliotheken für lokale Compiles |
+| `SANDBOX_POOL_IDLE_TIMEOUT_MS` | `120000` | Leerlaufzeit, nach der ein Sandbox-Runner beendet wird (1–86400000) |
+
+### Rate-Limits je Identität
+
+| Variable | Standard | Bereich | Zweck |
+|---|---|---|---|
+| `COMPILE_RATE_LIMIT_WINDOW_MS` | `60000` | 1–86400000 | Fenster für Compile-Anfragen |
+| `COMPILE_RATE_LIMIT_MAX_REQUESTS` | `10` | 1–10000 | Compile-Anfragen je Identität und Fenster |
+| `COMPILE_RATE_LIMIT_BLOCK_DURATION_MS` | `10000` | 1–86400000 | Sperrdauer nach Überschreitung |
+| `SIMULATION_START_RATE_LIMIT_WINDOW_MS` | `2000` | 1–86400000 | Fenster für Simulationsstarts |
+| `SIMULATION_START_RATE_LIMIT_MAX_REQUESTS` | `1` | 1–10000 | Starts je Identität und Fenster |
+| `SIMULATION_START_RATE_LIMIT_BLOCK_DURATION_MS` | `5000` | 1–86400000 | Sperrdauer nach Überschreitung |
+| `TUTOR_RATE_LIMIT_BLOCK_DURATION_MS` | `30000` | 1000–86400000 | Sperrdauer nach Überschreitung des Tutor-Limits |
+
+### Tutor-Sitzungen
+
+| Variable | Standard | Bereich | Zweck |
+|---|---|---|---|
+| `TUTOR_SESSION_MAX_SESSIONS` | `1000` | 10–10000 | gleichzeitige Tutor-Sitzungen insgesamt |
+| `TUTOR_SESSION_MAX_PINNED_CONTENT_BYTES` | 64 MiB | 1–512 MiB | Speicher für die festgehaltenen Kursinhalte aller Sitzungen; mindestens `UNOSIM_EXAMPLES_MAX_TOTAL_BYTES` |
+
+### Grenzen für Beispiele und Kursinhalte
+
+Diese Werte begrenzen, was der Server von der Beispiel-Quelle lädt und wie oft.
+
+| Variable | Standard | Bereich | Zweck |
+|---|---|---|---|
+| `UNOSIM_EXAMPLES_TIMEOUT_MS` | `5000` | 100–120000 | Zeitlimit je Abruf |
+| `UNOSIM_EXAMPLES_REFRESH_RETRY_MS` | `30000` | 1000 bis `UNOSIM_EXAMPLES_REFRESH_MS` | Abstand eines erneuten Versuchs nach einem Fehler |
+| `UNOSIM_EXAMPLES_MAX_FILES` | `100` | 1–10000 | Dateien je Beispielstand |
+| `UNOSIM_EXAMPLES_MAX_FILE_BYTES` | 128 KiB | 1–10 MiB | Größe einer Datei |
+| `UNOSIM_EXAMPLES_MAX_TOTAL_BYTES` | 1 MiB | 1–100 MiB | Gesamtgröße eines Beispielstands |
+| `UNOSIM_EXAMPLES_MAX_SOURCES` | `32` | 1–256 | gleichzeitig bekannte Quellen |
+| `UNOSIM_EXAMPLES_MAX_CONCURRENT_LOADS` | `4` | 1–16 | gleichzeitige Ladevorgänge |
+| `UNOSIM_EXAMPLES_MAX_LOAD_QUEUE` | `32` | 0–128 | wartende Ladevorgänge |
+| `UNOSIM_EXAMPLES_GLOBAL_LOAD_STARTS_PER_MINUTE` | `20` | 1–120 | neue Ladevorgänge je Minute, serverweit |
+| `UNOSIM_EXAMPLES_MAX_FILE_FETCH_CONCURRENCY` | `8` | 1–16 | parallele Dateiabrufe je Ladevorgang |
+| `UNOSIM_EXAMPLES_MAX_OUTBOUND_FETCHES` | `16` | 1–64 | ausgehende Abrufe insgesamt |
+| `UNOSIM_EXAMPLES_SNAPSHOT_CACHE_MAX_ENTRIES` | `64` | 1–512 | Einträge des Snapshot-Caches |
+| `UNOSIM_EXAMPLES_SNAPSHOT_CACHE_MAX_BYTES` | 64 MiB | 1–512 MiB | Größe des Snapshot-Caches |
+| `UNOSIM_EXAMPLES_VALIDATE_RATE_LIMIT_MAX_REQUESTS` | `5` | 1–30 | Prüfanfragen je Identität und Fenster |
+| `UNOSIM_EXAMPLES_OVERRIDE_RATE_LIMIT_MAX_REQUESTS` | `60` | 10–600 | Anfragen einer abweichenden Quelle je Identität und Fenster |
+
 ## Testprofil ohne Gateway
 
 Für automatisierte Docker-Integrationstests darf ausschließlich diese
