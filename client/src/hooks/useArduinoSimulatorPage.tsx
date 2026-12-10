@@ -387,7 +387,6 @@ export function useArduinoSimulatorPage() {
     pendingPinConflicts,
     setPendingPinConflicts,
     isModified,
-    handleCompileAndStart: () => {},
     startSimulationRef,
   });
 
@@ -564,7 +563,6 @@ export function useArduinoSimulatorPage() {
     setBaudRate,
     setSerialBaudrate,
     pinToNumber,
-    setParserMessages,
     setHasFirstOutput,
     toast,
   });

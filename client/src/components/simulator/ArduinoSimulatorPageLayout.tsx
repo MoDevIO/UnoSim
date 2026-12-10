@@ -181,7 +181,6 @@ export function ArduinoSimulatorPageLayout(
     pendingExternalStart,
   } = simulation;
   const {
-    batchStats,
     handlePinToggle,
     analogPinsUsed,
     handleAnalogChange,
@@ -423,7 +422,6 @@ export function ArduinoSimulatorPageLayout(
             workerTotal={workerTotal}
             browserRun={browserRun}
             engine={engine}
-            batchStats={batchStats}
             simulationStatus={simulationStatus}
             compilationStatus={compilationStatus}
             backendReachable={backendReachable}

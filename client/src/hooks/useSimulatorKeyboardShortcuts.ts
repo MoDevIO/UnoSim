@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import type { ToastFn } from "@/hooks/use-toast";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("Usesimulatorkeyboardshortcuts");
 
 type UseSimulatorKeyboardShortcutsOptions = {
   isMac: boolean;
@@ -68,7 +71,7 @@ export function useSimulatorKeyboardShortcuts({
               : "Telemetry displays are now hidden",
           });
         } catch (err) {
-          console.error("Failed to toggle debug mode:", err);
+          logger.error(`Failed to toggle debug mode: ${String(err)}`);
         }
       }
     };
