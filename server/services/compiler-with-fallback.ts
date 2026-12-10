@@ -17,7 +17,8 @@
 
 import { CompilationWorkerPool, CompileCapacityError, getCompilationPool } from "./compilation-worker-pool";
 import { ArduinoCompiler } from "./arduino-compiler";
-import type { CompilationResult, CompileRequestOptions } from "./arduino-compiler";
+import type { CompileRequestOptions } from "./arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 import type { CompileRequestPayload } from "@shared/worker-protocol";
 import { config } from "../config";
 import { compileMetricsTracker } from "./server-metrics";

@@ -474,7 +474,7 @@ export function useArduinoSimulatorPage() {
   const downloadAllFilesWithNotice = useCallback(async () => {
     await downloadAllFiles();
     const notice = downloadNotice(projectLibraries.libraries);
-    if (notice) toast({ title: "Nur Quelltext heruntergeladen", description: notice });
+    if (notice) toast({ title: "Source files only", description: notice });
   }, [downloadAllFiles, projectLibraries.libraries, toast]);
 
   const markProject = useChangeGuard([code, tabs, projectLibraries.libraries]);

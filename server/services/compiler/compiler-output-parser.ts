@@ -8,14 +8,7 @@
  */
 
 import { basename } from "node:path";
-
-export interface CompilationError {
-  file: string;
-  line: number;
-  column: number;
-  type: 'error' | 'warning';
-  message: string;
-}
+import type { CompilationError } from "@shared/compilation-result";
 
 export class CompilerOutputParser {
   /**

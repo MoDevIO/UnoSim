@@ -315,7 +315,7 @@ describe("useCompileAndRun compile actions", () => {
     });
 
     expect(params.ensureBackendConnected).toHaveBeenCalledWith(
-      "Simulation starten",
+      "Start simulation",
     );
     expect(apiRequest).not.toHaveBeenCalled();
   });
