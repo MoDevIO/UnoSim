@@ -1138,7 +1138,7 @@ the Course repository/ref settings. UNOSIM_EXAMPLES_SOURCE and
 UNOSIM_EXAMPLES_REF remain the underlying technical names for the one
 selection.
 
-The in-tree curriculum/ files are authoring/test fixtures only. They are not a
+The tests/fixtures/curriculum/ files are authoring/test fixtures only. They are not a
 production source and do not create a second runtime content path.
 
 ## 16. Required conformance tests

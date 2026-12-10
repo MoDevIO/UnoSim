@@ -439,7 +439,7 @@ describe("useCompileAndRun characterization", () => {
       result.current.handleCompileAndStart();
     });
 
-    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Simulation starten");
+    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Start simulation");
     expect(result.current.simulationStatus).toBe("idle");
     expect(apiRequest).not.toHaveBeenCalled();
     expect(params.setDebugMessages).not.toHaveBeenCalled();

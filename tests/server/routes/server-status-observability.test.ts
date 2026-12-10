@@ -96,21 +96,13 @@ describe("GET /api/status - Phase 3.9 Observability Metrics", () => {
     expect(typeof data.processMetrics.uptimeSeconds).toBe("number");
   });
 
-  it("should maintain backward compatibility with deprecated pool/compile aliases", async () => {
+  it("no longer returns the deprecated pool/compile aliases", async () => {
     const response = await fetch(`${baseUrl}/api/status`);
     const data = await response.json();
-    
-    // Backward compatibility: deprecated aliases should still exist
-    expect(data).toHaveProperty("pool");
-    expect(data.pool).toHaveProperty("available");
-    expect(data.pool).toHaveProperty("inUse");
-    expect(data.pool).toHaveProperty("queued");
-    expect(data.pool).toHaveProperty("max");
-    
-    expect(data).toHaveProperty("compile");
-    expect(data.compile).toHaveProperty("active");
-    expect(data.compile).toHaveProperty("queued");
-    expect(data.compile).toHaveProperty("maxConcurrent");
+
+    expect(data).not.toHaveProperty("pool");
+    expect(data).not.toHaveProperty("compile");
+    expect(data).toHaveProperty("capacity");
   });
 
   it("should return valid CPU and memory ranges", async () => {

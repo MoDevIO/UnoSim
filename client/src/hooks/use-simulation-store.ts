@@ -222,7 +222,7 @@ const simulationStore = {
 };
 
 // DEBUG: Export for E2E tests to inspect and reset store state
-if (globalThis.window !== undefined) {
+if (globalThis.window !== undefined && import.meta.env.DEV) {
   globalThis.__SIM_DEBUG__ = {
     getState: () => snapshot,
     resetToInitial: () => {

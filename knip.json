@@ -25,6 +25,7 @@
         "scripts/generate-attiny85-svg.mjs!",
         "scripts/generate-mega-svg.mjs!",
         "scripts/generate-nano-svg.mjs!",
+        "scripts/build-bundles.mjs!",
         "scripts/check-bundle-budget.mjs!",
         "scripts/check-docs.mjs!",
         "scripts/check-node-version.mjs!",

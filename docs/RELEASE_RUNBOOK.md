@@ -338,8 +338,9 @@ git push origin vX.Y.Z
 
 ## Vorabversionen und v2.0.0 (Browser-Emulation)
 
-V2 entsteht seit dem Merge des Integrationsbranchs `feature/browser-emulation` in `main`
-([Plan, Abschnitt 9](proposals/browser-emulation-plan.md#9-rollout-und-rückfall)).
+V2 entstand im Integrationsbranch `feature/browser-emulation`, der in `main` gemergt
+und gelöscht ist. Rollout und Rückfall sind in diesem Abschnitt und in
+[Rückfall der Laufzeit im Betrieb](#rückfall-der-laufzeit-im-betrieb) festgelegt.
 Bis zum Abschluss gilt:
 
 | Version | Branch | Voraussetzung | Einsatz |
@@ -403,6 +404,20 @@ Ohne neues Image, mit Neustart des Backends:
 
 Rolle und Grenzen des Host-Mocks: [ARCHITECTURE.md, Host-Mock als
 Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene).
+
+Der Rückfall braucht keine Datenmigration: Der Server speichert keine Sketches;
+neu sind nur die localStorage-Schlüssel für Board und Laufzeit sowie neue
+Variablen und neue Cache-Schlüssel. Deshalb genügt das V1-Image ohne Änderung
+an `.env` und `storage/`; die Rückkehr wurde einmal ausdrücklich geprüft.
+
+#### Kriterien für den Abbau des Host-Mocks
+
+Der Host-Mock wird nur mit einer eigenen ADR abgebaut, und erst wenn ein
+Semester ohne Rückfall vergangen und der Korpus stabil grün ist. Der Abbau
+umfasst: Arduino-Mock, SketchFileBuilder und Prototyp-Platzierung, Runner-Pool,
+ExecutionManager mit Phasen, `Dockerfile.sandbox`, den Simulationsteil des
+WebSockets, die Timing- und Pause-Tests des Mocks und den Simulationsteil des
+Kapazitätsmodells.
 
 ### Bei Security-Vulnerability
 

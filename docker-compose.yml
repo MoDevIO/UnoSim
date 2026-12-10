@@ -23,6 +23,8 @@ services:
       - PORT=3000
       - UNOSIM_SERVER_MODE=docker
       - NODE_ENV=production
+      # Empty keeps the default (INFO); DEBUG also logs every WebSocket connection.
+      - LOG_LEVEL=${LOG_LEVEL:-}
       # Docker deployments require a trusted gateway; user authentication is optional.
       # Compose fails before startup when either required secret is absent.
       - UNOSIM_GATEWAY_SECRET=${UNOSIM_GATEWAY_SECRET:?Set UNOSIM_GATEWAY_SECRET to at least 32 characters}

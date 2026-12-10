@@ -104,7 +104,7 @@ changing the server default; see
 | `npm run build` | Build client, server, and worker for production |
 | `npm run start` | Run the production build |
 | `npm run check` | TypeScript type-check (`tsc --noEmit`) |
-| `npm run test:fast` | Run deterministic unit tests |
+| `npm run test:unit` | Run deterministic unit tests |
 | `npm run test:integration` | Run Arduino/toolchain integration tests |
 | `npm run test:docker` | Run Docker sandbox integration tests, including the compile sandbox contract |
 | `npm run build:sandbox` | Build the simulation sandbox and the compile sandbox image |

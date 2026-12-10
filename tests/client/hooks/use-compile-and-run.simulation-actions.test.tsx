@@ -384,7 +384,7 @@ describe("useCompileAndRun simulation actions", () => {
       result.current.handleStart();
     });
 
-    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Simulation starten");
+    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Start simulation");
     expect(params.sendMessage).not.toHaveBeenCalled();
   });
 
@@ -398,7 +398,7 @@ describe("useCompileAndRun simulation actions", () => {
       result.current.handleStop();
     });
 
-    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Simulation stoppen");
+    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Stop simulation");
     expect(params.sendMessage).not.toHaveBeenCalled();
   });
 
@@ -412,7 +412,7 @@ describe("useCompileAndRun simulation actions", () => {
       result.current.handlePause();
     });
 
-    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Simulation pausieren");
+    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Pause simulation");
     expect(params.sendMessage).not.toHaveBeenCalled();
   });
 
@@ -426,7 +426,7 @@ describe("useCompileAndRun simulation actions", () => {
       result.current.handleResume();
     });
 
-    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Simulation fortsetzen");
+    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Resume simulation");
     expect(params.sendMessage).not.toHaveBeenCalled();
   });
 

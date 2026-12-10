@@ -17,7 +17,8 @@
 
 import { CompilationWorkerPool, CompileCapacityError, getCompilationPool } from "./compilation-worker-pool";
 import { ArduinoCompiler } from "./arduino-compiler";
-import type { CompilationResult, CompileRequestOptions } from "./arduino-compiler";
+import type { CompileRequestOptions } from "./arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 import type { CompileRequestPayload } from "@shared/worker-protocol";
 import { config } from "../config";
 import { compileMetricsTracker } from "./server-metrics";
@@ -72,11 +73,8 @@ export class CompilerWithFallback {
         const task: CompileRequestPayload = { code, headers, tempRoot, ...options };
         return await this.pool.compile(task);
       } catch (error) {
-        // A full pool is backpressure: compiling on the main thread instead would
-        // add a second compile budget on top of the busy workers.
-        if (error instanceof CompileCapacityError) throw error;
-        // Pool failed to compile (e.g., workers not operational) - fall back to direct compiler
-        // This is an expected fallback path when workers are unavailable
+        if (this.isPoolFailureFinal(error)) throw error;
+        // The workers are unavailable: the direct compiler is the expected fallback.
         if (!this.directCompiler) {
           throw new Error("Neither pool nor direct compiler available");
         }
@@ -89,6 +87,15 @@ export class CompilerWithFallback {
       }
       return await this.compileDirectWithMetrics(code, headers, tempRoot, options);
     }
+  }
+
+  /**
+   * Whether a pool error is the compile's own answer rather than a reason to compile on the main thread.
+   * A full pool is backpressure: a main-thread compile would add a second budget on top of the busy
+   * workers. A failing compile in a working pool would bypass the worker isolation if it ran again.
+   */
+  private isPoolFailureFinal(error: unknown): boolean {
+    return error instanceof CompileCapacityError || Boolean(this.pool?.isOperational());
   }
 
   private async compileDirectWithMetrics(

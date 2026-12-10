@@ -1,15 +1,17 @@
 /**
  * SerialCharacterRenderer
- * 
- * Rendert eingehende Serial-Daten mit baudrate-basierter Verzögerung,
- * um das reale Verhalten eines Arduino Serial Monitors zu simulieren.
- * 
- * Features:
- * - Queue-basiertes Character-Streaming
- * - requestAnimationFrame für smooth Rendering
- * - Baudrate → ms/char Berechnung
- * - Pause/Resume/Clear API
- * - Performance-optimiert für hohe Baudraten
+ *
+ * Renders incoming serial data at the configured baud rate to mimic a real
+ * Arduino Serial Monitor.
+ *
+ * Behaviour:
+ * - Queue-based streaming, driven by requestAnimationFrame.
+ * - One byte takes 10 bit times (start, 8 data, stop bit). On each frame every
+ *   character whose time has elapsed is emitted as one block, so 9600 baud
+ *   yields about 960 characters per second regardless of the frame rate.
+ * - Without a baud rate everything is emitted immediately.
+ * - start() and resume() reset the clock, so a pause causes no catch-up burst.
+ * - The queue keeps at most 50,000 characters; older ones are dropped.
  */
 
 export class SerialCharacterRenderer {
@@ -118,28 +120,19 @@ export class SerialCharacterRenderer {
     const elapsed = now - this.lastCharTime;
     const msPerChar = this.calculateMsPerChar();
 
-    // Check if enough time has passed to render next character(s)
-    if (elapsed >= msPerChar) {
-      if (msPerChar === 0 || msPerChar < 1) {
-        // High baudrate or no baudrate: Batch render
-        const charsToRender = msPerChar === 0 
-          ? this.queue.length  // No baudrate: render all immediately
-          : Math.min(Math.floor(elapsed / msPerChar), this.queue.length);
-        
-        const batch = this.queue.slice(0, charsToRender);
-        this.queue = this.queue.slice(charsToRender);
-        
-        if (batch.length > 0) {
-          this.onChar(batch);
-        }
-      } else {
-        // Low baudrate: Render 1 character at a time
-        const char = this.queue[0];
-        this.queue = this.queue.slice(1);
-        this.onChar(char);
-      }
-      
+    // Emit every character whose transmission time has elapsed. At low baud
+    // rates this is at most one character per frame, at 9600 baud and above
+    // several characters per frame, so the output keeps the real byte rate.
+    if (msPerChar === 0) {
+      this.emit(this.queue.length);
       this.lastCharTime = now;
+    } else {
+      const due = Math.min(Math.floor(elapsed / msPerChar), this.queue.length);
+      if (due > 0) {
+        this.emit(due);
+        // Keep the fractional remainder so the rate does not drift.
+        this.lastCharTime += due * msPerChar;
+      }
     }
 
     // Continue if queue has more data
@@ -147,6 +140,14 @@ export class SerialCharacterRenderer {
       this.rafId = requestAnimationFrame(() => this.tick());
     } else {
       this.rafId = null;
+    }
+  }
+
+  private emit(count: number): void {
+    const batch = this.queue.slice(0, count);
+    this.queue = this.queue.slice(count);
+    if (batch.length > 0) {
+      this.onChar(batch);
     }
   }
 

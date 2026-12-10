@@ -12,7 +12,7 @@ import type { TutorPlanningContentContext } from "../../../../server/services/tu
 import { parseTopic } from "../../../utils/curriculum-topic";
 
 async function loadPilot() {
-  const topicSource = await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8");
+  const topicSource = await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8");
   return { topic: parseTopic(topicSource) };
 }
 

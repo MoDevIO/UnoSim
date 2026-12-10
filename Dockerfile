@@ -14,7 +14,7 @@ RUN npm ci
 COPY scripts/provision-tutor-uml.mjs scripts/tutor-uml-runtime.lock.json ./scripts/
 RUN npm run provision:tutor-uml && rm -f cache/tutor-uml/*-jre.tar.gz cache/tutor-uml/fonts.tar.bz2
 COPY tsconfig.json tsconfig.eslint.json vite.config.ts postcss.config.js tailwind.config.ts components.json ./
-COPY scripts/check-bundle-budget.mjs ./scripts/check-bundle-budget.mjs
+COPY scripts/check-bundle-budget.mjs scripts/build-bundles.mjs ./scripts/
 COPY public ./public
 COPY client ./client
 COPY server ./server
