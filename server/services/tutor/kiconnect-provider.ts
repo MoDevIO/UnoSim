@@ -1,4 +1,5 @@
 import { beginTutorProviderAttempt, reportTutorDiagnostic, reportTutorMermaidField, reportTutorModel, reportTutorModelList, reportTutorReviewDraft } from "./tutor-diagnostics";
+import { createHash } from "node:crypto";
 import { z } from "@shared/zod";
 import { tutorDifficultySchema, tutorAnswerRatingSchema, tutorResponseStyleSchema, type TutorContentResult } from "@shared/tutor";
 import { config } from "../../config";
@@ -227,10 +228,49 @@ function parseProviderQuestion(body: unknown): ProviderQuestionResult {
   return { model: parsed.data.model, result: parseTutorContent(content), ...(candidate && typeof candidate === "object" && "diagram" in candidate ? { diagramProposal: candidate.diagram } : {}) };
 }
 
+/** How long a model list is reused; it is kept per credential, under the SHA-256 of the key and never the key itself. */
+const MODEL_LIST_TTL_MS = 60_000;
+const MODEL_LIST_MAX_ENTRIES = 256;
+
+class ModelListCache {
+  private readonly entries = new Map<string, { readonly models: readonly string[]; readonly expiresAt: number }>();
+
+  constructor(private readonly now: () => number = Date.now) {}
+
+  private static keyOf(credential: string): string {
+    return createHash("sha256").update(credential).digest("hex");
+  }
+
+  get(credential: string): readonly string[] | undefined {
+    const key = ModelListCache.keyOf(credential);
+    const entry = this.entries.get(key);
+    if (!entry) return undefined;
+    if (entry.expiresAt <= this.now()) {
+      this.entries.delete(key);
+      return undefined;
+    }
+    return entry.models;
+  }
+
+  set(credential: string, models: readonly string[]): void {
+    const key = ModelListCache.keyOf(credential);
+    this.entries.delete(key);
+    this.entries.set(key, { models, expiresAt: this.now() + MODEL_LIST_TTL_MS });
+    while (this.entries.size > MODEL_LIST_MAX_ENTRIES) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest === undefined) break;
+      this.entries.delete(oldest);
+    }
+  }
+}
+
 export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   private readonly baseUrl = config.tutor.baseUrl;
+  private readonly modelLists = new ModelListCache();
 
   async listModels(credential: string, signal?: AbortSignal): Promise<readonly string[]> {
+    const cached = this.modelLists.get(credential);
+    if (cached) return cached;
     return withProviderTimeout(signal, async (providerSignal) => {
       const response = await fetch(`${this.baseUrl}/models`, {
         headers: { Authorization: `Bearer ${credential}` },
@@ -244,6 +284,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
         throw new TutorProviderError("model-unavailable");
       }
       const models = [...new Set(parsed.data.data.map(({ id }) => id))];
+      this.modelLists.set(credential, models);
       reportTutorModelList(models);
       return models;
     });
