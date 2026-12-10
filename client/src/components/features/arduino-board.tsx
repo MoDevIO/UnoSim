@@ -512,14 +512,23 @@ export function ArduinoBoard({
     if (opener instanceof SVGElement || opener instanceof HTMLElement) opener.focus();
   }, []);
 
-  const handleOverlayKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
+  // One listener each for click and keyboard on the overlay (event delegation to the pins and reset).
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    if (!overlay) return;
+    const onClick = (e: Event) => activate(e.target);
+    const onKeyDown = (e: KeyboardEvent) => {
       if (!isActivationKey(e.key) || !interactiveTarget(e.target)) return;
       e.preventDefault();
       activate(e.target);
-    },
-    [activate],
-  );
+    };
+    overlay.addEventListener("click", onClick);
+    overlay.addEventListener("keydown", onKeyDown);
+    return () => {
+      overlay.removeEventListener("click", onClick);
+      overlay.removeEventListener("keydown", onKeyDown);
+    };
+  }, [activate, svgContent]);
 
   // Use a common reference for all boards; background, overlay and logo share this scale.
   useLayoutEffect(() => {
@@ -645,18 +654,15 @@ export function ArduinoBoard({
                 />
               </div>}
               {/* Overlay SVG - dynamic visualization and click handling */}
-              <div
-                ref={overlayRef as React.RefObject<HTMLDivElement>}
-                role="group"
+              <fieldset
+                ref={overlayRef as React.RefObject<HTMLFieldSetElement>}
                 aria-label="Arduino board"
-                className="arduino-overlay absolute inset-0 w-full h-full"
+                className="arduino-overlay absolute inset-0 m-0 min-w-0 border-0 p-0"
                 title={controlsDisabled ? "Server connection required" : undefined}
-                onClick={(e) => activate(e.target)}
-                onKeyDown={handleOverlayKeyDown}
                 style={{ cursor: controlsDisabled ? "default" : "pointer", display: "block", width: "100%", height: "100%" }}
               >
                 <div dangerouslySetInnerHTML={{ __html: overlaySvg }} />
-              </div>
+              </fieldset>
               {/* analog dialog is rendered as a portal to avoid affecting layout */}
               <AnalogDialogPortal
                 dialog={analogDialog}
@@ -738,6 +744,21 @@ function getAnalogDialogCoordinates(
   return { left, top, dialogWidth, dialogHeight, pinLabel };
 }
 
+/** Escape closes the dialog. Re-attached on every render so it always calls the current handler. */
+const escapeHandlers = new WeakMap<HTMLDialogElement, (e: KeyboardEvent) => void>();
+function attachEscape(node: HTMLDialogElement | null, onClose: () => void): void {
+  if (!node) return;
+  const previous = escapeHandlers.get(node);
+  if (previous) node.removeEventListener("keydown", previous);
+  const handler = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    onClose();
+  };
+  escapeHandlers.set(node, handler);
+  node.addEventListener("keydown", handler);
+}
+
 function AnalogDialogPortal(props: AnalogDialogPortalProps) {
   const { dialog, overlayRef, onClose, onConfirm, controlsDisabled } = props;
   if (!dialog) return null;
@@ -746,17 +767,14 @@ function AnalogDialogPortal(props: AnalogDialogPortalProps) {
   if (!coords) return null;
 
   return createPortal(
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-modal="true"
       aria-labelledby="analog-dialog-title"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onClose();
-        }
-      }}
+      ref={(node) => attachEscape(node, onClose)}
       style={{
+        margin: 0,
+        border: "none",
         position: "fixed",
         left: coords.left,
         top: coords.top,
@@ -783,7 +801,7 @@ function AnalogDialogPortal(props: AnalogDialogPortalProps) {
         onConfirm={onConfirm}
         controlsDisabled={controlsDisabled}
       />
-    </div>,
+    </dialog>,
     document.body,
   );
 }

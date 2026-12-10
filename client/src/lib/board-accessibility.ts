@@ -25,10 +25,15 @@ export function interactiveTarget(target: EventTarget | null): Element | null {
   return target instanceof Element ? target.closest(`${PIN_SELECTOR}, ${RESET_SELECTOR}`) : null;
 }
 
+function describeLevel(state: BoardPinStateLike): string {
+  if (state.mode === "OUTPUT" || state.value > 1) return String(state.value);
+  return state.value > 0 ? "HIGH" : "LOW";
+}
+
 function describePin(board: BoardId, pin: number, state: BoardPinStateLike | undefined): string {
   const name = boardPinLabel(board, pin);
   if (!state) return `Pin ${name}`;
-  const level = state.mode === "OUTPUT" || state.value > 1 ? String(state.value) : state.value > 0 ? "HIGH" : "LOW";
+  const level = describeLevel(state);
   return `Pin ${name}, ${state.mode}, ${level}`;
 }
 
