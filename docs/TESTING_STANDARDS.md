@@ -500,7 +500,7 @@ security defaults, or open public host bindings.
 - Do **not** use `npx playwright test --update-snapshots` or similarly destructive flags in CI; snapshot changes must be reviewed explicitly.
 - When modifying timing-sensitive tests, ensure they still pass on low-end CI hosts by running:
   1. `npm run check`
-  2. `npm run test:fast`
+  2. `npm run test:unit`
   3. `./run-tests.sh`
 
 ## Verfügbarkeit von Beispielen
