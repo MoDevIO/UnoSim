@@ -432,6 +432,68 @@ Simulationen bleiben echte Docker-Sandboxen. Er ist kein Deploymentmodus.
 
 Eine Instanz darf erst nach erfolgreicher Readiness Traffic erhalten.
 
+## Datenschutz und Datenflüsse
+
+Dieser Abschnitt beschreibt, welche Daten UnoSim verarbeitet und wohin sie
+gehen. Er ersetzt keine datenschutzrechtliche Bewertung. Ob die Einrichtung den
+Tutor und KI:connect.nrw freigibt, entscheidet der Betreiber (siehe
+[SSOT LearningQuestions](../ssot/ssot_function_definition_LearningQuestions.md)).
+
+**Tutor und KI:connect.nrw.** Für Fragen, Rückmeldungen und Hilfen sendet der
+Browser den aktuellen Sketch und, je nach Aktion, den bisherigen Dialog sowie die
+Antwort oder Nachfrage an den UnoSim-Server, der sie an den Anbieter weiterreicht. Das Ziel ist
+`UNOSIM_LLM_BASE_URL`, Standard `https://chat.kiconnect.nrw/api/v1`. Der
+persönliche API-Key liegt im Browser nur im Arbeitsspeicher der Seite (nicht im
+`localStorage`), geht mit jeder Tutor-Anfrage im Anfragekörper an den Server und
+wird dort als `Authorization: Bearer` an den Anbieter weitergegeben. Der Server
+legt ihn in keinem Speicher ab. Die Oberfläche weist die Lernenden darauf hin,
+dass der Sketch an den Anbieter übertragen wird.
+
+**Was der Server hält.**
+
+- Nur im Arbeitsspeicher, bis zum Neustart oder zum Ablauf:
+  - der zuletzt kompilierte Sketch je Subject (höchstens 1000 Subjects);
+  - das Compile-Ergebnis für 5 Minuten (Ergebnis-Cache);
+  - die Tutor-Sitzungen: Lernstand, gestellte Frage und bisherige Nachfragen.
+    Eine Sitzung läuft ohne Nutzung nach `TUTOR_SESSION_TTL_MS` ab (Standard
+    eine Stunde) und spätestens nach `TUTOR_SESSION_MAX_AGE_MS` (Standard acht
+    Stunden).
+- Auf der Platte (`storage/`): kompilierte Abbilder und die Compiler-Ausgabe zu
+  einem Sketch, benannt nach dem Sketch-Hash. Die Compiler-Ausgabe kann
+  Meldungen enthalten, die Quelltextzeilen nennen. Der Quelltext liegt nur
+  während eines Compiles in einem temporären Verzeichnis und wird danach
+  gelöscht.
+- UnoSim speichert keine Sketches, Tutor-Antworten oder Konten dauerhaft.
+
+**Logs.** Das Backend-Log enthält je API-Aufruf eine Zeile mit Methode, Pfad,
+Status und Dauer, aber weder Anfragekörper noch Header. Verbindungen der
+Simulation nennen den Subject-Bezeichner. Im Referenz-Gateway dieser Anleitung
+ist das `ip-` plus die Client-Adresse; dann stehen IP-Adressen im Log. Läufe
+werden nur mit Länge und gekürztem SHA-256 des Sketches protokolliert (auf Stufe
+`DEBUG`). Der Logger maskiert zusätzlich Zugangsdaten, E-Mail-Adressen und
+Telefonnummern. Aufbewahrung und Rotation siehe `UNOSIM_LOG_MAX_SIZE` und
+`UNOSIM_LOG_MAX_FILE`.
+
+**Beispiele von GitHub.** Der Server, nicht der Browser, lädt Beispiele und
+Tutor-Inhalte von `UNOSIM_EXAMPLES_SOURCE` (Standard in Compose
+`ttbombadil/unosim-examples`) über `api.github.com` und
+`raw.githubusercontent.com`. GitHub sieht daher die Adresse des Servers, nicht
+die der Lernenden. Mit `UNOSIM_EXAMPLES_SOURCE=` und `UNOSIM_EXAMPLES_REF=` (beide
+leer) bleiben nur die eingebauten Beispiele.
+
+**Browser-Speicher.** Der Browser hält im `localStorage` nur Einstellungen:
+`unoBoardColor`, `unoDebugMode`, `unoExperimentalWorkspaceColumns`,
+`unoExperimentalWorkspaceLayout`, `unoExternalExamplesSelection`, `unoFontScale`,
+`unoPinMonitorVisible`, `unoSelectedBoard`, `unoSerialLineEnding`,
+`unoShowCompileOutput`, `unoSimulationEngine`, `unoToastDuration`,
+`unoTutorAspectPlanning`, `unoTutorConfiguredDifficulty` und `unoTutorLanguage`.
+Sketches, Tutor-Antworten und der API-Key stehen nicht darunter.
+
+**Cookies.** Im lokalen Profil setzt der Server das Cookie
+`unosim_local_session` (signiert, `HttpOnly`, `SameSite=Strict`, 24 Stunden). Im
+Docker-Profil setzt das Backend selbst keine Cookies; die Identität kommt vom
+Gateway, und ein Gateway kann eigene Cookies setzen.
+
 ## Datensicherung
 
 UnoSim speichert keine Nutzerdaten auf dem Server: Sketches existieren nur im Browser
