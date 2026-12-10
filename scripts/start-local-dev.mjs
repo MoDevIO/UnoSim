@@ -9,6 +9,7 @@ const removedRuntimeSelectors = [
   "SANDBOX_POOL_MIN_RUNNERS",
   "SANDBOX_POOL_MAX_RUNNERS",
   "DOCKER_COMPILE_CONCURRENT",
+  "ALLOW_EMBED_ORIGINS",
 ];
 
 function readNodeEnv(argv) {

@@ -58,7 +58,9 @@ For local development, the simulator allows embedding from common local test hos
 
 If your test application runs on `http://localhost:5173`, the simulator origin must explicitly allow that host in its `frame-ancestors` CSP directive.
 
-If you need to allow additional parent origins, set the environment variable `SIMULATOR_ALLOWED_PARENT_ORIGINS` with a comma-separated list of origins before starting the simulator. For example:
+In production (`NODE_ENV=production`) only `'self'` is allowed by default, so a parent page on another origin cannot embed the simulator until you set `SIMULATOR_ALLOWED_PARENT_ORIGINS`.
+
+If you need to allow additional parent origins, set the environment variable `SIMULATOR_ALLOWED_PARENT_ORIGINS` with a comma-separated list of origins before starting the simulator. A set list replaces the default, so include `'self'` if the simulator must keep embedding itself. For example:
 
 ```bash
 SIMULATOR_ALLOWED_PARENT_ORIGINS=http://localhost:3000
