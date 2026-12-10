@@ -1,4 +1,7 @@
 // font-scale-utils.ts - Utility functions for global font scale management
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("FontScaleUtils");
 
 export const FONT_SCALES = [
   { label: "S", value: 0.875, px: 12 },
@@ -31,7 +34,7 @@ export function setFontScale(scale: number): void {
       new CustomEvent("uiFontScaleChange", { detail: { value: scale } })
     );
   } catch (e) {
-    console.error("Failed to set font scale:", e);
+    logger.error(`Failed to set font scale: ${String(e)}`);
   }
 }
 

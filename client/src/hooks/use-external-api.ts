@@ -5,6 +5,9 @@ import {
   SimulatorActionType, API_VERSION, SimulatorEventType,
   type ExternalStateData, type SimulatorMessage, type SimulatorResponse, type SimulatorEventMessage, type SimulationStateEventData, type ServerStatusEventData, type OperationErrorEventData,
 } from "@/types/external-api";
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("UseExternalApi");
 
 interface UseExternalApiParams {
   /** Restrict inbound messages to this origin. Use "*" to allow all origins. */
@@ -326,9 +329,7 @@ export function emitSerialOutput(output: string, port = 0): void {
   } catch (error) {
     // Silently ignore postMessage errors to prevent disrupting serial output
     // This is expected when the simulator is not embedded in an iframe
-    if (typeof console !== "undefined" && console.debug) {
-      console.debug("[External API] Serial event send failed (expected when not in iframe):", error);
-    }
+    logger.debug(`[External API] Serial event send failed (expected when not in iframe): ${String(error)}`);
   }
 }
 
