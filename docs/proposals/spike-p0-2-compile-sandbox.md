@@ -3,7 +3,7 @@
 > **Nicht normativ.** Spike-Bericht zu Arbeitspaket P0.2 aus
 > [browser-emulation-plan.md](browser-emulation-plan.md). Die Ergebnisse gehen
 > in ADR 0010 (Entscheidung E6) ein; der Bericht wird danach mit dem Plan
-> gelöscht. Prototypcode: [spikes/p0-2/](../../spikes/p0-2/).
+> gelöscht. Prototypcode: [spikes/p0-2/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-2).
 
 ## Ziel
 
@@ -17,7 +17,7 @@ keine fremde Datei lesbar.
 
 ## Aufbau
 
-- Image [spikes/p0-2/Dockerfile](../../spikes/p0-2/Dockerfile): Debian
+- Image [spikes/p0-2/Dockerfile](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-2/Dockerfile): Debian
   bookworm-slim, `arduino-cli` 1.5.1 und der Core über die bestehenden Skripte
   `scripts/install-arduino-cli.sh` und `scripts/install-arduino-avr-core.sh`,
   Nutzer `compile` (UID 1000), Core-Cache für Uno, Nano und Mega im Image
@@ -29,10 +29,10 @@ keine fremde Datei lesbar.
 - Vergleichsbasis „heute“: dasselbe Image als langlebiger Container, Compile
   per `docker exec` mit frischem `--build-path` je Auftrag, also wie der
   heutige Compile im Backend-Container (ohne den Node-Anteil des Backends).
-- Messung [spikes/p0-2/bench.mjs](../../spikes/p0-2/bench.mjs): alle 51
+- Messung [spikes/p0-2/bench.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-2/bench.mjs): alle 51
   Beispiele aus UnoSim-Examples `v3.0.0`, seriell 20 Compiles, parallel je
   3 Durchgänge mit 8 bzw. 20 gleichzeitigen Compiles.
-- Angriffe [spikes/p0-2/attack.mjs](../../spikes/p0-2/attack.mjs): `.incbin`
+- Angriffe [spikes/p0-2/attack.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-2/attack.mjs): `.incbin`
   (Inhalt landet im Flash) und GAS-`.include` (Inhalt erscheint in
   Assembler-Meldungen) auf `/etc/passwd`, `/app/package.json`, das Projekt
   eines anderen Nutzers und `/proc/self/environ`, jeweils „heute“ (ein

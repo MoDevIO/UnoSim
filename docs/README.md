@@ -45,8 +45,8 @@ eigenen Reverse Proxy gilt [INSTALL_SERVER.md](INSTALL_SERVER.md).
   Messung aus REST-Compiles, Simulationsstarts und laufenden Simulationen.
 - [CAPACITY_TEST_RESULTS.md](CAPACITY_TEST_RESULTS.md) – gemessene
   Referenzergebnisse.
-- [CAPACITY_HISTORICAL_PHASE_3_4.md](CAPACITY_HISTORICAL_PHASE_3_4.md) –
-  historische Kapazitätsmessung aus Phase 3.4 (nicht normativ).
+- [Historische Kapazitätsmessung aus Phase 3.4](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/CAPACITY_HISTORICAL_PHASE_3_4.md)
+  (Git-Historie, nicht normativ).
 
 ## Entscheidungen und Fachverträge
 
@@ -92,10 +92,10 @@ Bei Änderungen zuerst die zuständige normative Quelle aktualisieren.
 
 ## Archiv
 
-- [archive/refactoring/](archive/refactoring/) – Architektur- und
+- [Refactoring](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/refactoring) – Architektur- und
   Gesundheitsbericht (Stand `54cc2950`) und die daraus abgeleitete,
   abgeschlossene Refactoring-Serie.
-- [archive/tutor-quality/](archive/tutor-quality/) – abgeschlossene Pläne und
+- [Tutor-Qualität](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality) – abgeschlossene Pläne und
   Messberichte zur Tutor-Qualität. Normativ bleibt
   [../ssot/ssot_function_definition_TutorQualityEvaluation.md](../ssot/ssot_function_definition_TutorQualityEvaluation.md).
 

@@ -3,7 +3,7 @@
 > **Nicht normativ.** Spike-Bericht zu Arbeitspaket P0.6 aus
 > [browser-emulation-plan.md](browser-emulation-plan.md). Die Ergebnisse gehen
 > in ADR 0009 (Entscheidung E3, Mega-Umfang) ein; der Bericht wird danach mit
-> dem Plan gelöscht. Prototypcode: [spikes/p0-6/](../../spikes/p0-6/).
+> dem Plan gelöscht. Prototypcode: [spikes/p0-6/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-6).
 
 ## Ziel
 
@@ -14,7 +14,7 @@ Konfigurationen; Probe mit `Serial1` und PWM an 44–46.
 
 ## Aufbau
 
-- Drei Sketches ([spikes/p0-6/sketches/](../../spikes/p0-6/sketches/)), FQBN
+- Drei Sketches ([spikes/p0-6/sketches/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-6/sketches)), FQBN
   `arduino:avr:mega:cpu=atmega2560`, `arduino-cli` 1.5.1:
   - `mega_probe` (5006 Byte): `int`-Überlauf, `sizeof`, `Serial` bis
     `Serial3` mit verschiedenen Baudraten, `analogWrite` an 44, 45, 46
@@ -22,10 +22,10 @@ Konfigurationen; Probe mit `Serial1` und PWM an 44–46.
     `analogRead(A0)` und `analogRead(A15)` (MUX5), `digitalPinToTimer(44)`,
     RAMEND und SP.
   - `mega_far` (152 774 Byte): 5 × 30 000 Byte PROGMEM aus
-    [gen-bigdata.mjs](../../spikes/p0-6/gen-bigdata.mjs), Summe über
+    [gen-bigdata.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-6/gen-bigdata.mjs), Summe über
     `pgm_read_byte_far`, ein indirekter Aufruf in Code oberhalb 128 KB.
   - `mega_combined` (155 330 Byte): `mega_probe` plus die Far-Daten.
-- Mega-Profil im Spike ([mega-run.mjs](../../spikes/p0-6/mega-run.mjs)):
+- Mega-Profil im Spike ([mega-run.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-6/mega-run.mjs)):
   Vektoren und Registeradressen aus `avr/iomxx0_1.h` der gepinnten Toolchain.
   Timer 0–2 mit Mega-Vektoren (13–23) und Mega-Vergleichspins, Timer 3–5 als
   16-Bit-Timer mit Kanal C (Vektoren 31–50), USART0 mit Vektoren 25–27,

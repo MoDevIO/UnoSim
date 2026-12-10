@@ -9,7 +9,7 @@ these files are inputs, not expectations.
 |---|---|
 | `uno-blink.hex` | `arduino-cli compile --fqbn arduino:avr:uno --output-dir out <sketch>` → `<sketch>.ino.hex` (with LTO, as UnoSim builds) |
 | `uno-blink.elf` | the matching `<sketch>.ino.elf`, `avr-objcopy --strip-debug` |
-| `uno-blink-nolto.elf` | the same sketch built without LTO (build properties as in `spikes/p0-4/build-sketches.sh`), `avr-objcopy --strip-debug`; keeps the symbols `pinMode` and `digitalWrite` |
+| `uno-blink-nolto.elf` | the same sketch built without LTO (build properties as in [build-sketches.sh of spike P0.4](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4/build-sketches.sh), kept in Git history), `avr-objcopy --strip-debug`; keeps the symbols `pinMode` and `digitalWrite` |
 
 Expectations derived independently with the toolchain:
 `avr-objcopy -I ihex -O binary uno-blink.hex` gives 932 bytes with SHA-256
