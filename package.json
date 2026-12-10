@@ -29,8 +29,8 @@
     "build": "npm run build:client && npm run build:server && npm run build:tutor-uml-runtime && npm run build:worker && npm run build:copy-public",
     "build:client": "vite build client/ --config vite.config.ts && npm run check:bundle",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
-    "build:server": "esbuild server/index.ts --platform=node --bundle --format=esm --packages=external --outfile=dist/index.js --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\" --alias:@shared=./shared --alias:@unosim/avr-emulator/boards=./packages/avr-emulator/src/boards/index.ts --alias:@unosim/avr-emulator/image=./packages/avr-emulator/src/image/index.ts",
-    "build:worker": "mkdir -p dist/workers && esbuild server/services/workers/compile-worker.ts --platform=node --bundle --format=esm --packages=external --outfile=dist/workers/compile-worker.js --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\" --alias:@shared=./shared --alias:@unosim/avr-emulator/boards=./packages/avr-emulator/src/boards/index.ts --alias:@unosim/avr-emulator/image=./packages/avr-emulator/src/image/index.ts",
+    "build:server": "node scripts/build-bundles.mjs server",
+    "build:worker": "node scripts/build-bundles.mjs worker",
     "build:copy-public": "[ -d public ] && cp -r public dist/ || true",
     "build:sandbox": "docker build -f Dockerfile.sandbox -t unosim-sandbox:latest . && npm run build:compile-sandbox",
     "build:compile-sandbox": "docker build -f Dockerfile.compile-sandbox -t unosim-compile-sandbox:latest .",
@@ -82,7 +82,7 @@
     "prepare": "husky",
     "provision:tutor-uml": "node scripts/provision-tutor-uml.mjs",
     "check:tutor-uml-runtime": "tsx scripts/check-tutor-uml-runtime.ts",
-    "build:tutor-uml-runtime": "esbuild scripts/check-tutor-uml-runtime.ts --platform=node --bundle --format=esm --packages=external --outfile=dist/tutor-uml-runtime-check.js --alias:@shared=./shared"
+    "build:tutor-uml-runtime": "node scripts/build-bundles.mjs tutor-uml-runtime"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
