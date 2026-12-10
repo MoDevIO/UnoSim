@@ -58,6 +58,7 @@ import type { BoardId } from "@shared/boards";
 import { holdsServerSimulation } from "@shared/types/arduino.types";
 import { isMac } from "@/lib/platform";
 import { detectParentOrigin } from "@/lib/parent-origin";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 /** Run commands the simulation controller already writes to the debug log when it issues them. */
 const LOGGED_ELSEWHERE: ReadonlySet<string> = new Set(["start_simulation", "stop_simulation", "pause_simulation", "resume_simulation"]);
@@ -673,6 +674,7 @@ export function useArduinoSimulatorPage() {
     libraryHints: <LibraryHintsBar hints={projectLibraries.hints} onAdd={projectLibraries.addRequirement} />,
     // Loaded on first opening: the dialog is not part of the initial load path.
     librariesDialog: librariesDialog.open && (
+      <PanelErrorBoundary name="Libraries dialog" fallback={null}>
       <Suspense fallback={null}>
         <LibrariesDialog
         open={librariesDialog.open}
@@ -692,6 +694,7 @@ export function useArduinoSimulatorPage() {
         confirmReplace={!hasOnlyDefaultSketch || projectLibraries.libraries.length > 0}
         />
       </Suspense>
+      </PanelErrorBoundary>
     ),
     formatCode,
     editorRef,
