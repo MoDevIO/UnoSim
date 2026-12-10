@@ -2,7 +2,7 @@
 
 Status: current  
 Zielrolle: feature-contract  
-Ziel-SSOT für den Board-Katalog von UnoSim: welche Boards es gibt, welche FQBN und welchen Core sie nutzen, welche Laufzeiten sie anbieten und wann sie freigegeben sind. Pins, MCU-Daten und Takt beschreibt das Paket `@unosim/avr-emulator`; Erweiterungen (Board in Compile-Request, Auswahl im Client) folgen mit den Paketen P2.2 und P4.x des [Umsetzungsplans](../docs/proposals/browser-emulation-plan.md).
+Ziel-SSOT für den Board-Katalog von UnoSim: welche Boards es gibt, welche FQBN und welchen Core sie nutzen, welche Laufzeiten sie anbieten und wann sie freigegeben sind. Pins, MCU-Daten und Takt beschreibt das Paket `@unosim/avr-emulator`; Erweiterungen (Board in Compile-Request, Auswahl im Client) folgen mit den Paketen P2.2 und P4.x des Umsetzungsplans (nicht normativ; entscheidend sind [ADR 0009](../docs/adr/0009-browser-emulation-runtime.md) und [ADR 0010](../docs/adr/0010-compile-sandbox-and-flash-artifact.md)).
 
 ## Governance-Grenzen
 
