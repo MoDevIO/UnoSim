@@ -432,6 +432,38 @@ describe("SandboxRunner", () => {
       expect(status.dockerImageBuilt).toBe(false);
     });
 
+    it("checks Docker again 30 seconds after a failed check", async () => {
+      testGlobals.setDockerMockConfig({ infoFail: true });
+      (config as { serverMode: "local" | "docker" }).serverMode = "docker";
+      const runner = new SandboxRunner();
+
+      await getEnsureDockerChecked(runner)();
+      expect(runner.getSandboxStatus().dockerAvailable).toBe(false);
+
+      // Within the window the failed result is kept, even if Docker is back.
+      testGlobals.clearDockerMockConfig();
+      vi.advanceTimersByTime(29_000);
+      await getEnsureDockerChecked(runner)();
+      expect(runner.getSandboxStatus().dockerAvailable).toBe(false);
+
+      vi.advanceTimersByTime(2_000);
+      await getEnsureDockerChecked(runner)();
+      expect(runner.getSandboxStatus()).toEqual({ dockerAvailable: true, dockerImageBuilt: true });
+    });
+
+    it("keeps a successful Docker check", async () => {
+      (config as { serverMode: "local" | "docker" }).serverMode = "docker";
+      const runner = new SandboxRunner();
+
+      await getEnsureDockerChecked(runner)();
+      testGlobals.dockerExecuteCalls.length = 0;
+      vi.advanceTimersByTime(10 * 60_000);
+      await getEnsureDockerChecked(runner)();
+
+      expect(testGlobals.dockerExecuteCalls).toHaveLength(0);
+      expect(runner.getSandboxStatus().dockerAvailable).toBe(true);
+    });
+
     it("refuses local execution when Docker is unavailable in the Docker profile", async () => {
       testGlobals.setDockerMockConfig({ infoFail: true });
       (config as { serverMode: "local" | "docker" }).serverMode = "docker";

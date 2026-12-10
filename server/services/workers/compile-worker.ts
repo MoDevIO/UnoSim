@@ -24,7 +24,7 @@ import {
   createWorkerError,
   isCompileRequest,
 } from "../../../shared/worker-protocol.ts";
-import { mkdir, unlink, utimes, writeFile } from "node:fs/promises";
+import { mkdir, rm, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import {
@@ -148,6 +148,16 @@ async function acquireCoreCache(coreReadyMarker: string, coreLockPath: string, c
   return { coreCacheWarm, acquiredCoreLock, activeBuildCachePath };
 }
 
+/** Release the core cache lock and drop a throwaway cache directory used because the lock timed out. */
+async function releaseCoreCache(acquiredCoreLock: boolean, coreLockPath: string, activeBuildCachePath: string): Promise<void> {
+  if (acquiredCoreLock) {
+    await unlink(coreLockPath).catch(() => undefined);
+  }
+  if (activeBuildCachePath !== CORE_CACHE_BUILD_PATH) {
+    await rm(activeBuildCachePath, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
 /** The resolved library packages of a task, when it has any. */
 function librariesOption(task: CompileRequestPayload): Pick<CompileRequestPayload, "libraries"> {
   return task.libraries && task.libraries.length > 0 ? { libraries: task.libraries } : {};
@@ -199,7 +209,8 @@ async function processCompileRequest(task: CompileRequestPayload) {
         hexCacheDir: HEX_CACHE_DIR,
       });
 
-      if (compileResult.success && acquiredCoreLock) {
+      // Any successful compile on the shared cache warms it, not only the one that holds the lock.
+      if (compileResult.success && activeBuildCachePath === CORE_CACHE_BUILD_PATH) {
         const markerExists = await checkFileExists(coreReadyMarker);
         if (!markerExists) {
           await writeFile(coreReadyMarker, new Date().toISOString());
@@ -223,9 +234,7 @@ async function processCompileRequest(task: CompileRequestPayload) {
       await cleanupCacheLruLocal();
       return compileResult;
     } finally {
-      if (acquiredCoreLock) {
-        await unlink(coreLockPath).catch(() => undefined);
-      }
+      await releaseCoreCache(acquiredCoreLock, coreLockPath, activeBuildCachePath);
     }
 
   } catch (err) {

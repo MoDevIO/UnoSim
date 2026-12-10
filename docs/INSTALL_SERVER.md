@@ -298,6 +298,7 @@ muss diese Werte nicht ändern. Für größere Installationen können sie über
 | `SIMULATION_MAX_PAUSED_SECONDS` | maximale Gesamtpausenzeit eines Simulationslaufs; danach wird er beendet und gibt seine Kapazität frei; Standard `600`, muss kleiner als `SANDBOX_MAX_LIFETIME_SECONDS` sein |
 | `WS_HEARTBEAT_INTERVAL_MS` | Ping-Intervall der WebSocket-Verbindungen; eine Verbindung ohne Antwort auf den vorherigen Ping wird getrennt und gibt ihre Simulation frei; Standard `30000` ms |
 | `LOG_LEVEL` | Detailgrad des Backend-Logs: `NONE`, `ERROR`, `WARN`, `INFO` oder `DEBUG`; Standard `INFO` (im Test `WARN`). `DEBUG` gibt Debug-Zeilen sofort aus, auch in Produktion; Verbindungsauf- und -abbau erscheinen nur dort |
+| `SIMULATOR_ALLOWED_PARENT_ORIGINS` | Seiten, die UnoSim in einem iframe einbetten dürfen (CSP `frame-ancestors`), kommagetrennt; Standard in Produktion `'self'`, d. h. nur die eigene Origin. Eine gesetzte Liste ersetzt den Standard, `'self'` muss dann mit aufgeführt werden, z. B. `'self',https://moodle.example`; siehe [EXTERNAL_API](EXTERNAL_API.md) |
 
 Wie viele Simulationen gleichzeitig laufen, begrenzen zwei Werte gemeinsam:
 
