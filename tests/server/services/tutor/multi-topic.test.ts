@@ -9,7 +9,7 @@ import { DefaultTopicMatcher } from "../../../../server/services/tutor/curriculu
 import { parseTopic } from "../../../utils/curriculum-topic";
 
 async function pilotTopic() {
-  return parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  return parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
 }
 
 describe("multi-topic Tutor curriculum", () => {

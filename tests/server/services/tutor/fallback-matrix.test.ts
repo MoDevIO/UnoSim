@@ -9,7 +9,7 @@ import { TutorService } from "../../../../server/services/tutor/tutor-service";
 const revision = "a".repeat(40);
 
 async function validTutorCapability(): Promise<TutorCapability> {
-  const topic = parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  const topic = parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
   return {
     status: "valid",
     manifest: { schemaVersion: 1, topics: [], strategies: [] },
