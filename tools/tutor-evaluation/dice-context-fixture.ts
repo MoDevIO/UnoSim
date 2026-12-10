@@ -1,6 +1,6 @@
-import type { ExampleTutorAnnotation } from "../../course-content/embedded-tutor-annotation";
-import type { ResolvedTutorCourseContent } from "../../course-content/course-content-session";
-import { createTutorProgressionState } from "../curriculum/progression-state";
+import type { ExampleTutorAnnotation } from "../../server/services/course-content/embedded-tutor-annotation";
+import type { ResolvedTutorCourseContent } from "../../server/services/course-content/course-content-session";
+import { createTutorProgressionState } from "../../server/services/tutor/curriculum/progression-state";
 
 /**
  * Course Content fixture `dice-context` for the Tutor Quality corpus (Plan Aufgabe 8, case TQ-DICE-CLARIFY),

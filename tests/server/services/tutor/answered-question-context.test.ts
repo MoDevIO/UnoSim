@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { TutorService } from "../../../../server/services/tutor/tutor-service";
 import { CurriculumTutorAdapter } from "../../../../server/services/tutor/curriculum-tutor-adapter";
-import { createAnchorCourseContent } from "../../../../server/services/tutor/evaluation/anchor-course-content";
+import { createAnchorCourseContent } from "../../../../tools/tutor-evaluation/anchor-course-content";
 import type { LLMProvider, LLMProviderRequest } from "../../../../server/services/tutor/llm-provider";
 import type { TutorPlan, TutorPlanningContentContext, TutorPlanningExtension } from "../../../../server/services/tutor/tutor-planning";
 

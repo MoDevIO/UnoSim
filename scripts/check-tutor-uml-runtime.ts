@@ -23,7 +23,7 @@ const results: { kind: TutorUmlKind; width: number; height: number; bytes: numbe
 try {
   // Class and activity concurrently exercise the two-process admission limit.
   const render = async (kind: TutorUmlKind) => {
-    const source = await readFile(`docs/examples/tutor-uml/${kind}.puml`, "utf8");
+    const source = await readFile(`server/assets/tutor-uml/${kind}.puml`, "utf8");
     const start = Date.now(); const image = await renderer.render(source, kind);
     if (image.svg.includes("SRC=") || /<script|href=|<image/i.test(image.svg)) throw new Error("Unexpected renderer resource/metadata");
     results.push({ kind, width: image.width, height: image.height, bytes: image.bytes, durationMs: Date.now() - start });

@@ -20,7 +20,6 @@ COPY client ./client
 COPY server ./server
 COPY shared ./shared
 COPY packages ./packages
-COPY docs/examples/tutor-uml ./docs/examples/tutor-uml
 COPY scripts/check-tutor-uml-runtime.ts ./scripts/
 RUN npm run check:tutor-uml-runtime
 RUN npm run build
@@ -51,7 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy built artifacts
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/cache/tutor-uml ./cache/tutor-uml
-COPY --from=builder /app/docs/examples/tutor-uml/*.puml ./docs/examples/tutor-uml/
+COPY --from=builder /app/server/assets/tutor-uml/*.puml ./server/assets/tutor-uml/
 
 # Copy package metadata and install dependencies
 COPY package.json package-lock.json ./

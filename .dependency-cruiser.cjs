@@ -17,7 +17,7 @@ const RUNTIME_ENTRIES = [
  * about runtime code.
  */
 const OFFLINE_TOOLING = [
-  "^server/services/tutor/evaluation/",
+  "^tools/tutor-evaluation/",
   "^server/services/course-content/(inline-focus-validator|tutor-quality-directory-validator|tutor-quality-schema|tutor-quality-validator)\\.ts$",
   "^packages/avr-emulator/src/headless/",
   // Package root barrel: consumed by scripts/emulate.ts only; the app imports the subpaths.

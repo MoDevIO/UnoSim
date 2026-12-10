@@ -33,6 +33,7 @@
     "client/src",
     "server",
     "shared",
+    "tools",
     "vite.config.ts",
     "playwright.config.ts",
     "scripts/capacity-mixed-load.ts",

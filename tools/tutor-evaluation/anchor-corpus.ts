@@ -3,7 +3,7 @@ import {
   PROGRESSION_BLOCKED_REASONS,
   type DidacticPhase,
   type ProgressionBlockedReason,
-} from "../curriculum/progression-state";
+} from "../../server/services/tutor/curriculum/progression-state";
 import {
   tutorLearnerInputSchema,
   tutorQuestionOutcomeSchema,
@@ -13,7 +13,7 @@ import {
   type TutorSupportAction,
 } from "@shared/tutor";
 import { INPUT_LIMITS } from "@shared/input-limits";
-import { canonicalDigest } from "../canonical";
+import { canonicalDigest } from "../../server/services/tutor/canonical";
 import { isValidRevealLiteral, normalizeRevealLiteral } from "./reveal-check";
 
 export interface TutorQualityHistoryEntrySource {

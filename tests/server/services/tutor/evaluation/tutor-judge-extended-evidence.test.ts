@@ -8,10 +8,10 @@ import {
   parseJudgeResult,
   TUTOR_QUALITY_JUDGE_PROMPT_REVISION,
   type TutorQualityJudgeInput,
-} from "../../../../../server/services/tutor/evaluation/judge";
+} from "../../../../../tools/tutor-evaluation/judge";
 import { buildJudgeInput } from "./judge-input";
-import { ANCHOR_COURSE_CONTENT_FIXTURE_IDS } from "../../../../../server/services/tutor/evaluation/anchor-course-content";
-import { parseTutorQualityCorpus, type TutorQualityCorpusSource } from "../../../../../server/services/tutor/evaluation/anchor-corpus";
+import { ANCHOR_COURSE_CONTENT_FIXTURE_IDS } from "../../../../../tools/tutor-evaluation/anchor-course-content";
+import { parseTutorQualityCorpus, type TutorQualityCorpusSource } from "../../../../../tools/tutor-evaluation/anchor-corpus";
 
 /**
  * The extended Judge evidence (Plan 2026-11-11, Aufgabe 8, Evaluation SSOT 9): the final `initial` turn, the fourth quote

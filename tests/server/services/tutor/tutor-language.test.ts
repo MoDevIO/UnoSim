@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveTurnQuestion } from "../../../../server/services/tutor/curriculum/learning-planner";
-import { IT064_PREDICTION_QUESTION, IT064_REFERENCE } from "../../../../server/services/tutor/evaluation/learning-support-fixtures";
+import { IT064_PREDICTION_QUESTION, IT064_REFERENCE } from "../../../../tools/tutor-evaluation/learning-support-fixtures";
 import { applyReferenceGrade } from "../../../../server/services/tutor/learning-support";
 import {
   currentTutorLanguage, TUTOR_LANGUAGE_GUIDANCE, tutorServerText, withLanguageGuidance, withTutorLanguage,

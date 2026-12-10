@@ -1,6 +1,6 @@
-import type { ExampleTutorAnnotation } from "../../course-content/embedded-tutor-annotation";
-import type { ResolvedTutorCourseContent } from "../../course-content/course-content-session";
-import { createTutorProgressionState } from "../curriculum/progression-state";
+import type { ExampleTutorAnnotation } from "../../server/services/course-content/embedded-tutor-annotation";
+import type { ResolvedTutorCourseContent } from "../../server/services/course-content/course-content-session";
+import { createTutorProgressionState } from "../../server/services/tutor/curriculum/progression-state";
 
 /**
  * Example IT06.4 "Eine Zahl binär ausgeben" (UnoSim-Examples, examples/IT06/it06-04-binaerzahl.ino), the
