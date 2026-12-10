@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { registerRoutes } from "./routes";
+import { contentSecurityPolicyDirectives } from "./security/content-security-policy";
 import { serveStatic, log } from "./vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,17 +59,7 @@ app.use(
   helmet({
     frameguard: false, // Deactivate X-Frame-Options; we use CSP frame-ancestors instead
     contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "blob:"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "blob:"],
-        connectSrc: ["'self'", "ws:", "wss:"],
-        fontSrc: ["'self'", "data:"],
-        workerSrc: ["'self'", "blob:", "data:"],
-        childSrc: ["'self'", "blob:"], // Wichtig für ältere Browser/Playwright
-        frameAncestors: parseAllowedFrameAncestors(),
-      },
+      directives: contentSecurityPolicyDirectives(config.nodeEnv, parseAllowedFrameAncestors()),
     },
   }),
 );
