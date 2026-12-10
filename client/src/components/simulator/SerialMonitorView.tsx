@@ -119,9 +119,11 @@ const SerialContentArea = ({
         <ResizableHandle withHandle data-testid="horizontal-resizer-serial" />
         <ResizablePanel defaultSize={50} minSize={20} id="serial-plot-panel">
           <div className="h-full">
-            <React.Suspense fallback={<LoadingPlaceholder />}>
-              <SerialPlotter output={serialOutput} />
-            </React.Suspense>
+            <PanelErrorBoundary name="Serial plotter">
+              <React.Suspense fallback={<LoadingPlaceholder />}>
+                <SerialPlotter output={serialOutput} />
+              </React.Suspense>
+            </PanelErrorBoundary>
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
@@ -149,9 +151,11 @@ const SerialContentArea = ({
 
   return (
     <div className="h-full">
-      <React.Suspense fallback={<LoadingPlaceholder />}>
-        <SerialPlotter output={serialOutput} />
-      </React.Suspense>
+      <PanelErrorBoundary name="Serial plotter">
+        <React.Suspense fallback={<LoadingPlaceholder />}>
+          <SerialPlotter output={serialOutput} />
+        </React.Suspense>
+      </PanelErrorBoundary>
     </div>
   );
 };
@@ -161,6 +165,7 @@ export type SerialViewMode = "monitor" | "plotter" | "both";
 import type { OutputLine } from "@shared/schema";
 import type { RuntimeSimulationStatus } from "@shared/types/arduino.types";
 import type { TelemetryMetrics } from "@/hooks/use-telemetry-store";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 interface SerialMonitorViewProps {
   readonly renderedSerialOutput: OutputLine[];

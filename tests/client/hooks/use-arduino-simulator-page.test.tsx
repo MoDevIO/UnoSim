@@ -52,16 +52,20 @@ vi.mock("@/hooks/use-compile-and-run", () => ({
   }),
 }));
 
-vi.mock("@/hooks/use-websocket", () => ({
-  useWebSocket: () => ({
+const useWebSocketMock = vi.hoisted(() =>
+  vi.fn((_options?: { receiveMessages?: boolean }) => ({
     isConnected: false,
     connectionState: "disconnected" as const,
     hasEverConnected: false,
     lastMessage: null,
     messageQueue: [],
-    sendMessage: noop,
-    sendMessageImmediate: noop,
-  }),
+    sendMessage: vi.fn(),
+    sendMessageImmediate: vi.fn(),
+  })),
+);
+
+vi.mock("@/hooks/use-websocket", () => ({
+  useWebSocket: useWebSocketMock,
 }));
 
 vi.mock("@/hooks/useSimulatorActions", () => ({
@@ -270,5 +274,19 @@ describe("useArduinoSimulatorPage", () => {
     expect(typeof params.onSetPinState).toBe("function");
     expect(typeof params.getPinState).toBe("function");
     expect(params.getPinState(0)).toBe(0);
+  });
+
+  it("keeps the page root from collecting WebSocket messages", () => {
+    useWebSocketMock.mockClear();
+    renderHook(() => useArduinoSimulatorPage());
+
+    const receivers = useWebSocketMock.mock.calls.filter(
+      ([options]) => options?.receiveMessages !== false,
+    );
+    // Per render exactly one call receives messages (the message handler);
+    // the page's own call only sends and reads the connection state.
+    const silent = useWebSocketMock.mock.calls.length - receivers.length;
+    expect(silent).toBeGreaterThan(0);
+    expect(receivers).toHaveLength(silent);
   });
 });

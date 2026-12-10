@@ -39,6 +39,7 @@ const removedRuntimeVariables = [
   "SANDBOX_POOL_MIN_RUNNERS",
   "SANDBOX_POOL_MAX_RUNNERS",
   "DOCKER_COMPILE_CONCURRENT",
+  "ALLOW_EMBED_ORIGINS",
 ] as const;
 
 const obsoleteTutorCurriculumVariables = [
@@ -226,6 +227,39 @@ function envFloat(key: string, fallback: string): string {
     throw new Error(`Invalid ${key}: expected a positive number, received "${value}"`);
   }
   return value.trim();
+}
+
+/** Rate limits may be switched off only for tests; any other mode keeps them. */
+export function parseDisableRateLimit(env: NodeJS.ProcessEnv, nodeEnv: string): boolean {
+  const raw = env.DISABLE_RATE_LIMIT;
+  if (raw === undefined) return false;
+  const value = raw === "1" || raw.toLowerCase() === "true";
+  if (!value && raw !== "0" && raw.toLowerCase() !== "false") {
+    throw new Error(`Invalid DISABLE_RATE_LIMIT: expected true/false, received "${raw}"`);
+  }
+  if (value && nodeEnv !== "test") {
+    throw new Error("DISABLE_RATE_LIMIT is only supported with NODE_ENV=test");
+  }
+  return value;
+}
+
+/**
+ * CSP frame-ancestors origins. Production embeds only from its own origin unless
+ * SIMULATOR_ALLOWED_PARENT_ORIGINS lists parents; other modes also allow the local dev origins.
+ */
+export function parseAllowedFrameAncestors(env: NodeJS.ProcessEnv, nodeEnv: string): string[] {
+  const configured = env.SIMULATOR_ALLOWED_PARENT_ORIGINS;
+  if (configured !== undefined) {
+    return configured.split(",").map((s) => s.trim()).filter(Boolean);
+  }
+  if (nodeEnv === "production") return ["'self'"];
+  return [
+    "'self'",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ];
 }
 
 function envList(key: string, fallback: string[]): string[] {
@@ -485,23 +519,14 @@ export const config = {
      */
     enableTestEndpoints: envBool("ENABLE_TEST_ENDPOINTS", false),
     /** CSP frame-ancestors: origins allowed to embed UnoSim in an iframe */
-    allowedFrameAncestors: envList(
-      "SIMULATOR_ALLOWED_PARENT_ORIGINS",
-      envList("ALLOW_EMBED_ORIGINS", [
-        "'self'",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-      ]),
-    ),
+    allowedFrameAncestors: parseAllowedFrameAncestors(process.env, runtimeProfile.nodeEnv),
     /** Exact browser origins allowed to open the simulation WebSocket. */
     allowedWebSocketOrigins: envList(
       "UNOSIM_ALLOWED_WS_ORIGINS",
       trust.mode === "local" ? localWebSocketOrigins : [],
     ),
     /** Completely bypass rate limiting (for E2E tests) */
-    disableRateLimit: envBool("DISABLE_RATE_LIMIT", false),
+    disableRateLimit: parseDisableRateLimit(process.env, runtimeProfile.nodeEnv),
     /** API route rate limit window */
     /** Ping interval; a WebSocket that misses one pong is terminated and its simulation freed */
     /** Open WebSocket connections per subject, per server, and new connections per subject per minute; refused with 429 */
@@ -617,7 +642,7 @@ export const config = {
       cpuLimit: envFloat("SANDBOX_CPU_LIMIT", "0.25"),
       /** Max PIDs per container (prevents fork bombs) */
       pidsLimit: 50,
-      /** Kill container after this many seconds */
+      /** Start timeout: the container is killed when the runtime has not reported RUNTIME_START after this many seconds (docker-manager.ts); it does not limit the run time, which `timeoutSec` of the start request does. */
       maxExecutionTimeSec: 60,
       /** Kill container if stdout/stderr exceeds this (bytes) */
       maxOutputBytes: 100 * 1024 * 1024,
@@ -681,7 +706,6 @@ export const config = {
     /** Time-to-live for compile result cache entries */
     resultCacheTtlMs: 5 * 60 * 1000,
     /** Subjects whose last compiled code is kept for code-less simulation starts */
-    lastCompiledCodeMaxSubjects: 1000,
     /** Max queued compile requests in the unified gatekeeper */
     gatekeeperMaxQueueSize: 500,
     /**

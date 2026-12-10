@@ -258,3 +258,61 @@ describe("SerialCharacterRenderer - Unit Tests", () => {
     });
   });
 });
+
+describe("SerialCharacterRenderer - real frame timing", () => {
+  let renderer: SerialCharacterRenderer;
+  let output: string;
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: [
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "performance",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    });
+    output = "";
+    renderer = new SerialCharacterRenderer((chunk) => {
+      output += chunk;
+    });
+  });
+
+  afterEach(() => {
+    renderer.destroy();
+    vi.useRealTimers();
+  });
+
+  it("emits about 960 characters per second at 9600 baud", () => {
+    renderer.setBaudrate(9600);
+    renderer.enqueue("x".repeat(2000));
+    vi.advanceTimersByTime(1000);
+    expect(Math.abs(output.length - 960)).toBeLessThanOrEqual(20);
+  });
+
+  it("emits about 30 characters per second at 300 baud", () => {
+    renderer.setBaudrate(300);
+    renderer.enqueue("x".repeat(200));
+    vi.advanceTimersByTime(1000);
+    expect(Math.abs(output.length - 30)).toBeLessThanOrEqual(2);
+  });
+
+  it("emits everything within a second at 115200 baud", () => {
+    renderer.setBaudrate(115200);
+    renderer.enqueue("x".repeat(5000));
+    vi.advanceTimersByTime(1000);
+    expect(output).toHaveLength(5000);
+  });
+
+  it("does not burst after a pause", () => {
+    renderer.setBaudrate(9600);
+    renderer.enqueue("x".repeat(2000));
+    renderer.pause();
+    vi.advanceTimersByTime(1000);
+    renderer.resume();
+    vi.advanceTimersByTime(100);
+    // One 16 ms frame of quantisation is about 15 characters at 9600 baud.
+    expect(Math.abs(output.length - 96)).toBeLessThanOrEqual(15);
+  });
+});

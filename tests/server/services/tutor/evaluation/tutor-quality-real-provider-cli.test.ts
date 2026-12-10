@@ -17,8 +17,8 @@ import {
   MAX_TUTOR_QUALITY_CALLS,
   MAX_TUTOR_QUALITY_SAMPLES,
   runTutorQualityEvaluation,
-} from "../../../../../server/services/tutor/evaluation/real-provider-evaluation";
-import { computeTutorQualityVerdict } from "../../../../../server/services/tutor/evaluation/quality-verdict";
+} from "../../../../../tools/tutor-evaluation/real-provider-evaluation";
+import { computeTutorQualityVerdict } from "../../../../../tools/tutor-evaluation/quality-verdict";
 import { TutorProviderError, type LLMProvider } from "../../../../../server/services/tutor/llm-provider";
 
 // The fake provider rates every answer with the lower bound of the case's

@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { testHooksEnabled } from "@/lib/test-hooks";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -16,7 +17,7 @@ export async function apiRequest(
     ? { "Content-Type": "application/json" }
     : {};
 
-  if (globalThis.window !== undefined) {
+  if (globalThis.window !== undefined && testHooksEnabled()) {
     try {
       const testRunId = globalThis.sessionStorage?.getItem("__TEST_RUN_ID__");
       if (testRunId) {

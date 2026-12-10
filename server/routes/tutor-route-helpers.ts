@@ -101,6 +101,7 @@ export function bindRequestAbortSignal(req: Request, res: Response): AbortSignal
   const controller = new AbortController();
   const abort = () => controller.abort(new DOMException("Request aborted", "AbortError"));
   const cleanup = () => {
+    clearTimeout(deadline);
     req.off("aborted", abort);
     res.off("close", onClose);
     res.off("finish", cleanup);
@@ -109,6 +110,12 @@ export function bindRequestAbortSignal(req: Request, res: Response): AbortSignal
     if (!res.writableEnded) abort();
     cleanup();
   };
+  // One deadline for the whole request, not one per provider round trip: when it passes, the learner
+  // gets the timeout answer and the running provider calls are cancelled.
+  const deadline = setTimeout(() => {
+    if (!res.headersSent && !res.writableEnded) mapProviderError(res, new TutorProviderError("provider-timeout"));
+    controller.abort(new DOMException("Tutor request deadline", "TimeoutError"));
+  }, config.tutor.timeoutMs);
   req.once("aborted", abort);
   res.once("close", onClose);
   res.once("finish", cleanup);

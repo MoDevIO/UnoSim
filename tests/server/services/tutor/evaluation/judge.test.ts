@@ -6,7 +6,7 @@ import {
   parseJudgeResult,
   TUTOR_QUALITY_JUDGE_PROMPT_REVISION,
   type TutorQualityJudgeInput,
-} from "../../../../../server/services/tutor/evaluation/judge";
+} from "../../../../../tools/tutor-evaluation/judge";
 import { buildJudgeInput } from "./judge-input";
 
 const judgeInput: TutorQualityJudgeInput = {

@@ -15,7 +15,7 @@ Stand: 2026-11-12, Branch `feature/tutor-test-completion`, Basis `c60eac9d8` (Me
 
 ### A. Der Selbstkorrekturfall enthält für den Tutor die frühere Falschbehauptung nicht
 
-Fundstellen: [anchor-corpus.yaml](../../evals/tutor-quality/anchor-corpus.yaml#L747), [Korpus-Historientyp](../../server/services/tutor/evaluation/anchor-corpus.ts#L18), [Regression](../../tests/server/services/tutor/evaluation/tutor-dialog-regressions.test.ts#L187).
+Fundstellen: [anchor-corpus.yaml](../../evals/tutor-quality/anchor-corpus.yaml#L747), [Korpus-Historientyp](../../tools/tutor-evaluation/anchor-corpus.ts#L18), [Regression](../../tests/server/services/tutor/evaluation/tutor-dialog-regressions.test.ts#L187).
 
 `TQ-DICE-OBJECTION` verlangt unter `self-correction`, dass der Tutor eine frühere falsche Aussage ausdrücklich zurücknimmt. In der gesendeten Historie stehen jedoch nur Frage, Antwort `Keine.` und Bewertung 2. Die Behauptung, `show` gebe seriell aus, steht ausschließlich unter `judge.facts`. Diese Fakten werden dem Judge gegeben, nicht dem Tutor.
 

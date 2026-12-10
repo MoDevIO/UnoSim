@@ -31,7 +31,6 @@ async function start(options: { artifactDelivery?: boolean; result?: Record<stri
     compilationCache: compilationCache as never,
     hashCode: (code: string) => `hash:${code}`,
     CACHE_TTL: 60_000,
-    setLastCompiledCode: vi.fn(),
     logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
     disableRateLimit: true,
     ...(options.artifactDelivery === undefined ? {} : { artifactDelivery: options.artifactDelivery }),

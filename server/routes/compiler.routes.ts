@@ -1,5 +1,6 @@
 import type { Express, Response } from "express";
-import type { CompilationResult, CompileRequestOptions } from "../services/arduino-compiler";
+import type { CompileRequestOptions } from "../services/arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 import type { Logger } from "@shared/logger";
 import { compileRequestSchema } from "@shared/schema";
 import { type BoardCatalogEntry, type BoardId, DEFAULT_BOARD_ID, enabledBoards, findBoardByFqbn, getBoard } from "@shared/boards";
@@ -28,7 +29,6 @@ type CompilerDeps = {
   compilationCache: Map<string, { result: CompilationResult; timestamp: number }>;
   hashCode: (code: string, headers?: CompilerHeader[], options?: CompileRequestOptions) => string;
   CACHE_TTL: number;
-  setLastCompiledCode: (subject: string, code: string) => void;
   logger: Logger;
   compileRateLimiter?: { checkLimit: (identity: string) => RateLimitResult };
   disableRateLimit?: boolean;
@@ -222,11 +222,7 @@ function getCachedCompilation(
 }
 
 export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
-  const { compiler, compilationCache, hashCode, CACHE_TTL, setLastCompiledCode, logger } = deps;
-  const rememberCompiledCode = (res: Response, code: string) => {
-    const identity = res.locals.unosimIdentity as RequestIdentity | undefined;
-    if (identity) setLastCompiledCode(identity.subject, code);
-  };
+  const { compiler, compilationCache, hashCode, CACHE_TTL, logger } = deps;
 
   app.post("/api/compile", async (req, res) => {
     let compileStartTime: number | null = null;
@@ -251,7 +247,6 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
       );
       if (cachedResult) {
         logger.info(`✅ Cache hit for code (age: ${cachedResult.ageMs}ms)`);
-        rememberCompiledCode(res, code);
         return res.json({ ...cachedResult.result, cached: true });
       }
 
@@ -280,7 +275,6 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
           compilationCache.set(codeHash, { result: clientResult, timestamp: Date.now() });
           logger.info(`✅ Cached compilation result for code`);
         }
-        rememberCompiledCode(res, code);
       }
 
       res.json(clientResult);

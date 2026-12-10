@@ -3,9 +3,9 @@
 - Status: Accepted (2026-12-07)
 - Date: 2026-10-18
 - Owners: UnoSim maintainers
-- Plan: [browser-emulation-plan.md](../proposals/browser-emulation-plan.md)
-  (decisions E1–E5, E7–E14, E16)
-- Proposal: [browser-emulation.md](../proposals/browser-emulation.md)
+- Plan: the browser-emulation implementation plan (decisions E1–E5, E7–E14,
+  E16, written out in full under "Decision" below). The plan and the proposal
+  are deleted after completion and stay in Git history.
 
 > Accepted by the maintainers on 2026-12-07. Every spike report this ADR
 > depends on exists (P0.2–P0.6); P0.3 is a synthetic measurement.
@@ -35,7 +35,7 @@ the server and little for each student's browser.
 3. **Boards (E3).** Uno R3, Nano (ATmega328P), Mega 2560 and ATtiny85. All four
    are in a board catalog from the start (status `planned`) and become
    `preview` and `available` in the order Uno → Nano → Mega → ATtiny85.
-   Spike P0.6 ([report](../proposals/spike-p0-6-mega2560.md)) ran the Mega
+   Spike P0.6 ([report](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/spike-p0-6-mega2560.md)) ran the Mega
    2560 in avr8js with its own peripheral profile (Mega vectors for all
    timers, USARTs and the ADC; timers 3–5 and USART1–3 as configurations of
    the existing classes) and matched every probe; the Mega stays in scope.
@@ -56,7 +56,7 @@ the server and little for each student's browser.
    neighbouring OR/AND/SBRS/SBRC). Only pin-exact findings enter the
    registry; port-only findings are not shown. ELF symbols of the I/O
    functions are optional: after LTO they exist in 1 of 62 builds. Spike P0.4
-   ([report](../proposals/spike-p0-4-runtime-io.md)) found every executed
+   ([report](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/spike-p0-4-runtime-io.md)) found every executed
    pair of the 51 examples and IoRegistry SSOT cases 1–11 pin-exact except a
    `digitalWrite` without level change through the core's pin table. Line
    numbers come only from static analysis. Tutor facts stay static and
@@ -79,7 +79,7 @@ the server and little for each student's browser.
     options at their defaults; same avr-gcc as `arduino:avr@1.8.8`. `Serial`
     is a software UART decoded at the TX pin (PB0); serial input runs through
     a model of the analog comparator on PB1. Spike P0.5
-    ([report](../proposals/spike-p0-5-attiny85.md)) matched all derived
+    ([report](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/spike-p0-5-attiny85.md)) matched all derived
     expectations; risk: no ATTinyCore release since 2021.
 11. **Real time (E12).** The worker paces to the wall clock. A slow device runs
     the simulation slower and shows the real-time factor. A backlog above
@@ -89,7 +89,7 @@ the server and little for each student's browser.
     every 500 ms, also paused; at most 3 s of silence, 15 s until `ready`, 5 s
     for a confirmation, 2 s for `stop`. The deadlines apply in the visible tab
     only, because browsers throttle or freeze hidden ones. Spike P0.3
-    (synthetic, [report](../proposals/report-p0-3-vm-matrix.md)) found a
+    (synthetic, [report](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/report-p0-3-vm-matrix.md)) found a
     real-time factor of 1.00 and UI delays of at most 24 ms with one vCPU, far
     within these limits; a measurement on a real school device is still
     recommended.

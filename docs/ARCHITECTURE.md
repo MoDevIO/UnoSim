@@ -248,7 +248,7 @@ annotation is stripped or hidden deterministically, keeps valid Examples
 usable, and invalidates the complete repository Tutor capability; no partial
 Tutor bundle or teacher metadata may leak to the student.
 
-The old separate Tutor source is superseded. The in-tree curriculum files are
+The old separate Tutor source is superseded. The curriculum files under tests/fixtures/ are
 fixtures and authoring examples only. The normative details are in
 [ssot_function_definition_CourseContent.md](../ssot/ssot_function_definition_CourseContent.md),
 [adr/0006-unified-course-content-and-tutor-strategy.md](adr/0006-unified-course-content-and-tutor-strategy.md),
@@ -539,7 +539,7 @@ bleiben im Browser (Debug-Leiste), der Server sieht sie nicht.
 - [`adr/0006-unified-course-content-and-tutor-strategy.md`](adr/0006-unified-course-content-and-tutor-strategy.md) – aktueller einheitlicher Course-Content-/Tutor-Vertrag
 - [`../ssot/ssot_function_definition_CourseContent.md`](../ssot/ssot_function_definition_CourseContent.md) – Normativer Course-Content-Vertrag
 - [`../ssot/ssot_function_definition_ExternalExamples.md`](../ssot/ssot_function_definition_ExternalExamples.md) – Fachlicher Examples-Vertrag
-- [`CAPACITY_HISTORICAL_PHASE_3_4.md`](CAPACITY_HISTORICAL_PHASE_3_4.md) – historische Kapazitätsmessung; aktuelle Werte in [`CAPACITY_MODEL.md`](CAPACITY_MODEL.md)
+- [CAPACITY_HISTORICAL_PHASE_3_4.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/CAPACITY_HISTORICAL_PHASE_3_4.md) – historische Kapazitätsmessung (Git-Historie); aktuelle Werte in [`CAPACITY_MODEL.md`](CAPACITY_MODEL.md)
 - [`TESTING_STANDARDS.md`](TESTING_STANDARDS.md) – Teststrategie und -konventionen
 
 ### Unabhängige Katalogwege für Beispiele

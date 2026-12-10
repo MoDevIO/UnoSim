@@ -118,7 +118,7 @@ describe("useCompileAndRun orchestrator", () => {
 
     act(() => result.current.handleCompileAndStart());
 
-    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Simulation starten");
+    expect(params.ensureBackendConnected).toHaveBeenCalledWith("Start simulation");
     expect(params.setDebugMessages).toHaveBeenCalledWith([]);
     expect(compile.clearOutputs).toHaveBeenCalled();
     expect(compileMutation.mutate).toHaveBeenCalledWith(

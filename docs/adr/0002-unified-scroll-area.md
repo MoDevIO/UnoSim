@@ -1,8 +1,8 @@
 # ADR 0002: Unified scroll areas
 
-## Status
-
-Accepted
+- Status: Accepted
+- Date: 2026-09-04
+- Owners: UnoSim maintainers
 
 ## Context
 

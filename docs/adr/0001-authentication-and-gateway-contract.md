@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-09-18
 - Owners: UnoSim maintainers and platform operators
+- Partially superseded by ADR 0008 (user authentication)
 
 ## Context
 

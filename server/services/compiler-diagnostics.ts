@@ -1,4 +1,5 @@
-import { CompilerOutputParser, type CompilationError } from "./compiler/compiler-output-parser";
+import type { CompilationError } from "@shared/compilation-result";
+import { CompilerOutputParser } from "./compiler/compiler-output-parser";
 
 /** Compiler diagnostics returned to a learner; anything beyond is reported as omitted. */
 export const MAX_COMPILER_DIAGNOSTIC_CHARS = 256 * 1024;

@@ -3,7 +3,7 @@
 > **Nicht normativ.** Spike-Bericht zu Arbeitspaket P0.4 aus
 > [browser-emulation-plan.md](browser-emulation-plan.md). Die Ergebnisse gehen
 > in ADR 0009 (Entscheidung E7) ein; der Bericht wird danach mit dem Plan
-> gelöscht. Prototypcode: [spikes/p0-4/](../../spikes/p0-4/).
+> gelöscht. Prototypcode: [spikes/p0-4/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4).
 
 ## Ziel
 
@@ -18,8 +18,8 @@ welche Laufzeitfunde die Registry zeigt.
 
 - **Sketches:** die 51 Beispiele aus UnoSim-Examples `v3.0.0` und die
   IoRegistry-SSOT-Testfälle 1–11 als eigene Sketches
-  ([spikes/p0-4/sketches/](../../spikes/p0-4/sketches/)).
-- **Builds** ([build-sketches.sh](../../spikes/p0-4/build-sketches.sh)),
+  ([spikes/p0-4/sketches/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4/sketches)).
+- **Builds** ([build-sketches.sh](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4/build-sketches.sh)),
   `arduino-cli` 1.5.1, `arduino:avr@1.8.8`, `arduino:avr:uno`:
   - wie UnoSim baut (mit LTO); das ist das Abbild, das die Emulation ausführt;
   - als **Referenz** ohne LTO. Dort sind die fünf Funktionen echte Aufrufe mit
@@ -28,8 +28,8 @@ welche Laufzeitfunde die Registry zeigt.
     `pinMode`) zählen nicht. Die Referenz ist die Grundwahrheit „was wurde
     ausgeführt“.
 - **Statisch:** `analyzeStaticIO` aus `shared/io-registry-parser.ts`
-  ([static-pairs.mjs](../../spikes/p0-4/static-pairs.mjs)).
-- **Laufzeit** ([runtime-io.mjs](../../spikes/p0-4/runtime-io.mjs)), avr8js
+  ([static-pairs.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4/static-pairs.mjs)).
+- **Laufzeit** ([runtime-io.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4/runtime-io.mjs)), avr8js
   0.21.1, Uno-Peripherie wie im Prototyp des Vorschlags, je Lauf 3000 ms
   simulierte Zeit mit festen Reizen (serielle Eingaben, alle Eingänge
   abwechselnd LOW/HIGH, ADC-Spannung 2,5 V und ab 800 ms 4,0 V). Eigene Hooks
@@ -53,8 +53,8 @@ welche Laufzeitfunde die Registry zeigt.
   - **R2 (plus Unterdrückung):** wie R1; ein `pinMode(OUTPUT)` auf einem
     PWM-Pin, auf das binnen 200 Takten das COM-Bit dieses Pins folgt, ist Teil
     von `analogWrite` und zählt nicht.
-- **Auswertung** [evaluate.mjs](../../spikes/p0-4/evaluate.mjs), Rohdaten
-  unter [spikes/p0-4/results/](../../spikes/p0-4/results/).
+- **Auswertung** [evaluate.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4/evaluate.mjs), Rohdaten
+  unter [spikes/p0-4/results/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-4/results).
 
 ## Symbole nach LTO
 

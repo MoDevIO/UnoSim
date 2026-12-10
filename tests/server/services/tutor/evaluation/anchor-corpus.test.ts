@@ -7,12 +7,12 @@ import {
   tutorQualityCorpusDigest,
   type TutorQualityCorpus,
   type TutorQualityCorpusSource,
-} from "../../../../../server/services/tutor/evaluation/anchor-corpus";
+} from "../../../../../tools/tutor-evaluation/anchor-corpus";
 import { canonicalDigest } from "../../../../../server/services/tutor/canonical";
 import {
   ANCHOR_COURSE_CONTENT_FIXTURE_IDS,
   createAnchorCourseContent,
-} from "../../../../../server/services/tutor/evaluation/anchor-course-content";
+} from "../../../../../tools/tutor-evaluation/anchor-course-content";
 
 /** Corpus evolution rule R-COR-1 (TutorQualityEvaluation SSOT §6.1), checked by this gate against the last released corpus. */
 function compareTutorQualityCorpusVersions(

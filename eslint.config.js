@@ -16,13 +16,10 @@ export default [
       "coverage/**",
       "public/**",
       "build/**",
-      ".next/**",
-      "out/**",
       "test-results/**",
       "playwright-report/**",
       "*.min.js",
       "*.min.css",
-      "full_test_output.log",
       "temp/**",
       // Gitignored local review evidence, outside the TypeScript projects.
       "local-temp/**",
@@ -75,7 +72,7 @@ export default [
   {
     // Application code: no untyped any. Tests, E2E specs and the deployment scripts still hold
     // about 400 uses (mostly mocks and loose JSON) and follow in later steps (QA-ESLINT).
-    files: ["client/src/**/*.{ts,tsx}", "server/**/*.ts", "shared/**/*.ts", "packages/avr-emulator/src/**/*.ts"],
+    files: ["client/src/**/*.{ts,tsx}", "server/**/*.ts", "tools/**/*.ts", "shared/**/*.ts", "packages/avr-emulator/src/**/*.ts"],
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
     },

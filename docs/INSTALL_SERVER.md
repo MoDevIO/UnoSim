@@ -81,8 +81,16 @@ Grafikbereitstellung; der Tutortext bleibt nutzbar.
 
 Der Renderer hat 256 MiB Java-Heap je Prozess, höchstens zwei aktive Prozesse und
 acht Wartende, ein Zeitlimit von zehn Sekunden und begrenzte Bildausgabe. Dies
-ist keine harte Grenze für den gesamten Prozessbaum-RAM. Messwerte und Lizenzen
-stehen im [UML-Arbeitsbericht](proposals/report-tutor-classic-uml.md).
+ist keine harte Grenze für den gesamten Prozessbaum-RAM. Der Renderer startet
+mit festen Argumenten, headless, ohne geerbte Zugangsdaten und mit Prozessgruppe
+und Kill/Wait bei Abbruch.
+
+Versionen und Lizenzen (festgelegt in `scripts/tutor-uml-runtime.lock.json`):
+PlantUML-MIT-Distribution 1.2026.10 (MIT), Smetana im gepinnten JAR als Layout,
+Eclipse Temurin JRE 21.0.13+9 (OpenJDK GPLv2 mit Classpath-Ausnahme) und
+DejaVu Sans 2.37. Der Provisionierer prüft vor dem Veröffentlichen die
+SHA-256-Werte; die Laufzeit prüft JAR-Hash, Java-Version, Plattformkennung und
+die vollständige Schriftfamilie.
 
 ## Gateway-Vertrag
 
@@ -299,6 +307,7 @@ muss diese Werte nicht ändern. Für größere Installationen können sie über
 | `WS_HEARTBEAT_INTERVAL_MS` | Ping-Intervall der WebSocket-Verbindungen; eine Verbindung ohne Antwort auf den vorherigen Ping wird getrennt und gibt ihre Simulation frei; Standard `30000` ms |
 | `LOG_LEVEL` | Detailgrad des Backend-Logs: `NONE`, `ERROR`, `WARN`, `INFO` oder `DEBUG`; Standard `INFO` (im Test `WARN`). `DEBUG` gibt Debug-Zeilen sofort aus, auch in Produktion; Verbindungsauf- und -abbau erscheinen nur dort |
 | `WS_MAX_CONNECTIONS_PER_SUBJECT`, `WS_MAX_CONNECTIONS`, `WS_CONNECT_RATE_PER_MINUTE` | Grenzen für WebSocket-Verbindungen: offene Verbindungen je Subjekt (Standard `8`, 1–1000), offene Verbindungen insgesamt (Standard `1000`, 1–100000) und neue Verbindungen je Subjekt und Minute (Standard `30`, 1–10000). Eine Verbindung über der Grenze wird mit HTTP 429 abgelehnt. Das Subjekt kommt vom Gateway (`X-UnoSim-Subject`); im Referenz-Gateway ist es die Client-Adresse, hinter einem gemeinsamen NAT teilen sich Lernende also ein Subjekt |
+| `SIMULATOR_ALLOWED_PARENT_ORIGINS` | Seiten, die UnoSim in einem iframe einbetten dürfen (CSP `frame-ancestors`), kommagetrennt; Standard in Produktion `'self'`, d. h. nur die eigene Origin. Eine gesetzte Liste ersetzt den Standard, `'self'` muss dann mit aufgeführt werden, z. B. `'self',https://moodle.example`; siehe [EXTERNAL_API](EXTERNAL_API.md) |
 
 Wie viele Simulationen gleichzeitig laufen, begrenzen zwei Werte gemeinsam:
 
@@ -433,6 +442,68 @@ Simulationen bleiben echte Docker-Sandboxen. Er ist kein Deploymentmodus.
   Prozessmetriken; im Docker-Profil nur mit gültiger Gateway-Identität
 
 Eine Instanz darf erst nach erfolgreicher Readiness Traffic erhalten.
+
+## Datenschutz und Datenflüsse
+
+Dieser Abschnitt beschreibt, welche Daten UnoSim verarbeitet und wohin sie
+gehen. Er ersetzt keine datenschutzrechtliche Bewertung. Ob die Einrichtung den
+Tutor und KI:connect.nrw freigibt, entscheidet der Betreiber (siehe
+[SSOT LearningQuestions](../ssot/ssot_function_definition_LearningQuestions.md)).
+
+**Tutor und KI:connect.nrw.** Für Fragen, Rückmeldungen und Hilfen sendet der
+Browser den aktuellen Sketch und, je nach Aktion, den bisherigen Dialog sowie die
+Antwort oder Nachfrage an den UnoSim-Server, der sie an den Anbieter weiterreicht. Das Ziel ist
+`UNOSIM_LLM_BASE_URL`, Standard `https://chat.kiconnect.nrw/api/v1`. Der
+persönliche API-Key liegt im Browser nur im Arbeitsspeicher der Seite (nicht im
+`localStorage`), geht mit jeder Tutor-Anfrage im Anfragekörper an den Server und
+wird dort als `Authorization: Bearer` an den Anbieter weitergegeben. Der Server
+legt ihn in keinem Speicher ab. Die Oberfläche weist die Lernenden darauf hin,
+dass der Sketch an den Anbieter übertragen wird.
+
+**Was der Server hält.**
+
+- Nur im Arbeitsspeicher, bis zum Neustart oder zum Ablauf:
+  - der zuletzt kompilierte Sketch je Subject (höchstens 1000 Subjects);
+  - das Compile-Ergebnis für 5 Minuten (Ergebnis-Cache);
+  - die Tutor-Sitzungen: Lernstand, gestellte Frage und bisherige Nachfragen.
+    Eine Sitzung läuft ohne Nutzung nach `TUTOR_SESSION_TTL_MS` ab (Standard
+    eine Stunde) und spätestens nach `TUTOR_SESSION_MAX_AGE_MS` (Standard acht
+    Stunden).
+- Auf der Platte (`storage/`): kompilierte Abbilder und die Compiler-Ausgabe zu
+  einem Sketch, benannt nach dem Sketch-Hash. Die Compiler-Ausgabe kann
+  Meldungen enthalten, die Quelltextzeilen nennen. Der Quelltext liegt nur
+  während eines Compiles in einem temporären Verzeichnis und wird danach
+  gelöscht.
+- UnoSim speichert keine Sketches, Tutor-Antworten oder Konten dauerhaft.
+
+**Logs.** Das Backend-Log enthält je API-Aufruf eine Zeile mit Methode, Pfad,
+Status und Dauer, aber weder Anfragekörper noch Header. Verbindungen der
+Simulation nennen den Subject-Bezeichner. Im Referenz-Gateway dieser Anleitung
+ist das `ip-` plus die Client-Adresse; dann stehen IP-Adressen im Log. Läufe
+werden nur mit Länge und gekürztem SHA-256 des Sketches protokolliert (auf Stufe
+`DEBUG`). Der Logger maskiert zusätzlich Zugangsdaten, E-Mail-Adressen und
+Telefonnummern. Aufbewahrung und Rotation siehe `UNOSIM_LOG_MAX_SIZE` und
+`UNOSIM_LOG_MAX_FILE`.
+
+**Beispiele von GitHub.** Der Server, nicht der Browser, lädt Beispiele und
+Tutor-Inhalte von `UNOSIM_EXAMPLES_SOURCE` (Standard in Compose
+`ttbombadil/unosim-examples`) über `api.github.com` und
+`raw.githubusercontent.com`. GitHub sieht daher die Adresse des Servers, nicht
+die der Lernenden. Mit `UNOSIM_EXAMPLES_SOURCE=` und `UNOSIM_EXAMPLES_REF=` (beide
+leer) bleiben nur die eingebauten Beispiele.
+
+**Browser-Speicher.** Der Browser hält im `localStorage` nur Einstellungen:
+`unoBoardColor`, `unoDebugMode`, `unoExperimentalWorkspaceColumns`,
+`unoExperimentalWorkspaceLayout`, `unoExternalExamplesSelection`, `unoFontScale`,
+`unoPinMonitorVisible`, `unoSelectedBoard`, `unoSerialLineEnding`,
+`unoShowCompileOutput`, `unoSimulationEngine`, `unoToastDuration`,
+`unoTutorAspectPlanning`, `unoTutorConfiguredDifficulty` und `unoTutorLanguage`.
+Sketches, Tutor-Antworten und der API-Key stehen nicht darunter.
+
+**Cookies.** Im lokalen Profil setzt der Server das Cookie
+`unosim_local_session` (signiert, `HttpOnly`, `SameSite=Strict`, 24 Stunden). Im
+Docker-Profil setzt das Backend selbst keine Cookies; die Identität kommt vom
+Gateway, und ein Gateway kann eigene Cookies setzen.
 
 ## Datensicherung
 

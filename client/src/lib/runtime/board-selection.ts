@@ -1,5 +1,6 @@
 import { BOARD_IDS, type BoardId, type BoardStatus } from "@shared/boards";
 import type { RuntimeConfig } from "./runtime-config";
+import { safeStorage } from "@/lib/safe-storage";
 
 /** localStorage key of the board chosen in Tools → Board (plan P4.5). */
 export const BOARD_PREFERENCE_KEY = "unoSelectedBoard";
@@ -12,14 +13,6 @@ type ConfigBoard = RuntimeConfig["boards"][number];
 
 /** `planned` boards are not selectable; `preview` boards are, with a notice (plan P4.5). */
 export const isSelectableBoard = (board: { readonly status: BoardStatus }): boolean => board.status !== "planned";
-
-function safeStorage(): Storage | undefined {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
-}
 
 /** The stored choice; unreadable storage or an unknown value is no choice. */
 export function readBoardPreference(storage: Pick<Storage, "getItem"> | undefined = safeStorage()): BoardId | undefined {

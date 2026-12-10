@@ -1,3 +1,4 @@
+import type { MockedFunction, Mock } from "vitest";
 /**
  * Test Suite for Arduino Compiler Line Number Correction
  *
@@ -46,10 +47,10 @@ vi.mock("node:fs/promises", () => ({
 
 describe("ArduinoCompiler - Line Number Correction", () => {
   let compiler: ArduinoCompiler;
-  const mockWriteFile = writeFile as jest.MockedFunction<typeof writeFile>;
-  const mockMkdir = mkdir as jest.MockedFunction<typeof mkdir>;
-  const mockRm = rm as jest.MockedFunction<typeof rm>;
-  const mockMkdtemp = mkdtemp as jest.MockedFunction<typeof mkdtemp>;
+  const mockWriteFile = writeFile as MockedFunction<typeof writeFile>;
+  const mockMkdir = mkdir as MockedFunction<typeof mkdir>;
+  const mockRm = rm as MockedFunction<typeof rm>;
+  const mockMkdtemp = mkdtemp as MockedFunction<typeof mkdtemp>;
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -72,7 +73,7 @@ void loop() {
   undefinedFunction(); // Line 6 - Error here
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -122,7 +123,7 @@ void rek()
   rek(); // This is line 17, but error should be at line 5 where rek() is called
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -171,7 +172,7 @@ void setup() {
 void loop() {
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -226,7 +227,7 @@ void setup() {
 void loop() {
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -280,7 +281,7 @@ void loop() {
   missingFunc(); // Line 9 in original code
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -332,7 +333,7 @@ void loop() {
   error3(); // Line 9
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -379,7 +380,7 @@ void setup() {
 void loop() {
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -415,7 +416,7 @@ void loop() {
 void loop() {
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from(""));
@@ -458,7 +459,7 @@ void setup() {
 void loop() {
 }`;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")

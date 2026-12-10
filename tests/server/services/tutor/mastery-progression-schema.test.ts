@@ -26,7 +26,7 @@ describe("mastery progression schema compatibility", () => {
   });
 
   it("accepts Topic v2 deepening and extensions while keeping v1 strict", async () => {
-    const topic = parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+    const topic = parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
     const v2 = {
       ...topic,
       schemaVersion: 2 as const,

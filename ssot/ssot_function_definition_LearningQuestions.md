@@ -133,7 +133,7 @@ quality rules run on the final result, after a planner question, a hint or a
 fallback was applied and before session progress is committed. A planned text
 that fails them is replaced by the provider's checked question, without progress.
 
-The historical curriculum/ files remain fixtures and authoring examples.
+The historical tests/fixtures/curriculum/ files remain fixtures and authoring examples.
 The old independently configured Tutor source variables are obsolete startup
 tombstones and must not be combined with the Course Content source.
 

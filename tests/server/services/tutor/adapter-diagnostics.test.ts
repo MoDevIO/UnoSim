@@ -8,7 +8,7 @@ import { CurriculumTutorAdapter } from "../../../../server/services/tutor/curric
 import type { TutorPlanningContentContext } from "../../../../server/services/tutor/tutor-planning";
 
 async function context(revision = "c".repeat(40)): Promise<TutorPlanningContentContext> {
-  const topic = parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  const topic = parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
   return { revision, tutor: { status: "valid", manifest: { schemaVersion: 1, topics: [], strategies: [] }, topics: [topic], strategies: [] } };
 }
 
