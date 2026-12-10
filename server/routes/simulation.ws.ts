@@ -13,6 +13,7 @@ import type { PinStateChange } from "@shared/types/arduino.types";
 import { getSandboxRunnerPool } from "../services/sandbox-runner-pool";
 import path from "node:path";
 import { writeFile, access } from "node:fs/promises";
+import { WebSocketConnectionLimiter, type WebSocketConnectionLimits } from "../security/websocket-connection-limiter";
 import {
   createWebSocketAuthorizationVerifier,
   getRequestAuthorization,
@@ -247,6 +248,8 @@ type SimulationDeps = {
   acceptTestRunIds?: boolean;
   heartbeatIntervalMs?: number;
   inboundMessageLimit?: { perSecond: number; burst: number };
+  /** Connection limits (default: the configuration); a connection over a limit is refused with 429. */
+  connectionLimits?: WebSocketConnectionLimits;
   /** Backends this server offers (default: the configuration); a start needs `host-mock`. */
   runtimeBackends?: readonly string[];
 };
@@ -266,6 +269,13 @@ export function registerSimulationWebSocket(
   const admissionController = deps.getSimulationAdmissionController?.() ??
     new SimulationAdmissionController();
 
+  const connectionLimiter = new WebSocketConnectionLimiter(deps.connectionLimits ?? {
+    perSubject: config.server.webSocketMaxConnectionsPerSubject,
+    total: config.server.webSocketMaxConnections,
+    ratePerMinute: config.server.webSocketConnectRatePerMinute,
+  });
+  const authorizeWebSocket = createWebSocketAuthorizationVerifier(deps.trust, deps.allowedWebSocketOrigins);
+
   const wss = new WebSocketServer({
     server: httpServer,
     path: "/ws",
@@ -275,10 +285,21 @@ export function registerSimulationWebSocket(
     // starvation during pin-state bursts; disabling deflate entirely removes that
     // constraint at the cost of slightly higher bandwidth (tolerable on LAN).
     perMessageDeflate: false,
-    verifyClient: createWebSocketAuthorizationVerifier(
-      deps.trust,
-      deps.allowedWebSocketOrigins,
-    ),
+    verifyClient: (info, done) =>
+      authorizeWebSocket(info, (allowed, code, message, headers) => {
+        if (!allowed) {
+          done(allowed, code, message, headers);
+          return;
+        }
+        const subject = getRequestAuthorization(info.req, deps.trust);
+        const refusal = subject.allowed ? connectionLimiter.check(subject.identity.subject) : undefined;
+        if (refusal) {
+          logger.warn(`WebSocket connection refused (${refusal})`);
+          done(false, 429, "Too many connections");
+          return;
+        }
+        done(true, undefined, undefined, headers);
+      }),
   });
 
   // Half-open connections (closed laptop, dropped Wi-Fi) would otherwise keep
@@ -850,6 +871,8 @@ export function registerSimulationWebSocket(
       return;
     }
     const identity = authorization.identity;
+    connectionLimiter.opened(identity.subject);
+    ws.once("close", () => connectionLimiter.closed(identity.subject));
     const url = req.url || "";
     const urlParams = new URLSearchParams(url.split("?")[1] || "");
     const requestedTestRunId = urlParams.get("testRunId") || undefined;

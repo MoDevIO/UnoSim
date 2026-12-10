@@ -74,6 +74,7 @@ const serializedHttpUnitTests = [
   "tests/server/routes/api-rate-limit-key.test.ts",
   "tests/server/security/content-security-policy.test.ts",
   "tests/server/routes/simulation-connection-lifecycle.test.ts",
+  "tests/server/routes/simulation-connection-limits.test.ts",
   "tests/server/routes/simulation-test-run-id.test.ts",
   "tests/server/routes/compiler-capacity.test.ts",
   "tests/server/routes/status-compile-capacity.test.ts",
