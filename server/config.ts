@@ -613,7 +613,7 @@ export const config = {
       cpuLimit: envFloat("SANDBOX_CPU_LIMIT", "0.25"),
       /** Max PIDs per container (prevents fork bombs) */
       pidsLimit: 50,
-      /** Kill container after this many seconds */
+      /** Start timeout: the container is killed when the runtime has not reported RUNTIME_START after this many seconds (docker-manager.ts); it does not limit the run time, which `timeoutSec` of the start request does. */
       maxExecutionTimeSec: 60,
       /** Kill container if stdout/stderr exceeds this (bytes) */
       maxOutputBytes: 100 * 1024 * 1024,
