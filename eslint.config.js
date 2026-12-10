@@ -16,13 +16,10 @@ export default [
       "coverage/**",
       "public/**",
       "build/**",
-      ".next/**",
-      "out/**",
       "test-results/**",
       "playwright-report/**",
       "*.min.js",
       "*.min.css",
-      "full_test_output.log",
       "temp/**",
       // Gitignored local review evidence, outside the TypeScript projects.
       "local-temp/**",
