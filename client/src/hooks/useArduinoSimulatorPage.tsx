@@ -232,10 +232,9 @@ export function useArduinoSimulatorPage() {
     isConnected,
     connectionState: wsConnectionState,
     hasEverConnected: wsHasEverConnected,
-    lastMessage: _lastMessage,
     sendMessage: sendMessageRaw,
     sendMessageImmediate,
-  } = useWebSocket();
+  } = useWebSocket({ receiveMessages: false });
 
   // Backend health check and recovery
   const {
