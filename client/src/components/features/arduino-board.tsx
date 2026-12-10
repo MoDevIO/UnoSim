@@ -7,10 +7,11 @@ import { usePinPollingEngine } from "@/hooks/usePinPollingEngine";
 import { onCustomEvent, offCustomEvent } from "@/utils/event-utils";
 import { sanitizeBoardColor } from "@/lib/board-color";
 import { fetchBoardSvg } from "@/lib/board-svg";
+import { decorateBoardOverlay, interactiveTarget, isActivationKey, pinOfClickArea } from "@/lib/board-accessibility";
 import { BoardLoadState } from "@/components/features/board-load-state";
 import { Logger } from "@shared/logger";
 import { BOARD_ARTWORK_PCB_FILL, DEFAULT_BOARD_ID, getBoard, type BoardId } from "@shared/boards";
-import { activeAnalogPinTitle, activePinLabel, analogChannelPin, isAnalogPin } from "@/lib/active-board";
+import { activeAnalogPinTitle, activePinLabel, isAnalogPin } from "@/lib/active-board";
 import { type BoardView, DEFAULT_LOGO_PLACEMENT, boardView, boardDisplayScale } from "@/lib/board-view";
 import type { RuntimeSimulationStatus } from "@shared/types/arduino.types";
 
@@ -116,17 +117,6 @@ interface ArduinoBoardProps {
  */
 function preprocessSvg(content: string): string {
   return content.replaceAll(/<\?xml[^?]*\?>/g, "");
-}
-
-/**
- * Parse pin number from a click-area id, including the Mega's duplicate SDA/SCL sockets.
- */
-function parsePinFromElement(el: Element): number | undefined {
-  const digitalMatch = /^pin-(\d+)(?:-(?:sda|scl))?-click$/.exec(el.id);
-  if (digitalMatch) return Number.parseInt(digitalMatch[1], 10);
-  const analogMatch = /^pin-A(\d+)-click$/.exec(el.id);
-  if (analogMatch) return analogChannelPin(Number.parseInt(analogMatch[1], 10));
-  return undefined;
 }
 
 type SliderPosition = {
@@ -487,34 +477,48 @@ export function ArduinoBoard({
     });
   }, [pinStates]);
 
-  // Handle clicks on the overlay SVG
-  const handleOverlayClick = useCallback(
-    (e: React.MouseEvent) => {
-      const target = e.target as Element;
+  // The pin that opened the analog dialog gets the focus back when the dialog closes.
+  const dialogOpenerRef = useRef<Element | null>(null);
 
-      // Check for pin click
-      const pinClick = target.closest('[id^="pin-"][id$="-click"]');
-      if (pinClick && onPinToggle) {
-        if (controlsDisabled) return;
-        const pin = parsePinFromElement(pinClick);
-        if (pin !== undefined) {
-          dispatchPinClick(
-            pin, pinStates, analogPins, sliderPositions, onPinToggle, onAnalogChange,
-            (p, v, l, t, pl) => setAnalogDialog({ open: true, pin: p, value: v, leftPct: l, topPct: t, placement: pl }),
-          );
-        }
+  // Click and keyboard take the same path: the pin or the reset button the event came from.
+  const activate = useCallback(
+    (target: EventTarget | null) => {
+      const element = interactiveTarget(target);
+      if (!element || controlsDisabled) return;
+
+      if (element.id === "reset-click") {
+        if (!onReset) return;
+        logger.debug("[ArduinoBoard] Reset button clicked");
+        onReset();
         return;
       }
 
-      // Check for reset button click
-      const resetClick = target.closest("#reset-click");
-      if (resetClick && onReset) {
-        if (controlsDisabled) return;
-        logger.debug("[ArduinoBoard] Reset button clicked");
-        onReset();
+      const pin = pinOfClickArea(element);
+      if (pin !== undefined && onPinToggle) {
+        dialogOpenerRef.current = element;
+        dispatchPinClick(
+          pin, pinStates, analogPins, sliderPositions, onPinToggle, onAnalogChange,
+          (p, v, l, t, pl) => setAnalogDialog({ open: true, pin: p, value: v, leftPct: l, topPct: t, placement: pl }),
+        );
       }
     },
     [onPinToggle, onReset, pinStates, sliderPositions, onAnalogChange, analogPins, controlsDisabled],
+  );
+
+  const closeAnalogDialog = useCallback(() => {
+    setAnalogDialog(null);
+    const opener = dialogOpenerRef.current;
+    dialogOpenerRef.current = null;
+    if (opener instanceof SVGElement || opener instanceof HTMLElement) opener.focus();
+  }, []);
+
+  const handleOverlayKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (!isActivationKey(e.key) || !interactiveTarget(e.target)) return;
+      e.preventDefault();
+      activate(e.target);
+    },
+    [activate],
   );
 
   // Use a common reference for all boards; background, overlay and logo share this scale.
@@ -562,6 +566,11 @@ export function ArduinoBoard({
       );
     return modified;
   }, [overlaySvgContent]);
+
+  // Pins and reset become focusable buttons with a name that tells the pin and its state.
+  useEffect(() => {
+    if (overlayRef.current) decorateBoardOverlay(overlayRef.current, boardId, pinStates, controlsDisabled);
+  }, [overlaySvg, boardId, pinStates, controlsDisabled]);
 
   return (
     <div className="h-full flex flex-col bg-card border-t border-border">
@@ -636,34 +645,29 @@ export function ArduinoBoard({
                 />
               </div>}
               {/* Overlay SVG - dynamic visualization and click handling */}
-              <button
-                type="button"
-                ref={overlayRef as React.Ref<HTMLButtonElement>}
+              <div
+                ref={overlayRef as React.RefObject<HTMLDivElement>}
+                role="group"
+                aria-label="Arduino board"
                 className="arduino-overlay absolute inset-0 w-full h-full"
-                aria-label={controlsDisabled ? "Arduino board; server connection required" : "Arduino board interactive overlay. Click pins to toggle their state."}
                 title={controlsDisabled ? "Server connection required" : undefined}
-                disabled={controlsDisabled}
-                onClick={handleOverlayClick}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    handleOverlayClick(e as unknown as React.MouseEvent);
-                  }
-                }}
-                style={{ padding: 0, border: "none", background: "transparent", cursor: controlsDisabled ? "default" : "pointer", display: "block", width: "100%", height: "100%" }}
+                onClick={(e) => activate(e.target)}
+                onKeyDown={handleOverlayKeyDown}
+                style={{ cursor: controlsDisabled ? "default" : "pointer", display: "block", width: "100%", height: "100%" }}
               >
                 <div dangerouslySetInnerHTML={{ __html: overlaySvg }} />
-              </button>
+              </div>
               {/* analog dialog is rendered as a portal to avoid affecting layout */}
               <AnalogDialogPortal
                 dialog={analogDialog}
                 overlayRef={overlayRef}
-                onClose={() => setAnalogDialog(null)}
+                onClose={closeAnalogDialog}
                 onConfirm={(pin: number, value: number) => {
                   if (controlsDisabled) return;
                   try {
                     if (onAnalogChange) onAnalogChange(pin, value);
                   } finally {
-                    setAnalogDialog(null);
+                    closeAnalogDialog();
                   }
                 }}
                 controlsDisabled={controlsDisabled}
@@ -743,6 +747,15 @@ function AnalogDialogPortal(props: AnalogDialogPortalProps) {
 
   return createPortal(
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="analog-dialog-title"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
       style={{
         position: "fixed",
         left: coords.left,
@@ -756,7 +769,7 @@ function AnalogDialogPortal(props: AnalogDialogPortalProps) {
         zIndex: 10000,
       }}
     >
-      <div style={{ fontSize: "var(--fs-label-lg)", marginBottom: "var(--dialog-offset-pointer)" }}>
+      <div id="analog-dialog-title" style={{ fontSize: "var(--fs-label-lg)", marginBottom: "var(--dialog-offset-pointer)" }}>
         {coords.pinLabel}
       </div>
       {controlsDisabled && (
@@ -785,10 +798,14 @@ function DialogInner(props: {
   const { dialog, onClose, onConfirm, controlsDisabled } = props;
   const [val, setVal] = useState<number>(dialog.value);
   useEffect(() => setVal(dialog.value), [dialog.value]);
+  const valueInput = useRef<HTMLInputElement>(null);
+  useEffect(() => valueInput.current?.focus(), []);
   return (
     <div>
       <div style={{ display: "flex", gap: "var(--space-sm)", alignItems: "center" }}>
+        <label htmlFor="analog-dialog-slider" className="sr-only">Analog value, slider</label>
         <input
+          id="analog-dialog-slider"
           type="range"
           min={0}
           max={1023}
@@ -797,7 +814,10 @@ function DialogInner(props: {
           onChange={(e) => setVal(Number((e.target as HTMLInputElement).value))}
           style={{ flex: 1 }}
         />
+        <label htmlFor="analog-dialog-value" className="sr-only">Analog value (0 to 1023)</label>
         <input
+          id="analog-dialog-value"
+          ref={valueInput}
           type="number"
           min={0}
           max={1023}
