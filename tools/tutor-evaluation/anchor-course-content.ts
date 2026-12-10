@@ -1,9 +1,9 @@
 import { it061Content, it064Content } from "./learning-support-fixtures";
 import { diceContextContent } from "./dice-context-fixture";
-import type { TutorCapability } from "../../course-content/course-content-loader";
-import { curriculumTopicSchema, validateCurriculumTopic, type CurriculumTopic } from "../curriculum/curriculum-schema";
-import { createTutorProgressionState, type TutorProgressionState } from "../curriculum/progression-state";
-import type { TutorPlanningContentContext } from "../tutor-planning";
+import type { TutorCapability } from "../../server/services/course-content/course-content-loader";
+import { curriculumTopicSchema, validateCurriculumTopic, type CurriculumTopic } from "../../server/services/tutor/curriculum/curriculum-schema";
+import { createTutorProgressionState, type TutorProgressionState } from "../../server/services/tutor/curriculum/progression-state";
+import type { TutorPlanningContentContext } from "../../server/services/tutor/tutor-planning";
 
 export const ANCHOR_COURSE_CONTENT_FIXTURE_IDS = [
   "variables",

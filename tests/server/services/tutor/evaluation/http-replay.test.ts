@@ -5,14 +5,14 @@ import {
   runTutorQualityEvaluation,
   type TutorQualityEvaluationScenario,
   type TutorQualityTranscript,
-} from "../../../../../server/services/tutor/evaluation/real-provider-evaluation";
+} from "../../../../../tools/tutor-evaluation/real-provider-evaluation";
 import { buildJudgeInput } from "./judge-input";
 import {
   IT061_CONCEPT_QUESTION,
   IT061_EXAMPLE_SKETCH,
   IT064_CONCEPT_QUESTION,
   IT064_SKETCH,
-} from "../../../../../server/services/tutor/evaluation/learning-support-fixtures";
+} from "../../../../../tools/tutor-evaluation/learning-support-fixtures";
 import { TutorProviderError, type LLMProvider, type LLMProviderRequest } from "../../../../../server/services/tutor/llm-provider";
 
 /**

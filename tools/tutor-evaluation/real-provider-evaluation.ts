@@ -6,7 +6,7 @@ import {
   TUTOR_PROMPT_REVISION,
   TutorService,
   type TutorFollowUpSource,
-} from "../tutor-service";
+} from "../../server/services/tutor/tutor-service";
 import {
   TutorProviderError,
   type LLMProvider,
@@ -15,13 +15,13 @@ import {
   type ProviderStructuredResult,
   type StructuredLLMProvider,
   type StructuredLLMProviderRequest,
-} from "../llm-provider";
-import { CurriculumTutorAdapter } from "../curriculum-tutor-adapter";
-import type { TutorPlanningContentContext } from "../tutor-planning";
-import type { TutorProgressionState } from "../curriculum/progression-state";
+} from "../../server/services/tutor/llm-provider";
+import { CurriculumTutorAdapter } from "../../server/services/tutor/curriculum-tutor-adapter";
+import type { TutorPlanningContentContext } from "../../server/services/tutor/tutor-planning";
+import type { TutorProgressionState } from "../../server/services/tutor/curriculum/progression-state";
 import type { TutorQualityExpectation, TutorQualityJudgeFocus, TutorQualityTransport } from "./anchor-corpus";
-import { canonicalDigest, canonicalJson } from "../canonical";
-import { tutorTemperatureFor } from "../model-profile";
+import { canonicalDigest, canonicalJson } from "../../server/services/tutor/canonical";
+import { tutorTemperatureFor } from "../../server/services/tutor/model-profile";
 import {
   callJudge,
   judgeEvidence,

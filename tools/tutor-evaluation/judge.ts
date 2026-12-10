@@ -11,7 +11,7 @@ import {
   type ProviderStructuredResult,
   type StructuredLLMProvider,
   type StructuredLLMProviderRequest,
-} from "../llm-provider";
+} from "../../server/services/tutor/llm-provider";
 
 /**
  * The kind of turn the Judge evaluates (R-JDG-1): a rated answer (`dialog`), an explanation of the asked question

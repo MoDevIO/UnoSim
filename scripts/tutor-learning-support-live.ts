@@ -15,13 +15,13 @@ import {
   type LiveCheck,
   type LiveEvaluationOptions,
   type LiveSampleResult,
-} from "../server/services/tutor/evaluation/learning-support-live";
+} from "../tools/tutor-evaluation/learning-support-live";
 import {
   IT064_CONCEPT_QUESTION,
   IT064_PREDICTION_QUESTION,
   IT064_SKETCH,
   it064Content,
-} from "../server/services/tutor/evaluation/learning-support-fixtures";
+} from "../tools/tutor-evaluation/learning-support-fixtures";
 
 /**
  * Live evaluation of the learning-support cycle at the HTTP boundary (TutorQualityEvaluation 15,
@@ -267,7 +267,7 @@ async function main(): Promise<number> {
     requestedModel: options.model,
     promptRevision: TUTOR_PROMPT_REVISION.id,
     case: "IT06.4 prediction question with a = 200 (LearningQuestions R-SUP-8)",
-    referenceProvenance: "server/services/tutor/evaluation/learning-support-fixtures.ts, computed by hand: 1 << 7 = 128, 200 & 128 = 128, 128 && 1 -> 1",
+    referenceProvenance: "tools/tutor-evaluation/learning-support-fixtures.ts, computed by hand: 1 << 7 = 128, 200 & 128 = 128, 128 && 1 -> 1",
     samples: [],
   };
   const outputDir = options.outputDir;

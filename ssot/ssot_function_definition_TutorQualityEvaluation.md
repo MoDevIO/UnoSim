@@ -182,7 +182,7 @@ purpose is to imitate a runtime-generated question so that a case passes.
   `corpusId` and an integer `corpusVersion ≥ 1`.
 - Sketch fixtures live under `evals/tutor-quality/` (or existing
   `tests/fixtures/tutor-quality/` references). Course Content fixtures are
-  typed builders in `server/services/tutor/evaluation/anchor-course-content.ts`,
+  typed builders in `tools/tutor-evaluation/anchor-course-content.ts`,
   referenced by a fixture ID, or `free` for the free Tutor.
 
 **R-COR-1** Every change that alters the parsed corpus digest MUST increase
@@ -1008,7 +1008,7 @@ count/availability transition, and reference provenance. Existing redaction,
 call budgets and technical-failure/inconclusive semantics remain in force.
 
 **Implementation status (2026-11-06).** R-SUP-E4 is implemented in the
-existing corpus, runner, report and Judge (`server/services/tutor/evaluation/`):
+existing corpus, runner, report and Judge (`tools/tutor-evaluation/`):
 
 - Corpus: `transport: http`, `support` turns, the expectations of §6.4 and
   `referenceProvenance`, parsed strictly (L2: `anchor-corpus.test.ts`). Corpus

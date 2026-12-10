@@ -3,7 +3,7 @@ import {
   decideLiveOutcome,
   parseLiveEvaluationOptions,
   type LiveCheck,
-} from "../../../../../server/services/tutor/evaluation/learning-support-live";
+} from "../../../../../tools/tutor-evaluation/learning-support-live";
 
 /** Evidence rules of the live learning-support evaluation (review R9). */
 

@@ -45,6 +45,7 @@
         "server/**/*.ts!",
         "shared/**/*.ts!",
         "scripts/**/*.{ts,mjs,cjs}!",
+        "tools/**/*.ts!",
         "tests/**/*.{ts,tsx,mjs}",
         "e2e/**/*.ts",
         "*.config.{ts,js,mjs}"

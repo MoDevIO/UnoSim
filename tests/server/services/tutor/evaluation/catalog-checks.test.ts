@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeCatalogSession, findUnsupportedTypeMentions, questionSimilarity } from "../../../../../server/services/tutor/evaluation/catalog-checks";
+import { analyzeCatalogSession, findUnsupportedTypeMentions, questionSimilarity } from "../../../../../tools/tutor-evaluation/catalog-checks";
 
 const millis = "void loop() {\n  unsigned long zeit = millis();\n  Serial.println(zeit);\n}\n// long ist hier nur Kommentar\n";
 
