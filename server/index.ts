@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { registerRoutes } from "./routes";
+import { contentSecurityPolicyDirectives } from "./security/content-security-policy";
 import { registerApiNotFound } from "./routes/api-not-found";
 import { serveStatic, log } from "./vite";
 import path from "node:path";
@@ -59,20 +60,7 @@ app.use(
   helmet({
     frameguard: false, // Deactivate X-Frame-Options; we use CSP frame-ancestors instead
     contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "blob:"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:", "blob:"],
-        connectSrc: ["'self'", "ws:", "wss:"],
-        fontSrc: ["'self'", "data:"],
-        workerSrc: ["'self'", "blob:", "data:"],
-        childSrc: ["'self'", "blob:"], // Wichtig für ältere Browser/Playwright
-        frameAncestors: parseAllowedFrameAncestors(),
-        // Helmet adds upgrade-insecure-requests by default. Outside production the server speaks plain HTTP
-        // (E2E, local development), and WebKit then upgrades the page's own assets to HTTPS and loads nothing.
-        upgradeInsecureRequests: config.nodeEnv === "production" ? [] : null,
-      },
+      directives: contentSecurityPolicyDirectives(config.nodeEnv, parseAllowedFrameAncestors()),
     },
   }),
 );
