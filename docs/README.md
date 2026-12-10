@@ -73,8 +73,9 @@ Bei Änderungen zuerst die zuständige normative Quelle aktualisieren.
 - [OPEN_POINTS.md](OPEN_POINTS.md) – die eine Liste für alles Offene:
   priorisierte Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und
   Wartung.
-- [QUALITY_AUDIT.md](QUALITY_AUDIT.md) – einmaliges Qualitätsaudit mit
-  priorisiertem Handlungsplan (Stand `2026-11-30`).
+- [QUALITY_AUDIT.md](QUALITY_AUDIT.md) – Qualitätsaudit nach ISO/IEC 25010
+  mit Doku- und Repository-Prüfung (Stand `2026-12-10`) und einem
+  Arbeitsplan, den eine Agenten-Session selbstständig abarbeiten kann.
 - [PROJEKTBERICHT.md](PROJEKTBERICHT.md) – kompakter Bericht zu Entwicklung,
   Aufwand, Produktmerkmalen und Qualitätskennzahlen.
 - [PROJEKTBERICHT_GLIEDERUNG.md](PROJEKTBERICHT_GLIEDERUNG.md) – ausfüllbare
