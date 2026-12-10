@@ -25,10 +25,6 @@ export default defineConfig({
   // a larger per-test budget.  Locally 90 s is still the default.
   timeout: process.env.CI ? 180000 : 90000,
 
-  // queued-simulation-drain.spec.ts is a new (untracked) spec that still has
-  // timing issues under local parallel load – excluded until stable.
-  testIgnore: ["**/queued-simulation-drain.spec.ts"],
-
   // Global teardown: prints race-condition summary and runs leak check in CI
   globalTeardown: path.resolve(__dirname, "e2e/global-teardown.ts"),
 
