@@ -5,6 +5,13 @@ keeps the development trust boundary small and requires isolation plus a
 trusted gateway contract for Docker deployments. User authentication at that
 gateway is optional.
 
+## Reporting a vulnerability
+
+Report vulnerabilities privately through GitHub Private Vulnerability Reporting:
+<https://github.com/MoDevIO/UnoSim/security/advisories/new>. Do not open a
+public issue for a vulnerability. Describe the affected version, the steps to
+reproduce it and the impact.
+
 ## Supported profiles
 
 ### Local development
