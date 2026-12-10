@@ -298,6 +298,7 @@ muss diese Werte nicht ändern. Für größere Installationen können sie über
 | `SIMULATION_MAX_PAUSED_SECONDS` | maximale Gesamtpausenzeit eines Simulationslaufs; danach wird er beendet und gibt seine Kapazität frei; Standard `600`, muss kleiner als `SANDBOX_MAX_LIFETIME_SECONDS` sein |
 | `WS_HEARTBEAT_INTERVAL_MS` | Ping-Intervall der WebSocket-Verbindungen; eine Verbindung ohne Antwort auf den vorherigen Ping wird getrennt und gibt ihre Simulation frei; Standard `30000` ms |
 | `LOG_LEVEL` | Detailgrad des Backend-Logs: `NONE`, `ERROR`, `WARN`, `INFO` oder `DEBUG`; Standard `INFO` (im Test `WARN`). `DEBUG` gibt Debug-Zeilen sofort aus, auch in Produktion; Verbindungsauf- und -abbau erscheinen nur dort |
+| `WS_MAX_CONNECTIONS_PER_SUBJECT`, `WS_MAX_CONNECTIONS`, `WS_CONNECT_RATE_PER_MINUTE` | Grenzen für WebSocket-Verbindungen: offene Verbindungen je Subjekt (Standard `8`, 1–1000), offene Verbindungen insgesamt (Standard `1000`, 1–100000) und neue Verbindungen je Subjekt und Minute (Standard `30`, 1–10000). Eine Verbindung über der Grenze wird mit HTTP 429 abgelehnt. Das Subjekt kommt vom Gateway (`X-UnoSim-Subject`); im Referenz-Gateway ist es die Client-Adresse, hinter einem gemeinsamen NAT teilen sich Lernende also ein Subjekt |
 
 Wie viele Simulationen gleichzeitig laufen, begrenzen zwei Werte gemeinsam:
 

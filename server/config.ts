@@ -504,6 +504,10 @@ export const config = {
     disableRateLimit: envBool("DISABLE_RATE_LIMIT", false),
     /** API route rate limit window */
     /** Ping interval; a WebSocket that misses one pong is terminated and its simulation freed */
+    /** Open WebSocket connections per subject, per server, and new connections per subject per minute; refused with 429 */
+    webSocketMaxConnectionsPerSubject: envInt("WS_MAX_CONNECTIONS_PER_SUBJECT", 8, { min: 1, max: 1_000 }),
+    webSocketMaxConnections: envInt("WS_MAX_CONNECTIONS", 1_000, { min: 1, max: 100_000 }),
+    webSocketConnectRatePerMinute: envInt("WS_CONNECT_RATE_PER_MINUTE", 30, { min: 1, max: 10_000 }),
     webSocketHeartbeatIntervalMs: envInt("WS_HEARTBEAT_INTERVAL_MS", 30_000, { min: 1_000, max: 600_000 }),
     /** Sustained and burst inbound messages per WebSocket connection; excess messages are dropped */
     webSocketInboundMessagesPerSecond: 500,
