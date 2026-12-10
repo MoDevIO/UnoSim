@@ -148,19 +148,10 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
       // Nach 0ms: Noch nichts
       expect(output.textContent).toBe("");
 
-      // Nach 1ms: Erstes Zeichen
+      // Nach dem ersten Frame (16ms) sind 15 Zeichen fällig: die ganze Nachricht
+      // (12 Zeichen × 1.04ms) erscheint als ein Block, nicht Zeichen für Zeichen.
       act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      await waitFor(() => {
-        const txt = output.textContent || "";
-        expect(txt.startsWith("H")).toBe(true);
-        expect(txt).not.toBe("Hello World\n");
-      });
-
-      // Nach 13ms: alle Zeichen vorhanden
-      act(() => {
-        vi.advanceTimersByTime(12);
+        vi.advanceTimersByTime(16);
       });
       await waitFor(() => expect(output.textContent).toBe("Hello World\n"));
     });
@@ -311,7 +302,11 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
       act(() => {
         vi.advanceTimersByTime(165); // 5 × 33ms
       });
-      await waitFor(() => expect(output.textContent).toBe("Hello"));
+      // Teilweise gerendert: mindestens ein Zeichen, aber nicht alles
+      const partial = output.textContent ?? "";
+      expect(partial.length).toBeGreaterThanOrEqual(3);
+      expect(partial.length).toBeLessThan("Hello World".length);
+      expect("Hello World".startsWith(partial)).toBe(true);
 
       // Clear
       act(() => {
@@ -338,20 +333,18 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(200);
       });
-      await waitFor(() => {
-        const partialLength = output.textContent?.length || 0;
-        expect(partialLength).toBeGreaterThan(0);
-      });
+      const partialLength = output.textContent?.length || 0;
+      expect(partialLength).toBeGreaterThan(100);
+      expect(partialLength).toBeLessThan(300);
 
-      // Nach 1000ms: wir sollten einige dutzend Zeichen erhalten (≈1 pro rAF tick)
+      // Nach weiteren 700ms (insgesamt 900ms): 9600 Baud liefern ≈ 960 Zeichen
+      // pro Sekunde, die 1000 Zeichen sind also noch nicht ganz angekommen.
       act(() => {
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(700);
       });
-      await waitFor(() => {
-        const len = output.textContent?.length || 0;
-        expect(len).toBeGreaterThanOrEqual(20);
-        expect(len).toBeLessThan(200);
-      });
+      const len = output.textContent?.length || 0;
+      expect(len).toBeGreaterThan(800);
+      expect(len).toBeLessThan(1000);
     });
   });
 

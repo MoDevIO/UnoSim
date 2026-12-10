@@ -110,18 +110,12 @@ describe("GET /api/status", () => {
       min: mockPoolStats.minRunners,
       max: mockPoolStats.maxRunners,
     });
-    expect(body.pool).toEqual({
-      total: mockPoolStats.totalRunners,
-      available: mockPoolStats.availableRunners,
-      inUse: mockPoolStats.inUseRunners,
-      queued: mockPoolStats.queuedRequests,
-      max: mockPoolStats.maxRunners,
-    });
+    expect(body).not.toHaveProperty("pool");
   });
 
   it("returns compile semaphore stats from SandboxStartSemaphore", async () => {
     const { body } = await get(baseUrl, "/api/status");
-    expect(body.compile).toMatchObject({
+    expect(body.compileSlots).toMatchObject({
       active: mockSemaphore.activeCount,
       queued: mockSemaphore.queueLength,
       maxConcurrent: expect.any(Number),

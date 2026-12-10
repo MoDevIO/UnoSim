@@ -154,7 +154,7 @@ describe("unified Course Content loader", () => {
   });
 
   it("loads all enumerated Tutor files from the same immutable revision", async () => {
-    const topic = await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8");
+    const topic = await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8");
     const strategy = [
       "schemaVersion: 1",
       "id: repository-default",
@@ -253,7 +253,7 @@ describe("unified Course Content loader", () => {
     }
 
     it("accepts the pilot topic", async () => {
-      const topic = await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8");
+      const topic = await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8");
 
       expect(await tutorWith([{ id: "memory-and-data-types", source: topic }])).toMatchObject({ status: "valid" });
     });
@@ -263,7 +263,7 @@ describe("unified Course Content loader", () => {
       ["a YAML language tag", (topic: string) => topic.replace("title: Speicher und Datentypen", "title: !!js/function '() => 1'")],
       ["a custom YAML tag", (topic: string) => topic.replace("title: Speicher und Datentypen", "title: !custom value")],
     ])("rejects a topic with %s", async (_case, change) => {
-      const topic = await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8");
+      const topic = await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8");
       const changed = change(topic);
 
       expect(changed).not.toBe(topic);
@@ -271,7 +271,7 @@ describe("unified Course Content loader", () => {
     });
 
     it("rejects a manifest that lists a topic id twice", async () => {
-      const topic = await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8");
+      const topic = await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8");
       const entry = { id: "memory-and-data-types", source: topic };
 
       expect(await tutorWith([entry, entry])).toMatchObject({ status: "invalid" });
@@ -337,7 +337,7 @@ describe("unified Course Content loader", () => {
   });
 
   it("loads manifest and Topic v2 phase data atomically", async () => {
-    const topicV1 = await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8");
+    const topicV1 = await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8");
     const topic = topicV1.replace("schemaVersion: 1", "schemaVersion: 2\nextensions:\n  - topic: memory-and-data-types\n    objective: Ein verwandtes Beispiel vergleichen.\n");
     const strategy = [
       "schemaVersion: 1",
@@ -392,7 +392,7 @@ describe("unified Course Content loader", () => {
   });
 
   it("invalidates the complete Tutor bundle for an unknown phase strategy or extension target", async () => {
-    const topicV1 = await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8");
+    const topicV1 = await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8");
     const topic = topicV1.replace("schemaVersion: 1", "schemaVersion: 2\nextensions:\n  - topic: missing-topic\n    objective: Unbekanntes Ziel.\n");
     const manifest = [
       "schemaVersion: 2",

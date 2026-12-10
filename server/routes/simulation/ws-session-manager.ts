@@ -173,7 +173,7 @@ export class WsSessionManager {
       try {
         await runner.stop();
       } catch (error) {
-        this.params.logger.debug(
+        this.params.logger.warn(
           `[SandboxRunnerPool] runner.stop() failed during ${reason}: ${error}`,
         );
       }

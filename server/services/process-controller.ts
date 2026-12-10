@@ -273,8 +273,6 @@ export class ProcessController implements IProcessController {
     try {
       if (!this.proc) return;
       if (this.proc.stdin && !this.proc.stdin.destroyed) {
-         
-        // @ts-ignore - Node typings: destroy may exist
         this.proc.stdin.destroy();
       }
     } catch {
@@ -284,7 +282,6 @@ export class ProcessController implements IProcessController {
     try {
       if (!this.proc) return;
       if (this.proc.stdout && !this.proc.stdout.destroyed) {
-        // @ts-ignore
         this.proc.stdout.destroy();
       }
     } catch {
@@ -294,7 +291,6 @@ export class ProcessController implements IProcessController {
     try {
       if (!this.proc) return;
       if (this.proc.stderr && !this.proc.stderr.destroyed) {
-        // @ts-ignore
         this.proc.stderr.destroy();
       }
     } catch {

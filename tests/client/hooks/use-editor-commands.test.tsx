@@ -1,3 +1,4 @@
+import { setLogLevel } from "@shared/logger";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import type { RefObject } from "react";
@@ -30,6 +31,7 @@ function buildToast() {
 // Tests -----------------------------------------------------------------------
 describe("useEditorCommands", () => {
   beforeEach(() => {
+    setLogLevel("WARN"); // the npm scripts pass a lowercase level, which silences the logger
     vi.clearAllMocks();
     // ensure npm test environment's prompt is stubbed
     vi.stubGlobal("prompt", vi.fn());
@@ -124,7 +126,7 @@ describe("useEditorCommands", () => {
       result.current.goToLine();
     });
 
-    expect(consoleSpy).toHaveBeenCalledWith("Go to line failed", expect.any(Error));
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("Go to line failed"));
     consoleSpy.mockRestore();
   });
 
@@ -140,7 +142,7 @@ describe("useEditorCommands", () => {
     });
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      "insertSuggestionSmartly method not available on editor",
+      expect.stringContaining("insertSuggestionSmartly method not available on editor"),
     );
     consoleSpy.mockRestore();
   });
@@ -158,7 +160,7 @@ describe("useEditorCommands", () => {
       result.current.insertSuggestion("abc");
     });
 
-    expect(consoleSpy).toHaveBeenCalledWith(expect.any(Error));
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("insert failed"));
     consoleSpy.mockRestore();
   });
 

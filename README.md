@@ -104,7 +104,7 @@ changing the server default; see
 | `npm run build` | Build client, server, and worker for production |
 | `npm run start` | Run the production build |
 | `npm run check` | TypeScript type-check (`tsc --noEmit`) |
-| `npm run test:fast` | Run deterministic unit tests |
+| `npm run test:unit` | Run deterministic unit tests |
 | `npm run test:integration` | Run Arduino/toolchain integration tests |
 | `npm run test:docker` | Run Docker sandbox integration tests, including the compile sandbox contract |
 | `npm run build:sandbox` | Build the simulation sandbox and the compile sandbox image |
@@ -128,7 +128,7 @@ The full picture is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Browser emulation** — The client runs the compiled flash image in a Web Worker (`packages/avr-emulator`, avr8js). `POST /api/compile` returns the image as `artifact`; the run itself needs no server and survives a lost connection.
 - **Compile sandbox** — In the Docker profile every compile runs `arduino-cli` in its own short-lived container without network (`Dockerfile.compile-sandbox`).
 - **Sandbox Runner Pool** — Manages runner leases for the host mock ("Legacy"). In the documented production path, each host-mock simulation runs in a short-lived isolated Docker sandbox with stdout/stderr capture for serial output and pin state reporting.
-- **Compilation Worker Pool** — In production mode, the configured Node.js Worker Thread pool handles compilations in parallel via `CompilerWithFallback`. The Compose reference uses 8 workers (the pool runs at most 8); a full pool answers `503 SYSTEM_BUSY`. Current capacity guidance is in [`docs/CAPACITY_MODEL.md`](docs/CAPACITY_MODEL.md); [`docs/CAPACITY_HISTORICAL_PHASE_3_4.md`](docs/CAPACITY_HISTORICAL_PHASE_3_4.md) keeps the historical measurement.
+- **Compilation Worker Pool** — In production mode, the configured Node.js Worker Thread pool handles compilations in parallel via `CompilerWithFallback`. The Compose reference uses 8 workers (the pool runs at most 8); a full pool answers `503 SYSTEM_BUSY`. Current capacity guidance is in [`docs/CAPACITY_MODEL.md`](docs/CAPACITY_MODEL.md); the historical measurement is kept in [Git history](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/CAPACITY_HISTORICAL_PHASE_3_4.md).
 - **WebSocket Layer** — Real-time communication between client and server for host-mock runs (serial output, pin state batches, simulation control) and status.
 - **SonarQube Integration** — Optional SonarQube scans are wired into the pre-push hook and `./run-tests.sh` when `SONAR_TOKEN` and a reachable SonarQube service are available. Release blocking is controlled by `REQUIRE_RELEASE_GATE=1`.
 

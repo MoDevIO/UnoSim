@@ -11,7 +11,7 @@ import type { LLMProvider, LLMProviderRequest, ProviderQuestionResult } from "..
 const CODE = "int values[] = {1, 2};";
 
 async function pinnedSession(): Promise<{ context: TutorPlanningContentContext; questions: Record<string, string> }> {
-  const topic = parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  const topic = parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
   const revision = "e".repeat(40);
   const questions = Object.fromEntries(topic.questions.map((question) => [question.id, question.text ?? ""]));
   return {

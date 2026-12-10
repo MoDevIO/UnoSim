@@ -1,4 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("ErrorBoundary");
 
 interface Props {
   readonly children: ReactNode;
@@ -20,7 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error("[ErrorBoundary] Uncaught render error:", error, info.componentStack);
+    logger.error(`[ErrorBoundary] Uncaught render error: ${error.message}${info.componentStack ?? ""}`);
   }
 
   render(): ReactNode {

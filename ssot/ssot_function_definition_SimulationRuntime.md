@@ -2,7 +2,7 @@
 
 Status: current  
 Zielrolle: feature-contract  
-Ziel-SSOT für die Laufzeit des Emulationskerns `@unosim/avr-emulator`: Diagnosen und ihre Grenzen sowie Befehle und Ereignisse zwischen UI und Worker, Worker-Host und Headless-Lauf. Zeitmodell, Speichermodell, Überwachung des Workers und Modellannahmen kommen mit den Paketen P3.1 und P3.2 des [Umsetzungsplans](../docs/proposals/browser-emulation-plan.md) hinzu. Der Plan ist nicht normativ; dieses Dokument gilt für das, was der Code umsetzt.
+Ziel-SSOT für die Laufzeit des Emulationskerns `@unosim/avr-emulator`: Diagnosen und ihre Grenzen sowie Befehle und Ereignisse zwischen UI und Worker, Worker-Host und Headless-Lauf. Zeitmodell, Speichermodell, Überwachung des Workers und Modellannahmen kommen mit den Paketen P3.1 und P3.2 des Umsetzungsplans hinzu. Der Plan ist nicht normativ und wird nach Abschluss gelöscht; dieses Dokument gilt für das, was der Code umsetzt, und [ADR 0009](../docs/adr/0009-browser-emulation-runtime.md) hält die Entscheidungen fest.
 
 ## Governance-Grenzen
 

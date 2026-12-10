@@ -7,7 +7,7 @@
  * - Lines 271-273: GCC Error without stderr
  */
 
-import { vi, expect, it, describe, beforeEach } from "vitest";
+import { vi, expect, it, describe, beforeEach, type MockedFunction, type Mock } from "vitest";
 
 // ESM-safe mock for filesystem helpers used by the compiler. We only override
 // the functions we care about; the rest of `fs` behaves normally.
@@ -75,10 +75,10 @@ vi.mock("node:fs/promises", () => {
 
 describe("ArduinoCompiler - Full Coverage", () => {
   let compiler: ArduinoCompiler;
-  const mockWriteFile = writeFile as jest.MockedFunction<typeof writeFile>;
-  const mockMkdir = mkdir as jest.MockedFunction<typeof mkdir>;
-  const mockRm = rm as jest.MockedFunction<typeof rm>;
-  const mockMkdtemp = mkdtemp as jest.MockedFunction<typeof mkdtemp>;
+  const mockWriteFile = writeFile as MockedFunction<typeof writeFile>;
+  const mockMkdir = mkdir as MockedFunction<typeof mkdir>;
+  const mockRm = rm as MockedFunction<typeof rm>;
+  const mockMkdtemp = mkdtemp as MockedFunction<typeof mkdtemp>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -104,7 +104,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")
@@ -146,7 +146,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")
@@ -178,7 +178,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from("Compilation successful\n"));
@@ -204,7 +204,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")
@@ -240,7 +240,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         void loop() {}
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") {
@@ -271,7 +271,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         void loop() {}
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") {
@@ -303,7 +303,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         void loop() {}
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from("Success, no memory info.\n"));
@@ -365,7 +365,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
 
       const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation();
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from("Success\n"));
@@ -413,7 +413,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from("Success\n"));
@@ -464,7 +464,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
     it("should handle arduino-cli spawn error", async () => {
       const code = `void setup() {} void loop() {}`;
 
-      (spawn as jest.Mock).mockImplementation(() => ({
+      (spawn as Mock).mockImplementation(() => ({
         stdout: { on: vi.fn() },
         stderr: { on: vi.fn() },
         on: (event: string, cb: Function) => {
@@ -485,7 +485,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
     it("should handle arduino-cli compilation failure", async () => {
       const code = `void setup() {} void loop() {}`;
 
-      (spawn as jest.Mock).mockImplementation(() => ({
+      (spawn as Mock).mockImplementation(() => ({
         stdout: { on: vi.fn() },
         stderr: {
           on: (event: string, cb: Function) => {
@@ -535,7 +535,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
       const headers = [{ name: "myHeader.h", content: "#define MY_CONST 42" }];
 
       // Mock successful compilation
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from("Success"));
@@ -557,7 +557,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
       const code = '#include "pins.h"\nvoid setup() {}\nvoid loop() {}';
       const headers = [{ name: "pins.h", content: "digitalWrite(7, HIGH);" }];
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: { on: vi.fn() },
         stderr: { on: vi.fn() },
         on: (event: string, cb: Function) => {
@@ -580,7 +580,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
       const code = '#include "../shared/pins.h"\nvoid setup() {}\nvoid loop() {}';
       const headers = [{ name: "shared/pins.h", content: "digitalWrite(5, HIGH);" }];
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: { on: vi.fn() },
         stderr: { on: vi.fn() },
         on: (event: string, cb: Function) => { if (event === "close") cb(0); },
@@ -619,7 +619,7 @@ void runController() {
         },
       ];
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: { on: vi.fn() },
         stderr: { on: vi.fn() },
         on: (event: string, cb: Function) => { if (event === "close") cb(0); },
@@ -645,7 +645,7 @@ void runController() {
         { name: "header2.h", content: "int y = 2;" },
       ];
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (e: string, cb: Function) => {
             if (e === "data") cb(Buffer.from("OK"));
@@ -671,7 +671,7 @@ void runController() {
       `;
       const headers = [{ name: "helper.h", content: "void helperFunc() {}" }];
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (e: string, cb: Function) => {
             if (e === "data") cb(Buffer.from("OK"));

@@ -117,6 +117,10 @@ interface TutorStepStrings {
     readonly keyboardHelp: string;
     readonly zoom: string;
     readonly dialogTitle: string;
+    /** Words the diagram renderer adds itself: the accessible name and the start and end nodes. */
+    readonly diagramLabel: string;
+    readonly startNode: string;
+    readonly endNode: string;
   };
 }
 
@@ -244,6 +248,9 @@ const DE: TutorStepStrings = {
     keyboardHelp: "Mit den Pfeiltasten die Grafik verschieben; Pos1 zum Anfang, Ende zum Ende.",
     zoom: "UML-Grafik vergrößern",
     dialogTitle: "UML-Grafik zur aktuellen Frage",
+    diagramLabel: "Diagramm",
+    startNode: "Start",
+    endNode: "Ende",
   },
 };
 
@@ -365,6 +372,9 @@ const EN: TutorStepStrings = {
     keyboardHelp: "Move the graphic with the arrow keys; Home to the start, End to the end.",
     zoom: "Enlarge UML graphic",
     dialogTitle: "UML graphic for the current question",
+    diagramLabel: "Diagram",
+    startNode: "Start",
+    endNode: "End",
   },
 };
 

@@ -4,6 +4,7 @@ import { PinMonitor } from "@/components/features/pin-monitor";
 import type { PinState } from "@/hooks/use-simulation-store";
 import type { SimulationStatus } from "@shared/types/arduino.types";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 // The board view (component, pin polling, overlays) loads with its own chunk: it fetches the board SVG
 // anyway before it can draw, and keeping it off the initial load path leaves room for further boards
@@ -52,6 +53,7 @@ export function PinMonitorView({
       )}
 
       <div className="flex-1 min-h-0">
+        <PanelErrorBoundary name="Arduino board">
         <Suspense fallback={<div className="h-full w-full" data-testid="arduino-board-loading" />}>
           <ArduinoBoard
             pinStates={pinStates}
@@ -67,6 +69,7 @@ export function PinMonitorView({
             controlsDisabled={capabilities ? !capabilities.canUseRealtimeControls : false}
           />
         </Suspense>
+        </PanelErrorBoundary>
       </div>
     </div>
   );

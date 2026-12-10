@@ -33,7 +33,7 @@ The current contract generalizes the pilot to multiple topics and strategies,
 introduces EffectiveTutorStrategy with one built-in fallback, and keeps
 Examples valid when the optional Tutor capability is absent or invalid.
 
-The in-tree curriculum/ files remain fixtures and authoring examples. They
+The tests/fixtures/curriculum/ files remain fixtures and authoring examples. They
 are not a second production source.
 
 ## Pilot components retained as implementation guidance

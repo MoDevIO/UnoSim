@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { ResolvedLibrary } from "@shared/libraries";
-import type { CompilationResult } from "./arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 import { libraryIdentity } from "./workers/compile-worker-utils";
 
 /**

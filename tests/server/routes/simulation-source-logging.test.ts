@@ -31,7 +31,7 @@ describe("simulation logging", () => {
       getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
       getSimulationAdmissionController: () => new SimulationAdmissionController(25),
       shouldSendSimulationEndMessage: () => true,
-      getLastCompiledCode: () => null,
+     
       logger,
       runnerPool: {
         acquireRunner: vi.fn(async () => ({ runSketch, stop: vi.fn().mockResolvedValue(undefined) })),

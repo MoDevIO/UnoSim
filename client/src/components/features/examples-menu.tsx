@@ -21,6 +21,9 @@ import {
 } from "@/lib/external-examples";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { type LibraryRequirement, projectLibrariesSchema } from "@shared/library-requirements";
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("ExamplesMenu");
 
 interface Example {
   id: string;
@@ -303,7 +306,7 @@ export function ExamplesMenu({
       setOpen(false);
     } catch (error) {
       if (selection !== selectionRef.current) return;
-      console.error(`Failed to load example ${example.id}:`, error);
+      logger.error(`Failed to load example ${example.id}: ${String(error)}`);
       toast({
         title: "Failed to Load Example",
         description: "Could not load the selected example",

@@ -415,9 +415,9 @@ describe("Scalability stress: SandboxRunnerPool", () => {
       // Runner must NOT be in a resetting state
       expect(runner._state).not.toBe("running");
       // Runner's executionState must be clean
-      expect(runner.executionState.processKilled).toBe(false);
-      expect(runner.executionState.totalPausedTime).toBe(0);
-      expect(runner.executionState.pauseStartTime).toBeNull();
+      expect(runner["executionState"].processKilled).toBe(false);
+      expect(runner["executionState"].totalPausedTime).toBe(0);
+      expect(runner["executionState"].pauseStartTime).toBeNull();
     }
 
     // Pool health: no resetting runners, no queue

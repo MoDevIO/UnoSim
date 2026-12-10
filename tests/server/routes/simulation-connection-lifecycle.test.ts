@@ -41,7 +41,7 @@ async function createHarness() {
     getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
     getSimulationAdmissionController: () => admission,
     shouldSendSimulationEndMessage: () => true,
-    getLastCompiledCode: () => null,
+   
     logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as Logger,
     runnerPool: pool as unknown as SandboxRunnerPool,
     trust: { mode: "gateway", gatewaySecret: SECRET, trustedProxy: "127.0.0.1" },

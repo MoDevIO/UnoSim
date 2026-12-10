@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { useTelemetryStore } from "@/hooks/use-telemetry-store";
 import { usePinPollingEngine } from "@/hooks/usePinPollingEngine";
 import { onCustomEvent, offCustomEvent } from "@/utils/event-utils";
+import { sanitizeBoardColor } from "@/lib/board-color";
+import { fetchBoardSvg } from "@/lib/board-svg";
+import { BoardLoadState } from "@/components/features/board-load-state";
 import { Logger } from "@shared/logger";
 import { BOARD_ARTWORK_PCB_FILL, DEFAULT_BOARD_ID, getBoard, type BoardId } from "@shared/boards";
 import { activeAnalogPinTitle, activePinLabel, analogChannelPin, isAnalogPin } from "@/lib/active-board";
@@ -256,17 +259,16 @@ function dispatchPinClick(
 function useBoardColor(): string {
   const [boardColor, setBoardColor] = useState<string>(() => {
     try {
-      return globalThis.localStorage.getItem("unoBoardColor") || "var(--color-brand-primary)";
+      return sanitizeBoardColor(globalThis.localStorage.getItem("unoBoardColor"));
     } catch {
-      return "var(--color-brand-primary)";
+      return sanitizeBoardColor(undefined);
     }
   });
 
   useEffect(() => {
     const onColor = (e: Event) => {
       const detail = (e as CustomEvent<{ color?: string }>).detail;
-      const color = detail?.color || globalThis.localStorage.getItem("unoBoardColor") || "var(--color-brand-primary)";
-      setBoardColor(color);
+      setBoardColor(sanitizeBoardColor(detail?.color || globalThis.localStorage.getItem("unoBoardColor")));
     };
     onCustomEvent(document, "arduinoColorChange", onColor);
     return () => offCustomEvent(document, "arduinoColorChange", onColor);
@@ -317,6 +319,8 @@ export function ArduinoBoard({
   const [svgContent, setSvgContent] = useState<string>("");
   const boardColor = useBoardColor();
   const [overlaySvgContent, setOverlaySvgContent] = useState<string>("");
+  const [svgLoadFailed, setSvgLoadFailed] = useState(false);
+  const [svgLoadAttempt, setSvgLoadAttempt] = useState(0);
   const [txBlink, setTxBlink] = useState(false);
   const [rxBlink, setRxBlink] = useState(false);
   const [showPWMValues, setShowPWMValues] = useState(false);
@@ -392,27 +396,27 @@ export function ArduinoBoard({
     };
   }, []);
 
-  // Load both SVGs of the board; a board change loads the new ones
+  // Load both SVGs of the board; a board change (or a retry) loads them again
   useEffect(() => {
     setSvgContent("");
     setOverlaySvgContent("");
+    setSvgLoadFailed(false);
     let current = true;
-    Promise.all([
-      fetch(view.boardSvg).then((r) => r.text()),
-      fetch(view.overlaySvg).then((r) => r.text()),
-    ])
+    Promise.all([fetchBoardSvg(view.boardSvg), fetchBoardSvg(view.overlaySvg)])
       .then(([main, overlay]) => {
         if (!current) return;
         setSvgContent(main);
         setOverlaySvgContent(overlay);
       })
-      .catch(() => {
-        // Silently handle SVG loading failure
+      .catch((error: unknown) => {
+        if (!current) return;
+        logger.warn(`[ArduinoBoard] ${error instanceof Error ? error.message : String(error)}`);
+        setSvgLoadFailed(true);
       });
     return () => {
       current = false;
     };
-  }, [view]);
+  }, [view, svgLoadAttempt]);
 
   // Stable reference to ALL current state for polling - updated on every render
   const stateRef = useRef({
@@ -667,7 +671,7 @@ export function ArduinoBoard({
             </div>
           </div>
         ) : (
-          <div className="text-gray-500">Loading Arduino Board...</div>
+          <BoardLoadState failed={svgLoadFailed} onRetry={() => setSvgLoadAttempt((attempt) => attempt + 1)} />
         )}
       </div>
     </div>

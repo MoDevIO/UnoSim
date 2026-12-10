@@ -16,9 +16,6 @@ yarn-error.log*
 # 2. DEPENDENCIES                #
 ##################################
 /node_modules/
-/vendor/
-.venv/
-/venv/
 
 ##################################
 # 3. BUILD & ARTIFACTS           #
@@ -26,13 +23,11 @@ yarn-error.log*
 # Production builds
 /dist/
 /build/
-/target/
 
 # Local/Temp caches
 /storage/cache/
 .cache/
 .vite/
-.next/
 /coverage/
 .coverage-run-start.json
 *.tsbuildinfo
@@ -50,9 +45,7 @@ storage/binaries/
 /test-results/
 .tutor-quality-output/
 /playwright-report/
-# /screenshots/
 .scannerwork/
-.scannerwork/*
 /scannerwork/
 
 # Generated load-test measurements
@@ -78,7 +71,6 @@ shared/**/*.js
 ##################################
 .env
 .env*.local
-.vercel
 .vscode/settings.json
 
 ##################################
@@ -99,7 +91,6 @@ shared/**/*.js
 font_size_report_*.md
 benchmark-*.json
 
-server/arduino-cache/
 .run-tests.lock/
 
 # Local Tutor review exports (learner answers and sketches); development only

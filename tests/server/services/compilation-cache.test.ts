@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ResolvedLibrary } from "@shared/libraries";
-import type { CompilationResult } from "../../../server/services/arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 import { CompilationCache, compileCacheKey } from "../../../server/services/compilation-cache";
 
 const library = (name: string, version = "1.0.0", sha256 = `sha-${name}`): ResolvedLibrary => ({ name, version, sha256, dir: `/libs/${name}` });

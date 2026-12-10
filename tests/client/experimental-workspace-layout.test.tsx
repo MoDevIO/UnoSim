@@ -425,4 +425,10 @@ describe("experimental workspace layout", () => {
     ]);
     expect(localStorage).toHaveLength(0);
   });
+
+  it.each(["de", "en"] as const)("declares the Tutor language %s on the panel (WCAG 3.1.2)", (language) => {
+    localStorage.setItem("unoTutorLanguage", language);
+    render(<TutorWorkspacePlaceholder />);
+    expect(screen.getByTestId("tutor-panel")).toHaveAttribute("lang", language);
+  });
 });

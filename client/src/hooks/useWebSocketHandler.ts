@@ -2,10 +2,9 @@ import { isAnalogPin } from "@/lib/active-board";
 import type { DebugProtocol, DebugSender } from "@/hooks/use-debug-console";
 import { useEffect, useCallback, useRef } from "react";
 import { useWebSocket } from "@/hooks/use-websocket";
-import { getWebSocketManager } from "@/lib/websocket-manager";
 import { Logger } from "@shared/logger";
 import { buildGccCompilationErrorState } from "@/lib/compilation-error-state";
-import type { ParserMessage, IOPinRecord, OutputLine, WSMessage } from "@shared/schema";
+import type { IOPinRecord, OutputLine, WSMessage } from "@shared/schema";
 import type { SimulationStatus } from "@shared/types/arduino.types";
 import { telemetryStore } from "@/hooks/use-telemetry-store";
 import type { PinState, PinStateType } from "@/hooks/use-simulation-store";
@@ -34,38 +33,6 @@ const logger = new Logger("useWebSocketHandler");
 
 // NOTE: We intentionally keep OutputLine as a shared type from @shared/schema to
 // avoid duplicating the definition across components.
-
-// ─── Regex patterns (extracted to module level) ────────────────────────────
-/** Match "Pin Xx is..." messages (e.g., "Pin 13 is...") – S5843 fix (use .exec()) */
-const PIN_MESSAGE_RE = /Pin\s+(\S+)\s+is/;
-
-/** Extract pin key from Arduino parser message (e.g., "Pin 13 is..." → "13") */
-function extractPinKeyFromMessage(msg: string): string | null {
-  const match = PIN_MESSAGE_RE.exec(msg);
-  return match?.[1] ?? null;
-}
-
-/**
- * Merge incoming parser warnings into existing messages.
- * Replaces stale "pinMode() was never called" messages for the same pin,
- * deduplicates, and returns the new array (or the original if nothing changed).
- * Extracted to fix S2004 (nesting depth) in useWebSocketHandler.
- */
-function mergeParserWarnings(
-  prev: ParserMessage[],
-  usageWarnings: ParserMessage[],
-): ParserMessage[] {
-  const cleanedPrev = prev.filter((existing) => {
-    if (existing.category !== "pins") return true;
-    if (!existing.message.includes("pinMode() was never called")) return true;
-    const pinKey = extractPinKeyFromMessage(existing.message);
-    if (!pinKey) return true;
-    return !usageWarnings.some((m) => extractPinKeyFromMessage(m.message) === pinKey);
-  });
-  const existingKeys = new Set(cleanedPrev.map((m) => `${m.category}:${m.message}`));
-  const newMessages = usageWarnings.filter((m) => !existingKeys.has(`${m.category}:${m.message}`));
-  return newMessages.length > 0 ? [...cleanedPrev, ...newMessages] : cleanedPrev;
-}
 
 export type UseWebSocketHandlerParams = {
   // read-only state used inside the handler
@@ -105,7 +72,6 @@ export type UseWebSocketHandlerParams = {
   setSerialBaudrate: (baud: number) => void;
   pinToNumber: (pin: string) => number | null;
 
-  setParserMessages: React.Dispatch<React.SetStateAction<ParserMessage[]>>;
   setWorkerIndex: React.Dispatch<React.SetStateAction<number | undefined>>;
   setWorkerTotal: React.Dispatch<React.SetStateAction<number | undefined>>;
   /** Tracks the Docker/sandbox GCC compile phase for granular UI feedback. Optional to avoid breaking tests. */
@@ -147,7 +113,6 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     setBaudRate,
     setSerialBaudrate,
     pinToNumber,
-    setParserMessages,
   } = params;
 
   const {
@@ -446,16 +411,6 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
     const analogPinsFromRegistry = extractAnalogPinsFromRegistry(registry);
     updateAnalogPinsUsed(analogPinsFromRegistry);
     updatePinStatesFromRegistry(registry);
-
-    // Parser messages handling
-    const usageWarnings: ParserMessage[] = [];
-    if (usageWarnings.length > 0) {
-      setParserMessages((prev) => {
-        const updated = mergeParserWarnings(prev, usageWarnings);
-        if (updated !== prev) setParserPanelDismissed(false);
-        return updated;
-      });
-    }
   };
 
   // Helper: single message processor (used by both the mount-consumer and
@@ -528,19 +483,6 @@ export function useWebSocketHandler(params: UseWebSocketHandlerParams) {
   useEffect(() => {
     processInitialQueue();
   }, [processInitialQueue]);
-
-  // Explicit manager subscription + cleanup (socket.off style cleanup via the unsubscribe)
-  useEffect(() => {
-    const manager = getWebSocketManager();
-    // We intentionally add a benign subscriber so the hook demonstrates
-    // explicit unsubscribe/cleanup (per refactor requirement). This is a
-    // NO-OP handler and does not change runtime behaviour because
-    // message processing remains driven by the shared messageQueue.
-    const unsub = manager.on("message", () => {});
-    return () => {
-      unsub();
-    };
-  }, []);
 
   // Takes the queued messages out once and logs each before it is processed.
   useEffect(() => {

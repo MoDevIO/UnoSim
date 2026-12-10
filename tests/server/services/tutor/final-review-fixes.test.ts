@@ -12,7 +12,7 @@ import { BUILT_IN_TUTOR_STRATEGY, type EffectiveTutorStrategy } from "../../../.
 const revision = "a".repeat(40) as `${string}`;
 
 async function sourceTopic() {
-  return parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  return parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
 }
 
 function strategy(id: string, overrides: Partial<EffectiveTutorStrategy> = {}): EffectiveTutorStrategy {

@@ -3,7 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { ProcessOutputLimitError } from "../process-executor";
 import type { ProcessExecution } from "../process-execution-port";
-import type { CompilationError } from "./compiler-output-parser";
+import type { CompilationError } from "@shared/compilation-result";
 import { limitCompilerDiagnostics, MAX_COMPILER_OUTPUT_BYTES, parseCompilerDiagnostics } from "../compiler-diagnostics";
 import { config as appConfig } from "../../config";
 import { findBoardByFqbn } from "@shared/boards";

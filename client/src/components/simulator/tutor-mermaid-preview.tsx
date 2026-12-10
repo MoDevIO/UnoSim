@@ -1,10 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { reportTutorGraphic } from "@/lib/tutor-diagnostics";
 import { useTutorStrings } from "@/lib/tutor-strings";
 
 /** Loads only for a supplied graphic; reports success after its SVG reaches the current DOM. */
 export function MermaidPreview({ source, subject, showFailure = false }: { readonly source: string; readonly subject: object; readonly showFailure?: boolean }) {
   const t = useTutorStrings();
+  const { diagramLabel, startNode, endNode } = t.uml;
+  const labels = useMemo(() => ({ diagram: diagramLabel, start: startNode, end: endNode }), [diagramLabel, startNode, endNode]);
   const renderId = useId().replaceAll(":", "");
   const [rendered, setRendered] = useState<{ source: string; svg: string } | null>(null);
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export function MermaidPreview({ source, subject, showFailure = false }: { reado
     void import("@/lib/tutor-mermaid").then(({ renderMermaidDiagram }) => {
       if (!current) return;
       try {
-        const result = renderMermaidDiagram(source, `tutor-diagram-${renderId}`);
+        const result = renderMermaidDiagram(source, `tutor-diagram-${renderId}`, labels);
         if (result.status === "rejected") {
           setRendered(null);
           setFailedSource(source);
@@ -34,7 +36,7 @@ export function MermaidPreview({ source, subject, showFailure = false }: { reado
       reportTutorGraphic(subject, { stage: "renderer", outcome: "failed", reason: "renderer-load-failed" });
     });
     return () => { current = false; };
-  }, [source, subject, renderId]);
+  }, [source, subject, renderId, labels]);
   useLayoutEffect(() => {
     if (rendered?.source === source && reported.current !== rendered && root.current?.querySelector("svg")) {
       reported.current = rendered;

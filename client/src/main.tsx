@@ -10,6 +10,7 @@ import "./index.css";
 import { getCurrentFontScale, increaseFontScale, decreaseFontScale } from "./lib/font-scale-utils";
 import { isMac } from "./lib/platform";
 import { Logger } from "@shared/logger";
+import { testHooksEnabled } from "@/lib/test-hooks";
 
 // Extend globalThis for optional test hooks and Monaco worker wiring
 declare global {
@@ -85,8 +86,12 @@ function setupFontScaleShortcuts() {
 setupFontScaleShortcuts();
 
 
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : "unknown error";
+}
+
 // E2E TEST HOOK: Add a global setEditorContent function for Playwright
-if (globalThis.window !== undefined) {
+if (globalThis.window !== undefined && testHooksEnabled()) {
   globalThis.setEditorContent = async function (code: string, maxRetries: number = 50) {
     const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
     let lastErr: unknown;
@@ -114,7 +119,7 @@ if (globalThis.window !== undefined) {
       await sleep(200);
     }
     if (lastErr) {
-      console.warn("setEditorContent failed (editor not ready):", lastErr);
+      logger.warn(`setEditorContent failed (editor not ready): ${describeError(lastErr)}`);
     }
     return false;
   };
