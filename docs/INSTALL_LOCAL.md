@@ -64,8 +64,12 @@ Linux amd64/arm64. Eine globale Java- oder Graphviz-Installation ist nicht nöti
 das Layout verwendet Smetana aus dem gepinnten JAR. Unter Linux werden zusätzlich
 `fontconfig` und `libfreetype6` benötigt. Fehlt die Laufzeit, bleiben Tutorfragen
 als Text nutzbar; beim Anfordern einer Grafik wird nichts spontan installiert.
-Versionen, Lizenzen und Betriebsgrenzen stehen im
-[UML-Arbeitsbericht](proposals/report-tutor-classic-uml.md).
+Versionen und Lizenzen (festgelegt in `scripts/tutor-uml-runtime.lock.json`):
+PlantUML-MIT-Distribution 1.2026.10 (MIT), Smetana im gepinnten JAR als Layout,
+Eclipse Temurin JRE 21.0.13+9 (OpenJDK GPLv2 mit Classpath-Ausnahme) und
+DejaVu Sans 2.37. Der Provisionierer prüft vor dem Veröffentlichen die
+SHA-256-Werte; die Laufzeit prüft JAR-Hash, Java-Version, Plattformkennung und
+die vollständige Schriftfamilie. Der Renderer ist begrenzt auf 256 MiB Java-Heap je Prozess, höchstens zwei aktive Prozesse, acht Wartende und zehn Sekunden Zeitlimit ([INSTALL_SERVER.md](INSTALL_SERVER.md)).
 
 ## Start
 

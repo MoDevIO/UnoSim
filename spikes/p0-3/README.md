@@ -2,7 +2,7 @@
 
 > Not product code. Measures how fast the emulation core runs in a Web Worker
 > on real devices (plan P0.3). Instructions for the person doing the
-> measurement: `docs/proposals/human-tests.md`, part 1.
+> measurement: [human-tests.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/human-tests.md), part 1.
 
 ```sh
 npm run spike:p03        # builds spikes/p0-3/dist and serves it on port 8765

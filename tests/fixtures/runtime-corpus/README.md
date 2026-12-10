@@ -1,7 +1,7 @@
 # Runtime reference corpus
 
-Reference cases for the browser emulation (plan section 7.4 of
-[browser-emulation-plan.md](../../../docs/proposals/browser-emulation-plan.md)).
+Reference cases for the browser emulation (plan section 7.4; the decision is in
+[ADR 0009](../../../docs/adr/0009-browser-emulation-runtime.md)).
 Rules, classes and gates: [TESTING_STANDARDS.md](../../../docs/TESTING_STANDARDS.md).
 
 ```text

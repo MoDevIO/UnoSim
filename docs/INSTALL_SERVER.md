@@ -81,8 +81,16 @@ Grafikbereitstellung; der Tutortext bleibt nutzbar.
 
 Der Renderer hat 256 MiB Java-Heap je Prozess, höchstens zwei aktive Prozesse und
 acht Wartende, ein Zeitlimit von zehn Sekunden und begrenzte Bildausgabe. Dies
-ist keine harte Grenze für den gesamten Prozessbaum-RAM. Messwerte und Lizenzen
-stehen im [UML-Arbeitsbericht](proposals/report-tutor-classic-uml.md).
+ist keine harte Grenze für den gesamten Prozessbaum-RAM. Der Renderer startet
+mit festen Argumenten, headless, ohne geerbte Zugangsdaten und mit Prozessgruppe
+und Kill/Wait bei Abbruch.
+
+Versionen und Lizenzen (festgelegt in `scripts/tutor-uml-runtime.lock.json`):
+PlantUML-MIT-Distribution 1.2026.10 (MIT), Smetana im gepinnten JAR als Layout,
+Eclipse Temurin JRE 21.0.13+9 (OpenJDK GPLv2 mit Classpath-Ausnahme) und
+DejaVu Sans 2.37. Der Provisionierer prüft vor dem Veröffentlichen die
+SHA-256-Werte; die Laufzeit prüft JAR-Hash, Java-Version, Plattformkennung und
+die vollständige Schriftfamilie.
 
 ## Gateway-Vertrag
 
