@@ -21,6 +21,7 @@ import { StreamHandler } from "./stream-handler";
 import { FilesystemHelper } from "./filesystem-helper";
 import { config } from "../../config";
 import { normalizeBaudrate, normalizeSimulationTimeout } from "@shared/input-limits";
+import { sketchSerialBaud } from "@shared/parser-patterns";
 import { canTransition } from "../simulation-state-machine";
 import { createProcessExecutionPort, type ProcessExecution } from "../process-execution-port";
 import { OutputCollector } from "../output-collector";
@@ -45,13 +46,9 @@ export const SANDBOX_CONFIG = {
   useDocker: config.serverMode === "docker",
   maxMemoryMB: config.sandbox.resources.memoryMB,
   cpuLimit: config.sandbox.resources.cpuLimit,
-  maxCpuPercent: Math.round(Number.parseFloat(config.sandbox.resources.cpuLimit) * 100),
   pidsLimit: config.sandbox.resources.pidsLimit,
   maxExecutionTimeSec: config.sandbox.resources.maxExecutionTimeSec,
   maxOutputBytes: config.sandbox.resources.maxOutputBytes,
-  noNetwork: true,
-  readOnlyFs: true,
-  dropCapabilities: true,
 };
 
 // Type aliases for callbacks
@@ -368,10 +365,8 @@ export class ExecutionManager {
   ): void {
     if (!state) return;
 
-    const baudMatch = /Serial\s*\.\s*begin\s*\(\s*(\d+)\s*\)/.exec(code);
-    state.baudrate = normalizeBaudrate(
-      baudMatch ? Number.parseInt(baudMatch[1]) : 9600,
-    );
+    // Same reading as the compiler's checks: comments do not count.
+    state.baudrate = normalizeBaudrate(sketchSerialBaud(code) ?? 9600);
 
     const executionTimeout = normalizeSimulationTimeout(timeoutSec);
     this.logger.info(
