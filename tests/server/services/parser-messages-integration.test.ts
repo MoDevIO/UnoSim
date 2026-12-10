@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { ArduinoCompiler } from "../../../server/services/arduino-compiler";
 import { spawn } from "node:child_process";
 import type { ParserMessage } from "../../../shared/schema";
@@ -44,7 +45,7 @@ describe("Parser Messages Integration", () => {
       }
     `;
 
-    (spawn as jest.Mock).mockImplementationOnce(() => ({
+    (spawn as Mock).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
           if (event === "data") cb(Buffer.from("Success\n"));
@@ -86,7 +87,7 @@ describe("Parser Messages Integration", () => {
       }
     `;
 
-    (spawn as jest.Mock).mockImplementationOnce(() => ({
+    (spawn as Mock).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
           if (event === "data") cb(Buffer.from("Success\n"));
@@ -123,7 +124,7 @@ describe("Parser Messages Integration", () => {
       }
     `;
 
-    (spawn as jest.Mock).mockImplementationOnce(() => ({
+    (spawn as Mock).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
           if (event === "data") cb(Buffer.from("Success\n"));
@@ -156,7 +157,7 @@ describe("Parser Messages Integration", () => {
       }
     `;
 
-    (spawn as jest.Mock).mockImplementationOnce(() => ({
+    (spawn as Mock).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
           if (event === "data") cb(Buffer.from("Success\n"));
@@ -191,7 +192,7 @@ describe("Parser Messages Integration", () => {
       }
     `;
 
-    (spawn as jest.Mock).mockImplementationOnce(() => ({
+    (spawn as Mock).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
           if (event === "data") cb(Buffer.from("Success\n"));
@@ -225,7 +226,7 @@ describe("Parser Messages Integration", () => {
       }
     `;
 
-    (spawn as jest.Mock).mockImplementationOnce(() => ({
+    (spawn as Mock).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
           if (event === "data") cb(Buffer.from("Success\n"));
