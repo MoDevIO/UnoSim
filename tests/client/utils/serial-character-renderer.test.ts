@@ -302,7 +302,7 @@ describe("SerialCharacterRenderer - real frame timing", () => {
     renderer.setBaudrate(115200);
     renderer.enqueue("x".repeat(5000));
     vi.advanceTimersByTime(1000);
-    expect(output.length).toBe(5000);
+    expect(output).toHaveLength(5000);
   });
 
   it("does not burst after a pause", () => {
