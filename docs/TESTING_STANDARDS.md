@@ -329,10 +329,9 @@ without retries, against 203 s serial.
 
 ## Coverage-Hotspots
 
-Folgende Dateien sind aktuell die größten Hotspots und sollten gezielt mit Tests abgedeckt werden:
+Aktuelle Coverage-Werte je Datei stehen in SonarQube bzw. in `coverage/` nach `npm run test:coverage`.
 
-| Datei | Aktuelle Coverage | Ziel | Verantwortung |
-|-------|------------------|------|---------------|
+-------|------------------|------|---------------|
 | `client/src/hooks/use-compile-and-run.ts` | 85,5% | >80% | Compile→Start-Orchestrierung |
 | `server/routes/simulation.ws.ts` | ~55% | >70% | WebSocket-Lifecycle |
 | `server/services/arduino-compiler.ts` | ~60% | >75% | Compiler-Logik |
