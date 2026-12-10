@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createTutorService } from "../../../../server/services/tutor/tutor-service-factory";
-import { createAnchorCourseContent } from "../../../../server/services/tutor/evaluation/anchor-course-content";
+import { createAnchorCourseContent } from "../../../../tools/tutor-evaluation/anchor-course-content";
 import type { LLMProviderRequest } from "../../../../server/services/tutor/llm-provider";
 import { TutorProviderError } from "../../../../server/services/tutor/llm-provider";
 

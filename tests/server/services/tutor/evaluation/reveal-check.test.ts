@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findRevealedLiteral, isValidRevealLiteral } from "../../../../../server/services/tutor/evaluation/reveal-check";
+import { findRevealedLiteral, isValidRevealLiteral } from "../../../../../tools/tutor-evaluation/reveal-check";
 
 describe("mustNotReveal literal matching (R-REV-2)", () => {
   it.each([

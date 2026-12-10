@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 
-type Directive = ReadonlyArray<string | ((req: IncomingMessage) => string)>;
+type Directive = ReadonlyArray<string | ((req: IncomingMessage) => string)> | null;
 
 /** A Host header value that is safe to put into a CSP source: a host name or address with an optional port. */
 const SAFE_HOST = /^(?:[A-Za-z0-9.-]{1,253}|\[[0-9A-Fa-f:.]{2,45}\])(?::\d{1,5})?$/;
@@ -34,5 +34,8 @@ export function contentSecurityPolicyDirectives(nodeEnv: string, frameAncestors:
     workerSrc: ["'self'", "blob:", "data:"],
     childSrc: ["'self'", "blob:"], // older browsers and Playwright
     frameAncestors: [...frameAncestors],
+    // Helmet adds upgrade-insecure-requests by default. Outside production the server speaks plain HTTP
+    // (E2E, local development), and WebKit then upgrades the page's own assets to HTTPS and loads nothing.
+    upgradeInsecureRequests: nodeEnv === "production" ? [] : null,
   };
 }

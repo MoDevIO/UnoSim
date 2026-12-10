@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { TutorContentResult, TutorDialogTurn, TutorSupportState } from "@shared/tutor";
-import { registerTutorRoutes } from "../../../routes/tutor.routes";
-import type { ResolvedTutorCourseContent } from "../../course-content/course-content-session";
-import type { TutorService } from "../tutor-service";
-import type { TutorPlanningContentContext } from "../tutor-planning";
+import { registerTutorRoutes } from "../../server/routes/tutor.routes";
+import type { ResolvedTutorCourseContent } from "../../server/services/course-content/course-content-session";
+import type { TutorService } from "../../server/services/tutor/tutor-service";
+import type { TutorPlanningContentContext } from "../../server/services/tutor/tutor-planning";
 import type { TutorQualityExpectation, TutorQualitySupportExpectation } from "./anchor-corpus";
 import {
   addCheck,
@@ -21,7 +21,7 @@ import {
   safeResult,
   type ProviderCapture,
 } from "./evaluation-records";
-import { canonicalJson } from "../canonical";
+import { canonicalJson } from "../../server/services/tutor/canonical";
 import { findRevealedLiteral } from "./reveal-check";
 import type {
   CountingProvider,
