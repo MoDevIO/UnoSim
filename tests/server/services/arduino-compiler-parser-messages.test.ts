@@ -1,3 +1,4 @@
+import type { MockedFunction, Mock } from "vitest";
 import { ArduinoCompiler } from "../../../server/services/arduino-compiler";
 import { spawn } from "node:child_process";
 import { writeFile, mkdir, rm, mkdtemp } from "node:fs/promises";
@@ -39,10 +40,10 @@ vi.mock("node:fs/promises", () => ({
 
 describe("ArduinoCompiler - Parser Messages Tests", () => {
   let compiler: ArduinoCompiler;
-  const mockWriteFile = writeFile as jest.MockedFunction<typeof writeFile>;
-  const mockMkdir = mkdir as jest.MockedFunction<typeof mkdir>;
-  const mockRm = rm as jest.MockedFunction<typeof rm>;
-  const mockMkdtemp = mkdtemp as jest.MockedFunction<typeof mkdtemp>;
+  const mockWriteFile = writeFile as MockedFunction<typeof writeFile>;
+  const mockMkdir = mkdir as MockedFunction<typeof mkdir>;
+  const mockRm = rm as MockedFunction<typeof rm>;
+  const mockMkdtemp = mkdtemp as MockedFunction<typeof mkdtemp>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -65,7 +66,7 @@ describe("ArduinoCompiler - Parser Messages Tests", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")
@@ -119,7 +120,7 @@ describe("ArduinoCompiler - Parser Messages Tests", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data") cb(Buffer.from("Sketch uses 1024 bytes.\n"));
@@ -166,7 +167,7 @@ describe("ArduinoCompiler - Parser Messages Tests", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")
@@ -206,7 +207,7 @@ describe("ArduinoCompiler - Parser Messages Tests", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")
@@ -251,7 +252,7 @@ describe("ArduinoCompiler - Parser Messages Tests", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
           on: (event: string, cb: Function) => {
             if (event === "data")
@@ -294,7 +295,7 @@ describe("ArduinoCompiler - Parser Messages Tests", () => {
         }
       `;
 
-      (spawn as jest.Mock).mockImplementationOnce(() => ({
+      (spawn as Mock).mockImplementationOnce(() => ({
         stdout: { on: vi.fn() },
         stderr: {
           on: (event: string, cb: Function) => {

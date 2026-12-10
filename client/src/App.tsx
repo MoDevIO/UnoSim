@@ -4,6 +4,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
+import { usePreloadErrorNotice } from "@/hooks/use-preload-error-notice";
 import ArduinoSimulator from "@/pages/arduino-simulator";
 import NotFound from "@/pages/not-found";
 import React from "react";
@@ -24,6 +26,7 @@ function Router() {
 function App() {
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const openSettings = React.useCallback(() => setSettingsOpen(true), []);
+  usePreloadErrorNotice();
   const disableToasts =
     import.meta.env.VITE_DISABLE_TOASTS === "true" ||
     (typeof globalThis !== "undefined" &&
@@ -59,9 +62,11 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           {!disableToasts && <Toaster />}
-          <React.Suspense fallback={null}>
-            <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-          </React.Suspense>
+          <PanelErrorBoundary name="Settings dialog" fallback={null}>
+            <React.Suspense fallback={null}>
+              <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+            </React.Suspense>
+          </PanelErrorBoundary>
           <Router />
         </TooltipProvider>
       </QueryClientProvider>

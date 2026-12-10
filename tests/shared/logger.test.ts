@@ -77,15 +77,15 @@ describe("Logger", () => {
       expect(logSpy).not.toHaveBeenCalled();
     });
 
-    it("should buffer DEBUG logs even in browser development mode", () => {
+    it("should print DEBUG logs in browser development mode when the level is DEBUG", () => {
       (globalThis as any).process.env.NODE_ENV = "development";
       setLogLevel("DEBUG");
       const browserLogger = new Logger("TestBrowser");
 
       browserLogger.debug("This should appear");
 
-      // debug entries go to buffer, not console
-      expect(logSpy).not.toHaveBeenCalled();
+      // outside the test environment a requested DEBUG line is printed at once
+      expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("This should appear"));
     });
 
     it("should always allow INFO/WARN/ERROR in browser", () => {
@@ -226,5 +226,43 @@ describe("Logger", () => {
         process.off("uncaughtException", uncaughtHandler);
       }
     });
+  });
+});
+
+describe("Logger outside the test environment", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("prints DEBUG lines at once in production when the level is DEBUG", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    setLogLevel("DEBUG");
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    new Logger("Prod").debug("trace line");
+
+    expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/\[DEBUG\]\[Prod\] trace line$/));
+  });
+
+  it("keeps DEBUG lines out of production output at INFO level", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    setLogLevel("INFO");
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    new Logger("Prod").debug("trace line");
+
+    expect(logSpy).not.toHaveBeenCalled();
+  });
+
+  it("masks CR and LF so one entry stays one line", () => {
+    setLogLevel("INFO");
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    new Logger("Prod").info("first\r\n[2025-01-01][ERROR][Fake] forged");
+
+    const line = String(logSpy.mock.calls[0][0]);
+    expect(line).not.toMatch(/[\r\n]/);
+    expect(line).toContain(String.raw`first\r\n[2025-01-01]`);
   });
 });

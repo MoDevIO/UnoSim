@@ -21,6 +21,7 @@ import { StreamHandler } from "./stream-handler";
 import { FilesystemHelper } from "./filesystem-helper";
 import { config } from "../../config";
 import { normalizeBaudrate, normalizeSimulationTimeout } from "@shared/input-limits";
+import { sketchSerialBaud } from "@shared/parser-patterns";
 import { canTransition } from "../simulation-state-machine";
 import { createProcessExecutionPort, type ProcessExecution } from "../process-execution-port";
 import { OutputCollector } from "../output-collector";
@@ -45,13 +46,9 @@ export const SANDBOX_CONFIG = {
   useDocker: config.serverMode === "docker",
   maxMemoryMB: config.sandbox.resources.memoryMB,
   cpuLimit: config.sandbox.resources.cpuLimit,
-  maxCpuPercent: Math.round(Number.parseFloat(config.sandbox.resources.cpuLimit) * 100),
   pidsLimit: config.sandbox.resources.pidsLimit,
   maxExecutionTimeSec: config.sandbox.resources.maxExecutionTimeSec,
   maxOutputBytes: config.sandbox.resources.maxOutputBytes,
-  noNetwork: true,
-  readOnlyFs: true,
-  dropCapabilities: true,
 };
 
 // Type aliases for callbacks
@@ -368,10 +365,8 @@ export class ExecutionManager {
   ): void {
     if (!state) return;
 
-    const baudMatch = /Serial\s*\.\s*begin\s*\(\s*(\d+)\s*\)/.exec(code);
-    state.baudrate = normalizeBaudrate(
-      baudMatch ? Number.parseInt(baudMatch[1]) : 9600,
-    );
+    // Same reading as the compiler's checks: comments do not count.
+    state.baudrate = normalizeBaudrate(sketchSerialBaud(code) ?? 9600);
 
     const executionTimeout = normalizeSimulationTimeout(timeoutSec);
     this.logger.info(
@@ -490,12 +485,11 @@ export class ExecutionManager {
 
     // Track compile metrics
     const compileStartTime = Date.now();
-    let compileTimedOut = false;
-    
+
     // Release the startup slot as soon as the sandbox reaches runtime or errors,
     // freeing the slot for the next waiting start.
     const wrappedOnCompileSuccess = () => {
-      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, compileTimedOut);
+      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, false);
       if (config.nodeEnv === "test" && config.capacityTestRunId) {
         sandboxStartWaitSamplesTracker.record(config.capacityTestRunId, queueWaitTimeMs);
       }
@@ -503,7 +497,7 @@ export class ExecutionManager {
       onCompileSuccess?.();
     };
     const wrappedOnCompileError = (err: string) => {
-      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, false, compileTimedOut);
+      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, false, false);
       if (config.nodeEnv === "test" && config.capacityTestRunId) {
         sandboxStartWaitSamplesTracker.record(config.capacityTestRunId, queueWaitTimeMs);
       }
@@ -632,7 +626,6 @@ export class ExecutionManager {
     // Track compile metrics for local execution (no queue wait)
     const queueWaitTimeMs = 0;
     const compileStartTime = Date.now();
-    let compileTimedOut = false;
 
     try {
       state.isCompiling = true;
@@ -644,7 +637,7 @@ export class ExecutionManager {
       }
       
       // Compile success
-      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, compileTimedOut);
+      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, false);
 
       if (state.pendingCleanup || state.processKilled || state.state === SimulationState.STOPPED) {
         this.filesystemHelper.markTempDirForCleanup(this.extractFilesystemState(state));

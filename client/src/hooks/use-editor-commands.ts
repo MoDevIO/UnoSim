@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import type { ToastFn } from "@/hooks/use-toast";
+import { Logger } from "@shared/logger";
+
+const logger = new Logger("UseEditorCommands");
 
 /**
  * Monaco Editor imperative API surface exposed via ref forwarding.
@@ -62,7 +65,7 @@ export function useEditorCommands(
         try {
           ed[cmd]();
         } catch (err) {
-          console.error("Editor command failed", err);
+          logger.error(`Editor command failed ${String(err)}`);
         }
       } else {
         toast?.({ title: "Command not available", description: `Editor does not support ${cmd}.` });
@@ -80,7 +83,7 @@ export function useEditorCommands(
     try {
       ed.copy();
     } catch (err) {
-      console.error("Copy failed", err);
+      logger.error(`Copy failed ${String(err)}`);
     }
   }, [editorRef, toast]);
 
@@ -93,7 +96,7 @@ export function useEditorCommands(
     try {
       ed.cut();
     } catch (err) {
-      console.error("Cut failed", err);
+      logger.error(`Cut failed ${String(err)}`);
     }
   }, [editorRef, toast]);
 
@@ -106,7 +109,7 @@ export function useEditorCommands(
     try {
       ed.paste();
     } catch (err) {
-      console.error("Paste failed", err);
+      logger.error(`Paste failed ${String(err)}`);
     }
   }, [editorRef, toast]);
 
@@ -126,7 +129,7 @@ export function useEditorCommands(
     try {
       ed.goToLine(num);
     } catch (err) {
-      console.error("Go to line failed", err);
+      logger.error(`Go to line failed ${String(err)}`);
     }
   }, [editorRef, toast]);
 
@@ -134,7 +137,7 @@ export function useEditorCommands(
     (suggestion: string, line?: number) => {
       const ed = editorRef.current;
       if (!ed || typeof ed.insertSuggestionSmartly !== "function") {
-        console.error("insertSuggestionSmartly method not available on editor");
+        logger.error("insertSuggestionSmartly method not available on editor");
         return;
       }
       suppressAutoStopOnce?.();
@@ -142,7 +145,7 @@ export function useEditorCommands(
         ed.insertSuggestionSmartly(suggestion, line);
         toast?.({ title: "Suggestion inserted", description: "Code added" });
       } catch (err) {
-        console.error(err);
+        logger.error(`Insert suggestion failed: ${String(err)}`);
       }
     },
     [editorRef, toast, suppressAutoStopOnce],
@@ -164,7 +167,7 @@ export function useEditorCommands(
         toast?.({ title: "Code Formatted", description: "Code has been automatically formatted" });
         return;
       } catch (err) {
-        console.error("Format code failed", err);
+        logger.error(`Format code failed ${String(err)}`);
       }
     }
     if (typeof code !== "string" || !setCode) return;
@@ -178,7 +181,7 @@ export function useEditorCommands(
         setCode((current) => (current === code ? formatted : current));
         toast?.({ title: "Code Formatted", description: "Code has been automatically formatted" });
       })
-      .catch((err: unknown) => console.error("Format code failed", err));
+      .catch((err: unknown) => logger.error(`Format code failed ${String(err)}`));
   }, [code, setCode, toast, editorRef]);
 
   return {

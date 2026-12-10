@@ -31,6 +31,7 @@ import { startAspectFocus } from "@/hooks/use-tutor-start-aspects";
 import { readTutorAspectPlanning } from "@/lib/tutor-aspect-preference";
 import { getTutorQuestionVisualState } from "@/lib/tutor-visual-state";
 import { useTutorCoreStrings } from "@/lib/tutor-core-strings";
+import { useTutorLanguage } from "@/lib/tutor-language";
 import { getStatusTextClass } from "@/lib/status-semantics";
 import {
   getWorkspaceDefaultSizes,
@@ -272,6 +273,7 @@ function TutorPlaceholder({
   readonly debugMode?: boolean;
 }) {
   const t = useTutorCoreStrings();
+  const tutorLanguage = useTutorLanguage();
   const [view, setView] = useState<TutorView>("step");
   const tutorReady = tutor ? canTutorRequest(tutor) : false;
   const tutorIdentityClassName = getStatusTextClass(tutorReady ? "success" : "idle");
@@ -312,6 +314,7 @@ function TutorPlaceholder({
       className={`h-full w-full overflow-hidden bg-background ${className ?? ""}`}
       style={style}
       aria-label="Tutor"
+      lang={tutorLanguage}
       data-testid="tutor-panel"
     >
       <div className="flex h-full flex-col">

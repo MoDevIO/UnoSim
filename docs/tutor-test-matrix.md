@@ -1,6 +1,6 @@
 # Tutor-Testmatrix
 
-Stand: 2026-11-11, nachgebessert 2026-11-12 (unabhängige Prüfung, Befunde A–C und SD-Fake), Basis `main` `c60eac9d8` plus Arbeitszweig `feature/tutor-test-completion`. Erstellt und gepflegt im Rahmen des Plans zur Tutor-Testergänzung vom 2026-11-11 (gelöscht, siehe Git-Historie); Arbeitsbericht: `docs/proposals/report-tutor-test-completion.md`.
+Stand: 2026-11-11, nachgebessert 2026-11-12 (unabhängige Prüfung, Befunde A–C und SD-Fake), Basis `main` `c60eac9d8` plus Arbeitszweig `feature/tutor-test-completion`. Erstellt und gepflegt im Rahmen des Plans zur Tutor-Testergänzung vom 2026-11-11 (gelöscht, siehe Git-Historie); Arbeitsbericht: [report-tutor-test-completion.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/report-tutor-test-completion.md).
 
 Status ausschließlich: `belegt`, `zu ergänzen`, `Produktbefund`, `Modellmessung offen`. `belegt` bedeutet: die genannten Assertions erzwingen die Regel mit kontrolliertem Provider; es ist kein Beleg für Modellqualität. Pfade stehen bewusst ohne Link, weil geplante Dateien noch nicht existieren.
 
@@ -30,7 +30,7 @@ Gates: `TQ` = `npm run test:tutor-quality` (Projekt `unit-node`, Warnschwelle 15
 
 ## B. Neue Fälle (Aufgaben 2–8)
 
-Die Assertions sind knapp zusammengefasst; die Testnamen in den Dateien tragen die Fall-ID. „Gegenprobe“ verweist auf die Nummer in `docs/proposals/report-tutor-test-completion.md`, Abschnitt 6.
+Die Assertions sind knapp zusammengefasst; die Testnamen in den Dateien tragen die Fall-ID. „Gegenprobe“ verweist auf die Nummer in [report-tutor-test-completion.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/report-tutor-test-completion.md), Abschnitt 6.
 
 | Regel/Fall-ID | Quelle | Testdatei und Testname | ersetzte Komponente | Assertions | Gate | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ Die Assertions sind knapp zusammengefasst; die Testnamen in den Dateien tragen d
 Alle Produkt-/Browserbelege verwenden kontrollierte Provider; die Rendererfälle
 verwenden zusätzlich die echte gepinnte PlantUML-/JRE-/Fontlaufzeit. Sie belegen
 keine Qualität frei erzeugter Modellvorschläge. Integration und finale Gates
-werden im `docs/proposals/report-tutor-classic-uml.md` nachgewiesen.
+werden im [report-tutor-classic-uml.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/proposals/report-tutor-classic-uml.md) nachgewiesen.
 
 | Qualitätsfall | Konkrete Tests | Geprüfte Regel |
 | --- | --- | --- |

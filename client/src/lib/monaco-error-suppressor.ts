@@ -47,16 +47,11 @@ globalThis.__MONACO_EDITOR_ERROR_HANDLER__ = {
     }
 
     // Let other errors through
-    if (typeof console !== "undefined" && console.error) {
-      console.error(error);
-    }
+    logger.error(`Monaco error: ${String(error)}`);
   },
 };
 
 // Suppress Monaco hitTest errors globally
-const originalError = console.error;
-const originalWarn = console.warn;
-
 const isMonacoHitTestError = (args: unknown[]): boolean => {
   if (args.length === 0) return false;
   
@@ -85,22 +80,6 @@ const isMonacoHitTestError = (args: unknown[]): boolean => {
   }
 
   return isError;
-};
-
-console.error = function (...args: unknown[]) {
-  if (isMonacoHitTestError(args)) {
-    log("Suppressed error via console.error");
-    return;
-  }
-  originalError.apply(console, args);
-};
-
-console.warn = function (...args: unknown[]) {
-  if (isMonacoHitTestError(args)) {
-    log("Suppressed warning via console.warn");
-    return;
-  }
-  originalWarn.apply(console, args);
 };
 
 // Intercept uncaught errors at the earliest point
@@ -152,50 +131,3 @@ globalThis.addEventListener(
   },
   true,
 );
-
-// Remove error overlays if they appear (Replit's runtime error modal)
-if (typeof MutationObserver !== "undefined") {
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      if (mutation.addedNodes.length) {
-        mutation.addedNodes.forEach((node) => {
-          if (node.nodeType === 1) {
-            // Element node
-            const element = node as HTMLElement;
-            const textContent = element.textContent || "";
-            const innerHTML = element.innerHTML || "";
-
-            // Check if this is an error overlay/modal
-            if (
-              textContent.includes("offsetNode") ||
-              innerHTML.includes("offsetNode") ||
-              textContent.includes("_doHitTestWithCaretPositionFromPoint")
-            ) {
-              log("Found Monaco hitTest error overlay, removing:", {
-                class: element.className,
-              });
-              element.remove();
-            }
-          }
-        });
-      }
-    });
-  });
-
-  // Start observing when DOM is ready
-  if (document.body) {
-    log("Attaching MutationObserver to document.body");
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-    });
-  } else {
-    document.addEventListener("DOMContentLoaded", () => {
-      log("Attaching MutationObserver on DOMContentLoaded");
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-    });
-  }
-}

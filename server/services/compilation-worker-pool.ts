@@ -18,7 +18,7 @@ import path, { join } from "node:path";
 import os from "node:os";
 import fs from "node:fs";
 import { Logger } from "@shared/logger";
-import type { CompilationResult } from "./arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 import {
   type CompileRequestPayload,
   type AnyWorkerMessage,

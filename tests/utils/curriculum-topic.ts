@@ -6,7 +6,7 @@ import {
 } from "../../server/services/tutor/curriculum/curriculum-schema";
 
 /**
- * Parses a topic fixture (curriculum/topics) with the schema and checks of the
+ * Parses a topic fixture (tests/fixtures/curriculum/topics) with the schema and checks of the
  * Course Content loader; the loader's own YAML safety rules are tested there.
  */
 export function parseTopic(source: string): CurriculumTopic {

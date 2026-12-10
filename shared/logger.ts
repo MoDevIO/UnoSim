@@ -95,6 +95,10 @@ function determineLogLevel(): LogLevel {
   return level as LogLevel;
 }
 
+function isTestEnvironment(): boolean {
+  return globalThis.process?.env?.NODE_ENV === "test";
+}
+
 function shouldLog(level: LogLevel): boolean {
   const levels: Record<LogLevel, number> = {
     NONE: 0,
@@ -112,6 +116,9 @@ function shouldLog(level: LogLevel): boolean {
  */
 function sanitize(message: string): string {
   return message
+    // One entry stays one line: attacker-controlled values cannot forge further entries
+    .replaceAll("\r", String.raw`\r`)
+    .replaceAll("\n", String.raw`\n`)
     // Tokens und API-Keys (JWT, Bearer, API-Key Parameter)
     .replaceAll(/bearer\s+[-\w.~+/]+=*/gi, "bearer [REDACTED_TOKEN]")
     .replaceAll(/(?:api[-_]?)?key[=:]\s*[-\w.~+/]+=*/gi, "key=[REDACTED_KEY]")
@@ -193,8 +200,9 @@ export class Logger {
     };
 
     // BUFFERING-STRATEGIE:
-    // Debug-Logs gehen in Ring-Buffer (wird nur bei Fehler geflushert)
-    if (level === "DEBUG") {
+    // Im Test gehen Debug-Logs in den Ring-Buffer (wird nur bei Fehler geflushert).
+    // Außerhalb des Tests ist DEBUG ausdrücklich angefordert (LOG_LEVEL=DEBUG) und wird sofort ausgegeben.
+    if (level === "DEBUG" && isTestEnvironment()) {
       debugBuffer.push(entry);
     } else {
       // Error, Warn, Info gehen sofort auf die Konsole (asynchron über console API)

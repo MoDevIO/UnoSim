@@ -79,7 +79,7 @@ function createProvider() {
 }
 
 async function loadTopic(): Promise<CurriculumTopic> {
-  return parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  return parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
 }
 
 async function initialPrompt(

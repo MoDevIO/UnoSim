@@ -6,8 +6,8 @@ import { loadTutorQualityEvaluationScenarios, runTutorQualityCliMain } from "../
 import {
   runTutorQualityEvaluation,
   type TutorQualityEvaluationScenario,
-} from "../../../../../server/services/tutor/evaluation/real-provider-evaluation";
-import type { TutorQualityJudgeInput } from "../../../../../server/services/tutor/evaluation/judge";
+} from "../../../../../tools/tutor-evaluation/real-provider-evaluation";
+import type { TutorQualityJudgeInput } from "../../../../../tools/tutor-evaluation/judge";
 import type { LLMProvider } from "../../../../../server/services/tutor/llm-provider";
 
 /**

@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { canonicalDigest, sha256 } from "../canonical";
+import { canonicalDigest, sha256 } from "../../server/services/tutor/canonical";
 import { TUTOR_QUALITY_JUDGE_PROMPT_REVISION } from "./judge";
-import { tutorTemperatureFor } from "../model-profile";
-import { TUTOR_PROMPT_REVISION } from "../tutor-service";
+import { tutorTemperatureFor } from "../../server/services/tutor/model-profile";
+import { TUTOR_PROMPT_REVISION } from "../../server/services/tutor/tutor-service";
 import { severeFindings, type TutorQualityVerdict } from "./quality-verdict";
 import type {
   TutorQualityCheckOutcome,

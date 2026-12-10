@@ -80,7 +80,7 @@ describe("WebSocket lifecycle through the production route", () => {
       SandboxRunner: class {} as typeof SandboxRunner,
       getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
       shouldSendSimulationEndMessage: () => true,
-      getLastCompiledCode: () => null,
+     
       logger: createLogger(),
       runnerPool: pool as unknown as SandboxRunnerPool,
       trust: { mode: "local" },

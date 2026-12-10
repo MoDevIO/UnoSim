@@ -42,7 +42,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000); // 1 second
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       expect(metrics.serialOutputPerSecond).toBe(5); // chunks per second
       expect(metrics.serialBytesPerSecond).toBe(100); // actual bytes per second
     });
@@ -62,7 +62,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       expect(metrics.serialOutputPerSecond).toBe(100); // 100 chunks per second
       expect(metrics.serialBytesPerSecond).toBe(5000); // 5000 bytes per second
     });
@@ -83,12 +83,12 @@ describe("RegistryManager - Telemetry Metrics", () => {
       manager.setSerialOutputBatcher(mockSerialBatcher);
 
       vi.advanceTimersByTime(1000);
-      let metrics = manager.getPerformanceMetrics();
+      let metrics = manager["getPerformanceMetrics"]();
       expect(metrics.serialOutputPerSecond).toBe(5);
 
       // Counter resets after getPerformanceMetrics (batcher returns 0)
       vi.advanceTimersByTime(1000);
-      metrics = manager.getPerformanceMetrics();
+      metrics = manager["getPerformanceMetrics"]();
       expect(metrics.serialOutputPerSecond).toBe(0);
     });
 
@@ -107,7 +107,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       expect(metrics.serialDroppedBytesPerSecond).toBe(272);
       expect(metrics.serialIntendedBytesPerSecond).toBe(2000);
       expect(metrics.serialBytesPerSecond).toBe(1728);
@@ -128,7 +128,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       expect(metrics.serialOutputPerSecond).toBe(0);
       expect(metrics.serialBytesPerSecond).toBe(0);
       expect(metrics.serialDroppedBytesPerSecond).toBe(0);
@@ -158,7 +158,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
 
       // New interface fields (Phase A)
       expect(metrics).toHaveProperty("timestamp");
@@ -187,7 +187,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       
       expect(metrics.intendedPinChangesPerSecond).toBe(100);
       expect(metrics.actualPinChangesPerSecond).toBe(80);
@@ -203,7 +203,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       
       expect(metrics.avgStatesPerBatch).toBe(20); // 80 actual / 4 batches = 20
     });
@@ -217,7 +217,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       
       expect(metrics.avgStatesPerBatch).toBe(0);
       expect(metrics.batchesPerSecond).toBe(0);
@@ -247,7 +247,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
       vi.advanceTimersByTime(100);
 
       // Should still allow getPerformanceMetrics
-      const metrics = disabledManager.getPerformanceMetrics();
+      const metrics = disabledManager["getPerformanceMetrics"]();
       expect(metrics).toBeDefined();
 
       disabledManager.destroy();
@@ -258,7 +258,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
         enableTelemetry: true,
       });
 
-      const metrics = newManager.getPerformanceMetrics();
+      const metrics = newManager["getPerformanceMetrics"]();
       expect(metrics.serialOutputPerSecond).toBe(0);
       expect(metrics.intendedPinChangesPerSecond).toBe(0);
 
@@ -342,7 +342,7 @@ describe("RegistryManager - Telemetry Metrics", () => {
 
       vi.advanceTimersByTime(1000);
 
-      const metrics = manager.getPerformanceMetrics();
+      const metrics = manager["getPerformanceMetrics"]();
       expect(typeof metrics.intendedPinChangesPerSecond).toBe("number");
       expect(typeof metrics.actualPinChangesPerSecond).toBe("number");
       expect(typeof metrics.droppedPinChangesPerSecond).toBe("number");

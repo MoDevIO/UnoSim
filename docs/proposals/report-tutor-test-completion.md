@@ -57,7 +57,7 @@ Strukturcode-Korrektur: `tests/client/tutor-review-structure.test.ts` ist vorhan
 - `docs/proposals/report-tutor-test-completion.md`, `docs/tutor-test-matrix.md` (neu).
 - Neue Tests: `tests/server/services/tutor/tutor-response-contract.test.ts`, `tests/server/routes/tutor-mocked-dialog.routes.test.ts`, `tests/server/services/tutor/tutor-context-variants.test.ts`, `tests/server/services/tutor/tutor-graphic-question-contract.test.ts`, `tests/client/tutor-graphic-contract.test.tsx`, `tests/client/tutor-review-state-machine.test.ts`, `e2e/tutor-mocked-lifecycle.spec.ts`; Fixture `tests/fixtures/tutor-quality/TQ-REG-002-dice-context.ino`.
 - `vitest.config.ts`: eine Zeile in `serializedHttpUnitTests`.
-- Evaluator (Produktcode): `server/services/tutor/evaluation/judge.ts`, `anchor-corpus.ts`, `anchor-course-content.ts`, `real-provider-evaluation.ts`, `report.ts`, `quality-verdict.ts`, neu `dice-context-fixture.ts`; `scripts/tutor-quality-real-provider-eval.ts` (nur `severeFindings` im Summary); `evals/tutor-quality/anchor-corpus.yaml` (v15 → v16, 7 neue Fälle); `ssot/ssot_function_definition_TutorQualityEvaluation.md` (R-JDG-1/2, R-EVD-1/2/4, R-RSP-4, R-VER-10, Eingabeschema).
+- Evaluator (Produktcode): `tools/tutor-evaluation/judge.ts`, `anchor-corpus.ts`, `anchor-course-content.ts`, `real-provider-evaluation.ts`, `report.ts`, `quality-verdict.ts`, neu `dice-context-fixture.ts`; `scripts/tutor-quality-real-provider-eval.ts` (nur `severeFindings` im Summary); `evals/tutor-quality/anchor-corpus.yaml` (v15 → v16, 7 neue Fälle); `ssot/ssot_function_definition_TutorQualityEvaluation.md` (R-JDG-1/2, R-EVD-1/2/4, R-RSP-4, R-VER-10, Eingabeschema).
 - Neue Evaluator-Tests: `tests/server/services/tutor/evaluation/tutor-judge-extended-evidence.test.ts` (32), `tutor-dialog-regressions.test.ts` (28).
 - Migrierte bestehende Tests: siehe Abschnitt 7.
 - Produktcode außerhalb der Evaluation: **keine Änderung**. Alle Aufgaben-2–6-Tests bestätigten das bestehende Verhalten (kein Produktfehler gefunden, daher keine Reparatur).
@@ -169,7 +169,7 @@ Umgesetzt nach dem Nachbesserungsauftrag (gelöscht, siehe Git-Historie). Die Da
 
 **Geänderte Dateien in der Nachbesserung:**
 
-- `server/services/tutor/evaluation/anchor-corpus.ts`: Historien-`feedback` mit Vertragsgrenze; fremde Historienfelder werden abgelehnt.
+- `tools/tutor-evaluation/anchor-corpus.ts`: Historien-`feedback` mit Vertragsgrenze; fremde Historienfelder werden abgelehnt.
 - `scripts/tutor-quality-real-provider-eval.ts`: `historyEntry` übernimmt `feedback`.
 - `evals/tutor-quality/anchor-corpus.yaml`: v17. `TQ-DICE-OBJECTION` sendet die Falschbehauptung als Feedback, und der Fakt zitiert sie.
 - SSOT: `HistoryEntry`, R-TURN-6.

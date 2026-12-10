@@ -4,7 +4,8 @@ import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { Logger } from "@shared/logger";
-import { ParserMessage, IOPinRecord } from "@shared/schema";
+import type { IOPinRecord } from "@shared/schema";
+import type { CompilationError, CompilationResult } from "@shared/compilation-result";
 import { CodeParser } from "@shared/code-parser";
 import type { SourceProject } from "@shared/source-project";
 import { detectSketchEntrypoints } from "@shared/utils/sketch-validation";
@@ -12,7 +13,6 @@ import { getFastTmpBaseDir } from "@shared/utils/temp-paths";
 import { reservedNamesValidator } from "@shared/reserved-names-validator";
 import { getUnifiedGatekeeper, TaskPriority } from "./unified-gatekeeper";
 import { ProcessExecutor } from "./process-executor";
-import { type CompilationError } from "./compiler/compiler-output-parser";
 import { config } from "../config";
 import { resolvePathWithinRoot } from "../security/safe-paths";
 import {
@@ -40,9 +40,6 @@ import { readToolchainInfo } from "./compiler/toolchain-info";
 import { SKETCH_FILE_MACRO_PROPERTY } from "./compiler/library-build-flags";
 import type { ResolvedLibrary } from "@shared/libraries";
 
-// Re-export for backwards compatibility
-export type { CompilationError } from "./compiler/compiler-output-parser";
-
 function buildCompileSourceProject(
   code: string,
   headers: Array<{ name: string; content: string }> = [],
@@ -51,22 +48,6 @@ function buildCompileSourceProject(
   const files: Record<string, string> = { [entryFile]: code };
   for (const header of headers) files[header.name] = header.content;
   return { entryFile, files };
-}
-
-export interface CompilationResult {
-  success: boolean;
-  output: string;
-  // raw stderr text for backwards compatibility and debugging
-  stderr?: string;
-  // structured list of errors/warnings from the compiler
-  errors: CompilationError[];
-  binary?: Buffer;
-  arduinoCliStatus: "idle" | "compiling" | "success" | "error";
-  // gccStatus removed – it was deprecated and is no longer populated
-  parserMessages?: ParserMessage[]; // Parser validation messages
-  ioRegistry?: IOPinRecord[]; // I/O Registry for visualization
-  /** Flash image of a successful build for a catalog board (plan E5); the route decides whether it is delivered. */
-  artifact?: SimulationArtifact;
 }
 
 export interface CompileRequestOptions {

@@ -2,16 +2,16 @@ import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAnchorCourseContent } from "../../../../../server/services/tutor/evaluation/anchor-course-content";
+import { createAnchorCourseContent } from "../../../../../tools/tutor-evaluation/anchor-course-content";
 import {
   CountingProvider,
   MAX_TUTOR_QUALITY_CALLS,
   MAX_TUTOR_QUALITY_SAMPLES,
   runTutorQualityEvaluation,
   type TutorQualityEvaluationScenario,
-} from "../../../../../server/services/tutor/evaluation/real-provider-evaluation";
+} from "../../../../../tools/tutor-evaluation/real-provider-evaluation";
 import { sha256 } from "../../../../../server/services/tutor/canonical";
-import { createTutorQualityRunManifest } from "../../../../../server/services/tutor/evaluation/report";
+import { createTutorQualityRunManifest } from "../../../../../tools/tutor-evaluation/report";
 import { TutorProviderError, type LLMProvider } from "../../../../../server/services/tutor/llm-provider";
 
 const temporaryDirectories: string[] = [];

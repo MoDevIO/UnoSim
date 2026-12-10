@@ -248,7 +248,7 @@ annotation is stripped or hidden deterministically, keeps valid Examples
 usable, and invalidates the complete repository Tutor capability; no partial
 Tutor bundle or teacher metadata may leak to the student.
 
-The old separate Tutor source is superseded. The in-tree curriculum files are
+The old separate Tutor source is superseded. The curriculum files under tests/fixtures/ are
 fixtures and authoring examples only. The normative details are in
 [ssot_function_definition_CourseContent.md](../ssot/ssot_function_definition_CourseContent.md),
 [adr/0006-unified-course-content-and-tutor-strategy.md](adr/0006-unified-course-content-and-tutor-strategy.md),

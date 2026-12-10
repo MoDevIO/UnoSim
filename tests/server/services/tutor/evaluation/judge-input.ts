@@ -1,4 +1,4 @@
-import { judgeEvidence, type TutorQualityJudgeInput } from "../../../../../server/services/tutor/evaluation/judge";
+import { judgeEvidence, type TutorQualityJudgeInput } from "../../../../../tools/tutor-evaluation/judge";
 
 /**
  * The Judge input of a transcript, or undefined when no Judge call happens. Production reads the reason from

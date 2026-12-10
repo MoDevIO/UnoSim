@@ -31,7 +31,7 @@ export function useSimulatorSerialPanel(params: {
   const handleSerialSend = useCallback(
     (message: string, port = 0) => {
       if (params.capabilities && !params.capabilities.canUseRealtimeControls) return;
-      if (!ensureBackendConnected("Serial senden")) return;
+      if (!ensureBackendConnected("Send serial input")) return;
 
       if (simulationStatus !== "running") {
         toast({

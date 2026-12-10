@@ -200,7 +200,9 @@ ein- und ausblenden kannst.
 Der Tutor nutzt ein Sprachmodell über KI:connect.nrw und braucht dafür deinen
 **persönlichen KI:connect-API-Key**. Den Key bekommst du über deine Schule oder
 Hochschule. Ein anderer Anbieter oder ein anderer Zugang ist derzeit nicht
-möglich; ohne KI:connect-Key steht der Tutor nicht zur Verfügung. Die
+möglich; ohne KI:connect-Key steht der Tutor nicht zur Verfügung. Für Fragen,
+Rückmeldungen und Hilfen wird dein aktueller Sketch an KI:connect.nrw
+übertragen. Die
 Unterstützung weiterer Anbieter ist in
 [Issue #243](https://github.com/MoDevIO/UnoSim/issues/243) geplant.
 

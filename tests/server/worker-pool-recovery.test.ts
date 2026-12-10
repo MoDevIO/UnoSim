@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CompilationResult } from "../../server/services/arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 
 const { FakeWorker, fakeWorkers } = vi.hoisted(() => {
   type Handler = (value: unknown) => void;

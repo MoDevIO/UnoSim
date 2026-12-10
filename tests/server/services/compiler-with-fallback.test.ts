@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import type { CompilationResult } from "../../../server/services/arduino-compiler";
+import type { CompilationResult } from "@shared/compilation-result";
 
 // Mock the config module so we can change serverMode per test
 const { mockConfig } = vi.hoisted<{ mockConfig: { serverMode: string; compilation: { workerCount: number } } }>(() => ({

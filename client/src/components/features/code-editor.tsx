@@ -5,6 +5,7 @@ import { useEventCallback } from "@/hooks/use-event-callback";
 // Import the editor API directly; the package root pulls every Monaco language.
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { Logger } from "@shared/logger";
+import { testHooksEnabled } from "@/lib/test-hooks";
 
 const logger = new Logger("CodeEditor");
 
@@ -289,7 +290,7 @@ export function CodeEditor({
         const lh = baseLh * scale;
         return { fs, lh };
       } catch (e) {
-        console.warn("computeUi failed", e);
+        logger.warn(`computeUi failed ${String(e)}`);
         return { fs: 16, lh: 20 };
       }
     };
@@ -337,7 +338,7 @@ export function CodeEditor({
     editorRef.current = editor;
 
     // E2E TEST HOOK: Expose the editor instance globally for Playwright
-    if (globalThis.window !== undefined) {
+    if (globalThis.window !== undefined && testHooksEnabled()) {
       // Only expose the first editor (or last, if multiple)
       globalThis.__MONACO_EDITOR__ = editor;
     }
@@ -355,7 +356,7 @@ export function CodeEditor({
           editor.layout();
         } catch {}
       } catch (err) {
-        console.warn("Monaco initial rAF sync failed", err);
+        logger.warn(`Monaco initial rAF sync failed ${String(err)}`);
       }
     });
 
@@ -407,7 +408,7 @@ export function CodeEditor({
             if (!model) return;
             insertTextAtLineInEditor(editor, model, line, text);
           } catch (err) {
-            console.error("Insert text at line failed:", err);
+            logger.error(`Insert text at line failed: ${String(err)}`);
           }
         },
         insertSuggestionSmartly: (
@@ -421,7 +422,7 @@ export function CodeEditor({
             const insertLine = resolveSmartInsertLine(editor, model, text);
             insertSuggestionAtLine(editor, model, insertLine, text);
           } catch (err) {
-            console.error("Insert suggestion smartly failed:", err);
+            logger.error(`Insert suggestion smartly failed: ${String(err)}`);
           }
         },
         copy: () => {
@@ -505,7 +506,7 @@ export function CodeEditor({
           } catch {}
         }
       } catch (err) {
-        console.warn("onScale failed", err);
+        logger.warn(`onScale failed ${String(err)}`);
       }
     };
 

@@ -42,7 +42,6 @@ describe("compiler.routes - board selection", () => {
       compilationCache: new Map(),
       hashCode: vi.fn((code: string) => `hash_${code}`),
       CACHE_TTL: 1000,
-      setLastCompiledCode: vi.fn(),
       logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
       disableRateLimit: true,
       offeredBoards: () => offered,
