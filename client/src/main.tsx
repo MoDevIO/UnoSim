@@ -115,7 +115,7 @@ if (globalThis.window !== undefined && testHooksEnabled()) {
       await sleep(200);
     }
     if (lastErr) {
-      logger.warn(`setEditorContent failed (editor not ready): ${String(lastErr)}`);
+      logger.warn(`setEditorContent failed (editor not ready): ${lastErr instanceof Error ? lastErr.message : "unknown error"}`);
     }
     return false;
   };
