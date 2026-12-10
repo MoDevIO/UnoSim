@@ -1,16 +1,15 @@
 name: CI (Quality Gate & Coverage)
 
 on:
-  # feature/browser-emulation integrates V2; its work-package PRs need the same gates as main.
   push:
-    branches: [main, feature/browser-emulation]
+    branches: [main]
   pull_request:
-    branches: [main, feature/browser-emulation]
+    branches: [main]
 
 permissions:
   contents: read
 
-# A new push to a PR cancels the superseded run; runs on main and feature/browser-emulation always finish.
+# A new push to a PR cancels the superseded run; runs on main always finish.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -81,6 +80,7 @@ jobs:
       - run: npm run check:tutor-uml-runtime
       - run: npm run check:node-version
       - run: npm run check
+      - run: npm run test:installer-args
       - name: Script tests and dead-code gate (knip, reviewed baseline)
         run: |
           npm run test:knip
@@ -104,13 +104,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # JOB 1: Schnellläufer (Unit Tests, Linting, TypeCheck)
+  # JOB 1: Fast checks (unit tests, lint, type check); read-only, publishes coverage as an artifact
   build-and-test:
     name: Lint & Unit Tests
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pages: write
     steps:
       - uses: actions/checkout@v7
 
@@ -136,30 +133,22 @@ jobs:
 
       - name: Copy Coverage Summary
         run: |
-          # Sicherstellen, dass das Zielverzeichnis existiert
           mkdir -p coverage/lcov-report
-
-          # Debugging: Zeige wo die Dateien wirklich liegen
-          echo "Searching for coverage files..."
-          find coverage -name "coverage-summary.json"
-
-          # Kopieren mit Pfad-Prüfung
-          if [ -f "coverage/coverage-summary.json" ]; then
-            cp coverage/coverage-summary.json coverage/lcov-report/coverage-summary.json
-          elif [ -f "server/coverage/coverage-summary.json" ]; then
-            cp server/coverage/coverage-summary.json coverage/lcov-report/coverage-summary.json
-          else
-            echo "Error: coverage-summary.json not found!"
+          if [ ! -f coverage/coverage-summary.json ]; then
+            echo "Error: coverage/coverage-summary.json not found!"
             exit 1
           fi
+          cp coverage/coverage-summary.json coverage/lcov-report/coverage-summary.json
 
-      - name: Deploy Coverage to GitHub Pages
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-        uses: peaceiris/actions-gh-pages@v4
+      # The job has no write rights; deploy-coverage publishes this artifact after a push to main.
+      - name: Upload coverage report
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./coverage/lcov-report
-          publish_branch: gh-pages
+          name: coverage-report
+          path: coverage/lcov-report
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Upload unit test metrics
         if: always()
@@ -172,7 +161,31 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # JOB 2: Browser-End-to-End-Tests
+  # JOB 1b: Publish the coverage report to GitHub Pages. The only job with write rights: it runs
+  # no repository code, only the downloaded report. force_orphan keeps gh-pages at one commit.
+  deploy-coverage:
+    name: Publish coverage
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download coverage report
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: coverage-report
+          path: coverage-report
+
+      - name: Deploy Coverage to GitHub Pages
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./coverage-report
+          publish_branch: gh-pages
+          force_orphan: true
+
+  # JOB 2: Browser end-to-end tests
   e2e-tests:
     name: Playwright E2E
     # No `needs: build-and-test`: the job builds the client itself, and waiting for the unit job put
@@ -247,7 +260,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # JOB 3: Echte Arduino-CLI-Integration, getrennt vom schnellen Unit-Gate
+  # JOB 3: Real Arduino CLI integration, separate from the fast unit gate
   toolchain-tests:
     name: Arduino Toolchain Integration
     runs-on: ubuntu-latest
@@ -291,7 +304,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # JOB 4: Sandbox-Integration mit eigenem Docker-Budget
+  # JOB 4: Sandbox integration with its own Docker budget
   docker-tests:
     name: Docker Sandbox Integration
     runs-on: ubuntu-latest
@@ -308,10 +321,10 @@ jobs:
         run: npm ci
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build Sandbox Image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: Dockerfile.sandbox
@@ -321,7 +334,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Build Compile Sandbox Image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: Dockerfile.compile-sandbox
@@ -342,7 +355,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # JOB 5: Produktionspfad hinter dem Gateway (echtes Production-Image, Gateway-Modus)
+  # JOB 5: Production path behind the gateway (real production image, gateway mode)
   deployment-tests:
     name: Production Gateway Deployment
     runs-on: ubuntu-latest
@@ -361,10 +374,10 @@ jobs:
         run: npm ci
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build Sandbox Image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: Dockerfile.sandbox
@@ -374,7 +387,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Build Compile Sandbox Image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: Dockerfile.compile-sandbox
@@ -384,7 +397,7 @@ jobs:
           cache-to: type=gha,scope=compile-sandbox,mode=max
 
       - name: Build Production Image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           file: Dockerfile
