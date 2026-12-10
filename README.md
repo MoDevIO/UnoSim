@@ -26,12 +26,10 @@ and an interactive Arduino Preview for sketches.
 ## Preview
 
 <p align="center">
-   <img src="./screenshots/screen1.png" alt="UnoSim Interface" width="48%" style="display:inline-block; margin-right:2%;" />
-   <img src="./screenshots/screen2.png" alt="UnoSim with Example loaded" width="48%" style="display:inline-block;" />
+   <img src="./e2e/visual-full-context.spec.ts-snapshots/01-serial-hello-world-context-linux.png" alt="A running sketch: code editor, Serial Monitor with the output of Serial.println, and the Arduino Uno board" width="48%" style="display:inline-block; margin-right:2%;" />
+   <img src="./e2e/visual-full-context.spec.ts-snapshots/05-io-registry-mapping-context-linux.png" alt="The I/O registry lists the programmed pins; pin 6 is marked as a conflict between INPUT and OUTPUT" width="48%" style="display:inline-block;" />
 </p>
-<p align="center">
-   <img src="./screenshots/screen3.png" alt="UnoSim Arduino Preview" width="48%" style="display:inline-block;" />
-</p>
+<p align="center"><sub>Screenshots are the maintained visual baselines of the E2E suite.</sub></p>
 
 ## Features
 
@@ -54,7 +52,7 @@ and an interactive Arduino Preview for sketches.
 - **Backend**: Node.js (TypeScript), Express, WebSocket support
 - **Emulation**: avr8js (ATmega328P, ATmega2560, ATtiny85) in a Web Worker, packaged as the workspace package `@unosim/avr-emulator`
 - **Editor**: Monaco Editor
-- **Testing**: Vitest with React Testing Library
+- **Testing**: Vitest with React Testing Library, Playwright for the end-to-end tests
 - **Build Tools**: Vite, esbuild
 
 ## Development setup
