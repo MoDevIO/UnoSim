@@ -25,6 +25,8 @@ import { config } from "../config";
 
 /** How long a pause waits for the runtime to confirm its frozen clock, like a docker control command. */
 const TIME_FREEZE_TIMEOUT_MS = 5000;
+/** How long a failed Docker check is trusted before the next run checks again. */
+const NEGATIVE_DOCKER_CHECK_TTL_MS = 30_000;
 
 type ControlOutcome = { code: number | null; error?: Error | null };
 
@@ -65,7 +67,8 @@ export class SandboxRunner {
 
   private dockerAvailable = false;
   private dockerImageBuilt = false;
-  private dockerChecked = false;
+  /** When the Docker check last ran; null before the first one. */
+  private dockerCheckedAt: number | null = null;
   private tempDirCreated = false;
 
   private get state(): SimulationState { return this.executionState?.state ?? SimulationState.STOPPED; }
@@ -192,12 +195,19 @@ export class SandboxRunner {
     return this.executionManager.runSketch(options, this.executionState);
   }
 
+  /** A positive result stays valid; a negative one (a slow `docker info`, a missing image) only for a short time. */
+  private isDockerCheckCurrent(): boolean {
+    if (this.dockerCheckedAt === null) return false;
+    if (config.serverMode === "local" || (this.dockerAvailable && this.dockerImageBuilt)) return true;
+    return Date.now() - this.dockerCheckedAt < NEGATIVE_DOCKER_CHECK_TTL_MS;
+  }
+
   private async ensureDockerChecked(): Promise<void> {
-    if (this.dockerChecked) return;
+    if (this.isDockerCheckCurrent()) return;
     if (config.serverMode === "local") {
       this.dockerAvailable = false;
       this.dockerImageBuilt = false;
-      this.dockerChecked = true;
+      this.dockerCheckedAt = Date.now();
       return;
     }
     
@@ -208,7 +218,7 @@ export class SandboxRunner {
       this.dockerAvailable = false;
       this.dockerImageBuilt = false;
     } finally {
-      this.dockerChecked = true;
+      this.dockerCheckedAt = Date.now();
     }
   }
 
