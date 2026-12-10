@@ -86,6 +86,10 @@ function setupFontScaleShortcuts() {
 setupFontScaleShortcuts();
 
 
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : "unknown error";
+}
+
 // E2E TEST HOOK: Add a global setEditorContent function for Playwright
 if (globalThis.window !== undefined && testHooksEnabled()) {
   globalThis.setEditorContent = async function (code: string, maxRetries: number = 50) {
@@ -115,7 +119,7 @@ if (globalThis.window !== undefined && testHooksEnabled()) {
       await sleep(200);
     }
     if (lastErr) {
-      logger.warn(`setEditorContent failed (editor not ready): ${lastErr instanceof Error ? lastErr.message : "unknown error"}`);
+      logger.warn(`setEditorContent failed (editor not ready): ${describeError(lastErr)}`);
     }
     return false;
   };
