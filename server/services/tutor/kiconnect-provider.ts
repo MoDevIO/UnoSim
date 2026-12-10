@@ -270,7 +270,11 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
 
   async listModels(credential: string, signal?: AbortSignal): Promise<readonly string[]> {
     const cached = this.modelLists.get(credential);
-    if (cached) return cached;
+    if (cached) {
+      // The diagnostics of each request name the models the provider listed for it, also when the list is reused.
+      reportTutorModelList(cached);
+      return cached;
+    }
     return withProviderTimeout(signal, async (providerSignal) => {
       const response = await fetch(`${this.baseUrl}/models`, {
         headers: { Authorization: `Bearer ${credential}` },
