@@ -8,7 +8,13 @@
 import { createHash } from "node:crypto";
 import { mkdir, open, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { Logger } from "../../../shared/logger.ts";
 import type { ResolvedLibrary } from "../../../shared/libraries.ts";
+
+const logger = new Logger("CompileWorkerUtils");
+
+/** A core-cache lock older than this belongs to a compile that died. */
+const DEFAULT_STALE_LOCK_MS = 5 * 60_000;
 
 /** What identifies a resolved library package in caches and the build identity: name, version and checksum, no path. */
 export function libraryIdentity(entry: ResolvedLibrary): string {
@@ -77,12 +83,34 @@ export async function checkBinaryExists(
 }
 
 /**
+ * Remove a lock file whose mtime is older than staleAfterMs.
+ * Returns true when the lock was removed (or vanished) and acquiring can be retried at once.
+ */
+async function removeStaleLock(lockPath: string, staleAfterMs: number): Promise<boolean> {
+  let ageMs: number;
+  try {
+    ageMs = Date.now() - (await stat(lockPath)).mtimeMs;
+  } catch (error) {
+    // The holder released it between open() and stat().
+    if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return true;
+    throw error;
+  }
+  if (ageMs <= staleAfterMs) return false;
+
+  await rm(lockPath, { force: true });
+  logger.warn(`Removed stale core cache lock ${lockPath} (age ${Math.round(ageMs / 1000)}s)`);
+  return true;
+}
+
+/**
  * Acquire a file-based lock with polling and timeout.
+ * A lock older than staleAfterMs is treated as left behind by a crashed compile and removed.
  */
 export async function acquireCoreCacheLock(
   lockPath: string,
   timeoutMs: number = 120000,
   pollIntervalMs: number = 50,
+  staleAfterMs: number = DEFAULT_STALE_LOCK_MS,
 ): Promise<{ acquired: boolean; waitedMs: number }> {
   const start = Date.now();
 
@@ -96,6 +124,7 @@ export async function acquireCoreCacheLock(
       if ((error as NodeJS.ErrnoException | null)?.code !== "EEXIST") {
         throw error;
       }
+      if (await removeStaleLock(lockPath, staleAfterMs)) continue;
     }
 
     await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));

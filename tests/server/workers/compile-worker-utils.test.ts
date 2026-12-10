@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { join } from "node:path";
-import { mkdir, writeFile, rm, stat } from "node:fs/promises";
+import { mkdir, writeFile, rm, stat, utimes } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import {
   normalizeLibraries,
@@ -192,6 +192,41 @@ describe("acquireCoreCacheLock", () => {
     const result = await acquireCoreCacheLock(lockPath, 1000, 10);
     expect(result.acquired).toBe(true);
     expect(result.waitedMs).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("acquireCoreCacheLock - stale locks", () => {
+  async function ageLock(lockPath: string, ageMs: number): Promise<void> {
+    const then = new Date(Date.now() - ageMs);
+    await utimes(lockPath, then, then);
+  }
+
+  it("takes over a lock left behind ten minutes ago", async () => {
+    const lockPath = join(TEST_BASE, "stale.lock");
+    await writeFile(lockPath, "dead-process");
+    await ageLock(lockPath, 10 * 60_000);
+
+    const result = await acquireCoreCacheLock(lockPath, 5000);
+    expect(result.acquired).toBe(true);
+    expect(result.waitedMs).toBeLessThan(1000);
+  });
+
+  it("keeps waiting for a fresh lock", async () => {
+    const lockPath = join(TEST_BASE, "fresh.lock");
+    await writeFile(lockPath, "live-process");
+
+    const result = await acquireCoreCacheLock(lockPath, 200, 10);
+    expect(result.acquired).toBe(false);
+  });
+
+  it("does not remove a lock younger than staleAfterMs", async () => {
+    const lockPath = join(TEST_BASE, "young.lock");
+    await writeFile(lockPath, "live-process");
+    await ageLock(lockPath, 60_000);
+
+    const result = await acquireCoreCacheLock(lockPath, 100, 10, 5 * 60_000);
+    expect(result.acquired).toBe(false);
+    expect(await checkFileExists(lockPath)).toBe(true);
   });
 });
 
