@@ -21,6 +21,7 @@ const CodeEditor = lazy(() =>
 
 import type { BoardId } from "@shared/boards";
 import type { LibraryRequirement } from "@shared/libraries";
+import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 interface UseSimulatorUIStateParams {
   boardId?: BoardId;
@@ -251,9 +252,11 @@ export function useSimulatorUIState({
         {libraryHints}
         {librariesDialog}
         <div className="flex-1 min-h-0 w-full">
-          <Suspense fallback={<LoadingPlaceholder />}>
-            <CodeEditor value={code} onChange={setCode} editorRef={editorRef} />
-          </Suspense>
+          <PanelErrorBoundary name="Code editor">
+            <Suspense fallback={<LoadingPlaceholder />}>
+              <CodeEditor value={code} onChange={setCode} editorRef={editorRef} />
+            </Suspense>
+          </PanelErrorBoundary>
         </div>
       </>
     ),
