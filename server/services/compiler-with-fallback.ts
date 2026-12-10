@@ -75,8 +75,10 @@ export class CompilerWithFallback {
         // A full pool is backpressure: compiling on the main thread instead would
         // add a second compile budget on top of the busy workers.
         if (error instanceof CompileCapacityError) throw error;
-        // Pool failed to compile (e.g., workers not operational) - fall back to direct compiler
-        // This is an expected fallback path when workers are unavailable
+        // A failing compile in a working pool is that compile's error: running it again on the
+        // main thread would bypass the worker isolation.
+        if (this.pool.isOperational()) throw error;
+        // The workers are unavailable: the direct compiler is the expected fallback.
         if (!this.directCompiler) {
           throw new Error("Neither pool nor direct compiler available");
         }
