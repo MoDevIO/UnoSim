@@ -89,7 +89,6 @@ function createMockDeps(overrides: Partial<any> = {}): any {
     compilationCache: new Map(),
     hashCode: vi.fn((code: string) => `hash_${code.slice(0, 10)}`),
     CACHE_TTL: 5 * 60 * 1000,
-    setLastCompiledCode: vi.fn(),
     logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
     compileRateLimiter: { checkLimit: vi.fn(() => ({ allowed: true })) },
     ...overrides,
@@ -213,7 +212,6 @@ describe("compiler.routes - /api/compile", () => {
       undefined,
       { fqbn: undefined, libraries: undefined },
     );
-    expect(deps.setLastCompiledCode).toHaveBeenCalledWith("student-a", "void setup(){}");
   });
 
   it("forwards an explicit logical entryFile and nested header paths", async () => {
@@ -343,7 +341,6 @@ describe("compiler.routes - /api/compile", () => {
     });
     await post(baseUrl, "/api/compile", { code: "bad_code" });
     expect(deps.compilationCache.size).toBe(0);
-    expect(deps.setLastCompiledCode).not.toHaveBeenCalled();
   });
 
   it("handles compiler exceptions", async () => {

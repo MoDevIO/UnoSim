@@ -238,7 +238,6 @@ type SimulationDeps = {
   };
   getSimulationAdmissionController?: () => SimulationAdmissionController;
   shouldSendSimulationEndMessage: (compileFailed: boolean) => boolean;
-  getLastCompiledCode: (subject: string) => string | null;
   logger: Logger;
   runnerPool?: ReturnType<typeof getSandboxRunnerPool>;
   trust: TrustConfig;
@@ -260,7 +259,6 @@ export function registerSimulationWebSocket(
   const {
     getSimulationRateLimiter,
     shouldSendSimulationEndMessage,
-    getLastCompiledCode,
     logger,
     runnerPool,
   } = deps;
@@ -635,15 +633,11 @@ export function registerSimulationWebSocket(
       return null;
     }
 
-    // Use per-client code from the WS message if provided (multi-client isolation),
-    // Deprecated compatibility fallback. New clients send code per session;
-    // remove this branch at the next protocol-major release.
+    // The client sends the code of this run with every start (multi-client isolation).
     const code =
-      "code" in data &&
-      typeof data.code === "string" &&
-      data.code.trim().length > 0
+      "code" in data && typeof data.code === "string" && data.code.trim().length > 0
         ? data.code
-        : getLastCompiledCode(clientState.subject);
+        : undefined;
     if (!code) {
       sendMessageToClient(ws, {
         type: WSMessageType.SERIAL_OUTPUT,

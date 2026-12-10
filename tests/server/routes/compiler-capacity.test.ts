@@ -22,7 +22,6 @@ describe("/api/compile at compile capacity", () => {
       compilationCache: new Map(),
       hashCode: (code: string) => code,
       CACHE_TTL: 0,
-      setLastCompiledCode: vi.fn(),
       logger: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
     });
     server = app.listen(0, "127.0.0.1");

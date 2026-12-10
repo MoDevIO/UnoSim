@@ -84,8 +84,8 @@ statusRouter.get("/api/status", (_req, res) => {
       },
       compile: compileCapacity,
     },
-    // Legacy fields remain for clients that have not migrated to capacity.*.
-    compileWorkers: workers.max,
+    // compileSlots and compileWorkerPool stay: the client's health check, the external status event and the
+    // capacity scripts read them.
     compileSlots: {
       active: sandboxStart.activeCount,
       queued: sandboxStart.queueLength,
@@ -153,19 +153,5 @@ statusRouter.get("/api/status", (_req, res) => {
       runnerCapacity: poolStats.maxRunners,
       processMetrics,
     }),
-    /** @deprecated Use capacity.simulation instead. */
-    pool: {
-      total: poolStats.totalRunners,
-      available: poolStats.availableRunners,
-      inUse: poolStats.inUseRunners,
-      queued: poolStats.queuedRequests,
-      max: poolStats.maxRunners,
-    },
-    /** @deprecated Use capacity.sandboxStart instead. */
-    compile: {
-      active: sandboxStart.activeCount,
-      queued: sandboxStart.queueLength,
-      maxConcurrent: config.capacity.sandboxStartMaxConcurrent,
-    },
   });
 });

@@ -490,12 +490,11 @@ export class ExecutionManager {
 
     // Track compile metrics
     const compileStartTime = Date.now();
-    let compileTimedOut = false;
-    
+
     // Release the startup slot as soon as the sandbox reaches runtime or errors,
     // freeing the slot for the next waiting start.
     const wrappedOnCompileSuccess = () => {
-      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, compileTimedOut);
+      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, false);
       if (config.nodeEnv === "test" && config.capacityTestRunId) {
         sandboxStartWaitSamplesTracker.record(config.capacityTestRunId, queueWaitTimeMs);
       }
@@ -503,7 +502,7 @@ export class ExecutionManager {
       onCompileSuccess?.();
     };
     const wrappedOnCompileError = (err: string) => {
-      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, false, compileTimedOut);
+      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, false, false);
       if (config.nodeEnv === "test" && config.capacityTestRunId) {
         sandboxStartWaitSamplesTracker.record(config.capacityTestRunId, queueWaitTimeMs);
       }
@@ -632,7 +631,6 @@ export class ExecutionManager {
     // Track compile metrics for local execution (no queue wait)
     const queueWaitTimeMs = 0;
     const compileStartTime = Date.now();
-    let compileTimedOut = false;
 
     try {
       state.isCompiling = true;
@@ -644,7 +642,7 @@ export class ExecutionManager {
       }
       
       // Compile success
-      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, compileTimedOut);
+      compileMetricsTracker.recordCompileComplete(compileStartTime, queueWaitTimeMs, true, false);
 
       if (state.pendingCleanup || state.processKilled || state.state === SimulationState.STOPPED) {
         this.filesystemHelper.markTempDirForCleanup(this.extractFilesystemState(state));
