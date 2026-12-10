@@ -2,7 +2,7 @@
 
 > **Nicht normativ.** Die einzige Stelle für alles Offene: priorisierte
 > Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und Wartung.
-> Stand 2026-12-07. Erledigte Punkte werden aus
+> Stand 2026-12-10. Erledigte Punkte werden aus
 > dieser Liste entfernt (Verlauf: `git log`, [CHANGELOG.md](../CHANGELOG.md),
 > [archive/refactoring/REFACTORING_OPL.md](archive/refactoring/REFACTORING_OPL.md)).
 > Die Tabellen ab „Produktentscheidungen“ wurden zuletzt am 2026-10-11
@@ -10,7 +10,9 @@
 > die Auswahl und Reihenfolge oben ist vom 2026-12-05.
 > Normative Verträge bleiben ADRs und SSOTs.
 
-Kein offener Punkt ist mit Risiko „hoch“ bewertet.
+Kein Punkt in den Tabellen unten ist mit Risiko „hoch“ bewertet. Die
+verifizierten Fehler des Audits vom 2026-12-10 stehen im Arbeitsplan
+`QA-2026-12` (Rang 1).
 
 Statuswerte: `BLOCKED_DECISION` (wartet auf eine Entscheidung) · `DEFERRED`
 (bewusst zurückgestellt) · `OPEN` (entschieden, noch nicht umgesetzt) ·
@@ -23,21 +25,22 @@ Vorschlag, keine Entscheidung.
 
 | Rang | ID | Was zu tun ist | Aufwand | Warum jetzt |
 |---|---|---|---|---|
-| 1 | P7.3-PILOT | Nach dem Tag `v2.0.0-beta.3` alle Instanzen darauf aktualisieren (ältere lehnen die aktuellen Tutor-Inhalte ab), vorher die Kapazität auf dem Server messen ([human-tests.md, Teile 7 und 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0,5 Tage + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
-| 2 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
-| 3 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
-| 4 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
-| 5 | IDEEN | [Ideen](#ideen) und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Neue Funktionen sollen auf Erfahrungen aus dem Unterricht aufbauen |
+| 1 | QA-2026-12 | Arbeitsplan aus [QUALITY_AUDIT.md](QUALITY_AUDIT.md), Abschnitt 6: 46 Aufgaben (`QA-01`–`QA-46`) in drei Stufen (tief hängende Früchte, Sauberkeit, Rest nach Wichtigkeit), so beschrieben, dass eine Agenten-Session sie ohne Rückfragen abarbeitet; dazu die Entscheidungen D-1–D-7 und die Aufgaben für Menschen H-1–H-5 | Stufe 1 ≈ 5 Tage, alle Stufen ≈ 35 Tage | Stufe 1 behebt verifizierte Fehler, die im Unterricht auffallen (Serial-Anzeige bei 9600 Baud, Compile-Lock nach Neustart, wachsender Speicher, Board ohne Tastatur); vor dem Pilot-Update sinnvoll |
+| 2 | P7.3-PILOT | Nach dem Tag `v2.0.0-beta.3` alle Instanzen darauf aktualisieren (ältere lehnen die aktuellen Tutor-Inhalte ab), vorher die Kapazität auf dem Server messen ([human-tests.md, Teile 7 und 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0,5 Tage + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
+| 3 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
+| 4 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
+| 5 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
+| 6 | IDEEN | [Ideen](#ideen) und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Neue Funktionen sollen auf Erfahrungen aus dem Unterricht aufbauen |
 
 Erledigt seit dem Audit vom 2026-11-30 und deshalb nicht mehr offen:
 `QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `R10-HANDSHAKE` (#426), `D5` (#427), `T3` (#428), `D4` (#429), `D1` (#430), Parser-Muster von `PARSER-COST` (#425), `QA-PROXY`/`R10-PROXY` (#405),
 `QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs`-Override,
 `SimulationControls`, `sonar.sourceEncoding`, Tests für `error-boundary` und
-`safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), Zeitbudget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)). Nicht neu geprüft: Puffer des Bundle-Budgets nach #400.
+`safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), Zeitbudget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)). Puffer des Bundle-Budgets nach #400, gemessen am 2026-12-09: 693.517 von 745.000 Byte.
 
 ## Sicherheit und Verträge
 
-Kein Punkt offen. Das Restrisiko des lokalen Profils (Compile ohne Sandbox, ADR 0010) steht in [SECURITY.md](SECURITY.md).
+Die Härtungen aus dem Audit vom 2026-12-10 stehen im Arbeitsplan `QA-2026-12` (u. a. `QA-06`, `QA-10`, `QA-28`, `QA-29`). Das Restrisiko des lokalen Profils (Compile ohne Sandbox, ADR 0010) steht in [SECURITY.md](SECURITY.md).
 
 ## Produktentscheidungen
 
@@ -121,7 +124,7 @@ Beleg, Verfahren oder Vertrag ist und nicht Aufgabe:
 |---|---|---|
 | [proposals/human-tests.md](proposals/human-tests.md) | Schritt-für-Schritt-Anleitungen zu den `HUMAN`-Punkten | Verfahren mit Befehlen, zu lang für eine Liste; wird mit dem Browser-Emulationsplan gelöscht |
 | [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan und Verlauf der Browser-Emulation | Historie mit PR-Belegen; wird nach Abschluss gelöscht |
-| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-11-30 | Momentaufnahme; sein Handlungsplan ist erledigt (`PKG-NAME` mit #422) |
+| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-12-10 mit Arbeitsplan `QA-01`–`QA-46`, Entscheidungen D-1–D-7 und Aufgaben für Menschen H-1–H-5 | Aufgaben mit Anleitung und Prüfschritten, zu lang für diese Liste; der Stand steht in den PRs (`QA-xx` im Titel) |
 | [adr/](adr/), [../ssot/](../ssot/) | Entscheidungen und Verträge | Normativ |
 | GitHub-Issues (#243) | Diskussion zu einzelnen Punkten | Hier nur verlinkt |
 
