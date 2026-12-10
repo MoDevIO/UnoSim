@@ -3,7 +3,7 @@
 Status: normative model for Tutor quality evaluation.
 Supersedes: the earlier execution-runner specification and the earlier
 semantic-layer design (see the historical glossary entries in §2). Implementation
-plan: `docs/archive/tutor-quality/UNOSIM_TUTOR_QUALITY_AUTOMATION_PLAN.md` (not normative).
+plan: [UNOSIM_TUTOR_QUALITY_AUTOMATION_PLAN.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality/UNOSIM_TUTOR_QUALITY_AUTOMATION_PLAN.md) (not normative).
 
 > **Conformance.** Appendix A records conformance of the existing evaluation
 > baseline. Section 15 is an extension dated 2026-11-06: the corpus/report
@@ -64,7 +64,7 @@ key under §6.4.
 | *Historical:* Stage 1 | Name of the deterministic runtime gate; still the title of `ssot_function_definition_TutorQualityGates.md`. |
 | *Historical:* Stage 2A, "Stage A" | Earlier name of the execution run. Its former SSOT and runbook were removed; the runbook moved to Appendix B. Survives only in artifact identifiers (§11.4) and internal type names; not used in the current model. |
 | *Historical:* Stage 2B, Protocol A | Removed semantic layer and its non-reproducible judge protocol. Not normative. |
-| *Historical:* Protocol B, G1 | The minimal-Judge protocol and its one-time acceptance measurement (schema ≥ 95 %, evidence ≥ 90 %, repeatability ≥ 80 %), documented in `docs/archive/tutor-quality/tutor-quality-judge-smoke-2026-10-01.md`. G1 is bound to the Judge prompt revision it measured; it is not a runtime gate. |
+| *Historical:* Protocol B, G1 | The minimal-Judge protocol and its one-time acceptance measurement (schema ≥ 95 %, evidence ≥ 90 %, repeatability ≥ 80 %), documented in [tutor-quality-judge-smoke-2026-10-01.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality/tutor-quality-judge-smoke-2026-10-01.md). G1 is bound to the Judge prompt revision it measured; it is not a runtime gate. |
 
 ## 3. Architecture
 
@@ -791,8 +791,8 @@ fields requires a new schema identifier.
 ## 12. Quality verdict
 
 Evidence for this rule: the real-provider baseline
-(`docs/archive/tutor-quality/tutor-quality-baseline-2026-10-03.md`) and the remediation rerun of the
-repaired strategy cases (`docs/archive/tutor-quality/tutor-quality-remediation-rerun-2026-10-03.md`).
+([tutor-quality-baseline-2026-10-03.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality/tutor-quality-baseline-2026-10-03.md)) and the remediation rerun of the
+repaired strategy cases ([tutor-quality-remediation-rerun-2026-10-03.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality/tutor-quality-remediation-rerun-2026-10-03.md)).
 In those runs, deterministic application violations never occurred; stable
 LLM-dependent findings recurred in 3 of 3 samples across runs; and the same
 case with byte-identical prompts showed a finding once in 1 of 3 and once in
@@ -1064,7 +1064,7 @@ the learning-support/HTTP extension in section 15; its status is recorded there
 and in LearningQuestions section 21 (2026-11-06).
 
 Verified against `main` @ `425bf362` plus the conformance fix that follows it
-(PRs #128–#132 of `docs/archive/tutor-quality/UNOSIM_TUTOR_QUALITY_AUTOMATION_PLAN.md`). Closed since
+(PRs #128–#132 of [UNOSIM_TUTOR_QUALITY_AUTOMATION_PLAN.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/tutor-quality/UNOSIM_TUTOR_QUALITY_AUTOMATION_PLAN.md)). Closed since
 the first version of this document: the EXPAND continuation (R-EXP-1..4, PR A),
 the corpus, rating-band, and binding contract (R-TURN-4, R-RAT-1..6, R-AUT-1..3,
 R-EXPD-1, R-BLK-1/2, PR B), the Judge quote, provenance, and report diagnostics

@@ -3,7 +3,7 @@
 > **Nicht normativ.** Spike-Bericht zu Arbeitspaket P0.5 aus
 > [browser-emulation-plan.md](browser-emulation-plan.md). Die Ergebnisse gehen
 > in ADR 0009 (Entscheidung E11) ein; der Bericht wird danach mit dem Plan
-> gelöscht. Prototypcode: [spikes/p0-5/](../../spikes/p0-5/).
+> gelöscht. Prototypcode: [spikes/p0-5/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-5).
 
 ## Ziel
 
@@ -38,7 +38,7 @@ Optionen bleiben auf ihren Standardwerten und gehören zur Build-Identität
 `eesave=aenable`, `bod=disable`.
 
 Installation isoliert nach
-[build-sketches.sh](../../spikes/p0-5/build-sketches.sh): eigenes
+[build-sketches.sh](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-5/build-sketches.sh): eigenes
 `arduino-cli`-Datenverzeichnis, Board-Manager-URL über
 `ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS`. Mitinstalliert werden avrdude und
 micronucleus, die UnoSim nicht braucht.
@@ -58,7 +58,7 @@ Das entspricht Anhang A des Plans; `LED_BUILTIN` ist 1.
 
 ## Aufbau der Emulation
 
-[tiny-run.mjs](../../spikes/p0-5/tiny-run.mjs), avr8js 0.21.1, Adressen aus
+[tiny-run.mjs](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-5/tiny-run.mjs), avr8js 0.21.1, Adressen aus
 `avr/iotnx5.h` der gepinnten Toolchain:
 
 - CPU mit 8 KB Flash und Parameter 352: Datenraum 0x260 Byte, SP nach Reset
@@ -81,7 +81,7 @@ Das entspricht Anhang A des Plans; `LED_BUILTIN` ist 1.
 
 ## Ergebnisse
 
-Sketches unter [spikes/p0-5/sketches/](../../spikes/p0-5/sketches/);
+Sketches unter [spikes/p0-5/sketches/](https://github.com/MoDevIO/UnoSim/tree/b10d509f562ab0f508aea6b3680a394b704b7a82/spikes/p0-5/sketches);
 Erwartungen aus Core-Quelltext und Rechnung (`derived`):
 
 | Prüfung | Erwartung | Ergebnis |
