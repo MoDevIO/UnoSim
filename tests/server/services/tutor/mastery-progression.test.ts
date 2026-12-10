@@ -12,7 +12,7 @@ import type { TutorDialogTurn } from "../../../../shared/tutor";
 import { plannerWithCourseContent } from "./support/course-content-planner";
 
 async function topic() {
-  return parseTopic(await readFile(path.resolve(process.cwd(), "curriculum/topics/memory-and-data-types.yaml"), "utf8"));
+  return parseTopic(await readFile(path.resolve(process.cwd(), "tests/fixtures/curriculum/topics/memory-and-data-types.yaml"), "utf8"));
 }
 
 const revision = "a".repeat(40);
