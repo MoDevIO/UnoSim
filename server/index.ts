@@ -69,6 +69,9 @@ app.use(
         workerSrc: ["'self'", "blob:", "data:"],
         childSrc: ["'self'", "blob:"], // Wichtig für ältere Browser/Playwright
         frameAncestors: parseAllowedFrameAncestors(),
+        // Helmet adds upgrade-insecure-requests by default. Outside production the server speaks plain HTTP
+        // (E2E, local development), and WebKit then upgrades the page's own assets to HTTPS and loads nothing.
+        upgradeInsecureRequests: config.nodeEnv === "production" ? [] : null,
       },
     },
   }),
