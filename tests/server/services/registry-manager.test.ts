@@ -1,13 +1,13 @@
 // registry-manager.test.ts
 // Unit tests for RegistryManager
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
 import { RegistryManager } from "../../../server/services/registry-manager";
 import type { IOPinRecord } from "@shared/schema";
 
 describe("RegistryManager", () => {
   let manager: RegistryManager;
-  let updateCallback: jest.Mock<(registry: IOPinRecord[], baudrate: number) => void>;
+  let updateCallback: Mock<(registry: IOPinRecord[], baudrate: number) => void>;
 
   beforeEach(() => {
     updateCallback = vi.fn();

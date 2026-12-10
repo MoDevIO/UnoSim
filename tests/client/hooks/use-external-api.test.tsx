@@ -16,17 +16,17 @@ function dispatchMessage(data: unknown, origin = ALLOWED_ORIGIN) {
 /** Build default mock params for the hook. */
 const buildParams = () => ({
   allowedOrigin: ALLOWED_ORIGIN,
-  onLoadCode: vi.fn<[string], void>(),
-  onStartSimulation: vi.fn<[], void>(),
-  onStopSimulation: vi.fn<[], void>(),
-  onPauseSimulation: vi.fn<[], void>(),
-  onResumeSimulation: vi.fn<[], void>(),
-  onSetPinState: vi.fn<[number, number], void>(),
-  getPinState: vi.fn<[number], number>(() => 1),
-  onSerialInput: vi.fn<[string], void>(),
-  onSetSimulationTimeout: vi.fn<[number], void>(),
-  onSetOutputTab: vi.fn<[string], void>(),
-  getSimulationState: vi.fn<[], string>(() => "IDLE"),
+  onLoadCode: vi.fn<(arg0: string) => void>(),
+  onStartSimulation: vi.fn<() => void>(),
+  onStopSimulation: vi.fn<() => void>(),
+  onPauseSimulation: vi.fn<() => void>(),
+  onResumeSimulation: vi.fn<() => void>(),
+  onSetPinState: vi.fn<(arg0: number, arg1: number) => void>(),
+  getPinState: vi.fn<(arg0: number) => number>(() => 1),
+  onSerialInput: vi.fn<(arg0: string) => void>(),
+  onSetSimulationTimeout: vi.fn<(arg0: number) => void>(),
+  onSetOutputTab: vi.fn<(arg0: string) => void>(),
+  getSimulationState: vi.fn<() => string>(() => "IDLE"),
 });
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
