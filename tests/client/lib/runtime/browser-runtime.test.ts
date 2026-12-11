@@ -27,10 +27,10 @@ class FakeWorker implements EmulatorWorker {
   emit(event: unknown): void { this.message({ data: event }); }
   fail(message?: string): void { this.error(message === undefined ? {} : { message }); }
   failMessage(): void { this.messageError({}); }
-  last<T extends Command["type"]>(type: T): Extract<Command, { type: T }> {
+  last<T extends Command["type"]>(type: T): Command & { type: T } {
     const found = [...this.sent].reverse().find((command) => command.type === type);
     if (!found) throw new Error(`no ${type} command sent`);
-    return found as Extract<Command, { type: T }>;
+    return found as Command & { type: T }; // some commands share one member with a type union, so Extract would give never
   }
 }
 
@@ -63,6 +63,9 @@ const artifact = {
   symbols: { functions: {}, data: {} },
 } as unknown as SimulationArtifact;
 
+/** Omit that keeps each member of the event union intact. */
+type EventBody<T> = T extends unknown ? Omit<T, "runId"> : never;
+
 function setup() {
   const workers: FakeWorker[] = [];
   const timers = new FakeTimers();
@@ -70,7 +73,7 @@ function setup() {
   const runtime = new BrowserRuntime({ createWorker: () => { const worker = new FakeWorker(); workers.push(worker); return worker; }, timers, isHidden: () => tab.hidden });
   const events: AnyRuntimeEvent[] = [];
   runtime.subscribe((event) => events.push(event));
-  const ev = <T extends RunEvent["type"]>(runId: number, event: Omit<Extract<RunEvent, { type: T }>, "runId">) => ({ ...event, runId });
+  const ev = <T extends RunEvent["type"]>(runId: number, event: EventBody<Extract<RunEvent, { type: T }>>) => ({ ...event, runId });
   const worker = () => workers.at(-1) as FakeWorker;
   /** Starts a run and brings it to `running` the way the worker does. */
   const startRunning = (timeoutSec = 30) => {

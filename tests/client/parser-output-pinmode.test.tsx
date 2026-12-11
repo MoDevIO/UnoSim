@@ -325,7 +325,7 @@ describe("ParserOutput Component", () => {
     expect(screen.getByText("✓")).not.toBeNull();
     expect(screen.queryByText("All")).toBeNull();
     expect(screen.queryByText("Used")).toBeNull();
-    expect(screen.getByRole("tab", { name: "All Pins", exact: true })).toHaveAttribute("data-app-tab", "true");
+    expect(screen.getByRole("tab", { name: "All Pins" })).toHaveAttribute("data-app-tab", "true");
     expect(screen.queryByRole("button", { name: "Go to led_controller.h:8" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Go to led_controller.h:13" })).toBeNull();
     expect(screen.getByRole("button", { name: "Show source locations" })).not.toBeNull();
@@ -574,11 +574,11 @@ describe("ParserOutput Component", () => {
 
     expect(screen.getByText("Programmed Pins (1)")).not.toBeNull();
 
-    const toggleButton = screen.getByRole("tab", { name: "All Pins", exact: true });
+    const toggleButton = screen.getByRole("tab", { name: "All Pins" });
     await user.click(toggleButton);
 
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: "All Pins", exact: true })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tab", { name: "All Pins" })).toHaveAttribute("aria-selected", "true");
       expect(document.querySelectorAll("tbody tr")).toHaveLength(20);
     });
   });
@@ -649,7 +649,7 @@ describe("ParserOutput Component", () => {
     await user.click(showAllLink);
 
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: "All Pins", exact: true })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tab", { name: "All Pins" })).toHaveAttribute("aria-selected", "true");
       expect(document.querySelectorAll("tbody tr")).toHaveLength(20);
     });
   });
@@ -666,10 +666,10 @@ describe("ParserOutput Component", () => {
       />,
     );
 
-    await user.click(screen.getByRole("tab", { name: "All Pins", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "All Pins" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: "All Pins", exact: true })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tab", { name: "All Pins" })).toHaveAttribute("aria-selected", "true");
       expect(document.querySelectorAll("tbody tr")).toHaveLength(20);
       expect(screen.getByText("A5")).not.toBeNull();
       expect(screen.queryByText("No pins available")).toBeNull();
@@ -995,14 +995,14 @@ describe("ParserOutput - all pins of the active board (plan P4.3)", () => {
   it("lists the 20 pins of the Uno and the 22 of the Nano, A6 and A7 included, when all pins are shown", async () => {
     const rows = () => document.querySelectorAll("tbody tr").length;
     const { unmount } = renderRegistry();
-    await userEvent.click(screen.getByRole("tab", { name: "All Pins", exact: true }));
+    await userEvent.click(screen.getByRole("tab", { name: "All Pins" }));
     expect(rows()).toBe(20);
     unmount();
 
     setActiveBoard("nano");
     try {
       renderRegistry();
-      await userEvent.click(screen.getByRole("tab", { name: "All Pins", exact: true }));
+      await userEvent.click(screen.getByRole("tab", { name: "All Pins" }));
       expect(rows()).toBe(22);
       expect(screen.getByText("A7")).toBeInTheDocument();
     } finally {

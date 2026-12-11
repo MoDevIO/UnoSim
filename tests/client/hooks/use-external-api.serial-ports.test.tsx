@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emitSerialOutput, useExternalApi } from "../../../client/src/hooks/use-external-api";
-import { API_VERSION, SimulatorActionType, SimulatorEventType } from "../../../client/src/types/external-api";
+import { API_VERSION, SimulatorActionType, SimulatorEventType, type ServerStatusEventData } from "../../../client/src/types/external-api";
 
 const ALLOWED_ORIGIN = "https://example.com";
 
@@ -18,8 +18,9 @@ const buildParams = () => ({
   getPinState: vi.fn<(arg0: number) => number>(() => 1),
   onSerialInput: vi.fn<(arg0: string, arg1?: number) => void>(),
   onSetSimulationTimeout: vi.fn<(arg0: number) => void>(),
-  onSetOutputTab: vi.fn<(arg0: string) => void>(),
+  onSetOutputTab: vi.fn<(arg0: "compiler" | "messages" | "registry" | "debug") => void>(),
   getSimulationState: vi.fn<() => string>(() => "IDLE"),
+  getServerStatus: vi.fn<() => ServerStatusEventData | null>(() => null),
 });
 
 const mega = () => ({ board: "mega2560" as const, boardName: "Arduino Mega 2560", runtime: "browser" as const, serialPorts: 4 });

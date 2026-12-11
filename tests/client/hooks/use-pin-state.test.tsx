@@ -226,14 +226,14 @@ describe("usePinState", () => {
     afterEach(() => setActiveBoard("uno"));
 
     it("maps A0–A5 on the Uno and rejects A6 and A7", () => {
-      const { result } = renderHook(() => usePinState(mockResetPinStates));
+      const { result } = renderHook(() => usePinState({ resetPinStates: mockResetPinStates }));
 
       expect(["13", "A0", "A5", "A6", "A7", "x"].map(result.current.pinToNumber)).toEqual([13, 14, 19, null, null, null]);
     });
 
     it("maps A6 and A7 on the Nano", () => {
       setActiveBoard("nano");
-      const { result } = renderHook(() => usePinState(mockResetPinStates));
+      const { result } = renderHook(() => usePinState({ resetPinStates: mockResetPinStates }));
 
       expect(["A5", "A6", "A7", "A8"].map(result.current.pinToNumber)).toEqual([19, 20, 21, null]);
     });

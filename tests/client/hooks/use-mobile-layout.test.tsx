@@ -240,7 +240,7 @@ describe("useMobileLayout", () => {
   it("should handle different mobile panel values", () => {
     const { result } = renderHook(() => useMobileLayout());
 
-    const panels: Array<"code" | "compile" | "serial" | "board" | null> = [
+    const panels: Array<"code" | "compile" | "serial" | "board"> = [
       "code",
       "compile",
       "serial",

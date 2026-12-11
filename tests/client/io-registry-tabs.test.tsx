@@ -33,7 +33,7 @@ describe("I/O Registry views", () => {
     ).toHaveAttribute("aria-selected", "true");
     expect(document.querySelectorAll("tbody tr")).toHaveLength(1);
     await user.click(
-      screen.getByRole("tab", { name: "All Pins", exact: true }),
+      screen.getByRole("tab", { name: "All Pins" }),
     );
     expect(document.querySelectorAll("tbody tr")).toHaveLength(20);
     expect(screen.getByText("OUTPUT")).toBeVisible();
@@ -47,7 +47,7 @@ describe("I/O Registry views", () => {
       screen.getByRole("button", { name: "Show source locations" }),
     );
     for (const name of ["All Pins", "Pin Infos", "Programmed Pins (1)"]) {
-      await user.click(screen.getByRole("tab", { name, exact: true }));
+      await user.click(screen.getByRole("tab", { name }));
       if (name === "Pin Infos") {
         expect(
           screen.queryByRole("button", { name: "Hide source locations" }),
@@ -76,13 +76,13 @@ describe("I/O Registry views", () => {
       screen.getByRole("tab", { name: "Programmed Pins (0)" }),
     ).toBeVisible();
     await user.click(
-      screen.getByRole("tab", { name: "Pin Infos", exact: true }),
+      screen.getByRole("tab", { name: "Pin Infos" }),
     );
     expect(
       screen.getByRole("columnheader", { name: "Bus Connections" }),
     ).toBeVisible();
     await user.click(
-      screen.getByRole("tab", { name: "All Pins", exact: true }),
+      screen.getByRole("tab", { name: "All Pins" }),
     );
     expect(document.querySelectorAll("tbody tr")).toHaveLength(20);
   });
@@ -91,7 +91,7 @@ describe("I/O Registry views", () => {
     const user = userEvent.setup(),
       view = render(registry());
     await user.click(
-      screen.getByRole("tab", { name: "Pin Infos", exact: true }),
+      screen.getByRole("tab", { name: "Pin Infos" }),
     );
     view.rerender(
       registry([
@@ -124,7 +124,7 @@ describe("I/O Registry views", () => {
       />,
     );
     await user.click(
-      screen.getByRole("tab", { name: "Pin Infos", exact: true }),
+      screen.getByRole("tab", { name: "Pin Infos" }),
     );
     view.rerender(
       <ParserOutput
@@ -138,7 +138,7 @@ describe("I/O Registry views", () => {
     expect(screen.queryByText("D69")).not.toBeInTheDocument();
     expect(screen.getByText("A15")).toBeVisible();
     await user.click(
-      screen.getByRole("tab", { name: "All Pins", exact: true }),
+      screen.getByRole("tab", { name: "All Pins" }),
     );
     expect(document.querySelectorAll("tbody tr")).toHaveLength(70);
     view.rerender(

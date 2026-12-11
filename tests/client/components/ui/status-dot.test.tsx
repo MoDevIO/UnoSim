@@ -17,6 +17,7 @@ describe("StatusDot", () => {
     const dot = accessibleLabel.parentElement;
 
     expect(dot).not.toBeNull();
+    if (!dot) throw new Error("status dot element missing");
     expect(dot).toHaveAttribute("title", label);
     expect(dot).toHaveClass("inline-flex", "h-2", "w-2", "rounded-full", colorClass, "cursor-default");
     expect(dot.className).not.toMatch(/(?:^|\s)(?:hover:|focus-visible:|border-|bg-background|ring-|cursor-pointer)/);

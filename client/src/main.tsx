@@ -18,13 +18,6 @@ declare global {
   var MonacoEnvironment: { getWorker: () => Worker } | undefined;
    
   var setEditorContent: ((code: string, maxRetries?: number) => Promise<boolean>) | undefined;
-   
-  var __MONACO_EDITOR__: {
-    setValue: (code: string) => void;
-    getModel?: () => { setValue?: (code: string) => void } | null;
-    getDomNode?: () => HTMLElement | null;
-    focus?: () => void;
-  } | undefined;
 }
 
 const logger = new Logger("Main");

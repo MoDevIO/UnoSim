@@ -25,7 +25,7 @@ it('captures normalized UML evidence and decisions without any image or private 
 it('captures not-useful and the complete diagram of a skipped-to question',()=>{
  localStorage.setItem('unoDebugMode','1');clearTutorReviewRuns();
  const handle=beginTutorReviewRequest({traceId:crypto.randomUUID(),requestId:crypto.randomUUID(),endpoint:'support',body:JSON.stringify({code:'void run(){}',action:'skip',credential})});
- receiveTutorReviewResponse(handle,{ok:true,body:{graphicStatus:'not-useful',next:{question:'Nächste Frage?',graphicStatus:'provided',diagram}},serverAvailable:false});
+ receiveTutorReviewResponse(handle,{ok:true,body:{graphicStatus:'not-useful',next:{question:'Nächste Frage?',graphicStatus:'provided',diagram}},review:undefined,serverAvailable:false});
  completeTutorReviewStep(handle);const step=tutorReviewRuns().at(-1)!.steps[0];
  expect(step.response?.graphicStatus).toBe('not-useful');
  expect(step.response?.next?.diagram?.kind).toBe('activity');

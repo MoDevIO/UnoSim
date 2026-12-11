@@ -28,7 +28,7 @@ function serve(body: unknown, ok = true) {
 
 function setup(overrides: Partial<UseProjectLibrariesParams> = {}) {
   const editor = { value: SKETCH, replaceContent: vi.fn((text: string) => { editor.value = text; }) };
-  const toast = vi.fn(() => ({ id: "t", dismiss: vi.fn(), update: vi.fn() }));
+  const toast = vi.fn((_options: Record<string, unknown>) => ({ id: "t", dismiss: vi.fn(), update: vi.fn() }));
   const setIsModified = vi.fn();
   const initial: UseProjectLibrariesParams = {
     board: "uno",

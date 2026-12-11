@@ -35,7 +35,7 @@
     "build:sandbox": "docker build -f Dockerfile.sandbox -t unosim-sandbox:latest . && npm run build:compile-sandbox",
     "build:compile-sandbox": "docker build -f Dockerfile.compile-sandbox -t unosim-compile-sandbox:latest .",
     "start": "NODE_ENV=production node dist/index.js",
-    "check": "tsc --noEmit && tsc -p tests/tsconfig.tutor.json --noEmit && tsc -p packages/avr-emulator/tsconfig.json --noEmit && tsc -p packages/avr-emulator/tsconfig.test.json --noEmit",
+    "check": "tsc --noEmit && tsc -p tests/tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit && tsc -p packages/avr-emulator/tsconfig.json --noEmit && tsc -p packages/avr-emulator/tsconfig.test.json --noEmit",
     "check:node-version": "node scripts/check-node-version.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "test:docs": "node --test tests/scripts/docs-references.test.mjs tests/scripts/config-docs.test.mjs",

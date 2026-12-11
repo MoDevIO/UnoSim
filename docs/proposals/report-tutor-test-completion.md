@@ -38,7 +38,7 @@ Strukturcode-Korrektur: `tests/client/tutor-review-structure.test.ts` ist vorhan
 | --- | --- |
 | `npm run test:tutor-quality` nach Aufgabe 5 | 63 Dateien, 821 Tests grün (Ausgang 764), 2602 ms von 15000 ms |
 | `npx playwright test --project=browser --retries=0 e2e/tutor-learning.spec.ts e2e/tutor-status-indicator.spec.ts e2e/tutor-debug-graphics.spec.ts e2e/tutor-review.spec.ts e2e/tutor-mocked-lifecycle.spec.ts` | 29 bestanden, 0 Retries, 27,4 s |
-| `npx tsc -p tests/tsconfig.tutor.json --noEmit`, `npx tsc --noEmit`, eslint der neuen Dateien | sauber |
+| `npx tsc -p tests/tsconfig.json --noEmit`, `npx tsc --noEmit`, eslint der neuen Dateien | sauber |
 
 ## 4. Entscheidungen
 

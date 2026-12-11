@@ -19,8 +19,8 @@ describe("useSerialIO", () => {
     const { result } = renderHook(() => useSerialIO());
 
     const testOutput: OutputLine[] = [
-      { type: "serial", content: "Hello", timestamp: Date.now() },
-      { type: "serial", content: "World", timestamp: Date.now() },
+      { text: "Hello", complete: true },
+      { text: "World", complete: true },
     ];
 
     act(() => {
@@ -34,7 +34,7 @@ describe("useSerialIO", () => {
     const { result } = renderHook(() => useSerialIO());
 
     const testOutput: OutputLine[] = [
-      { type: "serial", content: "Test", timestamp: Date.now() },
+      { text: "Test", complete: true },
     ];
 
     act(() => {

@@ -6,7 +6,8 @@ import {
 } from "@shared/logger";
 
 initializeGlobalErrorHandlers();
-setLogLevel(process.env.LOG_LEVEL || "WARN");
+// The environment value is validated by the logger itself.
+setLogLevel((process.env.LOG_LEVEL || "WARN") as Parameters<typeof setLogLevel>[0]);
 
 // Compatibility for the few legacy tests that still access Jest's global.
 (globalThis as typeof globalThis & { jest: typeof vi }).jest = vi;
@@ -21,7 +22,7 @@ vi.spyOn(console, "error").mockImplementation((...args) => {
 
 afterEach((context) => {
   vi.clearAllMocks();
-  if (context?.state === "fail") {
-    markTestAsFailed(context.title);
+  if (context?.task.result?.state === "fail") {
+    markTestAsFailed(context.task.name);
   }
 });

@@ -45,7 +45,8 @@ process.emitWarning = function(warning: any, ...args: any[]) {
   if (warning?.message?.includes?.('localstorage-file')) {
     return; // Suppress this warning
   }
-  return originalProcessWarn.apply(process, [warning, ...args]);
+  // emitWarning is overloaded; forward the arguments unchanged.
+  return (originalProcessWarn as (...forwarded: unknown[]) => void).apply(process, [warning, ...args]);
 };
 
 // ============ LOCALSTORAGE INITIALIZATION ============
@@ -115,7 +116,7 @@ afterEach(() => {
 // nutzen wir einen afterEach-hook, der fehlgeschlagene Tests erkennt und den
 // Logger triggert.
 afterEach((ctx) => {
-  if (ctx?.state === 'fail') {
-    markTestAsFailed(`${ctx.title}`);
+  if (ctx?.task.result?.state === 'fail') {
+    markTestAsFailed(ctx.task.name);
   }
 });
