@@ -6,7 +6,7 @@
  */
 export const SERIAL_TEXT_KEEP_CHARS = 40_000;
 /** Trimming costs a copy, so it waits until the text is this much longer than it has to be. */
-const SERIAL_TEXT_SLACK_CHARS = 10_000;
+export const SERIAL_TEXT_SLACK_CHARS = 10_000;
 
 /**
  * Returns `text` unchanged while it is short enough; beyond the limit it returns the last

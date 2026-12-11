@@ -28,6 +28,46 @@ interface SerialPlotterProps {
   readonly output: OutputLine[];
 }
 
+interface ParsedValue {
+  /** The "Name" of a "Name:Value" part; undefined for a plain number. */
+  readonly name: string | undefined;
+  readonly value: number;
+}
+
+/**
+ * The plottable values of a line. The output keeps the identity of every line that did not change, so a
+ * line is parsed once, not on every update of the output.
+ */
+const parsedLines = new WeakMap<OutputLine, readonly ParsedValue[]>();
+
+function parsedValuesOf(line: OutputLine): readonly ParsedValue[] {
+  const known = parsedLines.get(line);
+  if (known) return known;
+  const parsed = parseLineValues(line.text);
+  parsedLines.set(line, parsed);
+  return parsed;
+}
+
+function parseLineValues(lineText: string): ParsedValue[] {
+  const text = lineText.trim();
+  if (!text) return [];
+  const values: ParsedValue[] = [];
+  // Split by comma or tab to handle multiple values per line
+  for (const rawPart of text.split(/[,\t]/)) {
+    const part = rawPart.trim();
+    if (!part) continue;
+    // Check if format is "Name:Value"
+    const namedMatch = /^(.+):(-?\d+(?:\.\d+)?)$/.exec(part);
+    if (namedMatch) {
+      values.push({ name: namedMatch[1].trim(), value: Number(namedMatch[2]) });
+    } else if (/^-?\d+(?:\.\d+)?$/.test(part)) {
+      // Fallback: plain number
+      values.push({ name: undefined, value: Number(part) });
+    }
+  }
+  return values;
+}
+
 export const SerialPlotter: React.FC<SerialPlotterProps> = ({ output }) => {
   const [customColors, setCustomColors] = useState<Record<string, string>>({});
   const palette = useMemo(readPlotPalette, []);
@@ -39,65 +79,43 @@ export const SerialPlotter: React.FC<SerialPlotterProps> = ({ output }) => {
     let pointIndex = 0;
     let nextSeriesIndex = 0;
 
-    output.forEach((ln) => {
-      const text = ln.text.trim();
-      if (!text) return;
-
-      // Split by comma or tab to handle multiple values per line
-      const parts = text.split(/[,\t]/);
+    for (const ln of output) {
+      const values = parsedValuesOf(ln);
+      if (values.length === 0) continue;
       const dataPoint: { index: number; [key: string]: number | string } = {
         index: pointIndex,
       };
-      let hasValidValue = false;
       let unnamedIndex = 0;
       const localNameCounts = new Map<string, number>(); // Count names within this line
 
-      parts.forEach((part) => {
-        part = part.trim();
-        if (!part) return;
-
-        // Check if format is "Name:Value"
-        const namedMatch = /^(.+):(-?\d+(?:\.\d+)?)$/.exec(part);
-        if (namedMatch) {
-          const baseName = namedMatch[1].trim();
-          const value = Number(namedMatch[2]);
-
-          // Count occurrences within this line
-          const localCount = (localNameCounts.get(baseName) || 0) + 1;
-          localNameCounts.set(baseName, localCount);
-
-          // Get or create stable registry index for this name
-          if (!seriesRegistry.has(baseName)) {
-            seriesRegistry.set(baseName, nextSeriesIndex);
-            seriesNameMap.set(nextSeriesIndex, baseName);
-            nextSeriesIndex++;
-          }
-          const stableIndex = seriesRegistry.get(baseName)!;
-
-          // Create internal key using stable index and local count (for uniqueness within line)
-          const internalKey = `series_${stableIndex}_${localCount}`;
-          dataPoint[internalKey] = value;
-          seriesSet.add(internalKey);
-          hasValidValue = true;
-        } else {
-          // Fallback: try to parse as plain number
-          const match = /^-?\d+(?:\.\d+)?$/.exec(part);
-          if (match) {
-            const value = Number(match[0]);
-            const seriesName = `series${unnamedIndex}`;
-            dataPoint[seriesName] = value;
-            seriesSet.add(seriesName);
-            unnamedIndex++;
-            hasValidValue = true;
-          }
+      for (const parsed of values) {
+        if (parsed.name === undefined) {
+          const seriesName = `series${unnamedIndex}`;
+          dataPoint[seriesName] = parsed.value;
+          seriesSet.add(seriesName);
+          unnamedIndex++;
+          continue;
         }
-      });
+        // Count occurrences within this line
+        const localCount = (localNameCounts.get(parsed.name) || 0) + 1;
+        localNameCounts.set(parsed.name, localCount);
 
-      if (hasValidValue) {
-        data.push(dataPoint);
-        pointIndex++;
+        // Get or create stable registry index for this name
+        if (!seriesRegistry.has(parsed.name)) {
+          seriesRegistry.set(parsed.name, nextSeriesIndex);
+          seriesNameMap.set(nextSeriesIndex, parsed.name);
+          nextSeriesIndex++;
+        }
+        const stableIndex = seriesRegistry.get(parsed.name)!;
+
+        // Create internal key using stable index and local count (for uniqueness within line)
+        const internalKey = `series_${stableIndex}_${localCount}`;
+        dataPoint[internalKey] = parsed.value;
+        seriesSet.add(internalKey);
       }
-    });
+      data.push(dataPoint);
+      pointIndex++;
+    }
 
     return {
       chartData: data,

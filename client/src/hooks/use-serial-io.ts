@@ -1,6 +1,13 @@
 import { limitSerialText } from "@/utils/serial-text-limit";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import type { OutputLine } from "@shared/schema";
+import {
+  EMPTY_SERIAL_LINES,
+  appendSerialText,
+  appendSerialTextOnNewLine,
+  serialLinesText,
+  type SerialLines,
+} from "@/utils/serial-line-model";
 import { SerialCharacterRenderer } from "@/utils/serial-character-renderer";
 import { emitSerialOutput } from "./use-external-api";
 
@@ -20,28 +27,30 @@ export function useSerialIO() {
   const [serialInputValue, setSerialInputValue] = useState("");
   
   // Baudrate-simulated rendering
-  const [renderedSerialText, setRenderedSerialText] = useState<string>("");
+  // `Serial` as lines that only grow at the end (see serial-line-model); the other ports keep their text.
+  const [renderedLines, setRenderedLines] = useState<SerialLines>(EMPTY_SERIAL_LINES);
   const rendererRef = useRef<SerialCharacterRenderer | null>(null);
   const emitDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const pendingOutputRef = useRef<Map<number, string>>(new Map());
 
-  const selectedText = serialPort === 0 ? renderedSerialText : (extraPortTexts[serialPort] ?? "");
+  const extraText = extraPortTexts[serialPort] ?? "";
 
-  // Convert the text of the selected port to OutputLine[] format for SerialMonitor
+  // The lines of the selected port for the SerialMonitor
   const renderedSerialOutput = useMemo<OutputLine[]>(() => {
-    if (!selectedText) return [];
-    
-    const lines = selectedText.split('\n');
+    // The model's lines are never changed after they were handed out, so they are shared, not copied.
+    if (serialPort === 0) return renderedLines.lines as OutputLine[];
+    if (!extraText) return [];
+    const lines = extraText.split("\n");
     return lines.map((line, index) => ({
       text: line,
       complete: index < lines.length - 1, // All lines except last are complete
     }));
-  }, [selectedText]);
+  }, [serialPort, renderedLines, extraText]);
 
   // Initialize renderer once and cleanup on unmount
   useEffect(() => {
     const renderer = new SerialCharacterRenderer((char: string) => {
-      setRenderedSerialText((prev) => limitSerialText(prev + char));
+      setRenderedLines((prev) => appendSerialText(prev, char));
     });
     rendererRef.current = renderer;
     // One map for the hook's lifetime, only ever cleared.
@@ -86,7 +95,7 @@ export function useSerialIO() {
       // resume() so that data arriving after the clear is not silently dropped.
       rendererRef.current.resume();
     }
-    setRenderedSerialText("");
+    setRenderedLines(EMPTY_SERIAL_LINES);
     
     // Clean up any pending debounced emit
     if (emitDebounceRef.current !== null) {
@@ -103,7 +112,7 @@ export function useSerialIO() {
         globalThis.window !== undefined && globalThis.__PLAYWRIGHT_TEST__;
       if (isTestMode) {
         // in tests we bypass baudrate rendering to make output appear instantly
-        setRenderedSerialText((prev) => limitSerialText(prev + text));
+        setRenderedLines((prev) => appendSerialText(prev, text));
       } else {
         rendererRef.current?.enqueue(text);
       }
@@ -162,7 +171,7 @@ export function useSerialIO() {
     // Ensure injected text starts on a new line if current output
     // doesn't end with one (e.g., partial serial line was rendering)
     const appended = (prev: string) => limitSerialText(prev.length > 0 && !prev.endsWith('\n') ? prev + '\n' + text : prev + text);
-    setRenderedSerialText(appended);
+    setRenderedLines((prev) => appendSerialTextOnNewLine(prev, text));
     // A system line concerns the whole board, so every port shows it.
     if (portCount > 1) {
       setExtraPortTexts((prev) => {
@@ -193,7 +202,10 @@ export function useSerialIO() {
     setSerialPortCount: setPortCount,
     
     // New baudrate rendering API
-    renderedSerialText,
+    // The text is joined on demand: nothing on the hot path reads it.
+    get renderedSerialText() {
+      return serialLinesText(renderedLines);
+    },
     renderedSerialOutput, // OutputLine[] format for SerialMonitor
     appendSerialOutput,
     setBaudrate,
