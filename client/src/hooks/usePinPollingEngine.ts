@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { PinState } from "@/components/features/arduino-board";
 import type { BoardPin } from "@shared/board-pins";
 import { activeAnalogPins, activeLedBuiltin, activePins, activePwmPins, isActivePwmPin } from "@/lib/active-board";
@@ -10,11 +10,31 @@ const VIEWBOX_HEIGHT = 209;
 const FADE_OUT_MS = 200;
 
 /**
+ * Design tokens are read once and again after the UI font scale changed: `getComputedStyle` forces a style
+ * recalculation, and the label code asked for the same values on every update of every pin.
+ */
+const tokenCache = new Map<string, string>();
+const spacingTokenCache = new Map<string, number>();
+
+function invalidateTokenCaches(): void {
+  tokenCache.clear();
+  spacingTokenCache.clear();
+}
+
+/**
  * Helper function to get computed typography token values
  * Reads CSS variables and returns the actual pixel value considering font scaling.
  * Handles calc() expressions by reading --ui-font-scale directly and multiplying.
  */
 function getComputedTokenValue(tokenName: string): string {
+  const cached = tokenCache.get(tokenName);
+  if (cached !== undefined) return cached;
+  const value = readTokenValue(tokenName);
+  tokenCache.set(tokenName, value);
+  return value;
+}
+
+function readTokenValue(tokenName: string): string {
   const BASE_SIZES: Record<string, number> = {
     '--fs-label-sm': 8,
     '--fs-label-lg': 12,
@@ -39,6 +59,14 @@ function getComputedTokenValue(tokenName: string): string {
  * Gets computed spacing token values at runtime
  */
 function getComputedSpacingToken(tokenName: string): number {
+  const cached = spacingTokenCache.get(tokenName);
+  if (cached !== undefined) return cached;
+  const value = readSpacingToken(tokenName);
+  spacingTokenCache.set(tokenName, value);
+  return value;
+}
+
+function readSpacingToken(tokenName: string): number {
   try {
     const root = document.documentElement;
     const computedStyle = getComputedStyle(root);
@@ -73,6 +101,15 @@ function pinElement<T extends Element>(svgEl: SVGSVGElement, id: string): T | nu
   }
   if (!known.has(id)) known.set(id, svgEl.querySelector(`#${id}`));
   return known.get(id) as T | null;
+}
+
+function rememberElement(svgEl: SVGSVGElement, id: string, element: Element): void {
+  let known = overlayElements.get(svgEl);
+  if (!known) {
+    known = new Map();
+    overlayElements.set(svgEl, known);
+  }
+  known.set(id, element);
 }
 
 type LabelRotateOpts = { translateY: number; localX: number; anchor: string };
@@ -195,7 +232,7 @@ function ensureSvgText(
   opts: SvgTextOpts,
 ): void {
   const { textValue, fill, showPWMValues, rotate } = opts;
-  let t = svgEl.querySelector<SVGTextElement>(`#${id}`);
+  let t = pinElement<SVGTextElement>(svgEl, id);
   if (t) {
     t.setAttribute("font-size", getComputedTokenValue("--fs-label-sm"));
     if (rotate) t.setAttribute("text-anchor", rotate.anchor);
@@ -211,6 +248,7 @@ function ensureSvgText(
     t.setAttribute("dominant-baseline", "middle");
     t.setAttribute("style", "pointer-events: none;");
     svgEl.appendChild(t);
+    rememberElement(svgEl, id, t);
   }
   t.textContent = textValue;
   if (rotate) {
@@ -233,8 +271,8 @@ function updateLabelForPin(
   pinValue: string,
   showPWMValues: boolean,
 ): void {
-  const stateEl = svgEl.querySelector<SVGCircleElement>(`#${stateElId}`);
-  const frameEl = svgEl.querySelector<SVGRectElement>(`#${frameElId}`);
+  const stateEl = pinElement<SVGCircleElement>(svgEl, stateElId);
+  const frameEl = pinElement<SVGRectElement>(svgEl, frameElId);
   if (!stateEl && !frameEl) return;
   try {
     const refEl = (stateEl instanceof SVGGraphicsElement ? stateEl : frameEl) as SVGGraphicsElement | null;
@@ -294,9 +332,68 @@ interface UsePinPollingEngineProps {
   pinTurnedOffAtRef: React.MutableRefObject<Map<number, number>>;
 }
 
+type EngineState = UsePinPollingEngineProps["stateRef"]["current"];
+
+/** What the last pass drew from; a frame whose inputs are all identical does no work at all. */
+interface PassInputs {
+  svgEl: SVGSVGElement;
+  pinStates: PinState[];
+  isSimulationRunning: boolean;
+  txBlink: boolean;
+  rxBlink: boolean;
+  analogPins: number[];
+  showPWMValues: boolean;
+  scaleVersion: number;
+}
+
+function sameInputs(previous: PassInputs | null, svgEl: SVGSVGElement, state: EngineState, scaleVersion: number): boolean {
+  return (
+    previous !== null &&
+    previous.svgEl === svgEl &&
+    previous.pinStates === state.pinStates &&
+    previous.isSimulationRunning === state.isSimulationRunning &&
+    previous.txBlink === state.txBlink &&
+    previous.rxBlink === state.rxBlink &&
+    previous.analogPins === state.analogPins &&
+    previous.showPWMValues === state.showPWMValues &&
+    previous.scaleVersion === scaleVersion
+  );
+}
+
+/** A pin that turned off fades out for FADE_OUT_MS; until then every frame draws a new brightness. */
+function fadeInProgress(turnedOffAt: Map<number, number>): boolean {
+  const now = Date.now();
+  for (const at of turnedOffAt.values()) {
+    if (now - at < FADE_OUT_MS) return true;
+  }
+  return false;
+}
+
 /**
- * Custom hook that manages the 10ms polling loop for SVG pin/LED updates
- * Handles DOM manipulation for digital pins, analog pins, LEDs, and labels
+ * The attribute values last written per element. An element is written only when its value changed, so a
+ * running sketch that holds its pins costs no DOM writes. Stored per SVG: a new SVG starts empty.
+ */
+const writtenSignatures = new WeakMap<SVGSVGElement, Map<string, string>>();
+
+function needsWrite(svgEl: SVGSVGElement, key: string, signature: string): boolean {
+  let written = writtenSignatures.get(svgEl);
+  if (!written) {
+    written = new Map();
+    writtenSignatures.set(svgEl, written);
+  }
+  if (written.get(key) === signature) return false;
+  written.set(key, signature);
+  return true;
+}
+
+const isInputMode = (state: PinState | undefined): boolean =>
+  state !== undefined && (state.mode === "INPUT" || state.mode === "INPUT_PULLUP");
+
+/**
+ * Custom hook that keeps the SVG pins, LEDs and labels in step with the pin states. One animation frame loop
+ * runs for as long as the board is mounted, but a frame whose inputs did not change (and with no LED fading
+ * out) returns at once; a changed frame writes only the elements whose drawing changed. The font scale
+ * is the one input that is not in `stateRef`: the settings dialog announces it with `uiFontScaleChange`.
  */
 export function usePinPollingEngine({
   overlayRef,
@@ -304,27 +401,17 @@ export function usePinPollingEngine({
   pinIsOnRef,
   pinTurnedOffAtRef,
 }: UsePinPollingEngineProps) {
-  /**
-   * Check if pin is INPUT mode
-   */
-  const isPinInputLocal = (pin: number): boolean => {
-    const pinStates = stateRef.current.pinStates;
-    const state = pinStates.find((p) => p.pin === pin);
-    return (
-      state !== undefined &&
-      (state.mode === "INPUT" || state.mode === "INPUT_PULLUP")
-    );
-  };
+  const lastInputs = useRef<PassInputs | null>(null);
+  const fadeWasActive = useRef(false);
+  const scaleVersion = useRef(0);
+  const byPin = useRef<{ source: PinState[] | null; states: Map<number, PinState> }>({ source: null, states: new Map() });
 
-  /**
-   * Get pin color with fade-out effect for OFF LEDs
-   */
-  const getPinColor = (pin: number): string => {
-    const state = stateRef.current.pinStates.find((p) => p.pin === pin);
-    if (!state) return "transparent";
-    const turnedOffAt = pinTurnedOffAtRef.current.get(pin);
-    const brightness = computeFadeBrightness(state.value > 0, turnedOffAt);
-    return pinColorForState(state, pin, brightness);
+  /** The pin states by pin number, rebuilt only when the store delivered a new array. */
+  const pinStateMap = (pinStates: PinState[]): Map<number, PinState> => {
+    if (byPin.current.source !== pinStates) {
+      byPin.current = { source: pinStates, states: new Map(pinStates.map((state) => [state.pin, state])) };
+    }
+    return byPin.current.states;
   };
 
   /** Track LED fade-out state when a pin turns on/off. */
@@ -335,125 +422,129 @@ export function usePinPollingEngine({
       if (!isHigh) pinTurnedOffAtRef.current.set(pin, Date.now());
     }
   };
-  const getPinState = (pin: number) => {
-    return stateRef.current.pinStates.find((p) => p.pin === pin);
+
+  /** Pin color with fade-out effect for OFF LEDs. */
+  const getPinColor = (state: PinState | undefined, pin: number): string => {
+    if (!state) return "transparent";
+    const brightness = computeFadeBrightness(state.value > 0, pinTurnedOffAtRef.current.get(pin));
+    return pinColorForState(state, pin, brightness);
   };
 
   /** Update a single digital pin element. */
-  const updateDigitalPin = (svgEl: SVGSVGElement, pin: number) => {
-    const frame = pinElement<SVGRectElement>(svgEl, `pin-${pin}-frame`);
-    const state = pinElement<SVGCircleElement>(svgEl, `pin-${pin}-state`);
-    const click = pinElement<SVGRectElement>(svgEl, `pin-${pin}-click`);
-    const isInput = isPinInputLocal(pin);
-    const pinState = getPinState(pin);
+  const updateDigitalPin = (svgEl: SVGSVGElement, pin: number, states: Map<number, PinState>, running: boolean) => {
+    const pinState = states.get(pin);
+    const isInput = isInputMode(pinState);
     trackPinFadeState(pin, !!(pinState && pinState.value > 0));
-    const color = getPinColor(pin);
+    const color = getPinColor(pinState, pin);
+    if (!needsWrite(svgEl, `d${pin}`, `${color}|${running}|${isInput}`)) return;
 
-    applyDigitalPinFrame(frame, stateRef.current.isSimulationRunning, isInput);
-    applyPinStateDot(state, color);
-
+    applyDigitalPinFrame(pinElement<SVGRectElement>(svgEl, `pin-${pin}-frame`), running, isInput);
+    applyPinStateDot(pinElement<SVGCircleElement>(svgEl, `pin-${pin}-state`), color);
+    const click = pinElement<SVGRectElement>(svgEl, `pin-${pin}-click`);
     if (click) {
       click.style.pointerEvents = isInput ? "auto" : "none";
       click.style.cursor = isInput ? "pointer" : "default";
     }
   };
 
-  /**
-   * Update the digital pins of the board (the Uno's 0-13, the Mega's 0-53); an analog input, which the SVG names `A<k>`, is updated with the analog pins
-   */
-  const updateDigitalPins = (svgEl: SVGSVGElement) => {
-    for (const { pin, analog } of activePins()) {
-      if (!analog) updateDigitalPin(svgEl, pin);
-    }
-  };
-
   /** Update a single analog pin element: the SVG names it as the sketch does (`A0`…`A15`; on the ATtiny85 its number). */
-  const updateAnalogPin = (svgEl: SVGSVGElement, { pin: pinNumber, name }: BoardPin) => {
-    const frame = pinElement<SVGRectElement>(svgEl, `pin-${name}-frame`);
-    const state = pinElement<SVGCircleElement>(svgEl, `pin-${name}-state`);
-    const click = pinElement<SVGRectElement>(svgEl, `pin-${name}-click`);
-    const isInput = isPinInputLocal(pinNumber);
-    const pinState = getPinState(pinNumber);
+  const updateAnalogPin = (
+    svgEl: SVGSVGElement,
+    { pin: pinNumber, name }: BoardPin,
+    states: Map<number, PinState>,
+    state: EngineState,
+  ) => {
+    const pinState = states.get(pinNumber);
+    const isInput = isInputMode(pinState);
     trackPinFadeState(pinNumber, !!(pinState && pinState.value > 0));
-    const usedAsAnalog = stateRef.current.analogPins.includes(pinNumber);
-    const color = getPinColor(pinNumber);
-    const show = stateRef.current.isSimulationRunning && (isInput || usedAsAnalog);
+    const usedAsAnalog = state.analogPins.includes(pinNumber);
+    const color = getPinColor(pinState, pinNumber);
+    const show = state.isSimulationRunning && (isInput || usedAsAnalog);
+    if (!needsWrite(svgEl, `a${name}`, `${color}|${show}|${isInput}|${usedAsAnalog}`)) return;
 
-    applyAnalogPinFrame(frame, show, usedAsAnalog);
-    applyPinStateDot(state, color);
-    applyAnalogPinClick(click, isInput, usedAsAnalog);
+    applyAnalogPinFrame(pinElement<SVGRectElement>(svgEl, `pin-${name}-frame`), show, usedAsAnalog);
+    applyPinStateDot(pinElement<SVGCircleElement>(svgEl, `pin-${name}-state`), color);
+    applyAnalogPinClick(pinElement<SVGRectElement>(svgEl, `pin-${name}-click`), isInput, usedAsAnalog);
   };
 
-  /**
-   * Update the analog inputs of the board (A0-A5 of the Uno, A0-A7 of the Nano, A0-A15 of the Mega)
-   */
-  const updateAnalogPins = (svgEl: SVGSVGElement) => {
-    for (const analog of activeAnalogPins()) {
-      updateAnalogPin(svgEl, analog);
+  /** Update all LEDs (ON, L, TX, RX). */
+  const updateLEDs = (svgEl: SVGSVGElement, states: Map<number, PinState>, state: EngineState) => {
+    const { isSimulationRunning, txBlink, rxBlink } = state;
+    const ledBuiltinOn = (states.get(activeLedBuiltin())?.value ?? 0) > 0;
+    const leds: Array<[string, boolean, string, string]> = [
+      ["led-on", isSimulationRunning, "var(--color-led-green)", "#glow-green"],
+      ["led-l", ledBuiltinOn, "var(--color-led-yellow)", "#glow-yellow"],
+      ["led-tx", txBlink, "var(--color-led-yellow)", "#glow-yellow"],
+      ["led-rx", rxBlink, "var(--color-led-yellow)", "#glow-yellow"],
+    ];
+    for (const [id, active, color, glow] of leds) {
+      if (needsWrite(svgEl, id, String(active))) {
+        applyLedVisual(pinElement<SVGRectElement>(svgEl, id), active, color, glow);
+      }
     }
   };
 
-  /**
-   * Update all LEDs (ON, L, TX, RX)
-   */
-  const updateLEDs = (svgEl: SVGSVGElement) => {
-    const { pinStates, isSimulationRunning, txBlink, rxBlink } = stateRef.current;
-    const ledOn = svgEl.querySelector<SVGRectElement>("#led-on");
-    const ledL = svgEl.querySelector<SVGRectElement>("#led-l");
-    const ledTx = svgEl.querySelector<SVGRectElement>("#led-tx");
-    const ledRx = svgEl.querySelector<SVGRectElement>("#led-rx");
-    const ledBuiltin = activeLedBuiltin();
-    const ledBuiltinOn = (pinStates.find((p) => p.pin === ledBuiltin)?.value ?? 0) > 0;
-    applyLedVisual(ledOn, isSimulationRunning, "var(--color-led-green)", "#glow-green");
-    applyLedVisual(ledL, ledBuiltinOn, "var(--color-led-yellow)", "#glow-yellow");
-    applyLedVisual(ledTx, txBlink, "var(--color-led-yellow)", "#glow-yellow");
-    applyLedVisual(ledRx, rxBlink, "var(--color-led-yellow)", "#glow-yellow");
-  };
-
-  /**
-   * Update numeric labels for PWM and analog pins
-   */
-  const updateLabels = (svgEl: SVGSVGElement) => {
-    const { showPWMValues } = stateRef.current;
-
+  /** Update numeric labels for PWM and analog pins; a label is measured and written when its value or the font scale changed. */
+  const updateLabels = (svgEl: SVGSVGElement, states: Map<number, PinState>, showPWMValues: boolean) => {
     if (!showPWMValues) {
-      hideAllLabels(svgEl);
+      if (needsWrite(svgEl, "labels", "hidden")) hideAllLabels(svgEl);
       return;
     }
+    const labelsWereHidden = needsWrite(svgEl, "labels", "shown");
+    const refresh = (stateId: string, frameId: string, labelId: string, value: number | undefined) => {
+      const valStr = value?.toString() ?? "";
+      if (!needsWrite(svgEl, labelId, `${valStr}|${scaleVersion.current}`) && !labelsWereHidden) return;
+      updateLabelForPin(svgEl, stateId, frameId, labelId, valStr, showPWMValues);
+    };
 
     for (const pin of activePwmPins()) {
-      const valStr = getPinState(pin)?.value?.toString() ?? "";
-      updateLabelForPin(svgEl, `pin-${pin}-state`, `pin-${pin}-frame`, `pin-${pin}-val`, valStr, showPWMValues);
+      refresh(`pin-${pin}-state`, `pin-${pin}-frame`, `pin-${pin}-val`, states.get(pin)?.value);
     }
-
     for (const analog of activeAnalogPins()) {
-      const valStr = getPinState(analog.pin)?.value?.toString() ?? "";
-      updateLabelForPin(svgEl, `pin-${analog.name}-state`, `pin-${analog.name}-frame`, `pin-${analog.name}-val`, valStr, showPWMValues);
+      refresh(`pin-${analog.name}-state`, `pin-${analog.name}-frame`, `pin-${analog.name}-val`, states.get(analog.pin)?.value);
     }
   };
 
-  /**
-   * Main update function that runs every 10ms
-   */
-  const performAllUpdates = () => {
-    const overlay = overlayRef.current;
-    if (!overlay) return;
-
-    const svgEl = overlay.querySelector("svg");
+  /** One frame: draws only if an input changed or an LED is still fading out. */
+  const performFrame = () => {
+    const svgEl = overlayRef.current?.querySelector("svg");
     if (!svgEl) return;
+    const state = stateRef.current;
+    const fading = fadeInProgress(pinTurnedOffAtRef.current);
+    const unchanged = sameInputs(lastInputs.current, svgEl, state, scaleVersion.current);
+    if (unchanged && !fading && !fadeWasActive.current) return;
+    fadeWasActive.current = fading;
+    lastInputs.current = { svgEl, ...state, scaleVersion: scaleVersion.current };
 
-    updateDigitalPins(svgEl);
-    updateAnalogPins(svgEl);
-    updateLEDs(svgEl);
-    updateLabels(svgEl);
+    const states = pinStateMap(state.pinStates);
+    for (const { pin, analog } of activePins()) {
+      if (!analog) updateDigitalPin(svgEl, pin, states, state.isSimulationRunning);
+    }
+    for (const analog of activeAnalogPins()) updateAnalogPin(svgEl, analog, states, state);
+    updateLEDs(svgEl, states, state);
+    updateLabels(svgEl, states, state.showPWMValues);
   };
 
-  // Set up the polling loop: it never restarts and always runs the latest update pass.
-  const pollOnce = useEventCallback(performAllUpdates);
+  const frame = useEventCallback(performFrame);
   useEffect(() => {
-    const intervalId = setInterval(pollOnce, 10);
-    pollOnce();
+    invalidateTokenCaches();
+    const onScaleChange = () => {
+      invalidateTokenCaches();
+      scaleVersion.current += 1;
+    };
+    document.addEventListener("uiFontScaleChange", onScaleChange);
 
-    return () => clearInterval(intervalId);
-  }, [pollOnce]);
+    let frameId = 0;
+    const loop = () => {
+      frame();
+      frameId = requestAnimationFrame(loop);
+    };
+    frame();
+    frameId = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      document.removeEventListener("uiFontScaleChange", onScaleChange);
+    };
+  }, [frame]);
 }
