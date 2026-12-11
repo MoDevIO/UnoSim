@@ -361,31 +361,6 @@ export function ArduinoBoard({
     }
   }, [rxActive]);
 
-  // Monitor font scale changes from Settings and trigger SVG re-render
-  useEffect(() => {
-    let pollInterval: NodeJS.Timeout | null = null;
-    
-    const checkScaleChange = () => {
-      try {
-        const cs = getComputedStyle(document.documentElement);
-        // Read but don't store - SVG re-renders on next polling cycle
-        cs.getPropertyValue("--ui-font-scale");
-      } catch {
-        logger.warn("Failed to read --ui-font-scale");
-      }
-    };
-
-    // Check immediately
-    checkScaleChange();
-    
-    // Poll for changes every 200ms (smooth enough for user experience)
-    pollInterval = setInterval(checkScaleChange, 200);
-    
-    return () => {
-      if (pollInterval) clearInterval(pollInterval);
-    };
-  }, []);
-
   // Load both SVGs of the board; a board change (or a retry) loads them again
   useEffect(() => {
     setSvgContent("");

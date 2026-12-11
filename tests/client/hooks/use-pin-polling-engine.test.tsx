@@ -729,3 +729,71 @@ describe("ArduinoBoard overlay button CSS exclusion (regression guard)", () => {
     button.remove();
   });
 });
+
+describe("usePinPollingEngine – work only on change", () => {
+  let container: HTMLElement | undefined;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    container?.remove();
+  });
+
+  function mount(pinStates: PinState[]) {
+    const built = buildOverlayStructure(false);
+    container = built.container;
+    const stateRef = buildStateRef(pinStates);
+    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    renderHook(() => usePinPollingEngine({ overlayRef: built.overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
+    act(() => {
+      vi.advanceTimersByTime(300); // first draw and any fade-out are over
+    });
+    return { stateRef, svg: built.overlayRef.current!.querySelector("svg")! };
+  }
+
+  it("writes no attribute over 100 frames while nothing changes", () => {
+    mount([{ pin: 13, mode: "OUTPUT", value: 1, type: "digital" }]);
+    const setAttribute = vi.spyOn(Element.prototype, "setAttribute");
+    const removeAttribute = vi.spyOn(Element.prototype, "removeAttribute");
+
+    act(() => {
+      vi.advanceTimersByTime(100 * 16);
+    });
+
+    expect(setAttribute).not.toHaveBeenCalled();
+    expect(removeAttribute).not.toHaveBeenCalled();
+  });
+
+  it("writes only the attributes of the pin that changed", () => {
+    const { stateRef, svg } = mount([
+      { pin: 0, mode: "OUTPUT", value: 0, type: "digital" },
+      { pin: 13, mode: "OUTPUT", value: 0, type: "digital" },
+    ]);
+    const written: string[] = [];
+    const record = (name: string) =>
+      function (this: Element) {
+        written.push(`${name}:${this.id}`);
+      };
+    vi.spyOn(Element.prototype, "setAttribute").mockImplementation(record("set"));
+    vi.spyOn(Element.prototype, "removeAttribute").mockImplementation(record("remove"));
+
+    stateRef.current.pinStates = [
+      { pin: 0, mode: "OUTPUT", value: 0, type: "digital" },
+      { pin: 13, mode: "OUTPUT", value: 1, type: "digital" },
+    ];
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+
+    expect(written.length).toBeGreaterThan(0);
+    // Pin 13 drives its own dot and frame and the board's L LED; nothing else is touched.
+    const ownElements = new Set(["pin-13-state", "pin-13-frame", "led-l"]);
+    expect(written.filter((entry) => !ownElements.has(entry.split(":")[1] ?? ""))).toEqual([]);
+    expect(svg.querySelector("#pin-0-state")).not.toBeNull();
+  });
+});
