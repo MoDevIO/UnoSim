@@ -221,6 +221,33 @@ function getCachedCompilation(
   return null;
 }
 
+interface CompileFailureContext {
+  res: Response;
+  compiler: CompilerDeps["compiler"];
+  compileStartTime: number | null;
+  clientGone: AbortSignal;
+  logger: CompilerDeps["logger"];
+}
+
+/** Answers a failed compile: nothing for a gone client, 503 for backpressure, 500 otherwise. */
+function handleCompileError(error: unknown, context: CompileFailureContext): void {
+  const { res, compiler, compileStartTime, clientGone, logger } = context;
+  if (error instanceof CompileAbortedError || clientGone.aborted) {
+    logger.info("[Compiler Route] Client closed the connection; compile cancelled");
+    return;
+  }
+  if (error instanceof CompileCapacityError) {
+    const retryAfter = 5;
+    logger.warn(`[Compiler Route] Compile capacity exhausted: ${error.message}`);
+    res.setHeader("Retry-After", String(retryAfter));
+    res.status(503).json({ error: operationError("SYSTEM_BUSY", SYSTEM_BUSY_MESSAGE, retryAfter) });
+    return;
+  }
+  recordCompileErrorIfNeeded(compiler, compileStartTime, error);
+  logger.error(`[Compiler Route] Error during /api/compile (${safeErrorLogMetadata(error)})`);
+  res.status(500).json({ error: "Compilation failed" });
+}
+
 export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
   const { compiler, compilationCache, hashCode, CACHE_TTL, logger } = deps;
 
@@ -285,19 +312,7 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
 
       res.json(clientResult);
     } catch (error) {
-      if (error instanceof CompileAbortedError || clientGone.signal.aborted) {
-        logger.info("[Compiler Route] Client closed the connection; compile cancelled");
-        return;
-      }
-      if (error instanceof CompileCapacityError) {
-        const retryAfter = 5;
-        logger.warn(`[Compiler Route] Compile capacity exhausted: ${error.message}`);
-        res.setHeader("Retry-After", String(retryAfter));
-        return res.status(503).json({ error: operationError("SYSTEM_BUSY", SYSTEM_BUSY_MESSAGE, retryAfter) });
-      }
-      recordCompileErrorIfNeeded(compiler, compileStartTime, error);
-      logger.error(`[Compiler Route] Error during /api/compile (${safeErrorLogMetadata(error)})`);
-      res.status(500).json({ error: "Compilation failed" });
+      handleCompileError(error, { res, compiler, compileStartTime, clientGone: clientGone.signal, logger });
     }
   });
 }
