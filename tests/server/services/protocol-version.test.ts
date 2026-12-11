@@ -37,9 +37,11 @@ describe("protocol version contract", () => {
     });
     expect(response.status).toBe(406);
     expect(response.headers.get("x-unosim-api-version")).toBe(REST_API_VERSION);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "unsupported_api_version",
-      supportedVersions: [REST_API_VERSION, "1.0.0"],
+    await expect(response.json()).resolves.toEqual({
+      error: {
+        code: "UNSUPPORTED_API_VERSION",
+        message: `Unsupported API version 2.0.0; supported versions: ${REST_API_VERSION}, 1.0.0`,
+      },
     });
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   });

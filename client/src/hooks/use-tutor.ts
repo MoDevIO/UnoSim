@@ -1,4 +1,5 @@
 import { TUTOR_UML_PROFILE } from "@shared/tutor-uml-profile";
+import { parseApiError } from "@shared/api-error";
 import { boundTutorUmlResponse, normalizeTutorUmlPayload } from "@/lib/tutor-uml-image";
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
 import { tutorLanguageRequestField } from "@/lib/tutor-language";
@@ -165,18 +166,7 @@ function getErrorMessage(body: unknown): string {
 }
 
 function getErrorCode(body: unknown): string | undefined {
-  if (
-    typeof body === "object" &&
-    body !== null &&
-    "error" in body &&
-    typeof body.error === "object" &&
-    body.error !== null &&
-    "code" in body.error &&
-    typeof body.error.code === "string"
-  ) {
-    return body.error.code;
-  }
-  return undefined;
+  return parseApiError(body)?.code;
 }
 
 function getTutorFailure(body: unknown): Error {

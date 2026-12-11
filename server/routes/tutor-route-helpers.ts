@@ -18,6 +18,7 @@ import type { RequestContext } from "../services/examples/source-provider";
 import type { TutorCourseContentContext } from "@shared/tutor";
 import { setFocus } from "../services/tutor/curriculum/aspect-planner";
 import { createAspectSessionState } from "../services/tutor/curriculum/competence-state";
+import { sendApiError } from "../http/send-api-error";
 
 /** Shared request handling of the Tutor routes. */
 
@@ -29,10 +30,9 @@ export function responseError(
   code: "CREDENTIAL_REQUIRED" | "CREDENTIAL_INVALID" | "PROVIDER_UNAVAILABLE" | "PROVIDER_TIMEOUT" | "RATE_LIMITED" | "MODEL_UNAVAILABLE" | "AUTO_MODEL_UNAVAILABLE" | "INVALID_PROVIDER_RESPONSE" | "INVALID_REQUEST" | "COURSE_CONTENT_STALE"
     | "SUPPORT_SESSION_INVALID" | "SUPPORT_CONFLICT" | "SUPPORT_LOCKED",
   message: string,
-  retryAfter?: number,
+  retryAfterSeconds?: number,
 ): void {
-  if (retryAfter !== undefined) res.setHeader("Retry-After", String(retryAfter));
-  res.status(status).json({ error: { code, message, ...(retryAfter === undefined ? {} : { retryAfter }) } });
+  sendApiError(res, status, code, message, retryAfterSeconds);
 }
 
 export function mapProviderError(res: Response, error: TutorProviderError): void {

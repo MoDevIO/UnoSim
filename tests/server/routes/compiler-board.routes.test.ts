@@ -82,7 +82,7 @@ describe("compiler.routes - board selection", () => {
     const result = await postCompile(baseUrl, { code: "x", board: "attiny85" });
 
     expect(result.status).toBe(400);
-    expect(result.body.error).toBe("Board attiny85 is not available");
+    expect(result.body.error).toEqual({ code: "BAD_REQUEST", message: "Board attiny85 is not available" });
     expect(compile).not.toHaveBeenCalled();
   });
 

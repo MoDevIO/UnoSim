@@ -156,7 +156,7 @@ describe("registerRoutes core HTTP behavior", () => {
     await expect(request(baseUrl, "GET", `/api/sketches/${seed.id}`)).resolves.toMatchObject({ status: 200, body: { id: seed.id } });
     await expect(request(baseUrl, "GET", "/api/sketches/missing")).resolves.toEqual({
       status: 404,
-      body: { error: "Sketch not found" },
+      body: { error: { code: "NOT_FOUND", message: "Sketch not found" } },
     });
     for (const [method, route] of [["POST", "/api/sketches"], ["PUT", `/api/sketches/${seed.id}`], ["DELETE", `/api/sketches/${seed.id}`]]) {
       expect((await request(baseUrl, method, route, method === "DELETE" ? undefined : { name: "x.ino", content: "x" })).status).toBe(404);
@@ -171,11 +171,11 @@ describe("registerRoutes core HTTP behavior", () => {
 
     await expect(request(baseUrl, "GET", "/api/sketches")).resolves.toEqual({
       status: 500,
-      body: { error: "Failed to fetch sketches" },
+      body: { error: { code: "INTERNAL", message: "Failed to fetch sketches" } },
     });
     await expect(request(baseUrl, "GET", "/api/sketches/id")).resolves.toEqual({
       status: 500,
-      body: { error: "Failed to fetch sketch" },
+      body: { error: { code: "INTERNAL", message: "Failed to fetch sketch" } },
     });
   });
 });

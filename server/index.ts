@@ -14,6 +14,7 @@ import { config } from "./config";
 import { INPUT_LIMITS } from "@shared/input-limits";
 import { createLocalHostGuard, createLocalSessionMiddleware } from "./security/access-control";
 import { guardApiMutations } from "./security/api-request-guard";
+import { apiErrorCodeForStatus, sendApiError } from "./http/send-api-error";
 import {
   formatStartupLine,
   getStartupConfigurationEntries,
@@ -71,7 +72,11 @@ const isTestMode = config.isTest || config.server.disableRateLimit;
 const apiLimiter = rateLimit({
   windowMs: config.server.apiRateLimitWindowMs, // 15 Minuten
   max: isTestMode ? config.server.apiRateLimitTestMax : config.server.apiRateLimitMax, // 10000 in Test-Modus, 300 in Produktion
-  message: { error: "Too many requests, please try again later." },
+  // The limiter has set Retry-After already; the body repeats it.
+  handler: (_req, res, _next, options) => {
+    const retryAfterSeconds = Number(res.getHeader("Retry-After")) || undefined;
+    sendApiError(res, options.statusCode, "RATE_LIMITED", "Too many requests, please try again later.", retryAfterSeconds);
+  },
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => shouldSkipApiRateLimit(req.originalUrl, isTestMode),
@@ -94,7 +99,7 @@ const publicPath =
   publicPathCandidates[0];
 // Examples are served only through the validated /api/examples routes.
 app.use("/examples", (_req, res) => {
-  res.status(404).json({ error: "Direct example file access is disabled" });
+  sendApiError(res, 404, "NOT_FOUND", "Direct example file access is disabled");
 });
 
 // Serve public folder static files FIRST (before API routes)
@@ -165,7 +170,7 @@ let cleanupTimer: NodeJS.Timeout | null = null;
       console.error(`[ERROR] ${status} (` + safeErrorLogMetadata(error) + ")" + safeStackSuffix(error));
     }
 
-    res.status(status).json({ message });
+    sendApiError(res, status, apiErrorCodeForStatus(status), message);
   });
 
   // Development uses the standalone Vite server started by dev:full.

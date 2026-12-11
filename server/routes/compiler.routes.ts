@@ -12,7 +12,8 @@ import path from "node:path";
 import { config } from "../config";
 import type { RequestIdentity } from "../security/access-control";
 import type { RateLimitResult } from "../services/rate-limiter";
-import { operationError, SYSTEM_BUSY_MESSAGE } from "@shared/operation-errors";
+import { SYSTEM_BUSY_MESSAGE } from "@shared/operation-errors";
+import { sendApiError } from "../http/send-api-error";
 import { CompileAbortedError, CompileCapacityError } from "../services/compilation-worker-pool";
 import { safeErrorLogMetadata } from "../services/safe-error-log-metadata";
 import { type ProvidedLibrary, resolveCompileLibraries } from "../services/libraries/library-service";
@@ -185,20 +186,13 @@ function enforceCompileRateLimit(
   const identity = res.locals.unosimIdentity as RequestIdentity | undefined;
   if (!identity) {
     deps.logger.error("[Compiler Route] Missing trusted request identity");
-    res.status(500).json({ error: "Compilation failed" });
+    sendApiError(res, 500, "INTERNAL", "Compilation failed");
     return false;
   }
 
   const limit = deps.compileRateLimiter.checkLimit(identity.subject);
   if (!limit.allowed) {
-    res.setHeader("Retry-After", String(limit.retryAfter));
-    res.status(429).json({
-      error: operationError(
-        "RATE_LIMITED",
-        "Compile rate limit exceeded. Please try again later.",
-        limit.retryAfter,
-      ),
-    });
+    sendApiError(res, 429, "RATE_LIMITED", "Compile rate limit exceeded. Please try again later.", limit.retryAfter);
     return false;
   }
 
@@ -239,13 +233,12 @@ function handleCompileError(error: unknown, context: CompileFailureContext): voi
   if (error instanceof CompileCapacityError) {
     const retryAfter = 5;
     logger.warn(`[Compiler Route] Compile capacity exhausted: ${error.message}`);
-    res.setHeader("Retry-After", String(retryAfter));
-    res.status(503).json({ error: operationError("SYSTEM_BUSY", SYSTEM_BUSY_MESSAGE, retryAfter) });
+    sendApiError(res, 503, "SYSTEM_BUSY", SYSTEM_BUSY_MESSAGE, retryAfter);
     return;
   }
   recordCompileErrorIfNeeded(compiler, compileStartTime, error);
   logger.error(`[Compiler Route] Error during /api/compile (${safeErrorLogMetadata(error)})`);
-  res.status(500).json({ error: "Compilation failed" });
+  sendApiError(res, 500, "INTERNAL", "Compilation failed");
 }
 
 export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
@@ -262,7 +255,10 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
       if (!enforceCompileRateLimit(res, deps)) return;
 
       const prepared = await prepareCompile(req.body, deps);
-      if ("error" in prepared) return res.status(400).json({ error: prepared.error });
+      if ("error" in prepared) {
+        sendApiError(res, 400, "BAD_REQUEST", prepared.error);
+        return;
+      }
       if ("refused" in prepared) return res.json(prepared.refused);
       const { code, headers, compileOptions } = prepared;
       // The result cache answers before the compiler: its key carries the compiler's build environment, so a
@@ -285,7 +281,8 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
       // Test run IDs name temp directories; outside test mode the header is ignored.
       const testRunIdHeader = (deps.acceptTestRunIds ?? config.isTest) ? req.header("x-test-run-id") : undefined;
       if (testRunIdHeader !== undefined && !TEST_RUN_ID_PATTERN.test(testRunIdHeader)) {
-        return res.status(400).json({ error: "Invalid test run ID" });
+        sendApiError(res, 400, "BAD_REQUEST", "Invalid test run ID");
+        return;
       }
       const compileTempRoot = testRunIdHeader
         ? resolvePathWithinRoot(path.join(process.cwd(), "temp"), testRunIdHeader)

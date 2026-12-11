@@ -115,7 +115,7 @@ describe("compiler.routes - /api/compile", () => {
   it("rejects request without code", async () => {
     const res = await post(baseUrl, "/api/compile", {});
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe("Code is required");
+    expect(res.body.error).toEqual({ code: "BAD_REQUEST", message: "Code is required" });
   });
 
   it("rejects request with non-string code", async () => {
@@ -269,7 +269,7 @@ describe("compiler.routes - /api/compile", () => {
       error: {
         code: "RATE_LIMITED",
         message: "Compile rate limit exceeded. Please try again later.",
-        retryAfter: 7,
+        retryAfterSeconds: 7,
       },
     });
     expect(deps.compiler.compile).not.toHaveBeenCalled();
@@ -316,7 +316,7 @@ describe("compiler.routes - /api/compile", () => {
     );
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toBe("Invalid test run ID");
+    expect(res.body.error).toEqual({ code: "BAD_REQUEST", message: "Invalid test run ID" });
     expect(deps.compiler.compile).not.toHaveBeenCalled();
   });
 
@@ -332,7 +332,7 @@ describe("compiler.routes - /api/compile", () => {
     const callArgs = deps.compiler.compile.mock.calls[0];
     expect(callArgs[3]).toEqual({ fqbn: "arduino:avr:uno", libraries: undefined });
     expect(unversioned.status).toBe(400);
-    expect(unversioned.body.error).toMatch(/need a name and an exact version/);
+    expect(unversioned.body.error.message).toMatch(/need a name and an exact version/);
     expect(deps.compiler.compile).toHaveBeenCalledTimes(1);
   });
 
@@ -350,7 +350,7 @@ describe("compiler.routes - /api/compile", () => {
     deps.compiler.compile.mockRejectedValueOnce(new Error(diagnostic));
     const res = await post(baseUrl, "/api/compile", { code: "crash_code" });
     expect(res.status).toBe(500);
-    expect(res.body.error).toBe("Compilation failed");
+    expect(res.body.error).toEqual({ code: "INTERNAL", message: "Compilation failed" });
     expect(deps.logger.error.mock.calls.flat().join(" ")).not.toContain(diagnostic);
   });
 

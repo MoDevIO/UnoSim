@@ -18,7 +18,13 @@ longer emitted by the current contract.
 The server REST contract is `1.1.0` (additive over `1.0.0`: `board` and `artifact` in `POST /api/compile`, plan decision E14; `1.0.0` clients stay supported), advertised through the `apiVersion` field
 and the `X-UnoSim-API-Version` response header. Clients may send
 `Accept-Version: 1`, `1.0`, `1.0.0`, `1.1` or `1.1.0`; unsupported versions receive HTTP 406
-with `error: "unsupported_api_version"` and the supported version list.
+with the error code `UNSUPPORTED_API_VERSION` and the supported versions in the message.
+
+Every failed REST request answers with one error body:
+`{ "error": { "code": "…", "message": "…", "retryAfterSeconds": 5 } }`. Clients
+branch on `code`; `message` is for people. `retryAfterSeconds` is present only when
+a retry makes sense (e.g. `RATE_LIMITED`, `SYSTEM_BUSY`), and the `Retry-After`
+header then carries the same value. The code register is `shared/api-error.ts`.
 
 The WebSocket contract is `1.0.0`. The server sends a `handshake` message with
 `protocolVersion` only to a client that opened the connection with a `testRunId`
