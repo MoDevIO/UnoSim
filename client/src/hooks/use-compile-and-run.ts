@@ -5,7 +5,7 @@ import { Logger } from "@shared/logger";
 import type { IOPinRecord, OutputLine, ParserMessage } from "@shared/schema";
 import { holdsServerSimulation, type SimulationStatus } from "@shared/types/arduino.types";
 import type { BoardId, RuntimeKind } from "@shared/boards";
-import type { CompilationStatus, CompilationResultType } from "@/types/compilation.types";
+import type { CompilationStatus, CompilationResultType, DockerGccPhase } from "@/types/compilation.types";
 import type { DebugMessage, DebugProtocol, DebugSender } from "@/types/debug-message";
 import { useSimulatorControllerState } from "./use-simulator-controller-state";
 import type { IncomingArduinoMessage, CompileConfig, CompileResult, CompilerError } from "@/types/websocket";
@@ -16,7 +16,6 @@ import type { BrowserCommandLog } from "@/lib/runtime/run-commands";
 import { buildCompileCommand, type CompileCommand } from "./compile-command-builder";
 import type { SourceProject } from "@shared/source-project";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
-import type { DockerGccPhase } from "@/types/compilation.types";
 
 const logger = new Logger("useCompileAndRun");
 
