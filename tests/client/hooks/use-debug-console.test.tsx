@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useDebugConsole } from "../../../client/src/hooks/use-debug-console";
+import { DEBUG_MODE_SETTING, writeSetting } from "@/lib/settings-store";
 
 const createLocalStorageMock = () => {
   let store: Record<string, string> = {};
@@ -158,18 +159,12 @@ describe("useDebugConsole", () => {
     expect(result.current.debugMessages).toHaveLength(0);
   });
 
-  it("should listen for debugModeChange custom event", async () => {
+  it("should follow the debug mode setting", async () => {
     const { result } = renderHook(() => useDebugConsole("serial"));
 
     expect(result.current.debugMode).toBe(false);
 
-    // Dispatch custom event to change debug mode
-    act(() => {
-      const event = new CustomEvent("debugModeChange", {
-        detail: { value: true },
-      });
-      document.dispatchEvent(event);
-    });
+    act(() => writeSetting(DEBUG_MODE_SETTING, true));
 
     await waitFor(() => {
       expect(result.current.debugMode).toBe(true);
@@ -181,18 +176,5 @@ describe("useDebugConsole", () => {
     });
 
     expect(result.current.debugMessages).toHaveLength(1);
-  });
-
-  it("should handle malformed debugModeChange event gracefully", async () => {
-    const { result } = renderHook(() => useDebugConsole("serial"));
-
-    // Dispatch invalid event (no detail)
-    act(() => {
-      const event = new CustomEvent("debugModeChange");
-      document.dispatchEvent(event);
-    });
-
-    // debugMode should remain unchanged
-    expect(result.current.debugMode).toBe(false);
   });
 });

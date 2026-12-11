@@ -8,6 +8,7 @@ import { clearTutorReview } from "@/lib/tutor-diagnostic-runtime";
 import { buildTutorReviewExport } from "@/lib/tutor-review-export";
 import { setTutorReviewCaptureEnabled, startNewTutorReviewRun, tutorReviewRuns } from "@/lib/tutor-review-store";
 import { parseTutorReviewExportJson } from "./tutor-review-test-utils";
+import { DEBUG_MODE_SETTING, writeSetting } from "@/lib/settings-store";
 
 /**
  * The Tutor review capture (LearningQuestions 12.7) through the real browser runtime: requests as use-tutor
@@ -424,8 +425,8 @@ describe("technical events of an ended capture epoch", () => {
   for (const [name, end] of [
     ["Clear", () => clearTutorReview()],
     ["DEBUG off and on", () => {
-      document.dispatchEvent(new CustomEvent("debugModeChange", { detail: { value: false } }));
-      document.dispatchEvent(new CustomEvent("debugModeChange", { detail: { value: true } }));
+      writeSetting(DEBUG_MODE_SETTING, false);
+      writeSetting(DEBUG_MODE_SETTING, true);
     }],
   ] as const) {
     it(`does not dispatch events of a request started before ${name}`, async () => {

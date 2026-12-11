@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vite
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { usePinState } from "../../../client/src/hooks/use-pin-state";
 import { setActiveBoard } from "../../../client/src/lib/active-board";
+import { PIN_MONITOR_VISIBLE_SETTING, writeSetting } from "@/lib/settings-store";
 
 const createLocalStorageMock = () => {
   let store: Record<string, string> = {};
@@ -187,39 +188,18 @@ describe("usePinState", () => {
     expect(result.current.pinToNumber("a3")).toBe(17);
   });
 
-  it("should listen for pinMonitorVisibleChange custom event", async () => {
+  it("should follow the pin monitor setting", async () => {
     const { result } = renderHook(() =>
       usePinState({ resetPinStates: mockResetPinStates }),
     );
 
     expect(result.current.pinMonitorVisible).toBe(false);
 
-    // Dispatch custom event to change pin monitor visibility
-    act(() => {
-      const event = new CustomEvent("pinMonitorVisibleChange", {
-        detail: { value: true },
-      });
-      document.dispatchEvent(event);
-    });
+    act(() => writeSetting(PIN_MONITOR_VISIBLE_SETTING, true));
 
     await waitFor(() => {
       expect(result.current.pinMonitorVisible).toBe(true);
     });
-  });
-
-  it("should handle malformed pinMonitorVisibleChange event gracefully", async () => {
-    const { result } = renderHook(() =>
-      usePinState({ resetPinStates: mockResetPinStates }),
-    );
-
-    // Dispatch invalid event (no detail)
-    act(() => {
-      const event = new CustomEvent("pinMonitorVisibleChange");
-      document.dispatchEvent(event);
-    });
-
-    // pinMonitorVisible should remain unchanged
-    expect(result.current.pinMonitorVisible).toBe(false);
   });
 
   describe("pinToNumber for the active board (plan P4.3)", () => {

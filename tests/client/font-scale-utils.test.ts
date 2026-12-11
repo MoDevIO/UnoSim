@@ -6,7 +6,9 @@ import {
   decreaseFontScale,
   FONT_SCALES,
   DEFAULT_FONT_SCALE,
+  UI_FONT_SCALE_SETTING,
 } from "@/lib/font-scale-utils";
+import { subscribeSetting } from "@/lib/settings-store";
 
 const createLocalStorageMock = () => {
   let store: Record<string, string> = {};
@@ -89,23 +91,14 @@ describe("Font Scale Utils", () => {
       expect(cssValue).toBe("1.5");
     });
 
-    it("should dispatch custom event", () => {
-      let eventFired = false;
-      let eventDetail: any = null;
-
-      const handler = ((e: CustomEvent) => {
-        eventFired = true;
-        eventDetail = e.detail;
-      }) as EventListener;
-
-      document.addEventListener("uiFontScaleChange", handler);
+    it("should notify subscribers of the setting", () => {
+      const seen: number[] = [];
+      const unsubscribe = subscribeSetting(UI_FONT_SCALE_SETTING, (value) => seen.push(value));
 
       setFontScale(1.125);
 
-      expect(eventFired).toBe(true);
-      expect(eventDetail).toEqual({ value: 1.125 });
-
-      document.removeEventListener("uiFontScaleChange", handler);
+      expect(seen).toEqual([1.125]);
+      unsubscribe();
     });
   });
 

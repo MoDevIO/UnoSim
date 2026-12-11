@@ -7,7 +7,8 @@ import App from "./App";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
-import { getCurrentFontScale, increaseFontScale, decreaseFontScale } from "./lib/font-scale-utils";
+import { applyFontScale, getCurrentFontScale, increaseFontScale, decreaseFontScale, UI_FONT_SCALE_SETTING } from "./lib/font-scale-utils";
+import { subscribeSetting } from "./lib/settings-store";
 import { isMac } from "./lib/platform";
 import { Logger } from "@shared/logger";
 import { testHooksEnabled } from "@/lib/test-hooks";
@@ -32,14 +33,9 @@ if (typeof globalThis !== "undefined") {
   };
 }
 
-// Apply persisted UI font-scale before first render
-try {
-  const scale = getCurrentFontScale();
-  document.documentElement.style.setProperty(
-    "--ui-font-scale",
-    String(scale),
-  );
-} catch {}
+// Apply persisted UI font-scale before first render, and again when another tab changes it
+applyFontScale(getCurrentFontScale());
+subscribeSetting(UI_FONT_SCALE_SETTING, applyFontScale);
 
 // Global keyboard shortcuts for font scale (CMD/CTRL + + and -)
 function setupFontScaleShortcuts() {

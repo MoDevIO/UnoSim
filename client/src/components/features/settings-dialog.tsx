@@ -18,11 +18,16 @@ import { useSimulationRuntimeSelection } from "@/hooks/use-simulation-runtime";
 import type { RuntimeKind } from "@shared/boards";
 import { ENGINE_LABELS, isRuntimeKind } from "@/lib/runtime/runtime-selection";
 import {
-  DEFAULT_EXPERIMENTAL_WORKSPACE_LAYOUT,
-  EXPERIMENTAL_WORKSPACE_LAYOUT_CHANGE_EVENT,
-  EXPERIMENTAL_WORKSPACE_LAYOUT_KEY,
-} from "@/lib/experimental-workspace-layout";
-
+  BOARD_COLOR_SETTING,
+  DEBUG_MODE_SETTING,
+  EXPERIMENTAL_WORKSPACE_LAYOUT_SETTING,
+  PIN_MONITOR_VISIBLE_SETTING,
+  TOAST_DURATION_SETTING,
+  useSetting,
+  writeSetting,
+} from "@/lib/settings-store";
+import { DEFAULT_BOARD_COLOR } from "@/lib/board-color";
+import { setFontScale, UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 import {
   SERIAL_LINE_ENDINGS,
   getSerialLineEndingId,
@@ -32,15 +37,9 @@ import {
 } from "@/lib/serial-line-ending";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
-const STORAGE_KEY = "unoBoardColor";
-const DEFAULT_COLOR = "var(--color-brand-primary)";
-const TOAST_DURATION_KEY = "unoToastDuration";
-const DEFAULT_TOAST_SECONDS = 1;
-const DEBUG_MODE_KEY = "unoDebugMode";
-const PIN_MONITOR_VISIBLE_KEY = "unoPinMonitorVisible";
-const DEFAULT_PIN_MONITOR_VISIBLE = false;
-const FONT_SCALE_KEY = "unoFontScale";
-const DEFAULT_FONT_SCALE = "1.0";
+const DEFAULT_TOAST_MS = 1000;
+const TOAST_SLIDER_INFINITE = 21;
+const TOAST_SLIDER_MAX_FINITE = 20;
 
 // Font scale options with labels showing both size name and px value
 const FONT_SCALE_OPTIONS = [
@@ -51,6 +50,11 @@ const FONT_SCALE_OPTIONS = [
   { value: "1.5", label: "XXL (20px)", px: 20 },
   { value: "1.75", label: "XXXL (24px)", px: 24 },
 ] as const;
+
+/** The option for a stored scale; scales from older versions that match no option show as M. */
+function fontScaleOption(scale: number): string {
+  return FONT_SCALE_OPTIONS.find((option) => Number.parseFloat(option.value) === scale)?.value ?? "1.0";
+}
 
 function SettingsSection({
   title,
@@ -101,89 +105,12 @@ export default function SettingsDialog({
   readonly onOpenChange: (open: boolean) => void;
   readonly capabilities?: ServerCapabilities;
 }) {
-  const [color, setColor] = React.useState<string>(() => {
-    try {
-      return globalThis.localStorage.getItem(STORAGE_KEY) || DEFAULT_COLOR;
-    } catch {
-      return DEFAULT_COLOR;
-    }
-  });
-
-  React.useEffect(() => {
-    try {
-      globalThis.localStorage.setItem(STORAGE_KEY, color);
-    } catch {}
-    // Dispatch a custom event so the Arduino board can update itself
-    const ev = new CustomEvent("arduinoColorChange", { detail: { color } });
-    document.dispatchEvent(ev);
-  }, [color]);
-
-  // Debug mode toggle (experimental)
-  const [debugMode, setDebugMode] = React.useState<boolean>(() => {
-    try {
-      return globalThis.localStorage.getItem(DEBUG_MODE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-
-  const setStoredDebug = (v: boolean) => {
-    try {
-      globalThis.localStorage.setItem(DEBUG_MODE_KEY, v ? "1" : "0");
-    } catch {}
-    setDebugMode(v);
-    try {
-      const ev = new CustomEvent("debugModeChange", { detail: { value: v } });
-      document.dispatchEvent(ev);
-    } catch {}
-  };
-
-  // Pin Monitor visibility toggle
-  const [pinMonitorVisible, setPinMonitorVisible] = React.useState<boolean>(
-    () => {
-      try {
-        const stored = globalThis.localStorage.getItem(PIN_MONITOR_VISIBLE_KEY);
-        return stored === null ? DEFAULT_PIN_MONITOR_VISIBLE : stored === "1";
-      } catch {
-        return DEFAULT_PIN_MONITOR_VISIBLE;
-      }
-    },
-  );
-
-  const setStoredPinMonitorVisible = (v: boolean) => {
-    try {
-      globalThis.localStorage.setItem(PIN_MONITOR_VISIBLE_KEY, v ? "1" : "0");
-    } catch {}
-    setPinMonitorVisible(v);
-    try {
-      const ev = new CustomEvent("pinMonitorVisibleChange", {
-        detail: { value: v },
-      });
-      document.dispatchEvent(ev);
-    } catch {}
-  };
-
-  // Experimental workspace layout (disabled by default)
-  const [experimentalWorkspaceLayout, setExperimentalWorkspaceLayout] =
-    React.useState<boolean>(() => {
-      try {
-        return globalThis.localStorage.getItem(EXPERIMENTAL_WORKSPACE_LAYOUT_KEY) === "1";
-      } catch {
-        return DEFAULT_EXPERIMENTAL_WORKSPACE_LAYOUT;
-      }
-    });
-
-  const setStoredExperimentalWorkspaceLayout = (value: boolean) => {
-    try {
-      globalThis.localStorage.setItem(EXPERIMENTAL_WORKSPACE_LAYOUT_KEY, value ? "1" : "0");
-    } catch {}
-    setExperimentalWorkspaceLayout(value);
-    try {
-      globalThis.dispatchEvent(
-        new CustomEvent(EXPERIMENTAL_WORKSPACE_LAYOUT_CHANGE_EVENT, { detail: { value } }),
-      );
-    } catch {}
-  };
+  const color = useSetting(BOARD_COLOR_SETTING);
+  const setColor = (value: string) => writeSetting(BOARD_COLOR_SETTING, value);
+  const debugMode = useSetting(DEBUG_MODE_SETTING);
+  const pinMonitorVisible = useSetting(PIN_MONITOR_VISIBLE_SETTING);
+  const experimentalWorkspaceLayout = useSetting(EXPERIMENTAL_WORKSPACE_LAYOUT_SETTING);
+  const fontScale = useSetting(UI_FONT_SCALE_SETTING);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -228,34 +155,8 @@ export default function SettingsDialog({
             >
               <select
                 aria-label="ui font scale"
-                defaultValue={(() => {
-                  try {
-                    return (
-                      globalThis.localStorage.getItem(FONT_SCALE_KEY) ||
-                      DEFAULT_FONT_SCALE
-                    );
-                  } catch {
-                    return DEFAULT_FONT_SCALE;
-                  }
-                })()}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  try {
-                    globalThis.localStorage.setItem(FONT_SCALE_KEY, v);
-                  } catch {}
-                  try {
-                    document.documentElement.style.setProperty(
-                      "--ui-font-scale",
-                      v,
-                    );
-                  } catch {}
-                  try {
-                    const ev = new CustomEvent("uiFontScaleChange", {
-                      detail: { value: Number.parseFloat(v) },
-                    });
-                    document.dispatchEvent(ev);
-                  } catch {}
-                }}
+                value={fontScaleOption(fontScale)}
+                onChange={(e) => setFontScale(Number.parseFloat(e.target.value))}
                 className="h-[var(--ui-button-height)] rounded-md border border-input bg-background px-3 text-ui-sm text-foreground"
               >
                 {FONT_SCALE_OPTIONS.map((option) => (
@@ -272,7 +173,7 @@ export default function SettingsDialog({
               <div className="flex w-full items-start justify-between gap-3 sm:w-auto sm:min-w-[18rem]">
                 <div className="flex shrink-0 flex-col items-center gap-1">
                   <div className="h-7 w-10 rounded border border-border" style={{ background: color }} aria-hidden="true" />
-                  <Button size="sm" variant="outline" onClick={() => setColor(DEFAULT_COLOR)}>
+                  <Button size="sm" variant="outline" onClick={() => setColor(DEFAULT_BOARD_COLOR)}>
                     Reset
                   </Button>
                 </div>
@@ -323,7 +224,7 @@ export default function SettingsDialog({
             >
               <Checkbox
                 checked={pinMonitorVisible}
-                onCheckedChange={(v) => setStoredPinMonitorVisible(Boolean(v))}
+                onCheckedChange={(v) => writeSetting(PIN_MONITOR_VISIBLE_SETTING, Boolean(v))}
                 aria-label="show pin monitor"
                 className="!h-[18px] !w-[18px] aspect-square shrink-0"
               />
@@ -334,7 +235,7 @@ export default function SettingsDialog({
             >
               <Checkbox
                 checked={experimentalWorkspaceLayout}
-                onCheckedChange={(value) => setStoredExperimentalWorkspaceLayout(Boolean(value))}
+                onCheckedChange={(value) => writeSetting(EXPERIMENTAL_WORKSPACE_LAYOUT_SETTING, Boolean(value))}
                 aria-label="enable experimental workspace layout"
                 className="!h-[18px] !w-[18px] aspect-square shrink-0"
               />
@@ -371,7 +272,7 @@ export default function SettingsDialog({
             >
               <Checkbox
                 checked={debugMode}
-                onCheckedChange={(v) => setStoredDebug(Boolean(v))}
+                onCheckedChange={(v) => writeSetting(DEBUG_MODE_SETTING, Boolean(v))}
                 aria-label="enable debug mode"
                 className="!h-[18px] !w-[18px] aspect-square shrink-0"
               />
@@ -475,52 +376,29 @@ function SimulationEngineSection() {
   );
 }
 
-function ToastDurationControl() {
-  const [sliderVal, setSliderVal] = React.useState<number>(() => {
-    try {
-      const v = globalThis.localStorage.getItem(TOAST_DURATION_KEY);
-      if (v === null) return DEFAULT_TOAST_SECONDS * 2; // slider steps are 0.5s, so value = seconds*2
-      if (v === "infinite") return 21;
-      const ms = Number.parseInt(v, 10);
-      if (Number.isNaN(ms)) return DEFAULT_TOAST_SECONDS * 2;
-      const computed = Math.round((ms / 1000) * 2);
-      if (computed < 1) return 1;
-      if (computed > 20) return 20;
-      return computed;
-    } catch {
-      return DEFAULT_TOAST_SECONDS * 2;
-    }
-  });
+/** The slider runs in 0.5 s steps (value = seconds × 2); its last step stands for "never hide". */
+function toastSliderValue(ms: number | undefined): number {
+  if (ms === Infinity) return TOAST_SLIDER_INFINITE;
+  const steps = Math.round(((ms ?? DEFAULT_TOAST_MS) / 1000) * 2);
+  return Math.min(TOAST_SLIDER_MAX_FINITE, Math.max(1, steps));
+}
 
-  const updateStored = (val: number) => {
-    try {
-      if (val === 21) {
-        globalThis.localStorage.setItem(TOAST_DURATION_KEY, "infinite");
-      } else {
-        const ms = Math.round((val / 2) * 1000);
-        globalThis.localStorage.setItem(TOAST_DURATION_KEY, String(ms));
-      }
-      // dispatch event for any listeners
-      const ev = new CustomEvent("toastDurationChange", {
-        detail: { value: val },
-      });
-      document.dispatchEvent(ev);
-    } catch {}
-  };
+function toastDurationMs(sliderVal: number): number {
+  return sliderVal === TOAST_SLIDER_INFINITE ? Infinity : Math.round((sliderVal / 2) * 1000);
+}
+
+function ToastDurationControl() {
+  const sliderVal = toastSliderValue(useSetting(TOAST_DURATION_SETTING));
+  const onChange = (v: number) => writeSetting(TOAST_DURATION_SETTING, toastDurationMs(v));
 
   // Stores the value the dialog opened with once; later changes go through onChange.
-  const storeInitialValue = useEventCallback(() => updateStored(sliderVal));
+  const storeInitialValue = useEventCallback(() => onChange(sliderVal));
   React.useEffect(() => {
     storeInitialValue();
   }, [storeInitialValue]);
 
-  const onChange = (v: number) => {
-    setSliderVal(v);
-    updateStored(v);
-  };
-
   const label =
-    sliderVal === 21 ? "Infinite" : `${(sliderVal / 2).toFixed(1)}s`;
+    sliderVal === TOAST_SLIDER_INFINITE ? "Infinite" : `${(sliderVal / 2).toFixed(1)}s`;
 
   return (
     <div className="flex flex-col gap-2">
@@ -533,7 +411,7 @@ function ToastDurationControl() {
       <input
         type="range"
         min={1}
-        max={21}
+        max={TOAST_SLIDER_INFINITE}
         step={1}
         value={sliderVal}
         onChange={(e) => onChange(Number(e.target.value))}

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  BOARD_PREFERENCE_EVENT, BOARD_PREFERENCE_KEY, isSelectableBoard, readBoardPreference, selectBoard, storeBoardPreference,
+  BOARD_PREFERENCE_KEY, BOARD_PREFERENCE_SETTING, isSelectableBoard, selectBoard, storeBoardPreference,
 } from "../../../../client/src/lib/runtime/board-selection";
+import { readSetting, subscribeSetting } from "@/lib/settings-store";
 
 const config = {
   defaultBoard: "uno" as const,
@@ -31,29 +32,29 @@ describe("board selection (plan P4.5)", () => {
     expect(config.boards.map(isSelectableBoard)).toEqual([true, true, false]);
   });
 
-  it("reads a stored board and ignores an unknown value or unreadable storage", () => {
-    expect(readBoardPreference({ getItem: () => "nano" })).toBe("nano");
-    expect(readBoardPreference({ getItem: () => "esp32" })).toBeUndefined();
-    expect(readBoardPreference({ getItem: () => { throw new Error("blocked"); } })).toBeUndefined();
-    expect(readBoardPreference(undefined)).toBeUndefined();
+  it("reads a stored board and ignores an unknown value", () => {
+    localStorage.setItem(BOARD_PREFERENCE_KEY, "nano");
+    expect(readSetting(BOARD_PREFERENCE_SETTING)).toBe("nano");
+    localStorage.setItem(BOARD_PREFERENCE_KEY, "esp32");
+    expect(readSetting(BOARD_PREFERENCE_SETTING)).toBeUndefined();
+    localStorage.removeItem(BOARD_PREFERENCE_KEY);
   });
 
-  it("stores the choice, clears it, tells the page, and survives blocked storage", () => {
-    const setItem = vi.fn();
-    const removeItem = vi.fn();
+  it("stores the choice, clears it, tells subscribers, and survives blocked storage", () => {
     const heard: unknown[] = [];
-    const listener = (event: Event) => heard.push((event as CustomEvent).detail.value);
-    document.addEventListener(BOARD_PREFERENCE_EVENT, listener);
+    const unsubscribe = subscribeSetting(BOARD_PREFERENCE_SETTING, (value) => heard.push(value));
     try {
-      storeBoardPreference("nano", { setItem, removeItem });
-      storeBoardPreference(undefined, { setItem, removeItem });
-      storeBoardPreference("uno", { setItem: () => { throw new Error("blocked"); }, removeItem });
+      storeBoardPreference("nano");
+      expect(localStorage.getItem(BOARD_PREFERENCE_KEY)).toBe("nano");
+      storeBoardPreference(undefined);
+      expect(localStorage.getItem(BOARD_PREFERENCE_KEY)).toBeNull();
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+      expect(() => storeBoardPreference("uno")).not.toThrow();
     } finally {
-      document.removeEventListener(BOARD_PREFERENCE_EVENT, listener);
+      unsubscribe();
+      vi.restoreAllMocks();
     }
 
-    expect(setItem).toHaveBeenCalledWith(BOARD_PREFERENCE_KEY, "nano");
-    expect(removeItem).toHaveBeenCalledWith(BOARD_PREFERENCE_KEY);
-    expect(heard).toEqual(["nano", null, "uno"]);
+    expect(heard).toEqual(["nano", undefined, "uno"]);
   });
 });

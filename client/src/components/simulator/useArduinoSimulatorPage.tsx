@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useBackendHealth } from "@/hooks/use-backend-health";
 import { useMobileLayout } from "@/hooks/use-mobile-layout";
 import { useDebugMode } from "@/hooks/use-debug-mode-store";
+import { readSetting, SHOW_COMPILE_OUTPUT_SETTING } from "@/lib/settings-store";
 import { useSerialIO } from "@/hooks/use-serial-io";
 import { useSimulatorSerialPanel } from "@/hooks/useSimulatorSerialPanel";
 import { useSimulatorPinControls } from "@/hooks/useSimulatorPinControls";
@@ -128,14 +129,7 @@ export function useArduinoSimulatorPage() {
 
   const [activeOutputTab, setActiveOutputTab] = useState<OutputTab>("compiler");
   const [showCompilationOutput, setShowCompilationOutput] = useState<boolean>(
-    () => {
-      try {
-        const stored = globalThis.localStorage?.getItem("unoShowCompileOutput");
-        return stored === null ? true : stored === "1";
-      } catch {
-        return true;
-      }
-    },
+    () => readSetting(SHOW_COMPILE_OUTPUT_SETTING),
   );
   const [parserPanelDismissed, setParserPanelDismissed] = useState<boolean>(false);
   const {

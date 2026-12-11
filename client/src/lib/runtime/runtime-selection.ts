@@ -1,10 +1,8 @@
 import { RUNTIME_KINDS, type RuntimeKind } from "@shared/boards";
-import { safeStorage } from "@/lib/safe-storage";
+import { writeSetting, type SettingDefinition } from "@/lib/settings-store";
 
 /** localStorage key of the user's choice in File → Settings → "Simulation engine". */
 export const ENGINE_PREFERENCE_KEY = "unoSimulationEngine";
-/** Fired on `document` with `detail.value` (a RuntimeKind or null) when the choice changes. */
-export const ENGINE_PREFERENCE_EVENT = "simulationEngineChange";
 
 /** Names in the settings dialog (the interface stays English). */
 export const ENGINE_LABELS: Readonly<Record<RuntimeKind, string>> = {
@@ -43,27 +41,15 @@ export function selectRuntime(input: RuntimeSelectionInput): RuntimeKind | undef
   return usable[0];
 }
 
-/** The stored choice; unreadable storage or an unknown value is no choice. */
-export function readEnginePreference(storage: Pick<Storage, "getItem"> | undefined = safeStorage()): RuntimeKind | undefined {
-  try {
-    const stored = storage?.getItem(ENGINE_PREFERENCE_KEY);
-    return isRuntimeKind(stored) ? stored : undefined;
-  } catch {
-    return undefined;
-  }
-}
+/** The engine chosen in the settings; an unknown stored value is no choice, `undefined` clears it. */
+export const ENGINE_PREFERENCE_SETTING: SettingDefinition<RuntimeKind | undefined> = {
+  key: ENGINE_PREFERENCE_KEY,
+  defaultValue: undefined,
+  parse: (raw) => (isRuntimeKind(raw) ? raw : undefined),
+  serialize: (kind) => kind ?? null,
+};
 
-/** Stores the choice (`undefined` clears it) and tells other parts of the page. */
-export function storeEnginePreference(kind: RuntimeKind | undefined, storage: Pick<Storage, "setItem" | "removeItem"> | undefined = safeStorage()): void {
-  try {
-    if (kind === undefined) storage?.removeItem(ENGINE_PREFERENCE_KEY);
-    else storage?.setItem(ENGINE_PREFERENCE_KEY, kind);
-  } catch {
-    // storage unavailable: the choice then lasts for this page view only, through the event below
-  }
-  try {
-    document.dispatchEvent(new CustomEvent(ENGINE_PREFERENCE_EVENT, { detail: { value: kind ?? null } }));
-  } catch {
-    // no document (tests without DOM)
-  }
+/** Stores the choice (`undefined` clears it); subscribers of the setting hear of it. */
+export function storeEnginePreference(kind: RuntimeKind | undefined): void {
+  writeSetting(ENGINE_PREFERENCE_SETTING, kind);
 }

@@ -4,8 +4,8 @@ import { Cpu, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTelemetryStore } from "@/hooks/use-telemetry-store";
 import { usePinPollingEngine } from "@/hooks/usePinPollingEngine";
-import { onCustomEvent, offCustomEvent } from "@/utils/event-utils";
 import { sanitizeBoardColor } from "@/lib/board-color";
+import { BOARD_COLOR_SETTING, DEBUG_MODE_SETTING, useSetting } from "@/lib/settings-store";
 import { fetchBoardSvg } from "@/lib/board-svg";
 import { decorateBoardOverlay, interactiveTarget, isActivationKey, pinOfClickArea } from "@/lib/board-accessibility";
 import { BoardLoadState } from "@/components/features/board-load-state";
@@ -240,50 +240,6 @@ function dispatchPinClick(
   }
 }
 
-/** Manages board color state, including persistence and custom event subscription. */
-function useBoardColor(): string {
-  const [boardColor, setBoardColor] = useState<string>(() => {
-    try {
-      return sanitizeBoardColor(globalThis.localStorage.getItem("unoBoardColor"));
-    } catch {
-      return sanitizeBoardColor(undefined);
-    }
-  });
-
-  useEffect(() => {
-    const onColor = (e: Event) => {
-      const detail = (e as CustomEvent<{ color?: string }>).detail;
-      setBoardColor(sanitizeBoardColor(detail?.color || globalThis.localStorage.getItem("unoBoardColor")));
-    };
-    onCustomEvent(document, "arduinoColorChange", onColor);
-    return () => offCustomEvent(document, "arduinoColorChange", onColor);
-  }, []);
-
-  return boardColor;
-}
-
-/** Manages debug mode state, including localStorage init and custom event subscription. */
-function useDebugMode(): boolean {
-  const [debugMode, setDebugMode] = useState<boolean>(() => {
-    try {
-      return globalThis.localStorage.getItem("unoDebugMode") === "1";
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    const handler = (ev: Event) => {
-      const newValue = Boolean((ev as CustomEvent<{ value: boolean }>).detail?.value);
-      setDebugMode(newValue);
-    };
-    onCustomEvent(document, "debugModeChange", handler);
-    return () => offCustomEvent(document, "debugModeChange", handler);
-  }, []);
-
-  return debugMode;
-}
-
 export function ArduinoBoard({
   pinStates = [],
   isSimulationRunning = false,
@@ -302,14 +258,14 @@ export function ArduinoBoard({
   const { width: VIEWBOX_WIDTH, height: VIEWBOX_HEIGHT } = view;
   const boardName = getBoard(boardId).displayName;
   const [svgContent, setSvgContent] = useState<string>("");
-  const boardColor = useBoardColor();
+  const boardColor = sanitizeBoardColor(useSetting(BOARD_COLOR_SETTING));
   const [overlaySvgContent, setOverlaySvgContent] = useState<string>("");
   const [svgLoadFailed, setSvgLoadFailed] = useState(false);
   const [svgLoadAttempt, setSvgLoadAttempt] = useState(0);
   const [txBlink, setTxBlink] = useState(false);
   const [rxBlink, setRxBlink] = useState(false);
   const [showPWMValues, setShowPWMValues] = useState(false);
-  const debugMode = useDebugMode();
+  const debugMode = useSetting(DEBUG_MODE_SETTING);
   const { last: telemetry } = useTelemetryStore();
   const txTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const rxTimeoutRef = useRef<NodeJS.Timeout | null>(null);

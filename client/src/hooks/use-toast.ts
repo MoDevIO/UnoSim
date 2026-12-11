@@ -1,4 +1,5 @@
 import * as React from "react";
+import { readSetting, TOAST_DURATION_SETTING } from "@/lib/settings-store";
 
 /** A button in a toast, as data: the Toaster renders it (hooks stay below the UI components). */
 export interface ToastActionSpec {
@@ -192,23 +193,8 @@ function toast({ ...props }: Toast) {
     });
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id });
 
-  // Allow overriding the default via localStorage (set by Settings dialog)
-  let duration = props.duration ?? DEFAULT_TOAST_DURATION;
-  try {
-    if (globalThis.window !== undefined) {
-      const stored = globalThis.localStorage.getItem("unoToastDuration");
-      if (stored !== null) {
-        if (stored === "infinite") {
-          duration = Infinity;
-        } else {
-          const ms = Number.parseInt(stored, 10);
-          if (!Number.isNaN(ms)) duration = ms;
-        }
-      }
-    }
-  } catch {
-    // ignore localStorage errors
-  }
+  // The duration chosen in the settings dialog overrides the toast's own one
+  const duration = readSetting(TOAST_DURATION_SETTING) ?? props.duration ?? DEFAULT_TOAST_DURATION;
 
   dispatch({
     type: "ADD_TOAST",

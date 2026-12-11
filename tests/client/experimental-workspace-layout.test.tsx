@@ -10,6 +10,7 @@ import { useTutor } from "@/hooks/use-tutor";
 import type { TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
 import { useExperimentalWorkspaceLayout } from "@/hooks/use-experimental-workspace-layout";
 import { getServerCapabilities } from "@/lib/server-capabilities";
+import { EXPERIMENTAL_WORKSPACE_LAYOUT_SETTING, writeSetting } from "@/lib/settings-store";
 import {
   DEFAULT_WORKSPACE_COLUMN_VISIBILITY,
   getVisibleWorkspaceColumns,
@@ -69,14 +70,10 @@ describe("experimental workspace layout", () => {
     expect(result.current.visibleColumns).toEqual(["code", "simulation"]);
   });
 
-  it("reacts to the settings event without remounting the layout", () => {
+  it("reacts to the setting written elsewhere without remounting the layout", () => {
     const { result } = renderHook(() => useExperimentalWorkspaceLayout());
 
-    act(() => {
-      globalThis.dispatchEvent(
-        new CustomEvent("experimentalWorkspaceLayoutChange", { detail: { value: true } }),
-      );
-    });
+    act(() => writeSetting(EXPERIMENTAL_WORKSPACE_LAYOUT_SETTING, true));
 
     expect(result.current.enabled).toBe(true);
   });

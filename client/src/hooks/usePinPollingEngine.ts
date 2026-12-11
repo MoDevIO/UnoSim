@@ -3,6 +3,8 @@ import type { PinState } from "@/hooks/use-simulation-store";
 import type { BoardPin } from "@shared/board-pins";
 import { activeAnalogPins, activeLedBuiltin, activePins, activePwmPins, isActivePwmPin } from "@/lib/active-board";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { subscribeSetting } from "@/lib/settings-store";
+import { UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 
 // Constants
 /** Height of the Uno drawing; the fallback where the SVG names no view box. */
@@ -393,7 +395,7 @@ const isInputMode = (state: PinState | undefined): boolean =>
  * Custom hook that keeps the SVG pins, LEDs and labels in step with the pin states. One animation frame loop
  * runs for as long as the board is mounted, but a frame whose inputs did not change (and with no LED fading
  * out) returns at once; a changed frame writes only the elements whose drawing changed. The font scale
- * is the one input that is not in `stateRef`: the settings dialog announces it with `uiFontScaleChange`.
+ * is the one input that is not in `stateRef`: its changes arrive through the settings store.
  */
 export function usePinPollingEngine({
   overlayRef,
@@ -532,7 +534,7 @@ export function usePinPollingEngine({
       invalidateTokenCaches();
       scaleVersion.current += 1;
     };
-    document.addEventListener("uiFontScaleChange", onScaleChange);
+    const unsubscribeScale = subscribeSetting(UI_FONT_SCALE_SETTING, onScaleChange);
 
     let frameId = 0;
     const loop = () => {
@@ -544,7 +546,7 @@ export function usePinPollingEngine({
 
     return () => {
       cancelAnimationFrame(frameId);
-      document.removeEventListener("uiFontScaleChange", onScaleChange);
+      unsubscribeScale();
     };
   }, [frame]);
 }

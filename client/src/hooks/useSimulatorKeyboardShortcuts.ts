@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { ToastFn } from "@/hooks/use-toast";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
+import { DEBUG_MODE_SETTING, readSetting } from "@/lib/settings-store";
 import { Logger } from "@shared/logger";
 
 const logger = new Logger("Usesimulatorkeyboardshortcuts");
@@ -54,15 +55,10 @@ export function useSimulatorKeyboardShortcuts({
         e.preventDefault();
         e.stopImmediatePropagation();
 
-        const currentValue = globalThis.localStorage.getItem("unoDebugMode") === "1";
-        const newValue = !currentValue;
+        const newValue = !readSetting(DEBUG_MODE_SETTING);
 
         try {
-          globalThis.localStorage.setItem("unoDebugMode", newValue ? "1" : "0");
           setDebugMode(newValue);
-
-          const ev = new CustomEvent("debugModeChange", { detail: { value: newValue } });
-          document.dispatchEvent(ev);
 
           toast({
             title: newValue ? "Debug Mode Enabled" : "Debug Mode Disabled",
