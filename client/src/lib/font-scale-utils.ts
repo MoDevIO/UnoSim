@@ -1,5 +1,6 @@
 // font-scale-utils.ts - Utility functions for global font scale management
 import { Logger } from "@shared/logger";
+import { readSetting, writeSetting, type SettingDefinition } from "@/lib/settings-store";
 
 const logger = new Logger("FontScaleUtils");
 
@@ -12,30 +13,36 @@ export const FONT_SCALES = [
   { label: "XXXL", value: 1.75, px: 24 },
 ] as const;
 
-const FONT_SCALE_KEY = "unoFontScale"; // internal only
 export const DEFAULT_FONT_SCALE = 1;
 
-export function getCurrentFontScale(): number {
-  try {
-    const stored = globalThis.localStorage.getItem(FONT_SCALE_KEY);
-    if (!stored) return DEFAULT_FONT_SCALE;
-    const parsed = Number.parseFloat(stored);
+/** The UI font scale factor, stored as a plain number ("1.125"); an unreadable value counts as the default. */
+export const UI_FONT_SCALE_SETTING: SettingDefinition<number> = {
+  key: "unoFontScale",
+  defaultValue: DEFAULT_FONT_SCALE,
+  parse: (raw) => {
+    const parsed = Number.parseFloat(raw);
     return Number.isNaN(parsed) ? DEFAULT_FONT_SCALE : parsed;
-  } catch {
-    return DEFAULT_FONT_SCALE;
+  },
+  serialize: String,
+};
+
+export function getCurrentFontScale(): number {
+  return readSetting(UI_FONT_SCALE_SETTING);
+}
+
+/** Sets the CSS variable the whole UI scales with. */
+export function applyFontScale(scale: number): void {
+  try {
+    document.documentElement.style.setProperty("--ui-font-scale", String(scale));
+  } catch (e) {
+    logger.error(`Failed to apply font scale: ${String(e)}`);
   }
 }
 
+/** Applies and stores the scale; the CSS variable is set before subscribers re-measure the layout. */
 export function setFontScale(scale: number): void {
-  try {
-    globalThis.localStorage.setItem(FONT_SCALE_KEY, String(scale));
-    document.documentElement.style.setProperty("--ui-font-scale", String(scale));
-    document.dispatchEvent(
-      new CustomEvent("uiFontScaleChange", { detail: { value: scale } })
-    );
-  } catch (e) {
-    logger.error(`Failed to set font scale: ${String(e)}`);
-  }
+  applyFontScale(scale);
+  writeSetting(UI_FONT_SCALE_SETTING, scale);
 }
 
 export function increaseFontScale(): boolean {

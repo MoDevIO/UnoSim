@@ -3,6 +3,8 @@ import type { ImperativePanelHandle } from "react-resizable-panels";
 import type { ParserMessage } from "@shared/schema";
 import type { CompilationResultType, OutputTab } from "@/types/compilation.types";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { SHOW_COMPILE_OUTPUT_SETTING, subscribeSetting, writeSetting } from "@/lib/settings-store";
+import { UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 
 interface OutputPanelStateHandlers {
   readonly showCompilationOutput: boolean;
@@ -115,15 +117,7 @@ export function useOutputPanel(
         // Reset manual resize flag when toggling panel visibility (update both ref and state)
         outputPanelManuallyResizedRef.current = false;
         setOutputPanelManuallyResized(false);
-        // Persist to localStorage
-        try {
-          globalThis.localStorage.setItem(
-            "unoShowCompileOutput",
-            newValue ? "1" : "0",
-          );
-        } catch {
-          // localStorage may be unavailable (private browsing, etc.)
-        }
+        writeSetting(SHOW_COMPILE_OUTPUT_SETTING, newValue);
       } catch {
         // ignore
       }
@@ -148,16 +142,9 @@ export function useOutputPanel(
     return () => document.removeEventListener("setOutputTab", handler);
   }, [setActiveOutputTab, setShowCompilationOutput]);
 
-  // Persist showCompilationOutput state to localStorage whenever it changes
+  // Persist showCompilationOutput whenever it changes
   useEffect(() => {
-    try {
-      globalThis.localStorage.setItem(
-        "unoShowCompileOutput",
-        showCompilationOutput ? "1" : "0",
-      );
-    } catch {
-      // localStorage may be unavailable (private browsing, etc.)
-    }
+    writeSetting(SHOW_COMPILE_OUTPUT_SETTING, showCompilationOutput);
   }, [showCompilationOutput]);
 
   // Measures the messages of the current render; the effect below runs only when their count changes.
@@ -267,17 +254,15 @@ export function useOutputPanel(
       // Additional delayed enforcement for complex layout changes
       setTimeout(() => enforceOutputPanelFloor(true), 50);
     };
-    const handleUiScale: EventListener = () => {
+    const handleUiScale = () => {
       // Double rAF to ensure CSS has fully applied and DOM has re-rendered
       requestAnimationFrame(() => requestAnimationFrame(_applyUiScaleEnforcement));
     };
     globalThis.addEventListener("resize", handleResize);
-    globalThis.addEventListener("uiFontScaleChange", handleUiScale);
-    document.addEventListener("uiFontScaleChange", handleUiScale);
+    const unsubscribeUiScale = subscribeSetting(UI_FONT_SCALE_SETTING, handleUiScale);
     return () => {
       globalThis.removeEventListener("resize", handleResize);
-      globalThis.removeEventListener("uiFontScaleChange", handleUiScale);
-      document.removeEventListener("uiFontScaleChange", handleUiScale);
+      unsubscribeUiScale();
     };
   }, [enforceOutputPanelFloor]);
 

@@ -1,3 +1,5 @@
+import { readSetting, writeSetting, type SettingDefinition } from "@/lib/settings-store";
+
 /** Line endings of the Arduino IDE serial monitor; the IDE appends the chosen one to everything it sends. */
 export const SERIAL_LINE_ENDINGS = [
   { id: "none", label: "No line ending", suffix: "" },
@@ -15,21 +17,21 @@ export function isSerialLineEndingId(value: unknown): value is SerialLineEndingI
   return SERIAL_LINE_ENDINGS.some((ending) => ending.id === value);
 }
 
+/** The serial monitor's line ending; an unknown stored value counts as the default. */
+const SERIAL_LINE_ENDING_SETTING: SettingDefinition<SerialLineEndingId> = {
+  key: SERIAL_LINE_ENDING_KEY,
+  defaultValue: DEFAULT_SERIAL_LINE_ENDING,
+  parse: (raw) => (isSerialLineEndingId(raw) ? raw : DEFAULT_SERIAL_LINE_ENDING),
+  serialize: (id) => id,
+};
+
 export function getSerialLineEndingId(): SerialLineEndingId {
-  try {
-    const stored = globalThis.localStorage.getItem(SERIAL_LINE_ENDING_KEY);
-    return isSerialLineEndingId(stored) ? stored : DEFAULT_SERIAL_LINE_ENDING;
-  } catch {
-    return DEFAULT_SERIAL_LINE_ENDING;
-  }
+  return readSetting(SERIAL_LINE_ENDING_SETTING);
 }
 
+/** When storage is blocked the choice lasts only until the page is reloaded. */
 export function setSerialLineEndingId(id: SerialLineEndingId): void {
-  try {
-    globalThis.localStorage.setItem(SERIAL_LINE_ENDING_KEY, id);
-  } catch {
-    // storage blocked: the choice then lasts only until the page is reloaded
-  }
+  writeSetting(SERIAL_LINE_ENDING_SETTING, id);
 }
 
 /** The text appended to what the serial monitor sends, as chosen in the settings. */

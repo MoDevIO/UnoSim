@@ -1,11 +1,12 @@
 import type { TutorDiagnosticData } from "@shared/tutor-diagnostics";
+import { DEBUG_MODE_SETTING, readSetting } from "./settings-store";
 
 type DiagnosticRuntime = typeof import("./tutor-diagnostic-runtime");
 let runtime: DiagnosticRuntime | undefined;
 let loading: Promise<DiagnosticRuntime> | undefined;
 let serverAvailable: boolean | undefined;
 function enabled(): boolean {
-  try { return globalThis.localStorage?.getItem("unoDebugMode") === "1"; } catch { return false; }
+  return readSetting(DEBUG_MODE_SETTING);
 }
 async function load(): Promise<DiagnosticRuntime> {
   loading ??= import("./tutor-diagnostic-runtime").then((module) => {

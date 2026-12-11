@@ -6,6 +6,8 @@ import { useEventCallback } from "@/hooks/use-event-callback";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { Logger } from "@shared/logger";
 import { testHooksEnabled } from "@/lib/test-hooks";
+import { subscribeSetting } from "@/lib/settings-store";
+import { UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 
 const logger = new Logger("CodeEditor");
 
@@ -510,15 +512,12 @@ export function CodeEditor({
       }
     };
 
-    // Keep listening for scale changes (some emit on document, others on window)
-    globalThis.addEventListener("uiFontScaleChange", onScale);
-    document.addEventListener("uiFontScaleChange", onScale);
+    const unsubscribeScale = subscribeSetting(UI_FONT_SCALE_SETTING, onScale);
 
     return () => {
       changeDisposable.dispose();
       pasteDisposable.dispose();
-      document.removeEventListener("uiFontScaleChange", onScale);
-      globalThis.removeEventListener("uiFontScaleChange", onScale);
+      unsubscribeScale();
       editor.dispose();
     };
   }, [readMountProps]);

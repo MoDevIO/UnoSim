@@ -1,8 +1,19 @@
 import type { BoardId } from "@shared/boards";
 import { useSyncExternalStore } from "react";
+import { readSetting, writeSetting, type SettingDefinition } from "@/lib/settings-store";
 
 export const EXTERNAL_EXAMPLES_STORAGE_KEY = "unoExternalExamplesSelection";
-export const EXTERNAL_EXAMPLES_CHANGE_EVENT = "externalExamplesSelectionChange";
+
+/** The course repository chosen in the settings; null (the built-in examples) for anything that is not a valid selection. */
+const EXTERNAL_EXAMPLES_SELECTION_SETTING: SettingDefinition<ExternalExamplesSelection | null> = {
+  key: EXTERNAL_EXAMPLES_STORAGE_KEY,
+  defaultValue: null,
+  parse: (raw) => {
+    const parsed: unknown = JSON.parse(raw);
+    return isSelection(parsed) ? parsed : null;
+  },
+  serialize: (selection) => (selection ? JSON.stringify(selection) : null),
+};
 
 export interface ExternalExamplesSelection {
   schemaVersion: 1;
@@ -112,14 +123,7 @@ export function getExternalExamplesState(): ExternalExamplesState {
 }
 
 export function readStoredSelection(): ExternalExamplesSelection | null {
-  try {
-    const raw = globalThis.localStorage.getItem(EXTERNAL_EXAMPLES_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    return isSelection(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  return readSetting(EXTERNAL_EXAMPLES_SELECTION_SETTING);
 }
 
 export function normalizeRepositoryInput(value: string): string | null {
@@ -260,25 +264,11 @@ async function fetchExternalExamplesCatalog(
 export function setExternalExamplesOverride(
   selection: ExternalExamplesSelection | null,
 ): void {
-  if (selection) {
-    try {
-      globalThis.localStorage.setItem(
-        EXTERNAL_EXAMPLES_STORAGE_KEY,
-        JSON.stringify(selection),
-      );
-    } catch {}
-  } else {
-    try {
-      globalThis.localStorage.removeItem(EXTERNAL_EXAMPLES_STORAGE_KEY);
-    } catch {}
-  }
+  writeSetting(EXTERNAL_EXAMPLES_SELECTION_SETTING, selection);
   state = { ...state, override: selection, catalog: null, activeCourseContent: null, learningSituation: state.learningSituation + 1 };
   requestGeneration++;
   activeController?.abort();
   emit();
-  try {
-    globalThis.dispatchEvent(new CustomEvent(EXTERNAL_EXAMPLES_CHANGE_EVENT));
-  } catch {}
 }
 
 /** A project was taken over: `context` names its Course Example, and null stands for any other project. */

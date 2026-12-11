@@ -1,11 +1,9 @@
 import { BOARD_IDS, type BoardId, type BoardStatus } from "@shared/boards";
 import type { RuntimeConfig } from "./runtime-config";
-import { safeStorage } from "@/lib/safe-storage";
+import { writeSetting, type SettingDefinition } from "@/lib/settings-store";
 
 /** localStorage key of the board chosen in Tools → Board (plan P4.5). */
 export const BOARD_PREFERENCE_KEY = "unoSelectedBoard";
-/** Fired on `document` with `detail.value` (a BoardId or null) when the choice changes. */
-export const BOARD_PREFERENCE_EVENT = "selectedBoardChange";
 
 export const isBoardId = (value: unknown): value is BoardId => typeof value === "string" && (BOARD_IDS as readonly string[]).includes(value);
 
@@ -14,29 +12,17 @@ type ConfigBoard = RuntimeConfig["boards"][number];
 /** `planned` boards are not selectable; `preview` boards are, with a notice (plan P4.5). */
 export const isSelectableBoard = (board: { readonly status: BoardStatus }): boolean => board.status !== "planned";
 
-/** The stored choice; unreadable storage or an unknown value is no choice. */
-export function readBoardPreference(storage: Pick<Storage, "getItem"> | undefined = safeStorage()): BoardId | undefined {
-  try {
-    const stored = storage?.getItem(BOARD_PREFERENCE_KEY);
-    return isBoardId(stored) ? stored : undefined;
-  } catch {
-    return undefined;
-  }
-}
+/** The board chosen in Tools → Board; an unknown stored value is no choice, `undefined` clears it. */
+export const BOARD_PREFERENCE_SETTING: SettingDefinition<BoardId | undefined> = {
+  key: BOARD_PREFERENCE_KEY,
+  defaultValue: undefined,
+  parse: (raw) => (isBoardId(raw) ? raw : undefined),
+  serialize: (board) => board ?? null,
+};
 
-/** Stores the choice (`undefined` clears it) and tells other parts of the page. */
-export function storeBoardPreference(board: BoardId | undefined, storage: Pick<Storage, "setItem" | "removeItem"> | undefined = safeStorage()): void {
-  try {
-    if (board === undefined) storage?.removeItem(BOARD_PREFERENCE_KEY);
-    else storage?.setItem(BOARD_PREFERENCE_KEY, board);
-  } catch {
-    // storage unavailable: the choice then lasts for this page view only, through the event below
-  }
-  try {
-    document.dispatchEvent(new CustomEvent(BOARD_PREFERENCE_EVENT, { detail: { value: board ?? null } }));
-  } catch {
-    // no document (tests without DOM)
-  }
+/** Stores the choice (`undefined` clears it); subscribers of the setting hear of it. */
+export function storeBoardPreference(board: BoardId | undefined): void {
+  writeSetting(BOARD_PREFERENCE_SETTING, board);
 }
 
 /**

@@ -10,9 +10,6 @@ import {
   type TutorDialogTurn,
   calculateNextTutorDifficulty,
   clampTutorDifficulty,
-  TUTOR_CONFIGURED_DIFFICULTY_STORAGE_KEY,
-  TUTOR_DEFAULT_DIFFICULTY,
-  tutorDifficultySchema,
   tutorModelsResponseSchema,
   tutorResponseSchema,
   type TutorAnswerRating,
@@ -29,6 +26,7 @@ import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-cap
 import { refreshExternalExamplesCatalog, resolveTutorCourseContent, useExternalExamples } from "@/lib/external-examples";
 import { useTutorStartAspects, type TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { readSetting, TUTOR_DIFFICULTY_SETTING, writeSetting } from "@/lib/settings-store";
 
 interface TutorConfig {
   readonly provider: string;
@@ -363,25 +361,6 @@ async function postDialogAnswer(body: Record<string, unknown>, signal: AbortSign
   return { data: parsed.data };
 }
 
-function readConfiguredDifficulty(): TutorDifficulty {
-  try {
-    const stored = globalThis.localStorage?.getItem(TUTOR_CONFIGURED_DIFFICULTY_STORAGE_KEY);
-    if (stored === null || stored === undefined) return TUTOR_DEFAULT_DIFFICULTY;
-    const parsed = tutorDifficultySchema.safeParse(Number(stored));
-    return parsed.success ? parsed.data : TUTOR_DEFAULT_DIFFICULTY;
-  } catch {
-    return TUTOR_DEFAULT_DIFFICULTY;
-  }
-}
-
-function persistConfiguredDifficulty(value: TutorDifficulty): void {
-  try {
-    globalThis.localStorage?.setItem(TUTOR_CONFIGURED_DIFFICULTY_STORAGE_KEY, String(value));
-  } catch {
-    // Browser storage can be unavailable in private/restricted contexts.
-  }
-}
-
 export function useTutor(
   capabilities: ServerCapabilities = getServerCapabilities(true),
 ): TutorPanelState {
@@ -399,7 +378,7 @@ export function useTutor(
   const [credential, setCredential] = useState("");
   const [selectedModel, setSelectedModel] = useState("auto");
   const [lastUsedModel, setLastUsedModel] = useState<string | null>(null);
-  const [configuredDifficulty, setConfiguredDifficulty] = useState<TutorDifficulty>(readConfiguredDifficulty);
+  const [configuredDifficulty, setConfiguredDifficulty] = useState<TutorDifficulty>(() => readSetting(TUTOR_DIFFICULTY_SETTING));
   const [effectiveDifficulty, setEffectiveDifficulty] = useState<TutorDifficulty>(() => configuredDifficulty);
   const [availableModels, setAvailableModels] = useState<readonly string[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
@@ -841,7 +820,7 @@ export function useTutor(
   const updateConfiguredDifficulty = useCallback((value: number) => {
     const nextDifficulty = clampTutorDifficulty(value);
     setConfiguredDifficulty(nextDifficulty);
-    persistConfiguredDifficulty(nextDifficulty);
+    writeSetting(TUTOR_DIFFICULTY_SETTING, nextDifficulty);
     if (history.length === 0 && question === null) setEffectiveDifficulty(nextDifficulty);
   }, [history.length, question]);
 

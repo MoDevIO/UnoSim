@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
+import { useSetting } from "@/lib/settings-store";
 import type { BoardId, RuntimeKind } from "@shared/boards";
-import { BOARD_PREFERENCE_EVENT, isBoardId, readBoardPreference, selectBoard, storeBoardPreference } from "@/lib/runtime/board-selection";
+import { BOARD_PREFERENCE_SETTING, selectBoard, storeBoardPreference } from "@/lib/runtime/board-selection";
 import { FALLBACK_RUNTIME_CONFIG, loadRuntimeConfig, type RuntimeConfig } from "@/lib/runtime/runtime-config";
 import {
-  ENGINE_PREFERENCE_EVENT,
-  isRuntimeKind,
-  readEnginePreference,
+  ENGINE_PREFERENCE_SETTING,
   selectRuntime,
   storeEnginePreference,
   usableRuntimes,
@@ -32,8 +31,8 @@ export interface SimulationRuntimeSelection {
  */
 export function useSimulationRuntimeSelection(boardId?: BoardId): SimulationRuntimeSelection {
   const [config, setConfig] = useState<RuntimeConfig>(FALLBACK_RUNTIME_CONFIG);
-  const [userChoice, setUserChoice] = useState<RuntimeKind | undefined>(() => readEnginePreference());
-  const [boardChoice, setBoardChoice] = useState<BoardId | undefined>(() => readBoardPreference());
+  const userChoice = useSetting(ENGINE_PREFERENCE_SETTING);
+  const boardChoice = useSetting(BOARD_PREFERENCE_SETTING);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,24 +40,6 @@ export function useSimulationRuntimeSelection(boardId?: BoardId): SimulationRunt
       if (!cancelled) setConfig(loaded);
     });
     return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    const onChange = (event: Event) => {
-      const value = (event as CustomEvent<{ value: unknown }>).detail?.value;
-      setUserChoice(isRuntimeKind(value) ? value : undefined);
-    };
-    document.addEventListener(ENGINE_PREFERENCE_EVENT, onChange);
-    return () => document.removeEventListener(ENGINE_PREFERENCE_EVENT, onChange);
-  }, []);
-
-  useEffect(() => {
-    const onChange = (event: Event) => {
-      const value = (event as CustomEvent<{ value: unknown }>).detail?.value;
-      setBoardChoice(isBoardId(value) ? value : undefined);
-    };
-    document.addEventListener(BOARD_PREFERENCE_EVENT, onChange);
-    return () => document.removeEventListener(BOARD_PREFERENCE_EVENT, onChange);
   }, []);
 
   const board = boardId === undefined ? selectBoard(config, boardChoice) : config.boards.find((entry) => entry.id === boardId);

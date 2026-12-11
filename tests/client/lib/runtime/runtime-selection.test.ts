@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ENGINE_LABELS, ENGINE_PREFERENCE_EVENT, ENGINE_PREFERENCE_KEY, isRuntimeKind, readEnginePreference, selectRuntime, storeEnginePreference, usableRuntimes,
+  ENGINE_LABELS, ENGINE_PREFERENCE_KEY, ENGINE_PREFERENCE_SETTING, isRuntimeKind, selectRuntime, storeEnginePreference, usableRuntimes,
 } from "../../../../client/src/lib/runtime/runtime-selection";
+import { readSetting, subscribeSetting } from "@/lib/settings-store";
 
 const both = ["browser", "host-mock"] as const;
 
@@ -52,32 +53,33 @@ describe("engine preference", () => {
 
   it("round-trips through storage and announces the change", () => {
     const seen: unknown[] = [];
-    const listener = (event: Event) => seen.push((event as CustomEvent).detail.value);
-    document.addEventListener(ENGINE_PREFERENCE_EVENT, listener);
+    const unsubscribe = subscribeSetting(ENGINE_PREFERENCE_SETTING, (value) => seen.push(value));
 
     storeEnginePreference("browser");
     expect(localStorage.getItem(ENGINE_PREFERENCE_KEY)).toBe("browser");
-    expect(readEnginePreference()).toBe("browser");
+    expect(readSetting(ENGINE_PREFERENCE_SETTING)).toBe("browser");
     storeEnginePreference(undefined);
     expect(localStorage.getItem(ENGINE_PREFERENCE_KEY)).toBeNull();
-    expect(readEnginePreference()).toBeUndefined();
+    expect(readSetting(ENGINE_PREFERENCE_SETTING)).toBeUndefined();
 
-    document.removeEventListener(ENGINE_PREFERENCE_EVENT, listener);
-    expect(seen).toEqual(["browser", null]);
+    unsubscribe();
+    expect(seen).toEqual(["browser", undefined]);
   });
 
   it("treats an unknown stored value as no choice", () => {
     localStorage.setItem(ENGINE_PREFERENCE_KEY, "wasm");
 
-    expect(readEnginePreference()).toBeUndefined();
+    expect(readSetting(ENGINE_PREFERENCE_SETTING)).toBeUndefined();
   });
 
   it("survives unreadable and unwritable storage", () => {
-    const broken = { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); }, removeItem: () => { throw new Error("denied"); } };
+    const denied = () => { throw new Error("denied"); };
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(denied);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(denied);
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(denied);
 
-    expect(readEnginePreference(broken)).toBeUndefined();
-    expect(() => storeEnginePreference("browser", broken)).not.toThrow();
-    expect(() => storeEnginePreference(undefined, broken)).not.toThrow();
-    expect(readEnginePreference(undefined)).toBeUndefined();
+    expect(() => storeEnginePreference("browser")).not.toThrow();
+    expect(() => storeEnginePreference(undefined)).not.toThrow();
+    expect(readSetting(ENGINE_PREFERENCE_SETTING)).toBeUndefined();
   });
 });

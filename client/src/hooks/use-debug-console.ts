@@ -2,18 +2,13 @@ import { retainTutorDebugMessages } from "@/lib/debug-retention";
 import { readTutorDebugMessage } from "@/lib/tutor-diagnostic-events";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { generateUuidV4 } from "@/lib/uuid";
+import { DEBUG_MODE_SETTING, useSetting } from "@/lib/settings-store";
 import type { DebugMessage, DebugProtocol, DebugSender } from "@/types/debug-message";
 
 
 
 export function useDebugConsole(activeOutputTab: string) {
-  const [debugMode, setDebugMode] = useState<boolean>(() => {
-    try {
-      return globalThis.localStorage.getItem("unoDebugMode") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const debugMode = useSetting(DEBUG_MODE_SETTING);
 
   const [{ messages: debugMessages, dropped: debugDroppedCount }, setLog] = useState<{ messages: DebugMessage[]; dropped: number }>({ messages: [], dropped: 0 });
   const setDebugMessages = useCallback<React.Dispatch<React.SetStateAction<DebugMessage[]>>>((value) => {
@@ -26,24 +21,6 @@ export function useDebugConsole(activeOutputTab: string) {
   const [debugMessageFilter, setDebugMessageFilter] = useState<string>("");
   const [debugViewMode, setDebugViewMode] = useState<"table" | "tiles">("table");
   const debugMessagesContainerRef = useRef<HTMLDivElement | null>(null);
-
-  // Listen for debug mode change events from settings dialog
-  useEffect(() => {
-    type BoolDetailEvent = CustomEvent<{ value: boolean }>;
-
-    const handler = (ev: BoolDetailEvent) => {
-      try {
-        const newValue = Boolean(ev?.detail?.value);
-        setDebugMode(newValue);
-      } catch {
-        // ignore
-      }
-    };
-
-    document.addEventListener("debugModeChange", handler as EventListener);
-    return () =>
-      document.removeEventListener("debugModeChange", handler as EventListener);
-  }, []);
 
   const addDebugMessage = useCallback(
     (
@@ -96,7 +73,6 @@ export function useDebugConsole(activeOutputTab: string) {
 
   return {
     debugMode,
-    setDebugMode,
     debugMessages,
     debugDroppedCount,
     resetSimulationDebugMessages,

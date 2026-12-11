@@ -65,15 +65,12 @@ describe("use-debug-mode-store", () => {
     expect(result.current.debugMode).toBe(true);
   });
 
-  it("responds to debugModeChange custom event", async () => {
+  it("responds to a debug mode written elsewhere through the settings store", async () => {
     const { useDebugMode } = await import("@/hooks/use-debug-mode-store");
+    const { DEBUG_MODE_SETTING, writeSetting } = await import("@/lib/settings-store");
     const { result } = renderHook(() => useDebugMode());
 
-    act(() => {
-      globalThis.dispatchEvent(
-        new CustomEvent("debugModeChange", { detail: { value: true } }),
-      );
-    });
+    act(() => writeSetting(DEBUG_MODE_SETTING, true));
 
     expect(result.current.debugMode).toBe(true);
   });
