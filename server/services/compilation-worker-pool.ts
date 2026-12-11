@@ -52,6 +52,8 @@ interface CompilationTask {
   reject: (error: Error) => void;
   startTime: number;
   queueTimer?: NodeJS.Timeout;
+  /** Removes the abort listener of the caller's signal once the task left the queue. */
+  detachAbort?: () => void;
 }
 
 /**
@@ -66,12 +68,27 @@ export class CompileCapacityError extends Error {
 /** Same bounds as the unified gatekeeper queue (500 waiting, 30 s wait). */
 const DEFAULT_MAX_QUEUE = 500;
 const DEFAULT_QUEUE_TIMEOUT_MS = 30_000;
+/**
+ * Slack on top of the compile CLI timeout: the sandbox's own grace period (15 s,
+ * see sandboxed-cli-runner) plus 15 s for the worker to answer. A worker that is
+ * silent after that is hung.
+ */
+const WATCHDOG_SLACK_MS = 30_000;
+/** Heap limit of one compile worker; a runaway compile cannot exhaust the server. */
+const WORKER_MAX_OLD_GENERATION_MB = 512;
+
+/** The caller cancelled the compile (client closed the connection) before it started. */
+export class CompileAbortedError extends Error {
+  readonly name = "CompileAbortedError";
+}
 
 export interface CompilationWorkerPoolOptions {
   /** Compiles allowed to wait for a worker; further compiles are rejected. */
   maxQueue?: number;
   /** Longest wait for a worker before a compile is rejected. */
   queueTimeoutMs?: number;
+  /** Longest run of one compile before its worker is terminated and replaced. */
+  taskTimeoutMs?: number;
 }
 
 interface ActiveCompilation {
@@ -79,6 +96,7 @@ interface ActiveCompilation {
   compileStartTime: number;
   queueWaitTimeMs: number;
   messageHandler: (msg: AnyWorkerMessage) => void;
+  watchdog: NodeJS.Timeout;
 }
 
 /**
@@ -95,6 +113,7 @@ export class CompilationWorkerPool {
   private isInitialized: boolean = false;
   private readonly maxQueue: number;
   private readonly queueTimeoutMs: number;
+  private readonly taskTimeoutMs: number;
   private workerScript: string | null = null;
   private shuttingDown = false;
   private readonly restartAttempts = new Map<number, number>();
@@ -110,6 +129,7 @@ export class CompilationWorkerPool {
   constructor(numWorkers?: number, options: CompilationWorkerPoolOptions = {}) {
     this.maxQueue = options.maxQueue ?? DEFAULT_MAX_QUEUE;
     this.queueTimeoutMs = options.queueTimeoutMs ?? DEFAULT_QUEUE_TIMEOUT_MS;
+    this.taskTimeoutMs = options.taskTimeoutMs ?? config.compilation.timeoutMs + WATCHDOG_SLACK_MS;
     // With per-worker temp dirs each worker has its own isolated directory,
     // so race conditions in arduino-cli no longer occur.
     // Safe upper bound raised to 8; WORKER_COUNT env var overrides.
@@ -176,6 +196,7 @@ export class CompilationWorkerPool {
       // Each worker gets its own temp directory to avoid arduino-cli race conditions
       const workerTempRoot = join(os.tmpdir(), `unosim-worker-${workerId}`);
       const worker = new Worker(this.workerScript, {
+        resourceLimits: { maxOldGenerationSizeMb: WORKER_MAX_OLD_GENERATION_MB },
         workerData: {
           workerId: workerId + 1,
           tempRoot: workerTempRoot,
@@ -255,7 +276,8 @@ export class CompilationWorkerPool {
   /**
    * Enqueue a compilation task
    */
-  async compile(task: CompileRequestPayload): Promise<CompilationResult> {
+  async compile(task: CompileRequestPayload, signal?: AbortSignal): Promise<CompilationResult> {
+    if (signal?.aborted) throw new CompileAbortedError("Compile cancelled before it started");
     if (!this.isOperational()) {
       throw new Error(
         "Compilation worker pool is not operational. Worker files may not be available.",
@@ -278,9 +300,22 @@ export class CompilationWorkerPool {
         const index = this.queue.indexOf(item);
         if (index < 0) return;
         this.queue.splice(index, 1);
+        item.detachAbort?.();
         this.stats.failedTasks++;
         reject(new CompileCapacityError(`No compile worker became free within ${this.queueTimeoutMs}ms`));
       }, this.queueTimeoutMs);
+      if (signal) {
+        const onAbort = () => {
+          const index = this.queue.indexOf(item);
+          if (index < 0) return; // already running: the result is simply not used
+          this.queue.splice(index, 1);
+          clearTimeout(item.queueTimer);
+          this.stats.failedTasks++;
+          reject(new CompileAbortedError("Compile cancelled while waiting for a worker"));
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+        item.detachAbort = () => signal.removeEventListener("abort", onAbort);
+      }
       this.queue.push(item);
 
       this.processQueue();
@@ -297,6 +332,7 @@ export class CompilationWorkerPool {
 
       if (!queueItem) break;
       clearTimeout(queueItem.queueTimer);
+      queueItem.detachAbort?.();
 
       const { task, resolve, reject, startTime } = queueItem;
       this.availableWorkers.delete(workerId);
@@ -353,6 +389,7 @@ export class CompilationWorkerPool {
 
           // Clean up listener and mark worker as available
           worker.off("message", messageHandler);
+          clearTimeout(this.activeCompilations.get(workerId)?.watchdog);
           this.activeCompilations.delete(workerId);
           if (this.liveWorkers.has(workerId)) {
             this.availableWorkers.add(workerId);
@@ -361,11 +398,14 @@ export class CompilationWorkerPool {
         }
       };
 
+      const watchdog = setTimeout(() => this.terminateHungWorker(workerId), this.taskTimeoutMs);
+      watchdog.unref?.();
       this.activeCompilations.set(workerId, {
         item: { task, resolve, reject, startTime },
         compileStartTime,
         queueWaitTimeMs,
         messageHandler,
+        watchdog,
       });
       worker.on("message", messageHandler);
 
@@ -375,6 +415,20 @@ export class CompilationWorkerPool {
     }
   }
 
+  /** A compile outlived its deadline: end the task, terminate the worker and start a replacement. */
+  private terminateHungWorker(workerId: number): void {
+    const worker = this.workers[workerId];
+    if (!worker || !this.activeCompilations.has(workerId)) return;
+    this.logger.error(`[Worker ${workerId}] No answer within ${this.taskTimeoutMs}ms; terminating it`);
+    this.handleWorkerFailure(
+      workerId,
+      new Error(`Compilation timeout: worker ${workerId} did not answer within ${this.taskTimeoutMs}ms`),
+    );
+    worker.terminate().catch((err: Error) => {
+      this.logger.error(`[Worker ${workerId}] Termination error: ${err.message}`);
+    });
+  }
+
   private handleWorkerFailure(workerId: number, error: Error): void {
     const wasLive = this.liveWorkers.has(workerId);
     this.liveWorkers.delete(workerId);
@@ -382,6 +436,7 @@ export class CompilationWorkerPool {
 
     const active = this.activeCompilations.get(workerId);
     if (active) {
+      clearTimeout(active.watchdog);
       this.workers[workerId]?.off("message", active.messageHandler);
       this.activeCompilations.delete(workerId);
       this.stats.failedTasks++;
@@ -399,6 +454,7 @@ export class CompilationWorkerPool {
       this.stats.failedTasks += queued.length;
       for (const item of queued) {
         clearTimeout(item.queueTimer);
+        item.detachAbort?.();
         item.reject(
           new Error("Compilation worker pool has no operational workers"),
         );
@@ -442,9 +498,11 @@ export class CompilationWorkerPool {
     const shutdownError = new Error("Compilation worker pool is shutting down");
     for (const item of this.queue.splice(0)) {
       clearTimeout(item.queueTimer);
+      item.detachAbort?.();
       item.reject(shutdownError);
     }
     for (const [workerId, active] of this.activeCompilations) {
+      clearTimeout(active.watchdog);
       this.workers[workerId]?.off("message", active.messageHandler);
       active.item.reject(shutdownError);
     }
