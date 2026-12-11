@@ -10,7 +10,8 @@ import {
   type RepositorySlug,
 } from "@shared/examples";
 import { config } from "../config";
-import { getRequestAuthorization, type RequestIdentity, type TrustConfig } from "../security/access-control";
+import { getRequestAuthorization, sendAuthorizationError, type RequestIdentity, type TrustConfig } from "../security/access-control";
+import { sendApiError } from "../http/send-api-error";
 import { asExamplesError, ExamplesError } from "../services/examples/examples-error";
 import { ExamplesRepository } from "../services/examples/examples-repository";
 import type { RequestContext } from "../services/examples/source-provider";
@@ -45,7 +46,8 @@ export function registerExamplesRoutes(
     const parsed = validateExamplesRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       const code = hasInvalidRefOnly(req.body) ? "INVALID_REF" : "INVALID_SELECTION";
-      return sendError(res, new ExamplesError(code, "Invalid external examples selection"));
+      sendError(res, new ExamplesError(code, "Invalid external examples selection"));
+      return;
     }
     const identity = authorizeOverride(req, res, trust);
     if (!identity) return;
@@ -61,7 +63,10 @@ export function registerExamplesRoutes(
 
   app.get("/api/examples", async (req, res) => {
     const selection = parseCatalogSelection(req);
-    if (selection instanceof ExamplesError) return sendError(res, selection);
+    if (selection instanceof ExamplesError) {
+      sendError(res, selection);
+      return;
+    }
     const identity = selection.kind === "browser-override"
       ? authorizeOverride(req, res, trust)
       : ({ subject: "default", roles: [] } satisfies RequestIdentity);
@@ -79,7 +84,8 @@ export function registerExamplesRoutes(
 
   app.get("/api/examples/builtin/catalog", async (req, res) => {
     if (Object.keys(req.query).length) {
-      return sendError(res, new ExamplesError("INVALID_SELECTION", "Built-in catalog accepts no query parameters"));
+      sendError(res, new ExamplesError("INVALID_SELECTION", "Built-in catalog accepts no query parameters"));
+      return;
     }
     try {
       res.json(await repository.getBuiltInCatalog());
@@ -90,7 +96,10 @@ export function registerExamplesRoutes(
 
   app.get("/api/examples/:id", async (req, res) => {
     const detail = parseDetailSelection(req);
-    if (detail instanceof ExamplesError) return sendError(res, detail);
+    if (detail instanceof ExamplesError) {
+      sendError(res, detail);
+      return;
+    }
     const isExternal = detail.repository !== undefined;
     const identity = isExternal
       ? authorizeOverride(req, res, trust)
@@ -107,8 +116,8 @@ export function registerExamplesRoutes(
         req.params.id,
         requestContext(req, identity),
       );
-      if (!example) return sendError(res, new ExamplesError("EXAMPLE_NOT_FOUND", "Example not found"));
-      res.json(example);
+      if (example) res.json(example);
+      else sendError(res, new ExamplesError("EXAMPLE_NOT_FOUND", "Example not found"));
     } catch (error) {
       sendError(res, asExamplesError(error));
     }
@@ -173,14 +182,13 @@ function singleQueryValue(value: unknown): string | undefined | null {
 function authorizeOverride(req: Request, res: Response, trust: TrustConfig): RequestIdentity | null {
   const authorization = getRequestAuthorization(req, trust);
   if (authorization.allowed) return authorization.identity;
-  res.status(authorization.status).json({ error: authorization.status === 401 ? "Unauthorized" : "Forbidden" });
+  sendAuthorizationError(res, authorization.status);
   return null;
 }
 
 function checkRateLimit(limiter: IdentityRateLimiter, identity: RequestIdentity, res: Response): boolean {
   const result = limiter.checkLimit(identity.subject);
   if (result.allowed) return true;
-  res.setHeader("Retry-After", String(result.retryAfter));
   sendError(res, new ExamplesError("RATE_LIMITED", "External examples request rate exceeded", result.retryAfter));
   return false;
 }
@@ -196,14 +204,6 @@ function requestContext(req: Request, identity: RequestIdentity): RequestContext
   };
 }
 
-function sendError(res: Response, error: ExamplesError): Response {
-  if (error.retryAfterSeconds) res.setHeader("Retry-After", String(error.retryAfterSeconds));
-  return res.status(error.status).json({
-    schemaVersion: 1,
-    error: {
-      code: error.code,
-      message: error.message,
-      ...(error.retryAfterSeconds ? { retryAfterSeconds: error.retryAfterSeconds } : {}),
-    },
-  });
+function sendError(res: Response, error: ExamplesError): void {
+  sendApiError(res, error.status, error.code, error.message, error.retryAfterSeconds || undefined);
 }

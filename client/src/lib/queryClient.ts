@@ -1,10 +1,20 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { testHooksEnabled } from "@/lib/test-hooks";
+import { parseApiError } from "@shared/api-error";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    throw new Error(`${res.status}: ${apiErrorMessage(text) ?? text}`);
+  }
+}
+
+/** The message of an API error envelope, or undefined for any other body. */
+function apiErrorMessage(text: string): string | undefined {
+  try {
+    return parseApiError(JSON.parse(text))?.message || undefined;
+  } catch {
+    return undefined;
   }
 }
 

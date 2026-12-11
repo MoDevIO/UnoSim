@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { sendApiError } from "../http/send-api-error";
 
 /**
  * Answers every /api path no route handled with 404 and a JSON body.
@@ -7,6 +8,6 @@ import type { Express } from "express";
  */
 export function registerApiNotFound(app: Express): void {
   app.use("/api", (_req, res) => {
-    res.status(404).json({ error: { code: "NOT_FOUND", message: "Unknown API endpoint" } });
+    sendApiError(res, 404, "NOT_FOUND", "Unknown API endpoint");
   });
 }

@@ -3,6 +3,7 @@ import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import { isIP } from "node:net";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import type { VerifyClientCallbackAsync } from "ws";
+import { sendApiError } from "../http/send-api-error";
 
 export type TrustMode = "local" | "gateway";
 
@@ -191,7 +192,7 @@ export function isLocalClientAllowed(req: IncomingMessage, trust: TrustConfig): 
 export function createLocalHostGuard(trust: TrustConfig): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!isLocalClientAllowed(req, trust)) {
-      res.status(403).json({ error: "Local mode accepts only localhost requests" });
+      sendApiError(res, 403, "FORBIDDEN", "Local mode accepts only localhost requests");
       return;
     }
     next();
@@ -276,15 +277,19 @@ export function authorizeHeaders(
   return { allowed: true, identity: { subject, roles } };
 }
 
+/** Answers a refused authorization: 401 without a valid identity, 403 without the needed role. */
+export function sendAuthorizationError(res: Response, status: 401 | 403): void {
+  if (status === 401) sendApiError(res, 401, "UNAUTHORIZED", "Unauthorized");
+  else sendApiError(res, 403, "FORBIDDEN", "Forbidden");
+}
+
 export function createUserAuthorizationMiddleware(
   trust: TrustConfig,
 ): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
     const result = resolveRequestAuthorization(req, trust);
     if (!result.allowed) {
-      res
-        .status(result.status)
-        .json({ error: result.status === 401 ? "Unauthorized" : "Forbidden" });
+      sendAuthorizationError(res, result.status);
       return;
     }
 

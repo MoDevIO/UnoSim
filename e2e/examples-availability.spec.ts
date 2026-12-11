@@ -38,7 +38,7 @@ test.describe("independent built-in examples", () => {
     page.on("request", request => { if (request.url().endsWith("/api/examples/builtin/catalog")) localCatalogRequests++; });
     await page.route(catalogPath, async route => {
       attempts++;
-      await route.fulfill({ status: attempts === 1 ? 503 : 200, json: attempts === 1 ? { schemaVersion: 1, error: { code: "SOURCE_UNAVAILABLE" } } : externalCatalog });
+      await route.fulfill({ status: attempts === 1 ? 503 : 200, json: attempts === 1 ? { error: { code: "SOURCE_UNAVAILABLE", message: "External examples source is unavailable" } } : externalCatalog });
     });
     await page.route(/\/api\/examples\/remote-test(?:\?.*)?$/, route => route.fulfill({ json: { files: [{ name: "remote.ino", content: "// Remote recovery\nvoid setup(){}\nvoid loop(){}" }] } }));
     await openExamples(page);

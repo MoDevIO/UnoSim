@@ -1,3 +1,4 @@
+import { parseApiError } from "@shared/api-error";
 import type { BoardId } from "@shared/boards";
 import { useSyncExternalStore } from "react";
 import { readSetting, writeSetting, type SettingDefinition } from "@/lib/settings-store";
@@ -184,7 +185,7 @@ export async function validateExternalExamplesSelection(
     }),
     signal,
   });
-  if (!response.ok) throw await parseApiError(response);
+  if (!response.ok) throw await examplesErrorOf(response);
   const payload = (await parseJson(response)) as { valid?: unknown; source?: unknown } | null;
   if (payload?.valid !== true || !isExternalSource(payload?.source)) {
     throw new ExternalExamplesError(
@@ -198,7 +199,7 @@ export async function validateExternalExamplesSelection(
 /** Loads local examples independently of selection, external request generation and Tutor state. */
 export async function loadBuiltInExamplesCatalog(signal?: AbortSignal): Promise<ExternalExamplesCatalog> {
   const response = await fetch("/api/examples/builtin/catalog", { signal });
-  if (!response.ok) throw await parseApiError(response);
+  if (!response.ok) throw await examplesErrorOf(response);
   const payload = await parseJson(response);
   if (!isCatalog(payload) || payload.source.selection !== "default" || payload.source.mode !== "builtin"
     || payload.source.status !== "builtin" || payload.source.repository !== null || payload.source.ref !== null
@@ -241,7 +242,7 @@ async function fetchExternalExamplesCatalog(
     const response = await fetch(`/api/examples${query}`, {
       signal: controller.signal,
     });
-    if (!response.ok) throw await parseApiError(response);
+    if (!response.ok) throw await examplesErrorOf(response);
     const payload = await parseJson(response);
     if (!isCatalog(payload))
       throw new ExternalExamplesError(
@@ -390,13 +391,10 @@ async function parseJson(response: Response): Promise<unknown> {
   }
 }
 
-async function parseApiError(
+async function examplesErrorOf(
   response: Response,
 ): Promise<ExternalExamplesError> {
-  const payload = (await parseJson(response).catch(() => undefined)) as
-    | { error?: { code?: string } }
-    | undefined;
-  const code = payload?.error?.code;
+  const code = parseApiError(await parseJson(response).catch(() => undefined))?.code;
   if (
     code === "INVALID_SELECTION" ||
     code === "INVALID_REF" ||
