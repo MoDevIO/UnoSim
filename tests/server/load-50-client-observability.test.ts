@@ -222,6 +222,9 @@ describe("50-Client Real Docker Load Test with Observability", () => {
     const summaryFile = path.join(outputDir, "latest-summary.txt");
     const lastResult = results.at(-1);
     if (lastResult) {
+      // Every recorded result carries both metric snapshots (set when the result is pushed).
+      const serverMetricsPeak = lastResult.serverMetricsPeak!;
+      const serverMetricsEnd = lastResult.serverMetricsEnd!;
       const summary = `=== ${TEST_LABEL} Load Test (Cache-Controlled) ===
 API_BASE: ${API_BASE}
 Total Time: ${lastResult.totalTime}ms
@@ -238,18 +241,18 @@ Latency:
   P99: ${lastResult.p99.toFixed(0)}ms
 
 Server Metrics (Peak):
-  CPU: ${lastResult.serverMetricsPeak.maxCpuPercent.toFixed(2)}%
-  Memory: ${lastResult.serverMetricsPeak.maxMemoryPercent.toFixed(2)}%
-  Active Sessions: ${lastResult.serverMetricsPeak.maxActiveSessions}
-  Compile Queue: ${lastResult.serverMetricsPeak.maxCompileQueue}
-  Runner Queue: ${lastResult.serverMetricsPeak.maxRunnerQueue}
+  CPU: ${serverMetricsPeak.maxCpuPercent.toFixed(2)}%
+  Memory: ${serverMetricsPeak.maxMemoryPercent.toFixed(2)}%
+  Active Sessions: ${serverMetricsPeak.maxActiveSessions}
+  Compile Queue: ${serverMetricsPeak.maxCompileQueue}
+  Runner Queue: ${serverMetricsPeak.maxRunnerQueue}
 
 Compile Metrics (Absolute):
-  Compiles: ${lastResult.serverMetricsEnd.compileMetrics.count}
-  Avg Duration: ${lastResult.serverMetricsEnd.compileMetrics.avgDurationMs.toFixed(0)}ms
-  Avg Queue Wait: ${lastResult.serverMetricsEnd.compileMetrics.avgQueueWaitTimeMs.toFixed(0)}ms
-  Timeouts: ${lastResult.serverMetricsEnd.compileMetrics.timeoutCount}
-  Errors: ${lastResult.serverMetricsEnd.compileMetrics.errorCount}
+  Compiles: ${serverMetricsEnd.compileMetrics.count}
+  Avg Duration: ${serverMetricsEnd.compileMetrics.avgDurationMs.toFixed(0)}ms
+  Avg Queue Wait: ${serverMetricsEnd.compileMetrics.avgQueueWaitTimeMs.toFixed(0)}ms
+  Timeouts: ${serverMetricsEnd.compileMetrics.timeoutCount}
+  Errors: ${serverMetricsEnd.compileMetrics.errorCount}
 `;
       fs.writeFileSync(summaryFile, summary);
     }

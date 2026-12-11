@@ -54,6 +54,7 @@ maybeDescribe("Timing - delay() accuracy", () => {
         if (err.includes("[[PIN_")) return;
         console.error(`Error: ${err}`);
       },
+      onExit: () => {},
     });
     await waitFor(() => delays().length >= 3, 20_000, () => `three delay measurements (got: ${output.text()})`);
     const measurements = delays();

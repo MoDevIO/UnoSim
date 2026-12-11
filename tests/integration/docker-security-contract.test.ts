@@ -192,7 +192,7 @@ void setup() {
 void loop() { delay(100); }
 `,
         timeoutSec: 30,
-        onOutput: (chunk) => output.push(typeof chunk === "string" ? chunk : chunk.toString("utf8")),
+        onOutput: (chunk) => output.push(chunk),
         onError: (error) => output.push(error),
         onExit: () => {},
       });

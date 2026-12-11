@@ -1,6 +1,6 @@
 import { ArduinoCompiler } from "../../../server/services/arduino-compiler";
 import { ParserMessage } from "../../../shared/schema";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 
 vi.setConfig({ testTimeout: 2000 });
 
@@ -43,6 +43,7 @@ describe("ArduinoCompiler - Parser Integration", () => {
       }
     `;
 
+    // Minimal child process: the compiler only uses stdout/stderr listeners and the close event.
     vi.mocked(spawn).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
@@ -53,7 +54,7 @@ describe("ArduinoCompiler - Parser Integration", () => {
       on: (event: string, cb: Function) => {
         if (event === "close") cb(0);
       },
-    }));
+    }) as unknown as ChildProcess);
 
     const result = await compiler.compile(code);
 
@@ -80,6 +81,7 @@ describe("ArduinoCompiler - Parser Integration", () => {
       }
     `;
 
+    // Minimal child process: the compiler only uses stdout/stderr listeners and the close event.
     vi.mocked(spawn).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
@@ -90,7 +92,7 @@ describe("ArduinoCompiler - Parser Integration", () => {
       on: (event: string, cb: Function) => {
         if (event === "close") cb(0);
       },
-    }));
+    }) as unknown as ChildProcess);
 
     const result = await compiler.compile(code);
 
@@ -130,6 +132,7 @@ describe("ArduinoCompiler - Parser Integration", () => {
       }
     `;
 
+    // Minimal child process: the compiler only uses stdout/stderr listeners and the close event.
     vi.mocked(spawn).mockImplementationOnce(() => ({
       stdout: {
         on: (event: string, cb: Function) => {
@@ -140,7 +143,7 @@ describe("ArduinoCompiler - Parser Integration", () => {
       on: (event: string, cb: Function) => {
         if (event === "close") cb(0);
       },
-    }));
+    }) as unknown as ChildProcess);
 
     const result = await compiler.compile(code);
     const messages = result.parserMessages as ParserMessage[];

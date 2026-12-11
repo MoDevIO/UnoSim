@@ -250,7 +250,7 @@ function createLoadTestSuite(
         });
         if (!compileResponse.ok)
           throw new Error(`Compile failed: ${compileResponse.status}`);
-        const compileData = (await compileResponse.json()) as unknown;
+        const compileData = (await compileResponse.json()) as { success?: boolean };
         if (!compileData.success) throw new Error(`Compilation failed`);
         metrics.compileTime = Date.now() - compileStart;
 

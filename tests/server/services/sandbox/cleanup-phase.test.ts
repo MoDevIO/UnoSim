@@ -82,8 +82,8 @@ describe("cleanup-phase.ts", () => {
       const pinStateCalls: Array<{ pin: number; type: any; value: number }> = [];
       
       state.messageQueue = [
-        { type: "pinState" as const, data: { pin: 13, stateType: "digital" as const, value: 1 } },
-        { type: "pinState" as const, data: { pin: 12, stateType: "digital" as const, value: 0 } },
+        { type: "pinState" as const, data: { pin: 13, stateType: "value" as const, value: 1 } },
+        { type: "pinState" as const, data: { pin: 12, stateType: "value" as const, value: 0 } },
       ];
       state.pinStateCallback = (pin, type, value) => {
         pinStateCalls.push({ pin, type, value });
@@ -92,8 +92,8 @@ describe("cleanup-phase.ts", () => {
       flushMessageQueue(state);
 
       expect(pinStateCalls).toHaveLength(2);
-      expect(pinStateCalls[0]).toEqual({ pin: 13, type: "digital", value: 1 });
-      expect(pinStateCalls[1]).toEqual({ pin: 12, type: "digital", value: 0 });
+      expect(pinStateCalls[0]).toEqual({ pin: 13, type: "value", value: 1 });
+      expect(pinStateCalls[1]).toEqual({ pin: 12, type: "value", value: 0 });
       expect(state.messageQueue).toEqual([]);
     });
 
@@ -144,7 +144,7 @@ describe("cleanup-phase.ts", () => {
       const errorCalls: string[] = [];
       
       state.messageQueue = [
-        { type: "pinState" as const, data: { pin: 13, stateType: "digital" as const, value: 1 } },
+        { type: "pinState" as const, data: { pin: 13, stateType: "value" as const, value: 1 } },
         { type: "output" as const, data: { line: "Output" } },
         { type: "error" as const, data: { line: "Error" } },
       ];
@@ -163,7 +163,7 @@ describe("cleanup-phase.ts", () => {
     it("should skip messages when callback is null", () => {
       const state = createBaseState();
       state.messageQueue = [
-        { type: "pinState" as const, data: { pin: 13, stateType: "digital" as const, value: 1 } },
+        { type: "pinState" as const, data: { pin: 13, stateType: "value" as const, value: 1 } },
       ];
       state.pinStateCallback = null;
 

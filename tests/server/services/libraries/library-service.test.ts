@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { compileCompatibility, runtimeCompatibility } from "../../../../shared/libraries";
+import { compileCompatibility, runtimeCompatibility, type LibraryRequirement } from "../../../../shared/libraries";
 import {
   attachCatalogLibraries,
   type CatalogPackage,
@@ -138,7 +138,11 @@ describe("provided libraries (provided.json of scripts/provision-libraries.mjs)"
 });
 
 describe("built-in package examples (SSOT Libraries §8.2)", () => {
-  const record = (path: string) => ({
+  // `libraries` stays optional (and absent) so the attach step is what adds it.
+  const record = (path: string): {
+    id: string; title: string; category: string; main: string; source: "builtin";
+    files: { name: string; path: string; content: string }[]; libraries?: LibraryRequirement[];
+  } => ({
     id: `builtin-${path}`,
     title: path,
     category: "x",

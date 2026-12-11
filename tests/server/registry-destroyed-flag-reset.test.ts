@@ -1,17 +1,16 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import type { IOPinRecord } from "@shared/schema";
-import type { TelemetryMetrics } from "../../server/services/sandbox/execution-manager";
-import { RegistryManager } from "../../server/services/registry-manager";
+import { RegistryManager, type PerformanceMetrics } from "../../server/services/registry-manager";
 import { PinStateBatcher } from "../../server/services/pin-state-batcher";
 
 describe("RegistryManager destroyed flag reset after simulation", () => {
   let manager: RegistryManager;
-  let telemetryCallback: ReturnType<typeof vi.fn>;
-  let updateCallback: ReturnType<typeof vi.fn>;
+  let telemetryCallback: Mock<(metrics: PerformanceMetrics) => void>;
+  let updateCallback: Mock<(registry: IOPinRecord[], baudrate: number | undefined, reason?: string) => void>;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    telemetryCallback = vi.fn<(metrics: TelemetryMetrics) => void>();
+    telemetryCallback = vi.fn<(metrics: PerformanceMetrics) => void>();
     updateCallback =
       vi.fn<
         (
@@ -36,7 +35,7 @@ describe("RegistryManager destroyed flag reset after simulation", () => {
 
   it("should have destroyed=false initially", () => {
     // Manager should be ready for heartbeat
-    const batcher = new PinStateBatcher("test");
+    const batcher = new PinStateBatcher({ onBatch: () => {} });
 
     // Should start heartbeat without being destroyed
     manager.setPinStateBatcher(batcher);

@@ -51,6 +51,8 @@ void loop() {
       onOutput: () => {
         // ignore
       },
+      onError: () => {},
+      onExit: () => {},
       onTelemetry: (metrics) => {
         telemetryCallbackCalled = true;
         telemetryMetrics.push(metrics);
@@ -70,14 +72,8 @@ void loop() {
     console.log(`   Packets received: ${telemetryMetrics.length}`);
 
     // Verify heartbeat fired at least once
-    expect(telemetryCallbackCalled).toBe(
-      true,
-      'Telemetry callback should have been called'
-    );
-    expect(telemetryMetrics.length).toBeGreaterThan(
-      0,
-      'Should have received at least 1 telemetry packet'
-    );
+    expect(telemetryCallbackCalled, 'Telemetry callback should have been called').toBe(true);
+    expect(telemetryMetrics.length, 'Should have received at least 1 telemetry packet').toBeGreaterThan(0);
 
     // Verify telemetry has valid metrics
     const firstMetrics = telemetryMetrics[0];
@@ -102,10 +98,7 @@ void loop() {
 
     // Initially, no heartbeat should fire (no callback set from executionState)
     vi.advanceTimersByTime(1100);
-    expect(startHeartbeatLogs.length).toBe(
-      0,
-      'Heartbeat should NOT fire before batcher attached'
-    );
+    expect(startHeartbeatLogs.length, 'Heartbeat should NOT fire before batcher attached').toBe(0);
     console.log(`   ✅ No heartbeat before batcher (correct)`);
 
     // Now attach a batcher (simulating ExecutionManager.runSketch())
@@ -118,10 +111,7 @@ void loop() {
 
     // Now heartbeat SHOULD fire
     vi.advanceTimersByTime(1100);
-    expect(startHeartbeatLogs.length).toBeGreaterThan(
-      0,
-      'Heartbeat SHOULD fire after batcher attached'
-    );
+    expect(startHeartbeatLogs.length, 'Heartbeat SHOULD fire after batcher attached').toBeGreaterThan(0);
     console.log(`   ✅ Heartbeat started after batcher (correct)`);
     console.log(`   ✅ Telemetry packets: ${startHeartbeatLogs.length}`);
 

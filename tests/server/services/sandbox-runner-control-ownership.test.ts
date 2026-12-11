@@ -12,7 +12,7 @@ function fixture(stateName = "running") {
   const pc = {
     spawn: vi.fn(), onStdout: vi.fn(), onStderr: vi.fn(), onStderrLine: vi.fn(),
     supportsStderrLineStreaming: vi.fn(() => true), onClose: vi.fn(), onError: vi.fn(),
-    writeStdin: vi.fn(() => true), kill: vi.fn(), destroySockets: vi.fn(),
+    writeStdin: vi.fn((_data: string) => true), kill: vi.fn(), destroySockets: vi.fn(),
     hasProcess: vi.fn(() => true), clearListeners: vi.fn(), getPid: vi.fn(() => null),
   };
   const runner = new SandboxRunner({ processController: pc });
@@ -80,7 +80,7 @@ describe("Docker lifecycle ownership", () => {
     expect(f.s.currentContainerName).toBe("unosim-synthetic-run-A");
   });
 
-  it.each(["pause", "resume"])("commits %s only after confirmed Docker success", async (operation) => {
+  it.each(["pause", "resume"] as const)("commits %s only after confirmed Docker success", async (operation) => {
     const f = fixture(operation === "pause" ? "running" : "paused");
     let complete!: (value: typeof success) => void;
     f.execute.mockImplementationOnce(() => new Promise((resolve) => { complete = resolve; }));
@@ -129,7 +129,7 @@ describe("Docker lifecycle ownership", () => {
     await f.runner.stop();
     f.execute.mockResolvedValue(success);
     await f.runner.stop();
-    expect(f.execute.mock.calls.filter(([, args]) => args[0] === "rm")).toHaveLength(2);
+    expect(f.execute.mock.calls.filter((call: unknown[]) => (call[1] as string[])[0] === "rm")).toHaveLength(2);
     expect(f.s.currentContainerName).toBeUndefined();
   });
 

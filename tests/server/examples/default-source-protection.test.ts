@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ExamplesCache, toSourceCacheKey } from "../../../server/services/examples/examples-cache";
 import { ExamplesLoadController } from "../../../server/services/examples/examples-load-controller";
 import { SourceProvider, type RequestContext } from "../../../server/services/examples/source-provider";
+import type { LoadedCourseContentSnapshot } from "../../../server/services/course-content/course-content-loader";
 
 // The operator's default Course must stay loadable while browser overrides,
 // which any client can trigger with arbitrary repositories and refs, are spammed.
@@ -24,14 +25,15 @@ afterEach(() => {
   released = false;
 });
 
-function snapshot() {
+function snapshot(): LoadedCourseContentSnapshot {
+  // Partial snapshot: these tests do not exercise tutor data, so the missing fields are cast away.
   return {
     contentBytes: 10,
     examples: [{
       id: "blink", title: "Blink", category: "Basics", main: "main.ino", source: "external" as const,
       files: [{ name: "main.ino", path: "main.ino", content: "void setup(){} void loop(){}" }],
     }],
-  };
+  } satisfies Partial<LoadedCourseContentSnapshot> as LoadedCourseContentSnapshot;
 }
 
 function harness(

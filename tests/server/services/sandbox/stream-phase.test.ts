@@ -129,10 +129,10 @@ describe("stream-phase.ts", () => {
       const onPinState = vi.fn();
       const callbacks = createStreamCallbacks(vi.fn(), vi.fn(), onPinState, state, createCallbackDependencies(true) as any);
 
-      callbacks.onPinState?.(13, "digital", 1);
+      callbacks.onPinState?.(13, "value", 1);
 
       expect(state.messageQueue).toEqual([
-        { type: "pinState", data: { pin: 13, stateType: "digital", value: 1 } },
+        { type: "pinState", data: { pin: 13, stateType: "value", value: 1 } },
       ]);
       expect(onPinState).not.toHaveBeenCalled();
     });

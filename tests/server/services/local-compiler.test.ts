@@ -81,7 +81,7 @@ describe("LocalCompiler public compile behavior", () => {
     const workspace = await createSketchWorkspace();
     const originalExecute = ProcessExecutor.prototype.execute;
     const execute = vi.spyOn(ProcessExecutor.prototype, "execute").mockImplementation(
-      function (command, args, options) {
+      function (this: ProcessExecutor, command, args, options) {
         if (command === "g++") {
           return originalExecute.call(this, command, args, options);
         }
@@ -183,7 +183,7 @@ describe("LocalCompiler public compile behavior", () => {
 
     const originalExecute = ProcessExecutor.prototype.execute;
     vi.spyOn(ProcessExecutor.prototype, "execute").mockImplementation(
-      function (command, args, options) {
+      function (this: ProcessExecutor, command, args, options) {
         if (command === "arduino-cli") {
           return Promise.resolve({ code: 0, stdout: "", stderr: "" });
         }

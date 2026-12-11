@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { WsMessageRouter } from "../../../server/routes/simulation/ws-message-router";
+import type { Logger } from "@shared/logger";
 import type { ClientState } from "../../../server/routes/simulation/ws-session-manager";
 
+// Partial logger: the router only uses debug, warn and error, so the rest is cast away.
 const logger = {
   debug: vi.fn(),
   warn: vi.fn(),
   error: vi.fn(),
-};
+} satisfies Partial<Logger> as unknown as Logger;
 
 function createState(): ClientState {
   return {
@@ -16,6 +18,7 @@ function createState(): ClientState {
     isRunning: false,
     isPaused: false,
     queueAbortController: null,
+    reservation: null,
   };
 }
 

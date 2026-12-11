@@ -128,6 +128,8 @@ let SandboxRunnerPool: new (options?: {
   idleTimeoutMs?: number;
   acquireTimeoutMs?: number;
   resetTimeoutMs?: number;
+  shutdownConcurrency?: number;
+  shutdownStopTimeoutMs?: number;
 }) => any;
 
 beforeEach(async () => {
@@ -393,7 +395,7 @@ describe("SandboxRunnerPool", () => {
     const runner = await pool.acquireRunner();
     const pending = Array.from({ length: 500 }, () => {
       const controller = new AbortController();
-      const promise = pool.acquireRunner(controller.signal).catch((error) => error);
+      const promise = pool.acquireRunner(controller.signal).catch((error: unknown) => error);
       return { controller, promise };
     });
 

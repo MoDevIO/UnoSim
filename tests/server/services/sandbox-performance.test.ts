@@ -31,7 +31,7 @@ vi.mock("node:child_process", () => {
         return proc;
       }),
       stdout: { 
-        on: vi.fn(function(event: string, cb: Function) {
+        on: vi.fn(function(this: unknown, event: string, cb: Function) {
           if (event === "data") stdoutHandlers.push(cb);
           return this;
         }),
@@ -39,7 +39,7 @@ vi.mock("node:child_process", () => {
         destroy: vi.fn().mockReturnThis(),
       },
       stderr: { 
-        on: vi.fn(function(event: string, cb: Function) {
+        on: vi.fn(function(this: unknown, event: string, cb: Function) {
           // CRITICAL: Store stderr handlers so we can call them later
           if (event === "data") stderrHandlers.push(cb);
           return this;
@@ -569,7 +569,9 @@ void loop() {
       // Analyze memory growth
       const initialHeap = memorySnapshots[0].heapUsed;
       const peakHeap = Math.max(...memorySnapshots.map(s => s.heapUsed));
-      const finalHeap = memorySnapshots.at(-1).heapUsed;
+      const lastSnapshot = memorySnapshots.at(-1);
+      if (!lastSnapshot) throw new Error("no memory snapshot was captured");
+      const finalHeap = lastSnapshot.heapUsed;
 
       const peakGrowth = ((peakHeap - initialHeap) / initialHeap) * 100;
       const finalGrowth = ((finalHeap - initialHeap) / initialHeap) * 100;

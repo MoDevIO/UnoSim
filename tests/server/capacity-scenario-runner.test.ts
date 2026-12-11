@@ -442,6 +442,7 @@ describe("capacity scenario measurement aggregation", () => {
     const result = summarizeCapacityScenario({
       scenario: "burst",
       holdDurationMs: 5_000,
+      arrivalWindowMs: 0,
       clients: [waiting],
       statusHistory: [],
       lifecycleDockerPeak: 0,

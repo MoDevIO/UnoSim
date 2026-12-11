@@ -272,7 +272,8 @@ describe("WebSocket authorization verifier", () => {
             "x-unosim-subject": "student-1",
             "x-unosim-roles": "user",
           },
-        } as http.IncomingMessage,
+        // Minimal request: verifyClient only reads the headers.
+        } as unknown as http.IncomingMessage,
       },
       done,
     );
@@ -297,7 +298,8 @@ describe("WebSocket authorization verifier", () => {
             "x-unosim-subject": "student-1",
             "x-unosim-roles": "user",
           },
-        } as http.IncomingMessage,
+        // Minimal request: verifyClient only reads the headers.
+        } as unknown as http.IncomingMessage,
       },
       done,
     );
@@ -318,7 +320,8 @@ describe("WebSocket authorization verifier", () => {
     ).toBe(false);
     expect(
       isWebSocketOriginAllowed(
-        { origin: ["https://classroom.example", "https://attacker.example"] },
+        // A repeated Origin header arrives as an array at runtime, which the declared header type does not allow.
+        { origin: ["https://classroom.example", "https://attacker.example"] } as unknown as Parameters<typeof isWebSocketOriginAllowed>[0],
         gatewayTrust,
         ["https://classroom.example"],
       ),

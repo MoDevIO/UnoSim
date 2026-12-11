@@ -4,6 +4,7 @@ import { ExamplesCache } from "../../../server/services/examples/examples-cache"
 import { ExamplesLoadController } from "../../../server/services/examples/examples-load-controller";
 import { ExamplesRepository } from "../../../server/services/examples/examples-repository";
 import { SourceProvider } from "../../../server/services/examples/source-provider";
+import type { LoadedCourseContentSnapshot } from "../../../server/services/course-content/course-content-loader";
 
 const revisionA = "a".repeat(40);
 const revisionB = "b".repeat(40);
@@ -13,7 +14,7 @@ const examplesConfig = {
   mode: "repository-ref", source: "owner/repo", ref: "main", repository: "owner/repo",
 } as ParsedExamplesConfig;
 
-function snapshot(revision: string) {
+function snapshot(revision: string): LoadedCourseContentSnapshot {
   const annotation = { schemaVersion: 1 as const, learningObjectives: [`Ziel ${revision[0]}`] };
   return {
     contentBytes: 10,
@@ -22,7 +23,8 @@ function snapshot(revision: string) {
       id: "blink", title: "Blink", category: "Basics", main: "main.ino", source: "external" as const,
       files: [{ name: "main.ino", path: "main.ino", content: revision }],
     }],
-  };
+    // Partial snapshot: the tutor capability is not needed here, so the missing field is cast away.
+  } satisfies Partial<LoadedCourseContentSnapshot> as unknown as LoadedCourseContentSnapshot;
 }
 
 /** A Course repository whose `main` moves from A to B after the first refresh window. */
