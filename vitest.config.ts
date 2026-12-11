@@ -207,6 +207,9 @@ export default defineConfig({
           maxWorkers: 2,
           // Concurrent tests within a file: each runs one arduino-cli process at a time.
           maxConcurrency: 6,
+          // A real compile takes 20-25 s on a CI runner; with six of them sharing the CPU the shared 30 s limit
+          // is reached by load alone (library-catalog-packages on main). The limit covers waiting for the CPU.
+          testTimeout: 120_000,
         },
       },
       {
