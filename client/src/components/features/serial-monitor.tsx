@@ -40,10 +40,10 @@ const ENABLE_RAF_BATCHING = import.meta.env.MODE !== "test"; // Disable rAF in t
 // Simple ANSI escape code processor
 // NOTE: Backspace (\b) is handled separately in applyBackspaceAcrossLines for cross-line support
 /** Text without any of these characters needs none of the processing below. */
-const NEEDS_CONTROL_PROCESSING = /[\u001b\b\t\u0007\f\v]/;
+const CONTROL_MARKERS = ["\x1b", "\b", "\t", "\x07", "\f", "\v"];
 
 function processAnsiCodes(text: string): string {
-  if (!NEEDS_CONTROL_PROCESSING.test(text)) return text;
+  if (!CONTROL_MARKERS.some((marker) => text.includes(marker))) return text;
   const ESC = String.fromCodePoint(0x1b);
   const ESC_2J = `${ESC}[2J`;
   const ESC_H = `${ESC}[H`;
