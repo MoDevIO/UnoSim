@@ -6,8 +6,8 @@ limits or judge a run against assumed thresholds.
 
 > **Browser emulation:** Simulation slots, sandbox starts and active
 > simulations here concern the host mock ("Legacy"). A run in the browser
-> emulation uses no server resource after its compile; with it, the compile
-> limits the server. See
+> emulation uses no simulation slot or sandbox after its compile, only the
+> page's WebSocket; with it, the compile limits the server. See
 > [CAPACITY_MODEL.md, Compile capacity](CAPACITY_MODEL.md#compile-capacity-browser-emulation).
 
 ## Preconditions

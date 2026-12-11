@@ -38,13 +38,12 @@ eigenen Reverse Proxy gilt [INSTALL_SERVER.md](INSTALL_SERVER.md).
 ## Kapazität
 
 - [CAPACITY_MODEL.md](CAPACITY_MODEL.md) – maßgebliches
-  Kapazitätsmodell, Timeout-Grenzen und Kalibrierung.
+  Kapazitätsmodell (Browser-Emulation und Host-Mock), Timeout-Grenzen,
+  Kalibrierung und gemessene Referenzergebnisse.
 - [CAPACITY_VALIDATION_QUICKSTART.md](CAPACITY_VALIDATION_QUICKSTART.md) –
   Ablauf der Validierung auf dem Staging-Host.
 - [CAPACITY_MIXED_LOAD_TESTING.md](CAPACITY_MIXED_LOAD_TESTING.md) – gemischte
   Messung aus REST-Compiles, Simulationsstarts und laufenden Simulationen.
-- [CAPACITY_TEST_RESULTS.md](CAPACITY_TEST_RESULTS.md) – gemessene
-  Referenzergebnisse.
 - [Historische Kapazitätsmessung aus Phase 3.4](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/CAPACITY_HISTORICAL_PHASE_3_4.md)
   (Git-Historie, nicht normativ).
 

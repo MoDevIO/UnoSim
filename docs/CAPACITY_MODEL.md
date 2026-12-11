@@ -1,16 +1,59 @@
 # Capacity model and validation
 
-This is the authoritative description of UnoSim's simulation capacity model,
-its timeout boundaries, and the validation evidence. Validation profiles are
-test inputs; they do not silently change production sizing.
+This is the authoritative description of UnoSim's capacity model, its timeout
+boundaries, and the validation evidence. Validation profiles are test inputs;
+they do not silently change production sizing.
 
-Two runtimes share a server (ADR 0009). A run of the **browser emulation**
-costs the server nothing: the sketch runs in the student's browser, and the
-server's limit is the compile (see [Compile capacity](#compile-capacity-browser-emulation)).
-The **host mock** runs every sketch in a server sandbox; the simulation model
-below applies to it only.
+Two runtimes share a server (ADR 0009). With the **browser emulation** the
+sketch runs in the learner's browser and the server carries the compile. The
+**host mock** ("Legacy") runs every sketch in a server sandbox; the simulation
+model from [Operator model (host mock)](#operator-model-host-mock) on applies to
+it only, and all simulation measurements below are host-mock measurements.
 
-## Operator model
+## Capacity with the browser emulation
+
+**Which runtime is the default.** The Docker profile offers only the host mock
+unless `.env` says otherwise. A pilot instance sets
+`UNOSIM_RUNTIME_BACKENDS=browser,host-mock` and `UNOSIM_DEFAULT_RUNTIME=browser`
+([INSTALL_SERVER.md](INSTALL_SERVER.md#browser-emulation-im-docker-profil-pilot)).
+Local mode defaults to the browser emulation. The client takes the default from
+`GET /api/config`; a learner can switch to "Legacy" in the settings.
+
+**Compile load.** Every Compile/Upload sends one `POST /api/compile`. Start and
+Reset with unchanged code and board restart the emulator in the browser and do
+not compile. An unchanged sketch is answered from the route's result cache
+(100 entries, 5 min) or the HEX cache without a container. The compile rate
+limit is per subject: `COMPILE_RATE_LIMIT_MAX_REQUESTS=10` per
+`COMPILE_RATE_LIMIT_WINDOW_MS=60000`, then a 10 s block. Cache hits count too.
+
+**Workers and queue.** The compile worker pool runs `WORKER_COUNT` compiles at
+once (at most 8; Compose sets 8). Further compiles wait in the pool, at most 500
+for at most 30 s, then `503 SYSTEM_BUSY`. A worker that does not answer within
+the compile timeout (60 s) plus 30 s is replaced. Each worker thread has a
+512 MB heap limit.
+
+**Sandbox starts.** In the Docker profile every compile runs in its own
+compile-sandbox container (1 CPU, 512 MiB, 128 PIDs by default). Simulation
+sandboxes start only for host-mock runs. The pool of logical runners exists
+whenever `host-mock` is offered but creates no container before a run.
+
+**What a browser run costs the server.** Nothing after its compile: no
+simulation slot, no admission, no sandbox. Every open editor page still holds
+one WebSocket, whatever the runtime, within `WS_MAX_CONNECTIONS_PER_SUBJECT=8`,
+`WS_MAX_CONNECTIONS=1000` and `WS_CONNECT_RATE_PER_MINUTE=30`.
+
+**What to size.**
+- Compile CPU and memory: up to `WORKER_COUNT` CPUs and `WORKER_COUNT × 512 MiB`
+  for compile containers, plus the worker heaps in the backend.
+- Class bursts: about 275 compiles per minute with 8 workers on the Mac
+  measured below. A class of 30 compiling at once waited at most about 6.5 s.
+- Subjects: behind a shared NAT the reference gateway gives all learners one
+  subject, so they share the compile rate limit and the WebSocket limits.
+  Raise those limits for such a class.
+- Host-mock capacity (the sections below) only for learners who choose
+  "Legacy" and for instances without the emulation.
+
+## Operator model (host mock)
 
 The request lifecycle is:
 
@@ -67,9 +110,13 @@ The settings have separate responsibilities:
   availability/control probes used by SandboxRunner.checkDockerAsync():
   docker --version, docker info, and docker image inspect. It does not control
   simulation admission, sandbox startup, or simulation runtime.
-- COMPILE_MAX_CONCURRENT limits the normal source-code compilation subsystem.
-  It is independent of Docker sandbox startup. WORKER_COUNT is the worker-thread
-  implementation setting behind that subsystem.
+- COMPILE_MAX_CONCURRENT limits compiles in the backend's main process: in
+  local mode, and in the Docker profile only the direct compiler that takes over
+  when the worker pool is unavailable. REST compiles in the Docker profile go
+  through the worker pool, which `WORKER_COUNT` sizes (see
+  [Compile capacity](#compile-capacity-browser-emulation)). A host-mock start
+  in the Docker profile builds inside its sandbox, bounded by
+  SANDBOX_START_MAX_CONCURRENT.
 
 SandboxRunner objects are logical implementation details. Physical Docker
 overlap is measured from container lifecycle events and corroborated with
@@ -85,9 +132,10 @@ capacity model.
 
 ## Compile capacity (browser emulation)
 
-With the browser emulation every Compile is one short-lived container of the
-compile sandbox (`COMPILE_SANDBOX_*`, one CPU and 512 MiB each). Its load
-model:
+In the Docker profile every REST compile, for either runtime, is one
+short-lived container of the compile sandbox (`COMPILE_SANDBOX_*`, one CPU and
+512 MiB each). With the browser emulation it is the server's main load. Its
+load model:
 
 - **Width.** The compile worker pool runs at most `WORKER_COUNT` compiles at
   once (at most 8 workers; the application default is
@@ -137,7 +185,8 @@ An unchanged example costs nothing measurable. On the reference host
 ## Production defaults from the implementation
 
 The defaults below are used when the corresponding environment variable is
-absent:
+absent. All rows except COMPILE_MAX_CONCURRENT and WORKER_COUNT concern the
+host mock; a browser run uses none of them.
 
 | Setting | Default | Meaning |
 | --- | ---: | --- |
@@ -191,8 +240,14 @@ simulation leases; the profile is not a production recommendation.
 
 ## Historical baseline and manually selected Dell reference
 
+The measurements in this section and the two that follow (Mac, Ubuntu/VBox)
+are host-mock measurements from October 2026 and earlier, before the browser emulation
+became the pilot default. They remain valid for host-mock runs; they do not
+describe a browser run, which uses no simulation slot or sandbox.
+
 The trusted harness baseline is 5/5/25 and remains a test baseline, not a
-production recommendation.
+production recommendation. Receipts and raw host measurements remain in the
+ignored capacity-test-results/ directory.
 
 The following measurements were made on a Dell OptiPlex 7080 with an Intel
 Core i9-10900T (10 cores / 20 threads), approximately 31 GiB RAM, NVMe/SSD,
@@ -217,7 +272,9 @@ The measured regression through N=60 was approximately
 CPU p95 = 0.934 + 1.313 × N with R² ≈ 0.999. N=80 then passed strict
 verification with 80/80 clients running, an event-derived Docker peak of 80,
 an independent polling peak of 80, no OOM/backend/Docker/parser failures, and
-complete cleanup.
+complete cleanup. Its CPU p95 was not retained in the summary. That run used
+80 sandbox-start slots; with the current 8 slots and 30 s start-slot timeout a
+synchronous 80-burst starts only 64 (see the delta check below).
 
 ### Historical manually selected classroom operating point
 
@@ -378,7 +435,7 @@ host's full production configuration, so it must not be activated with
 `nixos-rebuild switch`; the flag belongs in the host's own configuration. The
 next reboot of the outer host removes it until then.
 
-## Secondary Mac comparison
+## Secondary Mac comparison (host mock)
 
 A short comparison used a MacBook Pro M2 Pro (10 CPU cores, 32 GiB RAM) with
 Docker Desktop allocated 10 CPUs and approximately 25.4 GB RAM on aarch64.
@@ -404,7 +461,7 @@ microbenchmark: Docker Desktop virtualization, different CPU topology, and
 background workloads affect them. The Mac data is secondary calibration and
 does not replace Dell evidence.
 
-## Reference Ubuntu/VBox VM (installer default)
+## Reference Ubuntu/VBox VM (installer default, host mock)
 
 Measured on 2026-10-08 on the reference VBox VM the Ubuntu/VBox installer
 targets: aarch64 guest on Apple silicon, 8 vCPUs, 11 GiB RAM, **no swap**,
@@ -492,9 +549,13 @@ Earlier "classroom" scenarios of the scenario runner started every client
 after one arrival interval instead of spreading them over the window, so they
 were bursts; the runner now spreads arrivals evenly.
 
-## Preliminary target-server sizing
+## Preliminary target-server sizing (host mock)
 
-The current evidence supports a cautious starting range rather than a final
+This range comes from the host-mock measurements above and sizes server-side
+simulation. An instance with the browser emulation as default sizes the
+compile first (see [Capacity with the browser emulation](#capacity-with-the-browser-emulation));
+the range applies to the share of learners who run "Legacy". For host-mock
+load the evidence supports a cautious starting range rather than a final
 capacity guarantee:
 
 - 16 modern server/cloud vCPUs is a lower acceptance candidate.
@@ -513,7 +574,9 @@ and UX decision; an infeasible calibration result must be resolved explicitly.
 ## Target-server acceptance procedure
 
 Do not repeat the full research campaign on a target host. Run this compact
-acceptance sequence:
+acceptance sequence. Steps 4 and 5 test the host mock; on an instance with
+the browser emulation as default, the compile phase of step 3 is the central
+measurement, and steps 4 and 5 size only the "Legacy" share:
 
 1. Install dependencies, build the application and sandbox, and verify the
    expected Node/Docker versions.
