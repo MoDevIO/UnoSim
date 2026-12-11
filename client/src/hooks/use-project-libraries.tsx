@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { BoardId, RuntimeKind } from "@shared/boards";
 import type { LibraryIncludeHint, LibraryRequirement, OfferedLibraryPackage } from "@shared/libraries";
-import { ToastAction } from "@/components/ui/toast";
 import type { ToastFn } from "@/hooks/use-toast";
 import type { LibraryRules } from "@/lib/library-rules";
 import { buildSourceProject, type ClientSourceTab } from "@/lib/source-project";
@@ -190,7 +189,7 @@ export function useProjectLibraries(params: UseProjectLibrariesParams) {
     const shown = toast({
       title,
       description,
-      action: <ToastAction altText="Undo include" onClick={() => record && undo(record)}>Undo</ToastAction>,
+      action: { label: "Undo", altText: "Undo include", onClick: () => record && undo(record) },
     });
     record = {
       tabId: activeTabId,

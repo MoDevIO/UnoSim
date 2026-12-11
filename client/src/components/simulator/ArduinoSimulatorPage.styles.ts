@@ -58,5 +58,3 @@ export const CSS_CLASSES = {
   OUTPUT_LAYOUT: "hidden",
 };
 
-export const DIGITAL_PIN_COUNT = 14; // Pins 0–13
-export const ANALOG_PIN_COUNT = 6;   // Pins A0–A5

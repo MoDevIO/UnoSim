@@ -4,7 +4,7 @@ import { fullCommitShaSchema } from "@shared/examples";
 import { safeErrorLogMetadata } from "../safe-error-log-metadata";
 import type { RequestContext, RevisionResolver } from "./source-provider";
 import { ExamplesError } from "./examples-error";
-import type { TextFetcher } from "./http-provider";
+import type { TextFetcher } from "./text-fetcher";
 import { githubApiBudget, type GitHubApiBudget } from "./github-api-budget";
 
 const SHA_RESPONSE_MAX_BYTES = 256;

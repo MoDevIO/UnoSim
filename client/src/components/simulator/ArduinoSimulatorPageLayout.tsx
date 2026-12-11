@@ -5,7 +5,8 @@ import { AppHeader } from "@/components/features/app-header";
 import { PinMonitorView } from "@/components/simulator/PinMonitorView";
 import { SimCockpit } from "@/components/features/sim-cockpit";
 import SimulatorOutputContainer from "@/components/simulator/sub-components/SimulatorOutputContainer";
-import { MobileLayout, type MobilePanel } from "@/components/features/mobile-layout";
+import { MobileLayout } from "@/components/features/mobile-layout";
+import type { MobilePanel } from "@/types/mobile-panel";
 import {
   ExperimentalWorkspace,
   WorkspaceCodeColumn,
@@ -23,7 +24,7 @@ import {
   ANIMATION_KEYFRAMES,
   CSS_CLASSES,
 } from "@/components/simulator/ArduinoSimulatorPage.styles";
-import type { ArduinoSimulatorPageState } from "@/hooks/useArduinoSimulatorPage";
+import type { ArduinoSimulatorPageState } from "@/components/simulator/useArduinoSimulatorPage";
 import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 // The Tutor is an optional panel: its hook and schemas load after the first render.

@@ -1,5 +1,5 @@
 import { isAnalogPin } from "@/lib/active-board";
-import type { DebugProtocol, DebugSender } from "@/hooks/use-debug-console";
+import type { DebugProtocol, DebugSender } from "@/types/debug-message";
 import { useEffect, useCallback, useRef } from "react";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { Logger } from "@shared/logger";
@@ -9,7 +9,7 @@ import type { SimulationStatus } from "@shared/types/arduino.types";
 import { telemetryStore } from "@/hooks/use-telemetry-store";
 import type { PinState, PinStateType } from "@/hooks/use-simulation-store";
 import { emitPinStateChange, emitSimulationStateEvent, emitOperationErrorEvent } from "@/hooks/use-external-api";
-import type { DockerGccPhase } from "@/hooks/use-compile-and-run";
+import type { DockerGccPhase } from "@/types/compilation.types";
 import { getRuntimeHub } from "@/lib/runtime/runtime-hub";
 import type {
   IncomingArduinoMessage,

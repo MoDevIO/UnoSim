@@ -1,6 +1,21 @@
 import * as React from "react";
 
-import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
+/** A button in a toast, as data: the Toaster renders it (hooks stay below the UI components). */
+export interface ToastActionSpec {
+  readonly label: string;
+  /** What the button does, for screen readers. */
+  readonly altText: string;
+  readonly onClick: () => void;
+}
+
+/** The props of a toast the Toaster passes on to `Toast`. */
+interface ToastProps {
+  variant?: "default" | "destructive";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  duration?: number;
+  className?: string;
+}
 
 const TOAST_LIMIT = 1;
 // Default visible duration for toasts (ms)
@@ -26,7 +41,7 @@ type ToasterToast = ToastProps & {
   id: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  action?: ToastActionElement;
+  action?: ToastActionSpec;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- used via typeof in ActionType

@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TutorTranscriptContent, TutorTranscriptEntry } from "@/hooks/use-tutor";
+import type { TutorTranscriptContent, TutorTranscriptEntry } from "@/types/tutor-transcript";
 import {
   TUTOR_REFERENCE_AFTER_ANSWER_ATTEMPTS,
   TUTOR_SKIP_AFTER_CLARIFICATIONS,

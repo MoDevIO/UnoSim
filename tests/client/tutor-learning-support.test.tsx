@@ -6,7 +6,7 @@ import { TutorWorkspacePlaceholder } from "@/components/simulator/ExperimentalWo
 import { TutorSettingsView } from "@/components/simulator/tutor-settings-view";
 import { setActiveExternalExampleContext } from "@/lib/external-examples";
 import type { TutorSupportState } from "@shared/tutor";
-import type { TutorTranscriptEntry } from "@/hooks/use-tutor";
+import type { TutorTranscriptEntry } from "@/types/tutor-transcript";
 
 /** Learning support in the browser (LearningQuestions 3.10, 10.7): the hook follows the server's state. */
 

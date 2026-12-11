@@ -2,7 +2,8 @@ import { z } from "./zod";
 import { boundedArray } from "./bounded-array";
 import { boardIdSchema, RUNTIME_KINDS } from "./boards";
 import { INPUT_LIMITS } from "./input-limits";
-import { COMPATIBILITY_STATUSES, libraryNameSchema, libraryRequirementSchema, libraryVersionSchema } from "./libraries";
+import { COMPATIBILITY_STATUSES } from "./library-compatibility";
+import { libraryNameSchema, libraryRequirementSchema, libraryVersionSchema } from "./library-requirements";
 
 /**
  * Schemas of the curated library packages and of `GET /api/libraries`

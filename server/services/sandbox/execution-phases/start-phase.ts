@@ -1,9 +1,9 @@
 import type { IProcessController } from "../../process-controller";
 import { getgid, getuid } from "node:process";
-import type { ExecutionState } from "../execution-manager";
+import type { ExecutionState } from "../execution-state";
 import type { SimulationState } from "../../simulation-state-machine";
 import { DockerCommandBuilder } from "../../docker-command-builder";
-import { SANDBOX_CONFIG } from "../execution-manager";
+import { SANDBOX_CONFIG } from "../execution-state";
 import { config } from "../../../config";
 import { SANDBOX_OWNER_LABEL, sandboxOwner } from "../orphan-sweep";
 

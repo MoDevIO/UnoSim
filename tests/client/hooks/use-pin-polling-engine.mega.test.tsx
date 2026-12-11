@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { MutableRefObject, RefObject } from "react";
 import { usePinPollingEngine } from "@/hooks/usePinPollingEngine";
-import type { PinState } from "@/components/features/arduino-board";
+import type { PinState } from "@/hooks/use-simulation-store";
 import { setActiveBoard } from "@/lib/active-board";
 
 /** One pin of the Mega drawing: state dot, input frame and click area, named as the generated overlay names them. */

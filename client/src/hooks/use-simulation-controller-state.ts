@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { DockerGccPhase } from "./use-compile-and-run";
+import type { DockerGccPhase } from "@/types/compilation.types";
 
 export function useSimulationControllerState() {
   const [hasCompiledOnce, setHasCompiledOnce] = useState(false);

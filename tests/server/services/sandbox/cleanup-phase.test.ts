@@ -11,7 +11,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { flushMessageQueue, flushBatchers, cleanupDockerContainer } from "../../../../server/services/sandbox/execution-phases/cleanup-phase";
-import type { ExecutionState } from "../../../../server/services/sandbox/execution-manager";
+import type { ExecutionState } from "../../../../server/services/sandbox/execution-state";
 
 // Mocks für Dependencies
 const createMockLogger = () => ({

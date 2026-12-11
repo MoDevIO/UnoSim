@@ -1,4 +1,4 @@
-import type { DebugMessage } from "@/hooks/use-debug-console";
+import type { DebugMessage } from "@/types/debug-message";
 import { describeTutorDiagnostic } from "@shared/tutor-diagnostic-description";
 
 export interface DebugFilter { type?: string; category?: string; query?: string; stage?: string; outcome?: string; reason?: string }

@@ -5,8 +5,6 @@
 import { randomUUID } from "node:crypto";
 import { Logger } from "@shared/logger";
 import type { IOPinRecord } from "@shared/schema";
-import type { PinStateChange } from "@shared/types/arduino.types";
-import type { IProcessController } from "../process-controller";
 import { ArduinoOutputParser as StderrParser } from "../arduino-output-parser";
 import { RegistryManager } from "../registry-manager";
 import { SimulationTimeoutManager } from "../simulation-timeout-manager";
@@ -31,52 +29,15 @@ import { scheduleExecutionTimeout } from "./execution-phases/timeout-phase";
 import { createStreamCallbacks, delegateParsedLineToStreamHandler, handleStderrFallbackData } from "./execution-phases/stream-phase";
 import { runLocalStart, runDockerStart, type LocalStartContext, type DockerStartContext, type DockerStartParams, type TransitionToFn } from "./execution-phases/start-phase";
 import { performCompilation, type PrepareContext } from "./execution-phases/prepare-phase";
+import {
+  SANDBOX_CONFIG,
+  SimulationState,
+  type ErrorCallback,
+  type ExecutionState,
+  type OutputCallback,
+  type PinStateCallback,
+} from "./execution-state";
 import { compileMetricsTracker, sandboxStartWaitSamplesTracker } from "../server-metrics";
-
-export enum SimulationState {
-  STOPPED = "stopped",
-  STARTING = "starting",
-  RUNNING = "running",
-  PAUSED = "paused",
-  ERROR = "error",
-}
-
-export const SANDBOX_CONFIG = {
-  dockerImage: config.sandbox.dockerImage,
-  useDocker: config.serverMode === "docker",
-  maxMemoryMB: config.sandbox.resources.memoryMB,
-  cpuLimit: config.sandbox.resources.cpuLimit,
-  pidsLimit: config.sandbox.resources.pidsLimit,
-  maxExecutionTimeSec: config.sandbox.resources.maxExecutionTimeSec,
-  maxOutputBytes: config.sandbox.resources.maxOutputBytes,
-};
-
-// Type aliases for callbacks
-// Output / error / pin state callbacks (from sandbox runner to consumers)
-type OutputCallback = (line: string, isComplete?: boolean) => void;
-type PinStateCallback = (pin: number, type: PinStateChange, value: number) => void;
-type ErrorCallback = (line: string) => void;
-
-export interface TelemetryMetrics {
-  timestamp: number;
-  intendedPinChangesPerSecond: number;
-  actualPinChangesPerSecond: number;
-  droppedPinChangesPerSecond: number;
-  batchesPerSecond: number;
-  avgStatesPerBatch: number;
-  serialOutputPerSecond: number;
-  serialBytesPerSecond: number;
-  serialBytesTotal: number;
-  serialIntendedBytesPerSecond: number;
-  serialDroppedBytesPerSecond: number;
-}
-
-type TelemetryCallback = (metrics: TelemetryMetrics) => void;
-
-type ProcessMessage =
-  | { type: "pinState"; data: { pin: number; stateType: PinStateChange; value: number } }
-  | { type: "output"; data: { line: string; isComplete?: boolean } }
-  | { type: "error"; data: { line: string } };
 
 type DockerState = {
   isCompilePhase: { value: boolean };
@@ -93,53 +54,6 @@ interface ExecutionCallbacks {
   onOutput: OutputCallback;
   onError: ErrorCallback;
   onPinState?: PinStateCallback;
-}
-
-type IORegistryCallback = (registry: IOPinRecord[], baudrate: number | undefined, reason?: string) => void;
-
-// Nullable type aliases
-type Nullable<T> = T | null;
-
-export interface ExecutionState {
-  outputBuffer: string;
-  outputBufferIndex: number;
-  isSendingOutput: boolean;
-  totalOutputBytes: number;
-  messageQueue: ProcessMessage[];
-  pauseStartTime: Nullable<number>;
-  totalPausedTime: number;
-  isCompiling: boolean;
-  currentSketchDir: Nullable<string>;
-  currentRegistryFile: Nullable<string>;
-  processStartTime: Nullable<number>;
-  onOutputCallback: Nullable<OutputCallback>;
-  pinStateCallback: Nullable<PinStateCallback>;
-  errorCallback: Nullable<ErrorCallback>;
-  telemetryCallback: Nullable<TelemetryCallback>;
-  ioRegistryCallback?: IORegistryCallback;
-  pinStateBatcher: Nullable<PinStateBatcher>;
-  serialOutputBatcher: Nullable<SerialOutputBatcher>;
-  backpressurePaused: boolean;
-  baudrate: number;
-  stderrFallbackBuffer: string;
-  flushTimer: Nullable<NodeJS.Timeout>;
-  state: SimulationState;
-  processKilled: boolean;
-  pendingCleanup: boolean;
-  processController: IProcessController;
-  currentContainerName?: string;
-  terminationRequested?: boolean;
-  dockerAvailable?: boolean;
-  dockerImageBuilt?: boolean;
-  outputCollector?: OutputCollector;
-  /** Increments with every run on this state; a run whose number is no longer current is stale. */
-  runGeneration?: number;
-  /** Aborted when the current run is stopped or superseded. */
-  runAbort?: AbortController | null;
-  /** Budget of the current run for sketch-controlled runtime text lines. */
-  runtimeTextLimiter?: RuntimeTextLimiter | null;
-  /** Receives the runtime's [[TIME_FROZEN]] acknowledgement while a pause waits for it. */
-  onTimeFrozen?: ((pause: number) => void) | null;
 }
 
 /**

@@ -2,7 +2,6 @@ import { z } from "./zod";
 import { boundedArray } from "./bounded-array";
 
 export const TUTOR_DIAGNOSTIC_LIMITS = { events: 64, envelopeBytes: 32_768, eventBytes: 2_048 } as const;
-export { describeTutorDiagnostic } from "./tutor-diagnostic-description";
 import { TUTOR_DIAGNOSTIC_STAGES, TUTOR_DIAGNOSTIC_OUTCOMES, TUTOR_DIAGNOSTIC_REASONS } from "./tutor-diagnostic-vocabulary";
 const smallNumber = z.number().check(z.int(), z.gte(0), z.lte(1_000_000_000));
 const model = z.string().check(z.minLength(1), z.maxLength(128), z.regex(/^[A-Za-z0-9][A-Za-z0-9_.:/-]*$/));

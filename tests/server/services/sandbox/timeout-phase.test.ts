@@ -4,7 +4,7 @@ import {
   handleExecutionTimeout,
   scheduleExecutionTimeout,
 } from "../../../../server/services/sandbox/execution-phases/timeout-phase";
-import type { ExecutionState } from "../../../../server/services/sandbox/execution-manager";
+import type { ExecutionState } from "../../../../server/services/sandbox/execution-state";
 
 const createBaseState = (): ExecutionState => ({
   outputBuffer: "",

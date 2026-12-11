@@ -2,24 +2,9 @@ import { retainTutorDebugMessages } from "@/lib/debug-retention";
 import { readTutorDebugMessage } from "@/lib/tutor-diagnostic-events";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { generateUuidV4 } from "@/lib/uuid";
-import type { TutorDiagnosticEvent } from "@shared/tutor-diagnostics";
+import type { DebugMessage, DebugProtocol, DebugSender } from "@/types/debug-message";
 
-/** Transport of a logged message: HTTP, the WebSocket, or the browser emulation's worker. */
-export type DebugProtocol = "websocket" | "http" | "worker";
 
-/** Who sent a logged message: the server, the page itself, or the browser emulation. */
-export type DebugSender = "server" | "frontend" | "browser";
-
-export interface DebugMessage {
-  id: string;
-  timestamp: Date;
-  sender: DebugSender;
-  type: string;
-  content: string;
-  protocol?: DebugProtocol;
-  category?: "tutor";
-  details?: TutorDiagnosticEvent;
-}
 
 export function useDebugConsole(activeOutputTab: string) {
   const [debugMode, setDebugMode] = useState<boolean>(() => {

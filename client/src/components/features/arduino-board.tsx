@@ -14,6 +14,7 @@ import { BOARD_ARTWORK_PCB_FILL, DEFAULT_BOARD_ID, getBoard, type BoardId } from
 import { activeAnalogPinTitle, activePinLabel, isAnalogPin } from "@/lib/active-board";
 import { type BoardView, DEFAULT_LOGO_PLACEMENT, boardView, boardDisplayScale } from "@/lib/board-view";
 import type { RuntimeSimulationStatus } from "@shared/types/arduino.types";
+import type { PinState } from "@/hooks/use-simulation-store";
 
 const logger = new Logger("ArduinoBoard");
 
@@ -90,12 +91,6 @@ const VisibilityToggle = memo(function VisibilityToggle({
   );
 });
 
-export interface PinState {
-  pin: number;
-  mode: "INPUT" | "OUTPUT" | "INPUT_PULLUP";
-  value: number; // analog: 0-1023, pwm: 0-255, digital: 0 or 1
-  type: "digital" | "analog" | "pwm";
-}
 
 interface ArduinoBoardProps {
   readonly pinStates?: PinState[];

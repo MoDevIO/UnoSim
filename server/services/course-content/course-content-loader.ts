@@ -4,7 +4,7 @@ import { config } from "../../config";
 import { ExamplesError } from "../examples/examples-error";
 import { ExamplesLoadController } from "../examples/examples-load-controller";
 import { mapWithConcurrency } from "../concurrency";
-import type { TextFetcher } from "../examples/http-provider";
+import type { TextFetcher } from "../examples/text-fetcher";
 import {
   courseContentTutorManifestSchema,
   parseCourseContentManifest,

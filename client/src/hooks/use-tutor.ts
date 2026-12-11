@@ -5,6 +5,7 @@ import { tutorLanguageRequestField } from "@/lib/tutor-language";
 import { tutorCoreStrings } from "@/lib/tutor-core-strings";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, reportTutorGraphic, reportTutorReviewAction, reportTutorReviewRatingSummary, reportTutorReviewReset, setTutorDiagnosticsAvailable, tutorDiagnosticFetch, tutorRequestTrace } from "@/lib/tutor-diagnostics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { TutorTranscriptContent, TutorTranscriptEntry } from "@/types/tutor-transcript";
 import {
   type TutorDialogTurn,
   calculateNextTutorDifficulty,
@@ -23,7 +24,6 @@ import {
   type TutorSupportState,
 } from "@shared/tutor";
 import type { BoardId } from "@shared/boards";
-import type { TutorReferenceView } from "@shared/tutor-support";
 import { INPUT_LIMITS } from "@shared/input-limits";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { refreshExternalExamplesCatalog, resolveTutorCourseContent, useExternalExamples } from "@/lib/external-examples";
@@ -123,15 +123,6 @@ type TutorFailedRequest = (
 export type TutorFailedRequestKind = TutorFailedRequest["kind"];
 
 /** One entry of what the learner sees, in the order it happened. */
-export type TutorTranscriptContent =
-  | { readonly kind: "turn"; readonly turn: TutorDialogTurn; readonly assisted?: true }
-  | { readonly kind: "clarification"; readonly question: string; readonly text: string; readonly learnerText?: string }
-  | { readonly kind: "hint"; readonly question: string; readonly text: string; readonly learnerText?: string }
-  | { readonly kind: "reference"; readonly question: string; readonly reference: TutorReferenceView }
-  | { readonly kind: "skip"; readonly question: string };
-
-/** A transcript entry with the id the view uses as its key. */
-export type TutorTranscriptEntry = TutorTranscriptContent & { readonly id: string };
 
 const withEntryId = (entry: TutorTranscriptContent): TutorTranscriptEntry => ({ ...entry, id: globalThis.crypto.randomUUID() });
 

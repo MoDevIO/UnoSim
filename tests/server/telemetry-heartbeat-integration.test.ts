@@ -2,7 +2,7 @@
 // Integration test: Verify telemetry heartbeat fires and reaches WebSocket
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { TelemetryMetrics } from '../../server/services/sandbox/execution-manager';
+import type { TelemetryMetrics } from '../../server/services/sandbox/execution-state';
 import { SandboxRunner } from '../../server/services/sandbox-runner';
 import { RegistryManager } from '../../server/services/registry-manager';
 import { PinStateBatcher } from '../../server/services/pin-state-batcher';
