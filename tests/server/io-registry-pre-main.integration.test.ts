@@ -1,3 +1,4 @@
+import type { IOPinRecord } from "@shared/schema";
 import { describe, expect, it, vi } from "vitest";
 import { ArduinoOutputParser } from "../../server/services/arduino-output-parser";
 import { RegistryManager } from "../../server/services/registry-manager";
@@ -5,10 +6,9 @@ import { RegistryManager } from "../../server/services/registry-manager";
 describe("pre-main pinMode registry integration", () => {
   it("retains early pinMode markers when the first registry snapshot is collected", () => {
     vi.useFakeTimers();
-    const updateCallback = vi.fn();
+    const updateCallback = vi.fn<(registry: IOPinRecord[], baudrate: number | undefined, reason?: string) => void>();
     const parser = new ArduinoOutputParser();
     const manager = new RegistryManager({
-      debounceMs: 100,
       onUpdate: updateCallback,
     });
 
@@ -48,7 +48,7 @@ describe("pre-main pinMode registry integration", () => {
       expect(finalRegistry).toBeDefined();
 
       for (const pin of ["4", "5"]) {
-        const record = finalRegistry.find((entry) => entry.pin === pin);
+        const record = finalRegistry!.find((entry) => entry.pin === pin);
         expect(record).toBeDefined();
         expect(record!.defined).toBe(true);
         expect(record!.pinMode).toBe(1);

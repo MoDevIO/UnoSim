@@ -31,11 +31,11 @@ vi.mock("../../../server/services/compilation-worker-pool", () => ({
 
 // Mock ArduinoCompiler to avoid actual compilation
 vi.mock("../../../server/services/arduino-compiler", () => ({
-  ArduinoCompiler: vi.fn().mockImplementation(function () {
+  ArduinoCompiler: vi.fn().mockImplementation(function (this: { compile: unknown }) {
     this.compile = vi.fn(async () => ({
       success: true,
       binary: "direct-mock-binary",
-    } as CompilationResult));
+    } as unknown as CompilationResult)); // Partial result with a string binary; the test only forwards it.
   }),
 }));
 
@@ -87,7 +87,7 @@ describe("CompilerWithFallback", () => {
     it("uses pool in production mode", async () => {
       mockConfig.serverMode = "docker";
       const mockPool = {
-        compile: vi.fn(async () => ({ success: true, binary: "pool-binary" } as CompilationResult)),
+        compile: vi.fn(async () => ({ success: true, binary: "pool-binary" } as unknown as CompilationResult)),
         getStats: vi.fn(() => ({ activeWorkers: 1, totalTasks: 5, completedTasks: 4, failedTasks: 0, avgCompileTimeMs: 300, queuedTasks: 1 })),
         shutdown: vi.fn(async () => {}),
       };

@@ -14,7 +14,7 @@ vi.setConfig({ testTimeout: 2000 });
 
 type PartialMock<T> = {
   [P in keyof T]?: T[P] extends (...args: any[]) => any
-    ? Mock<ReturnType<T[P]>, Parameters<T[P]>> | T[P]
+    ? Mock<(...args: Parameters<T[P]>) => ReturnType<T[P]>> | T[P]
     : T[P] extends object
     ? PartialMock<T[P]> | T[P]
     : T[P];
@@ -83,7 +83,7 @@ vi.mock("node:child_process", () => {
         return proc;
       }),
       stdout: { 
-        on: vi.fn(function(event: string, cb: Function) {
+        on: vi.fn(function(this: unknown, event: string, cb: Function) {
           if (event === "data") stdoutHandlers.push(cb);
           return this;
         }),
@@ -91,7 +91,7 @@ vi.mock("node:child_process", () => {
         destroy: vi.fn().mockReturnThis(),
       },
       stderr: { 
-        on: vi.fn(function(event: string, cb: Function) {
+        on: vi.fn(function(this: unknown, event: string, cb: Function) {
           // CRITICAL: Store stderr handlers so we can call them later
           if (event === "data") stderrHandlers.push(cb);
           return this;
@@ -239,6 +239,8 @@ import { existsSync, renameSync } from "node:fs";
 import { SandboxRunner } from "../../../server/services/sandbox-runner";
 import { LocalCompiler } from "../../../server/services/local-compiler";
 import { config } from "../../../server/config";
+import type { ProcessExecutor } from "../../../server/services/process-executor";
+import type { IProcessController } from "../../../server/services/process-controller";
 import { acknowledgingWriteStdin } from "../../utils/time-freeze-ack";
 
 // Typed aliases to avoid `as any` for common mocks
@@ -250,12 +252,13 @@ const rmMock = vi.mocked(rm);
 const chmodMock = vi.mocked(chmod);
 const renameMock = vi.mocked(rename);
 
-type SandboxRunnerWithEnsureDocker = SandboxRunner & {
+// Private members are reached through a cast; Omit avoids an intersection with the private declarations (-> never).
+type SandboxRunnerWithEnsureDocker = Omit<SandboxRunner, "ensureDockerChecked"> & {
   ensureDockerChecked: () => Promise<void>;
 };
 
-type SandboxRunnerWithController = SandboxRunner & {
-  processController: {
+type SandboxRunnerWithController = Omit<SandboxRunner, "processController"> & {
+  processController: IProcessController & {
     stdoutListeners: Array<(buf: Buffer) => void>;
     stderrListeners: Array<(buf: Buffer) => void>;
   };
@@ -1058,13 +1061,13 @@ describe("SandboxRunner", () => {
       const es = (runner as any).executionState;
       es.currentContainerName = "unosim-sandbox-abc-123";
 
-      const pe = (runner as any).processExecutor;
+      const pe = (runner as unknown as { processExecutor: ProcessExecutor }).processExecutor;
       const executeSpy = vi.spyOn(pe, "execute");
 
       await runner.stop();
 
       const rmCalls = executeSpy.mock.calls.filter(
-        ([, args]: [string, string[]]) => Array.isArray(args) && args[0] === "rm",
+        (call) => Array.isArray(call[1]) && call[1][0] === "rm",
       );
       expect(rmCalls).toHaveLength(1);
       expect(rmCalls[0][1]).toEqual(["rm", "-f", "unosim-sandbox-abc-123"]);
@@ -1075,13 +1078,13 @@ describe("SandboxRunner", () => {
       runner["state"] = "running";
       // Do NOT set currentContainerName
 
-      const pe = (runner as any).processExecutor;
+      const pe = (runner as unknown as { processExecutor: ProcessExecutor }).processExecutor;
       const executeSpy = vi.spyOn(pe, "execute");
 
       await runner.stop();
 
       const rmCalls = executeSpy.mock.calls.filter(
-        ([, args]: [string, string[]]) => Array.isArray(args) && args[0] === "rm",
+        (call) => Array.isArray(call[1]) && call[1][0] === "rm",
       );
       expect(rmCalls).toHaveLength(0);
     });
@@ -1092,7 +1095,7 @@ describe("SandboxRunner", () => {
       const es = (runner as any).executionState;
       es.currentContainerName = "unowebsim-fail-container";
 
-      const pe = (runner as any).processExecutor;
+      const pe = (runner as unknown as { processExecutor: ProcessExecutor }).processExecutor;
       vi.spyOn(pe, "execute").mockImplementation(
         async (cmd: string, args: string[]) => {
           if (cmd === "docker" && args[0] === "rm") {

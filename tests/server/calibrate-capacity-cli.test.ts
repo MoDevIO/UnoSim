@@ -181,7 +181,7 @@ describe("capacity calibration CLI", () => {
       }),
       measureDockerControlLatency: vi.fn(async () => {
         order.push("control");
-        return [{ command: "docker info", condition: "parallel", durationsMs: [100, 120], error: null }];
+        return [{ command: "docker info", condition: "parallel" as const, durationsMs: [100, 120], error: null }];
       }),
       runScenario,
       ownedContainerCount: () => 0,

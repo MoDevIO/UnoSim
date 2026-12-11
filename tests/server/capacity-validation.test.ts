@@ -422,7 +422,7 @@ function metricsFromSharedBurst(
     operationErrorTimesMs: [],
     errors: client.errors,
   }));
-  const finalStatus = measurement.statusHistory.at(-1);
+  const finalStatus: StatusSnapshot | undefined = measurement.statusHistory.at(-1);
   const systemBusyResponses = clients.reduce(
     (total, client) => total + client.operationErrorCodes.filter((code) => code === "SYSTEM_BUSY").length,
     0,
@@ -695,32 +695,15 @@ async function executeScenario(): Promise<CapacityTestMetrics> {
   expect(metrics.peakRunnerQueue).toBeGreaterThanOrEqual(Math.max(0, expectedAdmitted - profile.simulationMaxConcurrent));
   expect(metrics.leakedContainers).toBe(0);
 
-  if (scenario === "burst") {
-    expect(metrics.successful).toBe(expectedAdmitted);
-    expect(metrics.started).toBe(expectedAdmitted);
-    expect(metrics.runnerAcquireTimeouts).toBe(0);
-    expect(metrics.peakAdmissions).toBe(expectedAdmitted);
-    expect(metrics.p99StartLatencyMs).toBeLessThan(60_000);
-    if (
-      burstSize >= profile.simulationMaxConcurrent &&
-      profile.sandboxStartMaxConcurrent >= profile.simulationMaxConcurrent
-    ) {
-      expect(metrics.peakDockerContainersEvents).toBe(profile.simulationMaxConcurrent);
-      expect(metrics.peakDockerContainers).toBe(profile.simulationMaxConcurrent);
-    }
-    expect(finalStatus.admissionControl?.identityRejectedTotal).toBe(
-      initialStatus.admissionControl?.identityRejectedTotal,
-    );
-  } else {
-    expect(burstSize).toBe(profile.simulationMaxConcurrent + 1);
-    expect(metrics.successful).toBe(profile.simulationMaxConcurrent);
-    expect(metrics.runnerAcquireTimeouts).toBe(1);
-    expect(metrics.admissionCapacityRejections).toBe(0);
-    const timedOutClient = clients.find((client) => client.operationErrorCodes.includes("SYSTEM_BUSY"));
-    const timeoutMs = timedOutClient?.operationErrorTimesMs[0];
-    expect(timeoutMs).toBeGreaterThanOrEqual(55_000);
-    expect(timeoutMs).toBeLessThan(75_000);
-  }
+  // The burst scenario returned earlier, so only the queue-timeout scenario reaches this point.
+  expect(burstSize).toBe(profile.simulationMaxConcurrent + 1);
+  expect(metrics.successful).toBe(profile.simulationMaxConcurrent);
+  expect(metrics.runnerAcquireTimeouts).toBe(1);
+  expect(metrics.admissionCapacityRejections).toBe(0);
+  const timedOutClient = clients.find((client) => client.operationErrorCodes.includes("SYSTEM_BUSY"));
+  const timeoutMs = timedOutClient?.operationErrorTimesMs[0];
+  expect(timeoutMs).toBeGreaterThanOrEqual(55_000);
+  expect(timeoutMs).toBeLessThan(75_000);
 
   return metrics;
 }

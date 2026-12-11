@@ -40,6 +40,7 @@ maybeDescribe("SandboxRunner - Pause/Resume Timing", () => {
       `,
       onOutput: output.onOutput,
       onError: () => {},
+      onExit: () => {},
       timeoutSec: 30,
     });
     await waitFor(() => times().length >= 5, 30_000, "five TIME lines");
@@ -85,6 +86,7 @@ maybeDescribe("SandboxRunner - Pause/Resume Timing", () => {
       `,
       onOutput: output.onOutput,
       onError: () => {},
+      onExit: () => {},
       timeoutSec: 30,
     });
     const samples = () => clockSamples(output.lines());
@@ -135,6 +137,7 @@ maybeDescribe("SandboxRunner - Pause/Resume Timing", () => {
       `,
       onOutput: output.onOutput,
       onError: () => {},
+      onExit: () => {},
       timeoutSec: 30,
     });
     const waits = (kind: "D" | "U") => output.lines().flatMap((line) => line.startsWith(`${kind}:`) ? [Number(line.slice(2))] : []);
@@ -176,6 +179,8 @@ maybeDescribe("SandboxRunner - Pause/Resume Timing", () => {
     await runner.runSketch({
       code: `void setup() { Serial.begin(9600); } void loop() { Serial.println(micros()); delay(100); }`,
       onOutput: output.onOutput,
+      onError: () => {},
+      onExit: () => {},
       timeoutSec: 10,
     });
     await waitFor(() => output.lines().length > 0, 30_000, "the first serial output");

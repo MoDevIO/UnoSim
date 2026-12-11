@@ -20,8 +20,8 @@ function handleBackspacePrefix(text: string, newLines: OutputLine[]): string {
     idx++;
   }
 
-  if (backspaceCount > 0 && newLines.length > 0 && !newLines.at(-1).complete) {
-    const lastLine = newLines.at(-1);
+  const lastLine = newLines.at(-1);
+  if (backspaceCount > 0 && lastLine && !lastLine.complete) {
     lastLine.text = lastLine.text.slice(
       0,
       Math.max(0, lastLine.text.length - backspaceCount),
@@ -35,10 +35,11 @@ function handleBackspacePrefix(text: string, newLines: OutputLine[]): string {
  * Appends text as an incomplete line (no newline at end).
  */
 function appendIncompleteText(text: string, newLines: OutputLine[]): void {
-  if (newLines.length === 0 || newLines.at(-1).complete) {
+  const lastLine = newLines.at(-1);
+  if (!lastLine || lastLine.complete) {
     newLines.push({ text, complete: false });
   } else {
-    newLines.at(-1).text += text;
+    lastLine.text += text;
   }
 }
 
@@ -46,11 +47,12 @@ function appendIncompleteText(text: string, newLines: OutputLine[]): void {
  * Appends text and marks the line as complete (newline at end).
  */
 function appendCompleteText(text: string, newLines: OutputLine[]): void {
-  if (newLines.length === 0 || newLines.at(-1).complete) {
+  const lastLine = newLines.at(-1);
+  if (!lastLine || lastLine.complete) {
     newLines.push({ text, complete: true });
   } else {
-    newLines.at(-1).text += text;
-    newLines.at(-1).complete = true;
+    lastLine.text += text;
+    lastLine.complete = true;
   }
 }
 

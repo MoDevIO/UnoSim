@@ -401,6 +401,7 @@ describe("Telemetry - E2E Integration Pipeline", () => {
       client.receiveMessage(msg);
 
       const metric = client.getLastMetric();
+      if (metric === null) throw new Error("the client received no metric");
 
       // Verify all required fields present and non-null
       expect(metric).toHaveProperty("incomingEvents");

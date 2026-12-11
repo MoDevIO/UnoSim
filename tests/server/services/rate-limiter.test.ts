@@ -2,7 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   CompileRateLimiter,
   SimulationRateLimiter,
+  type RateLimitResult,
 } from "../../../server/services/rate-limiter";
+
+/** retryAfter exists only on blocked results; allowed results carry none. */
+const retryAfterOf = (result: RateLimitResult): number | undefined =>
+  "retryAfter" in result ? result.retryAfter : undefined;
 
 describe("SimulationRateLimiter", () => {
   let rateLimiter: SimulationRateLimiter;
@@ -34,7 +39,7 @@ describe("SimulationRateLimiter", () => {
     const result = rateLimiter.checkLimit(identity1);
 
     expect(result.allowed).toBe(true);
-    expect(result.retryAfter).toBeUndefined();
+    expect(retryAfterOf(result)).toBeUndefined();
   });
 
   it("should block second request within window", () => {
@@ -46,8 +51,8 @@ describe("SimulationRateLimiter", () => {
     const result = rateLimiter.checkLimit(identity1);
 
     expect(result.allowed).toBe(false);
-    expect(result.retryAfter).toBeDefined();
-    expect(result.retryAfter).toBeGreaterThan(0);
+    expect(retryAfterOf(result)).toBeDefined();
+    expect(retryAfterOf(result)).toBeGreaterThan(0);
   });
 
   it("should allow request after window expires", () => {
@@ -60,7 +65,7 @@ describe("SimulationRateLimiter", () => {
     const result = rateLimiter.checkLimit(identity1);
 
     expect(result.allowed).toBe(true);
-    expect(result.retryAfter).toBeUndefined();
+    expect(retryAfterOf(result)).toBeUndefined();
   });
 
   it("should keep client blocked for block duration", () => {
@@ -123,13 +128,13 @@ describe("SimulationRateLimiter", () => {
     const result = rateLimiter.checkLimit(mockWs1);
 
     expect(result.allowed).toBe(false);
-    expect(result.retryAfter).toBe(5); // 5 seconds
+    expect(retryAfterOf(result)).toBe(5); // 5 seconds
 
     // Advance 2 seconds
     vi.advanceTimersByTime(2000);
     const result2 = rateLimiter.checkLimit(mockWs1);
     expect(result2.allowed).toBe(false);
-    expect(result2.retryAfter).toBe(3); // 3 seconds remaining
+    expect(retryAfterOf(result2)).toBe(3); // 3 seconds remaining
   });
 
   it("should provide correct stats", () => {

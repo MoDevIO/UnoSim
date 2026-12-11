@@ -11,7 +11,7 @@ function fixture() {
   const pc = {
     spawn: vi.fn(), onStdout: vi.fn(), onStderr: vi.fn(), onStderrLine: vi.fn(),
     supportsStderrLineStreaming: vi.fn(() => true), onClose: vi.fn(), onError: vi.fn(),
-    writeStdin: vi.fn(() => true), kill: vi.fn(), destroySockets: vi.fn(),
+    writeStdin: vi.fn((_data: string) => true), kill: vi.fn(), destroySockets: vi.fn(),
     hasProcess: vi.fn(() => true), clearListeners: vi.fn(), getPid: vi.fn(() => null),
   };
   const runner = new SandboxRunner({ processController: pc, maxPausedMs: PAUSE_BUDGET_MS });

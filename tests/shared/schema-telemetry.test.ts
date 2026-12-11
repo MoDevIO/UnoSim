@@ -23,6 +23,8 @@ describe("wsMessageSchema sim_telemetry", () => {
     const parsed = wsMessageSchema.safeParse(message);
     expect(parsed.success).toBe(true);
     if (parsed.success) {
+      expect(parsed.data.type).toBe("sim_telemetry");
+      if (parsed.data.type !== "sim_telemetry") return;
       expect(parsed.data.metrics).toHaveProperty("serialBytesPerSecond", 120);
       expect(parsed.data.metrics).toHaveProperty("serialBytesTotal", 1200);
       expect(parsed.data.metrics).toHaveProperty("serialIntendedBytesPerSecond", 150);

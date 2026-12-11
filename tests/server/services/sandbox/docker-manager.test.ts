@@ -553,7 +553,7 @@ describe("DockerManager runtime timeout boundary", () => {
       {},
     );
 
-    const startupTimeout = timeoutManager.schedule.mock.calls[0]?.[1] as (() => void) | undefined;
+    const startupTimeout = vi.mocked(timeoutManager.schedule).mock.calls[0]?.[1] as (() => void) | undefined;
     startupTimeout?.();
     expect(processController.kill).toHaveBeenCalledWith("SIGKILL");
     expect(callbacks.onOutput).toHaveBeenCalledWith(expect.stringContaining("Sandbox startup timeout"), true);
@@ -561,7 +561,7 @@ describe("DockerManager runtime timeout boundary", () => {
     vi.mocked(processController.kill).mockClear();
     callbacks.onOutput.mockClear();
     stdoutHandlers[0]?.(Buffer.from("[[RUNTIME_START]]\n"));
-    const runtimeTimeout = timeoutManager.schedule.mock.calls[1]?.[1] as (() => void) | undefined;
+    const runtimeTimeout = vi.mocked(timeoutManager.schedule).mock.calls[1]?.[1] as (() => void) | undefined;
     runtimeTimeout?.();
     expect(processController.kill).toHaveBeenCalledWith("SIGKILL");
     expect(callbacks.onOutput).toHaveBeenCalledWith("--- Simulation timeout (10s) ---", true);

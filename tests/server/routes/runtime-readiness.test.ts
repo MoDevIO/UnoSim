@@ -13,7 +13,8 @@ vi.mock("../../../server/services/sandbox-runner-pool", () => ({ getSandboxRunne
 import { config } from "../../../server/config";
 import { registerStatusRoutes } from "../../../server/routes/status.routes";
 
-const runtime = config.runtime as { backends: string[]; defaultRuntime: string };
+// The test mutates the (readonly) runtime settings to simulate other deployments.
+const runtime = config.runtime as unknown as { backends: string[]; defaultRuntime: string };
 const original = { backends: [...runtime.backends], defaultRuntime: runtime.defaultRuntime };
 let server: http.Server;
 

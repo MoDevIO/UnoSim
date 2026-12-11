@@ -62,6 +62,7 @@ describe("Ubuntu/VBox installer readiness checks", () => {
   // Each case waits out the installer's real 2 s retry delay, so both run at the same time.
   it.concurrent.for(["BACKEND_READINESS", "GATEWAY_READINESS"])(
     "%s keeps retrying while the published port resets connections",
+    { timeout: 20_000 },
     async (check, { expect }) => {
       const backend = await startResettingBackend(1);
 
@@ -70,7 +71,6 @@ describe("Ubuntu/VBox installer readiness checks", () => {
       expect(result).toEqual({ exitCode: 0, stdout: '{"status":"ready"}' });
       expect(backend.connections()).toBe(2);
     },
-    20_000,
   );
 
   it("would give up after the first reset with connection-refused retries alone", async () => {

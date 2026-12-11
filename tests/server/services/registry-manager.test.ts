@@ -7,12 +7,11 @@ import type { IOPinRecord } from "@shared/schema";
 
 describe("RegistryManager", () => {
   let manager: RegistryManager;
-  let updateCallback: Mock<(registry: IOPinRecord[], baudrate: number) => void>;
+  let updateCallback: Mock<(registry: IOPinRecord[], baudrate: number | undefined, reason?: string) => void>;
 
   beforeEach(() => {
     updateCallback = vi.fn();
     manager = new RegistryManager({
-      debounceMs: 100,
       onUpdate: updateCallback,
     });
   });
@@ -372,7 +371,7 @@ describe("RegistryManager", () => {
       }
 
       const sentRegistry = updateCallback.mock.calls.at(-1)?.[0];
-      expect(sentRegistry).toEqual(expect.arrayContaining(registry));
+      expect(sentRegistry).toEqual(expect.arrayContaining([...registry]));
     });
 
     it("should not carry early pin modes across reset", () => {
@@ -586,7 +585,7 @@ describe("RegistryManager", () => {
       // Get the last registry that was sent to the client
       const lastCall = updateCallback.mock.calls.at(-1);
       expect(lastCall).toBeDefined();
-      const sentRegistry: IOPinRecord[] = lastCall[0];
+      const sentRegistry: IOPinRecord[] = lastCall![0];
 
       const pin6 = sentRegistry.find((r) => r.pin === "6");
       expect(pin6).toBeDefined();
@@ -612,7 +611,7 @@ describe("RegistryManager", () => {
       manager.updatePinMode(6, 1); // OUTPUT (from loop 2) → conflict!
 
       const sentRegistry: IOPinRecord[] =
-        updateCallback.mock.calls.at(-1)[0];
+        updateCallback.mock.calls.at(-1)![0];
       const pin6 = sentRegistry.find((r) => r.pin === "6");
 
       expect(pin6).toBeDefined();
@@ -628,7 +627,7 @@ describe("RegistryManager", () => {
       manager.updatePinMode(7, 1); // single OUTPUT call
 
       const sentRegistry: IOPinRecord[] =
-        updateCallback.mock.calls.at(-1)[0];
+        updateCallback.mock.calls.at(-1)![0];
       const pin7 = sentRegistry.find((r) => r.pin === "7");
 
       expect(pin7).toBeDefined();

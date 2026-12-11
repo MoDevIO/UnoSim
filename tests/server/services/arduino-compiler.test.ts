@@ -363,7 +363,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
         void loop() {}
       `;
 
-      const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation();
+      const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 
       (spawn as Mock).mockImplementationOnce(() => ({
         stdout: {
@@ -514,7 +514,7 @@ describe("ArduinoCompiler - Full Coverage", () => {
     it("should handle mkdir error in ensureTempDir and log warning", async () => {
       mockMkdir.mockRejectedValueOnce(new Error("Permission denied"));
 
-      const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation();
+      const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 
       const newCompiler = await ArduinoCompiler.create();
 

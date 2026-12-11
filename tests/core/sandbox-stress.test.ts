@@ -15,7 +15,7 @@ interface RunSketchCallbacks {
   onCompileError?: (error: string) => void;
   onCompileSuccess?: () => void;
   onPinState?: (pin: number, type: "mode" | "value" | "pwm", value: number) => void;
-  onIORegistry?: (registry: IOPinRecord[], baudrate: number) => void;
+  onIORegistry?: (registry: IOPinRecord[], baudrate?: number, reason?: string) => void;
 }
 
 const STRESS_SCALE = Number(process.env.STRESS_TEST_SCALE ?? "0.05"); // Reduced scale factor further (was 0.35, then 0.1)

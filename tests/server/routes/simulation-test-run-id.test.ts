@@ -19,7 +19,6 @@ async function connect(acceptTestRunIds: boolean, testRunId: string) {
     SandboxRunner: class {} as typeof SandboxRunner,
     getSimulationRateLimiter: () => ({ checkLimit: () => ({ allowed: true }) }),
     shouldSendSimulationEndMessage: () => true,
-    getLastCompiledCode: () => null,
     logger: logger as unknown as Logger,
     trust: { mode: "gateway", gatewaySecret: SECRET, trustedProxy: "127.0.0.1" },
     allowedWebSocketOrigins: [ORIGIN],

@@ -22,6 +22,10 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
 });
 
+type CompileFn = Parameters<typeof registerCompilerRoutes>[1]["compiler"]["compile"];
+
+type HashFn = Parameters<typeof registerCompilerRoutes>[1]["hashCode"];
+
 async function start(provided: ProvidedLibrary[]) {
   const app = express();
   app.use(express.json());
@@ -29,8 +33,8 @@ async function start(provided: ProvidedLibrary[]) {
     res.locals.unosimIdentity = { subject: "student-a", roles: ["user"] };
     next();
   });
-  const compile = vi.fn().mockResolvedValue({ success: true, output: "ok", errors: [], arduinoCliStatus: "success" });
-  const hashCode = vi.fn(() => "hash");
+  const compile = vi.fn<CompileFn>().mockResolvedValue({ success: true, output: "ok", errors: [], arduinoCliStatus: "success" });
+  const hashCode = vi.fn<HashFn>(() => "hash");
   registerCompilerRoutes(app, {
     compiler: { compile },
     compilationCache: new Map(),

@@ -7,6 +7,7 @@ import { SecureExamplesFetcher } from "../../../server/services/examples/http-pr
 import { ExamplesCache } from "../../../server/services/examples/examples-cache";
 import { ExamplesLoadController } from "../../../server/services/examples/examples-load-controller";
 import { SourceProvider } from "../../../server/services/examples/source-provider";
+import type { LoadedCourseContentSnapshot } from "../../../server/services/course-content/course-content-loader";
 
 vi.mock("node:dns/promises", () => ({
   default: { lookup: vi.fn().mockResolvedValue([{ address: "140.82.121.3" }]) },
@@ -77,7 +78,8 @@ describe("GitHub revision resolution under a rate limit", () => {
     });
     const cache = new ExamplesCache({ maxSources: 4, maxSnapshots: 4, maxSnapshotBytes: 10_000, now: () => now });
     const loads = new ExamplesLoadController({ maxConcurrentLoads: 2, maxLoadQueue: 2, maxOutboundFetches: 4, globalLoadStartsPerMinute: 60, now: () => now });
-    const loader = { load: vi.fn(async () => ({ contentBytes: 1, examples: [] })) };
+    // Partial snapshot: no tutor data is needed here, so the missing fields are cast away.
+    const loader = { load: vi.fn(async () => ({ contentBytes: 1, examples: [] }) satisfies Partial<LoadedCourseContentSnapshot> as unknown as LoadedCourseContentSnapshot) };
     const provider = new SourceProvider(new GitHubRevisionResolver({ fetchText }, budget), loader, cache, loads, {
       refreshMs: 100, refreshRetryMs: 30, now: () => now,
     });

@@ -2,24 +2,26 @@ import { describe, expect, it, vi } from "vitest";
 import { ExamplesCache, toSourceCacheKey } from "../../../server/services/examples/examples-cache";
 import { ExamplesLoadController } from "../../../server/services/examples/examples-load-controller";
 import { SourceProvider, type RequestContext } from "../../../server/services/examples/source-provider";
+import type { LoadedCourseContentSnapshot } from "../../../server/services/course-content/course-content-loader";
 
 const revisionA = "a".repeat(40);
 const revisionB = "b".repeat(40);
 const context = { identity: "browser-a", requestId: "request-a" };
 
-function snapshot(marker: string) {
+function snapshot(marker: string): LoadedCourseContentSnapshot {
+  // Partial snapshot: these tests do not exercise tutor data, so the missing fields are cast away.
   return {
     contentBytes: marker.length,
     examples: [{
       id: marker, title: marker, category: "Test", main: "main.ino", source: "external" as const,
       files: [{ name: "main.ino", path: "main.ino", content: marker }],
     }],
-  };
+  } satisfies Partial<LoadedCourseContentSnapshot> as LoadedCourseContentSnapshot;
 }
 
 function harness(
   resolve: (repository: string, ref: string, context: RequestContext) => Promise<string>,
-  load: (_repository: string, revision: string) => Promise<ReturnType<typeof snapshot>>,
+  load: (_repository: string, revision: string) => Promise<LoadedCourseContentSnapshot>,
 ) {
   let now = 0;
   const cache = new ExamplesCache({ maxSources: 8, maxSnapshots: 8, maxSnapshotBytes: 10_000, now: () => now });

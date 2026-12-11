@@ -49,7 +49,7 @@ function promptPart(prompt: string, label: string, end = "\n"): string {
 
 function scriptedProvider(script: Script) {
   let explanations = 0;
-  const generateLearningQuestion = vi.fn(async ({ userPrompt }: LLMProviderRequest) => {
+  const generateLearningQuestion = vi.fn(async ({ userPrompt }: LLMProviderRequest, _credential?: string, _signal?: AbortSignal) => {
     await script.delay;
     if (script.failNext > 0) {
       script.failNext -= 1;
@@ -405,7 +405,7 @@ describe("learning support over HTTP: retries, concurrency, failures and ownersh
     request.end(payload);
     try {
       await vi.waitFor(() => expect(provider.generateLearningQuestion.mock.calls).toHaveLength(calls + 1));
-      const signal = provider.generateLearningQuestion.mock.calls[calls]?.[2] as AbortSignal;
+      const signal = provider.generateLearningQuestion.mock.calls[calls]![2]!;
       request.destroy();
       await vi.waitFor(() => expect(signal.aborted).toBe(true));
     } finally {

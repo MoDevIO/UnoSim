@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { IProcessController } from "../../../../../server/services/process-controller";
 import { runDockerStart } from "../../../../../server/services/sandbox/execution-phases/start-phase";
 
 describe("Docker start phase", () => {
@@ -6,7 +7,7 @@ describe("Docker start phase", () => {
     const processController = {
       clearListeners: vi.fn(),
       spawn: vi.fn().mockResolvedValue(undefined),
-    };
+    } satisfies Partial<Record<keyof IProcessController, unknown>> as unknown as IProcessController; // partial mock: only the methods this phase calls
     const transitionTo = vi.fn();
     const state = {
       processController,

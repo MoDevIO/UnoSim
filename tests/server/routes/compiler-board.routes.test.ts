@@ -4,8 +4,9 @@
  */
 import express from "express";
 import http from "node:http";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BOARD_CATALOG, enabledBoards } from "../../../shared/boards";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { BOARD_CATALOG, enabledBoards, type BoardCatalogEntry } from "../../../shared/boards";
+import type { CompilationResult } from "../../../shared/compilation-result";
 import { registerCompilerRoutes } from "../../../server/routes/compiler.routes";
 
 vi.mock("@shared/logger", () => ({
@@ -17,6 +18,8 @@ vi.mock("@shared/logger", () => ({
   },
 }));
 
+type CompileFn = Parameters<typeof registerCompilerRoutes>[1]["compiler"]["compile"];
+
 async function postCompile(baseUrl: string, body: unknown): Promise<{ status: number; body: Record<string, unknown> }> {
   const response = await fetch(`${baseUrl}/api/compile`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   return { status: response.status, body: (await response.json()) as Record<string, unknown> };
@@ -25,12 +28,13 @@ async function postCompile(baseUrl: string, body: unknown): Promise<{ status: nu
 describe("compiler.routes - board selection", () => {
   let server: http.Server;
   let baseUrl: string;
-  let compile: ReturnType<typeof vi.fn>;
-  let offered = enabledBoards();
+  let compile: Mock<CompileFn>;
+  let offered: readonly BoardCatalogEntry[] = enabledBoards();
 
   beforeEach(async () => {
     offered = enabledBoards();
-    compile = vi.fn().mockResolvedValue({ success: true, output: "ok" });
+    // Partial result: the route only forwards it, so the missing fields are cast away.
+    compile = vi.fn<CompileFn>().mockResolvedValue({ success: true, output: "ok" } satisfies Partial<CompilationResult> as CompilationResult);
     const app = express();
     app.use(express.json());
     app.use((_req, res, next) => {
@@ -104,6 +108,6 @@ describe("compiler.routes - board selection", () => {
       expect((await postCompile(baseUrl, { code: board.id, board: board.id })).status).toBe(200);
     }
 
-    expect(compile.mock.calls.map((call) => call[3].fqbn)).toEqual(BOARD_CATALOG.map((board) => board.fqbn));
+    expect(compile.mock.calls.map((call) => call[3]?.fqbn)).toEqual(BOARD_CATALOG.map((board) => board.fqbn));
   });
 });

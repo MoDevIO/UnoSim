@@ -231,6 +231,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The pool hands out the mocked runner of this file, whose state is plain writable fields (not the real getters). */
+type MockedPoolRunner = { isRunning: boolean; _state: string; stop: unknown };
+const asMockedRunner = (runner: unknown) => runner as MockedPoolRunner;
+
 describe("Scalability stress: SandboxRunnerPool", () => {
   it("10 concurrent simulations — all complete, no stuck runners", async () => {
     process.env.SIMULATION_MAX_CONCURRENT = "10";
@@ -336,8 +340,8 @@ describe("Scalability stress: SandboxRunnerPool", () => {
     const stuckRunners = [];
     for (let i = 0; i < 3; i++) {
       const runner = await pool.acquireRunner();
-      runner.isRunning = true;
-      runner.stop = vi.fn().mockReturnValue(new Promise(() => {})); // never resolves
+      asMockedRunner(runner).isRunning = true;
+      asMockedRunner(runner).stop = vi.fn().mockReturnValue(new Promise(() => {})); // never resolves
       stuckRunners.push(runner);
     }
 
@@ -376,8 +380,8 @@ describe("Scalability stress: SandboxRunnerPool", () => {
     const firstAcquired: any[] = [];
     for (let i = 0; i < 4; i++) {
       const runner = await pool.acquireRunner();
-      runner.isRunning = true;
-      runner._state = "running";
+      asMockedRunner(runner).isRunning = true;
+      asMockedRunner(runner)._state = "running";
       firstAcquired.push(runner);
     }
 
@@ -413,7 +417,7 @@ describe("Scalability stress: SandboxRunnerPool", () => {
     for (const runner of secondAcquired) {
       expect(runner).toBeDefined();
       // Runner must NOT be in a resetting state
-      expect(runner._state).not.toBe("running");
+      expect(asMockedRunner(runner)._state).not.toBe("running");
       // Runner's executionState must be clean
       expect(runner["executionState"].processKilled).toBe(false);
       expect(runner["executionState"].totalPausedTime).toBe(0);

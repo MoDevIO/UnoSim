@@ -3,6 +3,15 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { applyBackspaceAcrossLines } from "../../client/src/components/features/serial-monitor";
 
+type DisplayLine = { text: string; incomplete: boolean };
+
+/** Returns the last display line; fails the test if there is none. */
+function lastLine(lines: DisplayLine[]): DisplayLine {
+  const line = lines.at(-1);
+  if (!line) throw new Error("expected at least one display line");
+  return line;
+}
+
 /**
  * Simulates what the serial monitor does: processes incoming serial chunks
  * and builds up the display lines.
@@ -21,9 +30,9 @@ function simulateSerialOutput(
     );
     if (result !== null) {
       // No backspace handling was needed, add as new line or append
-      if (lines.length > 0 && lines.at(-1).incomplete) {
-        lines.at(-1).text += result;
-        lines.at(-1).incomplete = !chunk.complete;
+      if (lines.length > 0 && lastLine(lines).incomplete) {
+        lastLine(lines).text += result;
+        lastLine(lines).incomplete = !chunk.complete;
       } else {
         lines.push({ text: result, incomplete: !chunk.complete });
       }
@@ -164,9 +173,9 @@ describe("Control Characters Examples and Handling", () => {
       // Phase 3: Send backspace + Y
       result = applyBackspaceAcrossLines(lines, "\bY", true);
       if (result !== null) {
-        if (lines.length > 0 && lines.at(-1).incomplete) {
-          lines.at(-1).text += result;
-          lines.at(-1).incomplete = false;
+        if (lines.length > 0 && lastLine(lines).incomplete) {
+          lastLine(lines).text += result;
+          lastLine(lines).incomplete = false;
         } else {
           lines.push({ text: result, incomplete: false });
         }
@@ -212,7 +221,7 @@ describe("Control Characters Examples and Handling", () => {
         lines.push({ text: result, incomplete: true });
       }
       expect(lines.map((l) => l.text).join("")).toBe("Counting: 1");
-      expect(lines.at(-1).incomplete).toBe(true);
+      expect(lastLine(lines).incomplete).toBe(true);
 
       // Chunk 2: "\b" alone (must not mark as complete!)
       result = applyBackspaceAcrossLines(lines, "\b", false); // Still incomplete
@@ -221,13 +230,13 @@ describe("Control Characters Examples and Handling", () => {
       }
       // After backspace: last char removed, still incomplete
       expect(lines.map((l) => l.text).join("")).toBe("Counting: ");
-      expect(lines.at(-1).incomplete).toBe(true);
+      expect(lastLine(lines).incomplete).toBe(true);
 
       // Chunk 3: "2"
       result = applyBackspaceAcrossLines(lines, "2", false);
       if (result !== null) {
-        lines.at(-1).text += result;
-        lines.at(-1).incomplete = true;
+        lastLine(lines).text += result;
+        lastLine(lines).incomplete = true;
       }
       expect(lines.map((l) => l.text).join("")).toBe("Counting: 2");
 
@@ -241,8 +250,8 @@ describe("Control Characters Examples and Handling", () => {
       // Chunk 5: "3\n" complete
       result = applyBackspaceAcrossLines(lines, "3\n", true);
       if (result !== null) {
-        lines.at(-1).text += result;
-        lines.at(-1).incomplete = false;
+        lastLine(lines).text += result;
+        lastLine(lines).incomplete = false;
       }
       expect(lines.map((l) => l.text).join("")).toBe("Counting: 3\n");
     });

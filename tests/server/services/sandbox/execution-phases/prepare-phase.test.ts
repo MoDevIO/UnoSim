@@ -1,7 +1,7 @@
 // prepare-phase.test.ts
 // Unit tests for the extracted prepare-phase module
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { performCompilation, type PrepareContext } from "../../../../../server/services/sandbox/execution-phases/prepare-phase";
 import type { ExecutionState } from "../../../../../server/services/sandbox/execution-manager";
 import type { RunSketchOptions } from "../../../../../server/services/run-sketch-types";
@@ -13,7 +13,7 @@ import * as gatekeeperModule from "../../../../../server/services/unified-gateke
 describe("prepare-phase", () => {
   let mockLocalCompiler: LocalCompiler;
   let mockLogger: Logger;
-  let mockTransitionTo: ReturnType<PrepareContext["transitionTo"]>;
+  let mockTransitionTo: Mock<PrepareContext["transitionTo"]>;
   let mockState: ExecutionState;
   let mockOpts: RunSketchOptions;
 
@@ -33,7 +33,7 @@ describe("prepare-phase", () => {
     } as unknown as Logger;
 
     // Mock transitionTo
-    mockTransitionTo = vi.fn().mockReturnValue(true);
+    mockTransitionTo = vi.fn<PrepareContext["transitionTo"]>().mockReturnValue(true);
 
     // Mock ExecutionState
     mockState = {
@@ -102,7 +102,7 @@ describe("prepare-phase", () => {
     const stateWithoutController = {
       ...mockState,
       processController: null,
-    } as ExecutionState;
+    } as unknown as ExecutionState; // null is deliberately outside the declared type
 
     const context: PrepareContext = {
       localCompiler: mockLocalCompiler,
