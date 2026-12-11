@@ -21,7 +21,8 @@ const buildParams = () => ({
   code: "",
   hasCompilationErrors: false,
   ensureBackendConnected: vi.fn(() => true),
-  sendMessage: vi.fn(),
+  // The connection is open: every message goes out.
+  sendMessage: vi.fn(() => true),
   sendMessageImmediate: vi.fn(() => false),
   resetPinUI: vi.fn(),
   clearOutputs: vi.fn(),
@@ -39,6 +40,7 @@ const buildParams = () => ({
     showPauseFailedToast: vi.fn(),
     showResumeFailedToast: vi.fn(),
     showCommandNotConfirmedToast: vi.fn(),
+    showCommandNotSentToast: vi.fn(),
     showPinConflictWarning: vi.fn(),
     extractErrorMessage: vi.fn(() => "error"),
   },
@@ -84,6 +86,20 @@ describe("useSimulationController", () => {
     expect(params.serialEventQueueRef.current).toEqual([]);
     expect(params.resetPinUI).toHaveBeenCalledWith({ keepDetected: true });
     expect(result.current.simulationStatus).toBe("idle");
+  });
+
+  it("says so when a stop could not be sent because the connection is closed", () => {
+    const params = buildParams();
+    params.sendMessage = vi.fn(() => false);
+    const { result } = renderHook(() => useSimulationController(params), {
+      wrapper: createWrapper(),
+    });
+
+    act(() => {
+      result.current.stopSimulationImmediately();
+    });
+
+    expect(params.uiFeedback.showCommandNotSentToast).toHaveBeenCalledWith("stop_simulation");
   });
 
   describe("host mock: only confirmed states (SSOT SimulationRuntime §3b)", () => {

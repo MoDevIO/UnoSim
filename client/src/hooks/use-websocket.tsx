@@ -106,18 +106,18 @@ export function useWebSocket({ receiveMessages = true }: { readonly receiveMessa
   }, [receiveMessages]);
 
   /**
-   * Send a message through the WebSocket
-   * Messages are automatically buffered (30ms) for efficiency
-   * 
+   * Send a message through the WebSocket; false when it could not be handed to an open connection.
+   *
    * CRITICAL: This does NOT create a new WebSocket!
    */
-  const sendMessage = useCallback((message: WSMessage) => {
+  const sendMessage = useCallback((message: WSMessage): boolean => {
     const manager = getWebSocketManager();
     const sent = manager.send(message);
-    
+
     if (!sent) {
       logger.warn(`Message not sent (not connected): ${message.type}`);
     }
+    return sent;
   }, []);
   
   /**

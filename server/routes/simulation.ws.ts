@@ -514,11 +514,7 @@ export function registerSimulationWebSocket(
       states: Array<{ pin: number; stateType: PinStateChange; value: number }>;
       timestamp: number;
     }) => {
-      sendMessageToClient(ws, {
-        type: WSMessageType.PIN_STATE_BATCH,
-        states: batch.states,
-        timestamp: batch.timestamp,
-      });
+      outputBuffer.sendPinStateBatch(ws, batch);
     };
 
     return {

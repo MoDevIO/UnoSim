@@ -153,20 +153,15 @@ describe("WebSocketManager", () => {
   });
 
   // ---- send() with buffering ----
-  it("buffers messages and flushes after interval", () => {
+  it("sends a message at once and reports it as sent", () => {
     const mgr = getWebSocketManager();
     mgr.connect();
     wsInstances[0]._simulateOpen();
 
     const msg = { type: "serial_input" as const, data: "hello" };
-    const result = mgr.send(msg);
-    expect(result).toBe(true);
+    expect(mgr.send(msg)).toBe(true);
 
-    // Not sent yet (buffered)
-    expect(wsInstances[0].sentMessages).toHaveLength(0);
-
-    // Advance past buffer flush interval (30ms)
-    vi.advanceTimersByTime(35);
+    // Nothing is held back: a connection loss right after send() cannot drop it silently.
     expect(wsInstances[0].sentMessages).toHaveLength(1);
     expect(JSON.parse(wsInstances[0].sentMessages[0])).toEqual(msg);
   });
@@ -352,15 +347,13 @@ describe("WebSocketManager", () => {
   });
 
   // ---- Buffer flush on disconnect ----
-  it("drops buffered messages when flushing while disconnected", () => {
+  it("reports a message sent after the connection closed as not sent", () => {
     const mgr = getWebSocketManager();
     mgr.connect();
     wsInstances[0]._simulateOpen();
-    mgr.send({ type: "serial_input" as const, data: "buffered" });
-    // Disconnect before flush
     mgr.disconnect();
-    vi.advanceTimersByTime(50);
-    // No error thrown, messages dropped
+
+    expect(mgr.send({ type: "serial_input" as const, data: "late" })).toBe(false);
     expect(wsInstances[0].sentMessages).toHaveLength(0);
   });
 
