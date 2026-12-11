@@ -5,7 +5,10 @@ import type { SimulationStatus } from "@shared/types/arduino.types";
 import type { SourceProject } from "@shared/source-project";
 import { parseStaticIORegistryProject } from "@shared/io-registry-parser";
 import { getEffectiveIoRegistry } from "@/lib/io-registry-state";
-import { ANALOG_PIN_COUNT, DIGITAL_PIN_COUNT } from "@/components/simulator/ArduinoSimulatorPage.styles";
+
+/** The pins of the Uno the empty registry lists: digital 0–13 and analog A0–A5. */
+const DIGITAL_PIN_COUNT = 14;
+const ANALOG_PIN_COUNT = 6;
 
 /** How long the static analysis waits after the last edit. */
 export const STATIC_REGISTRY_DEBOUNCE_MS = 300;

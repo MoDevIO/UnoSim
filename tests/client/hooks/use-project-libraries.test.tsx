@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ToastActionSpec } from "@/hooks/use-toast";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useProjectLibraries, type UseProjectLibrariesParams } from "@/hooks/use-project-libraries";
 import type { OfferedLibraryPackage } from "@shared/libraries";
@@ -46,7 +46,7 @@ function setup(overrides: Partial<UseProjectLibrariesParams> = {}) {
   return { hook, editor, toast, setIsModified, initial };
 }
 
-const undoOf = (toast: ReturnType<typeof vi.fn>) => (toast.mock.calls.at(-1)![0] as { action?: ReactElement<{ onClick: () => void }> }).action;
+const undoOf = (toast: ReturnType<typeof vi.fn>) => (toast.mock.calls.at(-1)![0] as { action?: ToastActionSpec }).action;
 
 describe("useProjectLibraries (SSOT Libraries §5–§7)", () => {
   beforeEach(() => serve({ schemaVersion: 1, packages: [aunit] }));
@@ -83,7 +83,7 @@ describe("useProjectLibraries (SSOT Libraries §5–§7)", () => {
     act(() => hook.result.current.include(aunit));
     hook.rerender({ ...initial, code: editor.value });
 
-    act(() => undoOf(toast)!.props.onClick());
+    act(() => undoOf(toast)!.onClick());
 
     expect(hook.result.current.libraries).toEqual([]);
     expect(editor.replaceContent).toHaveBeenLastCalledWith(SKETCH);
@@ -97,7 +97,7 @@ describe("useProjectLibraries (SSOT Libraries §5–§7)", () => {
     editor.value = `${editor.value}// more\n`;
     hook.rerender({ ...initial, code: editor.value });
 
-    act(() => undo.props.onClick());
+    act(() => undo.onClick());
 
     expect(hook.result.current.libraries).toEqual([AUNIT]);
     expect(editor.replaceContent).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe("useProjectLibraries (SSOT Libraries §5–§7)", () => {
     act(() => hook.result.current.include(aunit));
     hook.rerender({ ...initial, code: editor.value });
 
-    act(() => undoOf(toast)!.props.onClick());
+    act(() => undoOf(toast)!.onClick());
 
     expect(hook.result.current.libraries).toEqual([AUNIT]);
     expect(editor.replaceContent).toHaveBeenLastCalledWith(SKETCH);

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArduinoOutputParser } from "../../../server/services/arduino-output-parser";
 import { RegistryManager } from "../../../server/services/registry-manager";
 import { delegateParsedLineToStreamHandler } from "../../../server/services/sandbox/execution-phases/stream-phase";
-import type { ExecutionState } from "../../../server/services/sandbox/execution-manager";
+import type { ExecutionState } from "../../../server/services/sandbox/execution-state";
 import {
   RUNTIME_TEXT_LIMIT_NOTICE,
   RUNTIME_TEXT_LINE_BURST,

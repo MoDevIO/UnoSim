@@ -16,7 +16,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import type { RefObject, MutableRefObject } from "react";
 import { usePinPollingEngine } from "@/hooks/usePinPollingEngine";
-import type { PinState } from "@/components/features/arduino-board";
+import type { PinState } from "@/hooks/use-simulation-store";
 
 // Minimal SVG that mirrors the overlay structure produced by ArduinoUno-overlay.svg
 const MINIMAL_OVERLAY_SVG = `

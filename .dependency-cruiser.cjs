@@ -30,6 +30,34 @@ const SOURCE = "^(client/src|server|shared|packages/avr-emulator/src)/";
 module.exports = {
   forbidden: [
     {
+      name: "no-circular",
+      comment: "Modules must not import each other in a cycle; move the shared types or constants into their own module.",
+      severity: "error",
+      from: { path: SOURCE },
+      to: { circular: true },
+    },
+    {
+      name: "shared-not-to-app",
+      comment: "shared/ is used by client and server and must not depend on either.",
+      severity: "error",
+      from: { path: "^shared/" },
+      to: { path: "^(server|client)/" },
+    },
+    {
+      name: "client-lib-down",
+      comment: "client/src/lib is below hooks and components.",
+      severity: "error",
+      from: { path: "^client/src/lib/" },
+      to: { path: "^client/src/(hooks|components)/" },
+    },
+    {
+      name: "client-hooks-down",
+      comment: "client/src/hooks is below components.",
+      severity: "error",
+      from: { path: "^client/src/hooks/" },
+      to: { path: "^client/src/components/" },
+    },
+    {
       name: "runtime-reachable",
       comment:
         "This module is not reachable from any runtime entry point. Wire it in, delete it, or - if it is offline tooling - list it under OFFLINE_TOOLING.",

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { PinState } from "@/components/features/arduino-board";
+import type { PinState } from "@/hooks/use-simulation-store";
 import type { BoardPin } from "@shared/board-pins";
 import { activeAnalogPins, activeLedBuiltin, activePins, activePwmPins, isActivePwmPin } from "@/lib/active-board";
 import { useEventCallback } from "@/hooks/use-event-callback";

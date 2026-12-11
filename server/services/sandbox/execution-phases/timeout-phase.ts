@@ -7,7 +7,7 @@
 
 import type { Logger } from "@shared/logger";
 import type { ProcessExecution } from "../../process-execution-port";
-import type { ExecutionState } from "../execution-manager";
+import type { ExecutionState } from "../execution-state";
 import { cleanupExecutionContainer } from "./cleanup-phase";
 
 interface TimeoutScheduler {

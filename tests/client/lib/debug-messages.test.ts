@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { filterDebugMessages, formatDebugMessages } from "@/lib/debug-messages";
 import { retainTutorDebugMessages } from "@/lib/debug-retention";
-import type { DebugMessage } from "@/hooks/use-debug-console";
+import type { DebugMessage } from "@/types/debug-message";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const graphic: DebugMessage = {

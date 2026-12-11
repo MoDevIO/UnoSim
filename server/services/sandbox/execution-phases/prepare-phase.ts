@@ -5,8 +5,7 @@
 import { config } from "../../../config";
 import { Logger } from "@shared/logger";
 import type { RunSketchOptions } from "../../run-sketch-types";
-import type { ExecutionState } from "../execution-manager";
-import { SimulationState } from "../execution-manager";
+import { SimulationState, type ExecutionState } from "../execution-state";
 import type { LocalCompiler } from "../../local-compiler";
 import { getUnifiedGatekeeper } from "../../unified-gatekeeper";
 

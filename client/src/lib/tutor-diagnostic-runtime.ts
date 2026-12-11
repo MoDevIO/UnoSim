@@ -1,8 +1,9 @@
 import { registerTutorDiagnosticDecoder } from "./tutor-diagnostic-events";
 import {
-  describeTutorDiagnostic, tutorDiagnosticEnvelopeSchema, tutorDiagnosticOperation, tutorDiagnosticEventSchema,
+  tutorDiagnosticEnvelopeSchema, tutorDiagnosticOperation, tutorDiagnosticEventSchema,
   type TutorDiagnosticData, type TutorDiagnosticEvent,
 } from "@shared/tutor-diagnostics";
+import { describeTutorDiagnostic } from "@shared/tutor-diagnostic-description";
 import { tutorDiagramType } from "@shared/tutor-mermaid-rules";
 import {
   abortTutorReviewStep, addTutorReviewEvent, addTutorReviewLocalStep, beginTutorReviewRequest, clearTutorReviewRuns,

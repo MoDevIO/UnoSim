@@ -1,5 +1,5 @@
 import { activePinLabel } from "@/lib/active-board";
-import type { DebugProtocol, DebugSender } from "@/hooks/use-debug-console";
+import type { DebugProtocol, DebugSender } from "@/types/debug-message";
 import type { RuntimeKind } from "@shared/boards";
 import type { CompilerError } from "@/types/websocket";
 

@@ -5,7 +5,7 @@ import {
   RESPONSIVE_MEDIA_QUERIES,
   type ResponsiveLayoutMode,
 } from "@/lib/responsive-layout";
-import type { MobilePanel } from "@/components/features/mobile-layout";
+import type { MobilePanel } from "@/types/mobile-panel";
 
 const logger = new Logger("MobileLayout");
 export function useMobileLayout() {

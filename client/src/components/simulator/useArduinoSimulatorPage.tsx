@@ -15,7 +15,7 @@ import { useDebugMode } from "@/hooks/use-debug-mode-store";
 import { useSerialIO } from "@/hooks/use-serial-io";
 import { useSimulatorSerialPanel } from "@/hooks/useSimulatorSerialPanel";
 import { useSimulatorPinControls } from "@/hooks/useSimulatorPinControls";
-import { useSimulatorUIState } from "@/hooks/useSimulatorUIState";
+import { useSimulatorUIState } from "@/components/simulator/useSimulatorUIState";
 import { useSimulatorKeyboardShortcuts } from "@/hooks/useSimulatorKeyboardShortcuts";
 import { useWebSocketHandler } from "@/hooks/useWebSocketHandler";
 import { useSimulationStore } from "@/hooks/use-simulation-store";

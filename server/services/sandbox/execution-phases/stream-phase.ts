@@ -9,7 +9,7 @@ import type { PinStateChange } from "@shared/types/arduino.types";
 import type { ParsedStderrOutput, ArduinoOutputParser } from "../../arduino-output-parser";
 import type { RegistryManager } from "../../registry-manager";
 import type { StreamHandler } from "../stream-handler";
-import type { ExecutionState } from "../execution-manager";
+import type { ExecutionState } from "../execution-state";
 
 interface StreamCallbacks {
   onOutput: (line: string, isComplete?: boolean) => void;

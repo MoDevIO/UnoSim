@@ -1,4 +1,4 @@
-import type { DebugMessage, DebugProtocol, DebugSender } from "@/hooks/use-debug-console";
+import type { DebugMessage, DebugProtocol, DebugSender } from "@/types/debug-message";
 import { clearTutorReview } from "@/lib/tutor-diagnostics";
 import React, { lazy, useMemo, Suspense, useCallback } from "react";
 
