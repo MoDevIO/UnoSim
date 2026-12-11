@@ -103,6 +103,8 @@ function createMockParams() {
       return Number.isNaN(n) ? null : n;
     }),
     setParserMessages: vi.fn(),
+    setWorkerIndex: vi.fn(),
+    setWorkerTotal: vi.fn(),
     toast: vi.fn(),
   };
 }

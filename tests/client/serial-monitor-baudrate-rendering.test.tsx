@@ -19,18 +19,20 @@ import React, { act } from "react";
 // beforeAll only sets up if test runner doesn't provide rAF/cancel; individual
 // beforeEach also re-stubs to counter `unstubAllGlobals`.
 beforeAll(() => {
-  vi.stubGlobal("requestAnimationFrame", (cb) => setTimeout(cb, 16));
-  vi.stubGlobal("cancelAnimationFrame", (id) => clearTimeout(id));
+  vi.stubGlobal("requestAnimationFrame", (cb: () => void) => setTimeout(cb, 16));
+  vi.stubGlobal("cancelAnimationFrame", (id: ReturnType<typeof setTimeout>) => clearTimeout(id));
 });
 
 // Mock component that uses useSerialIO
+type SerialMonitorHandle = {
+  append: (text: string) => void;
+  pause: () => void;
+  resume: () => void;
+  clear: () => void;
+};
+
 const TestSerialMonitor = React.forwardRef<
-  {
-    append: (text: string) => void;
-    pause: () => void;
-    resume: () => void;
-    clear: () => void;
-  },
+  SerialMonitorHandle,
   { baudrate?: number }
 >(({ baudrate }, ref) => {
   // No default: every test passes its baud rate, and T-BAUD-RENDER-10 needs `undefined` to reach the renderer.
@@ -89,8 +91,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     // stub performance.now to align with fake clock
     vi.stubGlobal('performance', { now: () => Date.now() });
     // ensure requestAnimationFrame and cancelAnimationFrame exist on each test
-    vi.stubGlobal("requestAnimationFrame", (cb) => setTimeout(cb, 16));
-    vi.stubGlobal("cancelAnimationFrame", (id) => clearTimeout(id));
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => setTimeout(cb, 16));
+    vi.stubGlobal("cancelAnimationFrame", (id: ReturnType<typeof setTimeout>) => clearTimeout(id));
   });
 
   afterEach(() => {
@@ -177,7 +179,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
 
   describe("T-BAUD-RENDER-04: Mehrere Chunks hintereinander", () => {
     it("sollte mehrere Chunks sequenziell mit korrekter Verzögerung rendern", async () => {
-      const ref = React.createRef<{ append: (text: string) => void }>();
+      const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={300} />);
       const output = getByTestId("serial-output");
 
@@ -235,11 +237,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
 
   describe("T-BAUD-RENDER-06: Pause während Character-Rendering", () => {
     it("sollte Character-Rendering pausieren und bei Resume fortsetzen", async () => {
-      const ref = React.createRef<{
-        append: (text: string) => void;
-        pause: () => void;
-        resume: () => void;
-      }>();
+      const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={300} />);
       const output = getByTestId("serial-output");
 
@@ -287,10 +285,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
 
   describe("T-BAUD-RENDER-07: Clear während Character-Rendering", () => {
     it("sollte partial gerenderte Zeichen beim Clear entfernen", async () => {
-      const ref = React.createRef<{
-        append: (text: string) => void;
-        clear: () => void;
-      }>();
+      const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={300} />);
       const output = getByTestId("serial-output");
 
@@ -320,7 +315,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
 
   describe("T-BAUD-RENDER-08: Sehr lange Nachrichten", () => {
     it("sollte auch bei 1000+ Zeichen smooth rendern ohne UI zu blocken", async () => {
-      const ref = React.createRef<{ append: (text: string) => void }>();
+      const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={9600} />);
       const output = getByTestId("serial-output");
       const longMessage = "X".repeat(1000);
@@ -360,7 +355,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
       { baud: 57600, msPerChar: 0.17, charsIn100ms: 576 },
       { baud: 115200, msPerChar: 0.09, charsIn100ms: 1152 },
     ])("sollte bei $baud Baud ~$charsIn100ms Zeichen in 100ms rendern", async ({ baud, charsIn100ms }) => {
-      const ref = React.createRef<{ append: (text: string) => void }>();
+      const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={baud} />);
       const output = getByTestId("serial-output");
       const message = "X".repeat(charsIn100ms * 2); // 2× expected für Toleranz
@@ -382,7 +377,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
 
   describe("T-BAUD-RENDER-10: No Baudrate (undefined)", () => {
     it("sollte bei nicht-definierter Baudrate sofort alle Zeichen rendern", async () => {
-      const ref = React.createRef<{ append: (text: string) => void }>();
+      const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={undefined} />);
       const output = getByTestId("serial-output");
 

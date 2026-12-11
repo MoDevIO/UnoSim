@@ -30,7 +30,7 @@ function useTestFileSystem(initialTabs: TestTab[], initialActiveTabId: string, i
     activeTabId,
     setActiveTabId,
     initializeDefaultSketch: () => {},
-    toast: () => {},
+    toast: () => ({ id: "toast", dismiss: () => {}, update: () => {} }),
   });
 }
 

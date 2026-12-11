@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useCompileAndRun } from "../../../client/src/hooks/use-compile-and-run";
 import { apiRequest } from "../../../client/src/lib/queryClient";
 import type { IncomingArduinoMessage } from "../../../client/src/types/websocket";
+import type { SourceProject } from "@shared/source-project";
 import { buildSourceProject } from "../../../client/src/lib/source-project";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 
@@ -43,9 +44,9 @@ const buildParams = () => ({
     { id: "sketch", name: "sketch.ino", content: "tab fallback code" },
     { id: "header", name: "header.h", content: "#define LED_PIN 13" },
   ],
-  activeTabId: "sketch",
+  activeTabId: "sketch" as string | null,
   code: "state fallback code",
-  sourceProject: undefined,
+  sourceProject: undefined as SourceProject | null | undefined,
   codeRef: { current: "state fallback code" },
   setSerialOutput: vi.fn(),
   clearSerialOutput: vi.fn(),

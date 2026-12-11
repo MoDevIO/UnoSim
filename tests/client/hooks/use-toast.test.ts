@@ -64,7 +64,7 @@ describe("use-toast", () => {
 
   it("toast() generates unique IDs", () => {
     const { result } = renderHook(() => useToast());
-    let id1: string, id2: string;
+    let id1 = "", id2 = "";
 
     act(() => {
       id1 = result.current.toast({ title: "First" }).id;

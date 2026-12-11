@@ -43,11 +43,8 @@ describe("OutputPanel — callback reference stability", () => {
           >
             <OutputPanel
               activeOutputTab="compiler"
-              showCompilationOutput={true}
               isSuccessState={true}
               isModified={false}
-              compilationPanelSize={3}
-              outputPanelMinPercent={3}
               debugMode={false}
               debugViewMode="table"
               debugMessageFilter={""}

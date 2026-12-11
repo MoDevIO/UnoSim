@@ -116,7 +116,7 @@ describe("useCompileAndRun simulation actions", () => {
 
   it("handleStop clears serial queue and stops simulation", async () => {
     const params = buildParams();
-    params.serialEventQueueRef.current = [{ payload: "x", receivedAt: 1 }];
+    params.serialEventQueueRef.current = [{ payload: { type: "serial_input", data: "x" }, receivedAt: 1 }];
     const wrapper = createWrapper();
     const { result } = renderHook(() => useCompileAndRun(params), { wrapper });
 

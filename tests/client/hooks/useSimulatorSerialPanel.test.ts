@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, type Mock } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useSimulatorSerialPanel } from "@/hooks/useSimulatorSerialPanel";
 import { getServerCapabilities } from "@/lib/server-capabilities";
@@ -103,7 +103,8 @@ describe("useSimulatorSerialPanel with several serial ports (plan P5.3)", () => 
     act(() => result.current.handleSerialSend("to zero", 0));
     act(() => result.current.handleSerialSend("default"));
 
-    expect(params.sendSerial.mock.calls).toEqual([["to one", 1], ["to zero", 0], ["default", 0]]);
+    // The overrides spread widens sendSerial to a union; the default is a mock.
+    expect((params.sendSerial as Mock<(text: string, port: number) => void>).mock.calls).toEqual([["to one", 1], ["to zero", 0], ["default", 0]]);
   });
 
   it("clears the port the monitor shows", () => {

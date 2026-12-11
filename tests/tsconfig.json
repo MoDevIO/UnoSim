@@ -5,5 +5,5 @@
     "noUnusedParameters": false,
     "types": ["vitest/globals"]
   },
-  "include": ["."]
+  "include": [".", "../client/src/vite-env.d.ts"]
 }

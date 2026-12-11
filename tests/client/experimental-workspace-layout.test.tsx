@@ -7,6 +7,7 @@ import {
 } from "@/components/simulator/ExperimentalWorkspace";
 import type { TutorPanelState } from "@/hooks/use-tutor";
 import { useTutor } from "@/hooks/use-tutor";
+import type { TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
 import { useExperimentalWorkspaceLayout } from "@/hooks/use-experimental-workspace-layout";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 import {
@@ -194,6 +195,7 @@ describe("experimental workspace layout", () => {
         difficulty: 34,
         provider: "kiconnect",
         model: "pilot-model",
+        responseStyle: "normal",
       },
       focusProgress: null,
       history: [],
@@ -211,6 +213,10 @@ describe("experimental workspace layout", () => {
       failedRequest: null, retryFor: () => null, awaitingNext: false, continueToNextQuestion: vi.fn(),
       pendingRequest: "answer",
       generateQuestion,
+      aspectFocus: null,
+      setAspectFocus: vi.fn(),
+      startAspects: { status: "idle" },
+      refreshStartAspects: vi.fn(),
     };
 
     const { rerender } = render(<TutorWorkspacePlaceholder code="void setup(){}" tutor={tutor} />);
@@ -356,7 +362,7 @@ describe("experimental workspace layout", () => {
     expect(generateQuestion).toHaveBeenCalledWith("void setup(){}", undefined);
 
     // An aspect chosen on the start screen is only noted; the first question is planned for it.
-    const startAspects = { status: "ready", aspects: { aspectChoices: [{ id: "variables", title: "Variablen", state: "open" }] } } as const;
+    const startAspects: TutorStartAspectsState = { status: "ready", aspects: { aspectChoices: [{ id: "variables", title: "Variablen", state: "open" }] } };
     rerender(<TutorWorkspacePlaceholder code="void setup(){}" tutor={{ ...base, credential: "key", startAspects }} />);
     const list = screen.getByLabelText("Vertiefen") as HTMLSelectElement;
     expect([...list.options].map(({ text }) => text)).toEqual(["Automatik", "Variablen"]);

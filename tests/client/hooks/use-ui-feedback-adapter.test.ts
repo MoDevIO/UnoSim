@@ -1,14 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useUiFeedbackAdapter, type UseUiFeedbackAdapterParams, type DebugMessageParams } from "../../../client/src/hooks/use-ui-feedback-adapter";
 import type { CompilerError } from "@/types/websocket";
 
 describe("useUiFeedbackAdapter", () => {
-  let mockToast: ReturnType<typeof vi.fn>;
-  let mockAddDebugMessage: ReturnType<typeof vi.fn>;
-  let mockTriggerErrorGlitch: ReturnType<typeof vi.fn>;
-  let mockSetCliOutput: ReturnType<typeof vi.fn>;
-  let mockSetPendingPinConflicts: ReturnType<typeof vi.fn>;
+  let mockToast: Mock<UseUiFeedbackAdapterParams["toast"]>;
+  let mockAddDebugMessage: Mock<UseUiFeedbackAdapterParams["addDebugMessage"]>;
+  let mockTriggerErrorGlitch: Mock<UseUiFeedbackAdapterParams["triggerErrorGlitch"]>;
+  let mockSetCliOutput: Mock<UseUiFeedbackAdapterParams["setCliOutput"]>;
+  let mockSetPendingPinConflicts: Mock<UseUiFeedbackAdapterParams["setPendingPinConflicts"]>;
 
   beforeEach(() => {
     mockToast = vi.fn();
@@ -20,7 +20,7 @@ describe("useUiFeedbackAdapter", () => {
 
   function createParams() {
     return {
-      toast: mockToast as unknown as UseUiFeedbackAdapterParams["toast"],
+      toast: mockToast,
       addDebugMessage: mockAddDebugMessage,
       triggerErrorGlitch: mockTriggerErrorGlitch,
       setCliOutput: mockSetCliOutput,

@@ -23,7 +23,7 @@ const baseProps = () => ({
   debugViewMode: "table" as const,
   debugMessageFilter: "",
   cliOutput: "compile output",
-  parserMessages: [{ id: "message-1", type: "warning", category: "hardware", line: 4, message: "warning", severity: 2 }],
+  parserMessages: [{ id: "message-1", type: "warning" as const, category: "hardware" as const, line: 4, message: "warning", severity: 2 as const }],
   ioRegistry: [{ pinId: 13, usedAt: [{ operation: "digitalWrite:13" }] } as any],
   debugMessages: [{ id: "1", timestamp: new Date(), sender: "server", protocol: "ws", type: "state", content: "{}" } as any],
   lastCompilationResult: "ok",

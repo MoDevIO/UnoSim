@@ -424,7 +424,7 @@ error: missing semicolon on line 5`;
 
     it("should not hide panel if compilation result is error", () => {
       const condition = {
-        lastCompilationResult: "error" as const,
+        lastCompilationResult: "error" as "success" | "error",
         hasCompilationErrors: false,
         parserMessages: [],
       };

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useExternalApi, sendMessageToParent, sendEventToParent, emitPinStateChange, emitSimulationStateEvent, emitOperationErrorEvent } from "../../../client/src/hooks/use-external-api";
-import { SimulatorActionType, SimulatorEventType, API_VERSION } from "../../../client/src/types/external-api";
+import { SimulatorActionType, SimulatorEventType, API_VERSION, type ServerStatusEventData } from "../../../client/src/types/external-api";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -25,8 +25,9 @@ const buildParams = () => ({
   getPinState: vi.fn<(arg0: number) => number>(() => 1),
   onSerialInput: vi.fn<(arg0: string) => void>(),
   onSetSimulationTimeout: vi.fn<(arg0: number) => void>(),
-  onSetOutputTab: vi.fn<(arg0: string) => void>(),
+  onSetOutputTab: vi.fn<(arg0: "compiler" | "messages" | "registry" | "debug") => void>(),
   getSimulationState: vi.fn<() => string>(() => "IDLE"),
+  getServerStatus: vi.fn<() => ServerStatusEventData | null>(() => null),
 });
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

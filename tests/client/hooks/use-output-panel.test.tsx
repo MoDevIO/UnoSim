@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vite
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useOutputPanel } from "../../../client/src/hooks/use-output-panel";
 import type { ParserMessage } from "../../../shared/schema";
+import type { ImperativePanelHandle } from "react-resizable-panels";
+
+// Tests only need a few methods of the panel handle; the hook calls nothing else.
+const asPanelHandle = (handle: Partial<ImperativePanelHandle>) => handle as ImperativePanelHandle;
 
 const createLocalStorageMock = () => {
   let store: Record<string, string> = {};
@@ -136,7 +140,7 @@ describe("useOutputPanel", () => {
     const { result } = renderHook(() => useHookHelper(defaultProps));
 
     // Mock the outputPanelRef.current.resize method
-    result.current.outputPanelRef.current = { resize: mockResize };
+    result.current.outputPanelRef.current = asPanelHandle({ resize: mockResize });
 
     act(() => {
       result.current.openOutputPanel("compiler");
@@ -214,7 +218,7 @@ describe("useOutputPanel", () => {
 
     // Mock the outputPanelRef with resize method
     const mockResize = vi.fn();
-    result.current.outputPanelRef.current = { resize: mockResize };
+    result.current.outputPanelRef.current = asPanelHandle({ resize: mockResize });
 
     // Simulate compilation error - need showCompilationOutput false initially
     act(() => {
@@ -357,7 +361,7 @@ describe("useOutputPanel", () => {
     const { result, unmount } = renderHook(() => useHookHelper(defaultProps));
 
     const mockResize = vi.fn();
-    result.current.outputPanelRef.current = { resize: mockResize };
+    result.current.outputPanelRef.current = asPanelHandle({ resize: mockResize });
 
     unmount();
 
@@ -371,8 +375,8 @@ describe("useOutputPanel", () => {
 
   it("should auto-size panel for parser messages when no compilation errors", () => {
     const messages: ParserMessage[] = [
-      { severity: "warning", message: "Unused variable 'x'", line: 1 },
-      { severity: "info", message: "Consider using const", line: 2 },
+      { id: "w1", type: "warning", category: "structure", severity: 2, message: "Unused variable 'x'", line: 1 },
+      { id: "i1", type: "info", category: "structure", severity: 1, message: "Consider using const", line: 2 },
     ];
 
     const { result, rerender } = renderHook(
@@ -446,10 +450,10 @@ describe("useOutputPanel", () => {
 
     const mockGetSize = vi.fn(() => 25);
     const mockResize = vi.fn();
-    result.current.outputPanelRef.current = {
+    result.current.outputPanelRef.current = asPanelHandle({
       getSize: mockGetSize,
       resize: mockResize,
-    };
+    });
 
     act(() => {
       globalThis.dispatchEvent(new Event("resize"));
@@ -466,7 +470,7 @@ describe("useOutputPanel", () => {
     );
 
     const mockResize = vi.fn();
-    result.current.outputPanelRef.current = { resize: mockResize };
+    result.current.outputPanelRef.current = asPanelHandle({ resize: mockResize });
 
     act(() => {
       globalThis.dispatchEvent(new Event("uiFontScaleChange"));
@@ -483,7 +487,7 @@ describe("useOutputPanel", () => {
     );
 
     const mockResize = vi.fn();
-    result.current.outputPanelRef.current = { resize: mockResize };
+    result.current.outputPanelRef.current = asPanelHandle({ resize: mockResize });
 
     act(() => {
       document.dispatchEvent(new Event("uiFontScaleChange"));
@@ -581,7 +585,7 @@ describe("useOutputPanel", () => {
   it("should auto-minimize panel on successful compilation with no errors", () => {
     const { result, rerender } = renderHook(
       (props) => useHookHelper(props),
-      { initialProps: { ...defaultProps, compilationPanelSize: 50 } },
+      { initialProps: defaultProps },
     );
 
     // Trigger successful compilation
@@ -666,7 +670,10 @@ describe("useOutputPanel", () => {
     const manyMessages: ParserMessage[] = new Array(10)
       .fill(null)
       .map((_, i) => ({
-        severity: "warning",
+        id: `w${i}`,
+        type: "warning" as const,
+        category: "structure" as const,
+        severity: 2 as const,
         message: `Warning message ${i}`,
         line: i + 1,
       }));
@@ -691,7 +698,7 @@ describe("useOutputPanel", () => {
 
   it("should not auto-minimize if parser messages exist", () => {
     const messages: ParserMessage[] = [
-      { severity: "warning", message: "Test warning", line: 1 },
+      { id: "w2", type: "warning", category: "structure", severity: 2, message: "Test warning", line: 1 },
     ];
 
     const { result, rerender } = renderHook(
@@ -814,7 +821,7 @@ describe("useOutputPanel", () => {
       act(() => {
         rerender({
           ...defaultProps,
-          showCompilationOutput: true,
+          stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true },
         });
         vi.runAllTimers();
       });
@@ -835,7 +842,7 @@ describe("useOutputPanel", () => {
       rerender({
         ...defaultProps,
         code: "void setup() { Serial.begin(9600); }",
-        showCompilationOutput: true,
+        stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true },
       });
     });
 
@@ -852,7 +859,7 @@ describe("useOutputPanel", () => {
   it("should call enforceOutputPanelFloor on resize event", () => {
     const { result } = renderHook(() => useHookHelper({
       ...defaultProps,
-      showCompilationOutput: true,
+      stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true },
     }));
 
     const enforceFloorSpy = vi.spyOn(result.current, 'enforceOutputPanelFloor');
@@ -871,7 +878,7 @@ describe("useOutputPanel", () => {
   it("should call enforceOutputPanelFloor on uiFontScaleChange event", () => {
     renderHook(() => useHookHelper({
       ...defaultProps,
-      showCompilationOutput: true,
+      stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true },
     }));
 
     // Should not throw when dispatching font scale change event
@@ -921,7 +928,7 @@ describe("useOutputPanel", () => {
   it("should not enforce floor when manually resized", () => {
     const { result } = renderHook(() => useHookHelper({
       ...defaultProps,
-      showCompilationOutput: true,
+      stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true },
     }));
 
     // Set manually resized
@@ -931,10 +938,10 @@ describe("useOutputPanel", () => {
 
     // Create mock outputPanelRef with resize function
     const mockResize = vi.fn();
-    result.current.outputPanelRef.current = {
+    result.current.outputPanelRef.current = asPanelHandle({
       resize: mockResize,
       getSize: () => 50,
-    };
+    });
 
     // Call enforceOutputPanelFloor
     act(() => {

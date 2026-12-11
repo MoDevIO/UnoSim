@@ -195,8 +195,8 @@ function MockOutputPanel() {
             setHasCompilationErrors(false);
             setLastCompilationResult("success");
             setParserMessages([
-              { type: "warning", message: "Unused variable detected" },
-              { type: "info", message: "Consider optimizing this loop" },
+              { id: "m-warning", type: "warning", category: "structure", severity: 2, message: "Unused variable detected" },
+              { id: "m-info", type: "info", category: "performance", severity: 1, message: "Consider optimizing this loop" },
             ]);
           }}
         >

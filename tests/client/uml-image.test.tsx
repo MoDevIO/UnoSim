@@ -62,11 +62,11 @@ it("shows the fixed display failure if the browser rejects the Blob image", asyn
 });
 
 it("rejects only the new optional image when retained image metadata exhausts the 4 MiB budget", () => {
-  const response = { provider: "kiconnect", model: "m", question: "Neue Frage?", diagram } as Parameters<typeof boundTutorUmlResponse>[0];
-  const retained = { ...response, question: "Vorige Frage?", diagram: { ...diagram, purpose: "x".repeat(4 * 1024 * 1024) } };
+  const response = { provider: "kiconnect", model: "m", responseStyle: "normal", question: "Neue Frage?", diagram } as Parameters<typeof boundTutorUmlResponse>[0];
+  const retained = { ...response, question: "Vorige Frage?", diagram: { ...diagram, purpose: "x".repeat(4 * 1024 * 1024) } } as typeof response; // fixture diagram is a loose literal, as for `response`
   const result = boundTutorUmlResponse(response, [retained]);
   expect(result.question).toBe("Neue Frage?"); expect(result.diagram?.image).toBeUndefined();
-  expect(retained.diagram.image).toBe(image); expect(response.diagram?.image).toBe(image);
+  expect(retained.diagram?.image).toBe(image); expect(response.diagram?.image).toBe(image);
 });
 
 it("records actual image load once with bounded metadata and no SVG in browser diagnostics", async () => {
@@ -93,7 +93,7 @@ it("keeps both image axes keyboard accessible from the native zoom button and in
   render(<TutorUmlPreview diagram={diagram as Parameters<typeof TutorUmlPreview>[0]["diagram"]} subject={{}} />);
   await screen.findByRole("img");
   const viewport = screen.getByRole("region", { name: "UML-Grafik, scrollbar" });
-  const scrollBy = vi.fn(({ left, top }: ScrollToOptions) => { viewport.scrollLeft += Number(left); viewport.scrollTop += Number(top); });
+  const scrollBy = vi.fn((options?: ScrollToOptions | number) => { const { left, top } = typeof options === "object" ? options : {}; viewport.scrollLeft += Number(left); viewport.scrollTop += Number(top); });
   viewport.scrollBy = scrollBy;
   const trigger = screen.getByRole("button", { name: "UML-Grafik vergrößern" });
   fireEvent.keyDown(trigger, { key: "ArrowRight" }); fireEvent.keyDown(trigger, { key: "ArrowDown" });
@@ -106,7 +106,7 @@ it("keeps both image axes keyboard accessible from the native zoom button and in
   const user = userEvent.setup(); await user.click(trigger);
   const zoom = screen.getByRole("region", { name: "Vergrößerte UML-Grafik, scrollbar" });
   expect(zoom).toHaveFocus();
-  zoom.scrollBy = vi.fn(({ left, top }: ScrollToOptions) => { zoom.scrollLeft += Number(left); zoom.scrollTop += Number(top); });
+  zoom.scrollBy = vi.fn((options?: ScrollToOptions | number) => { const { left, top } = typeof options === "object" ? options : {}; zoom.scrollLeft += Number(left); zoom.scrollTop += Number(top); });
   fireEvent.keyDown(zoom, { key: "ArrowRight" }); fireEvent.keyDown(zoom, { key: "ArrowDown" });
   expect(zoom.scrollLeft).toBe(40); expect(zoom.scrollTop).toBe(40);
   await user.keyboard("{Escape}"); await waitFor(() => expect(trigger).toHaveFocus());

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { ExamplesMenu } from "../../client/src/components/features/examples-menu";
 
 vi.mock("@/components/ui/dropdown-menu", async () => {
@@ -39,7 +39,7 @@ function serve(detail: unknown) {
   });
 }
 
-async function load(onLoadExample: ReturnType<typeof vi.fn>, onExampleLibraries: ReturnType<typeof vi.fn>) {
+async function load(onLoadExample: Mock<(files: { name: string; content: string }[], title: string) => void>, onExampleLibraries: Mock<(libraries: { name: string; version: string }[]) => void>) {
   render(<ExamplesMenu onLoadExample={onLoadExample} onExampleLibraries={onExampleLibraries} />);
   fireEvent.click(screen.getByRole("button", { name: "Examples" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Built-in" })).toBeInTheDocument());
@@ -51,8 +51,8 @@ describe("ExamplesMenu and library requirements (SSOT Libraries §8.2)", () => {
   it("hands over the example's requirements right after its files", async () => {
     serve({ files: [{ name: "AUnitMinimal.ino", content: "x" }], libraries: [{ name: "AUnit", version: "1.7.1" }] });
     const calls: string[] = [];
-    const onLoadExample = vi.fn(() => calls.push("files"));
-    const onExampleLibraries = vi.fn(() => calls.push("libraries"));
+    const onLoadExample = vi.fn(() => { calls.push("files"); });
+    const onExampleLibraries = vi.fn(() => { calls.push("libraries"); });
 
     await load(onLoadExample, onExampleLibraries);
 

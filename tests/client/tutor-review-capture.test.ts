@@ -229,7 +229,7 @@ describe("Tutor review capture", () => {
       body: tutorBody({ question: "Mit fremdem Block?" }),
       review: (ids) => envelope([{ kind: "draft", attempt: 1, question: "Fremd" }])({ ...ids, requestId: crypto.randomUUID() }),
     });
-    expect(invalid.parsed?.question).toBe("Mit fremdem Block?");
+    expect(invalid.parsed && "question" in invalid.parsed ? invalid.parsed.question : undefined).toBe("Mit fremdem Block?");
     expect(invalid.payload).not.toHaveProperty("review");
     const record = recordOf(exportNow().text);
     expect(record.steps[0].server?.status).toBe("unavailable");

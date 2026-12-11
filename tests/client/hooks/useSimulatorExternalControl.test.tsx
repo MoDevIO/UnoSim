@@ -140,7 +140,7 @@ describe("useSimulatorExternalControl", () => {
     expect(result.current.pendingExternalStart).toBe(false);
     expect(firstAction).toHaveBeenCalledOnce();
 
-    const latestCallbacks = useExternalApi.mock.calls.at(-1)[0];
+    const latestCallbacks = useExternalApi.mock.calls.at(-1)![0];
     act(() => latestCallbacks.onStartSimulation());
     expect(firstAction).toHaveBeenCalledTimes(2);
   });

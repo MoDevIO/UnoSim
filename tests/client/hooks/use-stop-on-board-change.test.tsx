@@ -24,7 +24,7 @@ describe("useStopOnBoardChange", () => {
 
   it("only drops the build while no run is held", () => {
     const { rerender, stop, discardBuild } = setup("uno", "idle");
-    rerender({ board: "mega", status: "idle" });
+    rerender({ board: "mega2560", status: "idle" });
     expect(stop).not.toHaveBeenCalled();
     expect(discardBuild).toHaveBeenCalledOnce();
   });
