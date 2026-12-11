@@ -60,6 +60,7 @@ export const InputGroup = React.forwardRef<HTMLInputElement, InputGroupProps>(
             size="sm"
             disabled={sendDisabled}
             data-testid={buttonTestId}
+            aria-label="Send"
             className={cn(
               "h-[var(--ui-button-height)] w-[var(--ui-button-height)] p-0 flex items-center justify-center transition-colors duration-150 rounded-none",
               sendDisabled

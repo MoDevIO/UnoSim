@@ -383,8 +383,9 @@ html, body {
 /* Controls (buttons, menu items, icon-only controls) should use the scaled control font and align vertically */
 /* .arduino-overlay is excluded: it is a full-board canvas button, not a UI control */
 /* .multiline-btn is excluded: a list entry with title and description, its height follows the content */
+/* [id$="-click"] is excluded: the pins and the reset button of the board SVG are shapes with role="button" */
 button:not(.arduino-overlay):not(.parser-message-btn):not(.multiline-btn):not([role="checkbox"]),
-[role="button"]:not(.arduino-overlay):not(.parser-message-btn):not(.multiline-btn):not([role="checkbox"]) {
+[role="button"]:not(.arduino-overlay):not(.parser-message-btn):not(.multiline-btn):not([id$="-click"]):not([role="checkbox"]) {
   font-size: var(--ui-role-font-size, var(--ui-control-font-size)) !important;
   line-height: var(--ui-role-line-height, var(--ui-button-height)) !important;
   height: var(--ui-button-height) !important;
@@ -624,4 +625,10 @@ button:not(.arduino-overlay):not(.parser-message-btn) > svg {
   .toolbar-icon-button-animation-error {
     animation: none;
   }
+}
+
+/* Keyboard focus on the pins and the reset button of the board overlay (WCAG 2.4.7) */
+.arduino-overlay [role="button"]:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
 }
