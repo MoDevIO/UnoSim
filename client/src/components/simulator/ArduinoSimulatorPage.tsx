@@ -1,4 +1,4 @@
-import { useArduinoSimulatorPage } from "@/hooks/useArduinoSimulatorPage";
+import { useArduinoSimulatorPage } from "@/components/simulator/useArduinoSimulatorPage";
 import { ArduinoSimulatorPageLayout } from "@/components/simulator/ArduinoSimulatorPageLayout";
 
 export default function ArduinoSimulatorPage() {

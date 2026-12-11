@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { TutorContentResult, TutorDialogTurn, TutorSupportState } from "@shared/tutor";
+import { parseApiError } from "@shared/api-error";
 import { registerTutorRoutes } from "../../server/routes/tutor.routes";
 import type { ResolvedTutorCourseContent } from "../../server/services/course-content/course-content-session";
 import type { TutorService } from "../../server/services/tutor/tutor-service";
@@ -366,8 +367,8 @@ function transcriptTurn(scope: TurnScope, extra: Partial<TutorQualityTranscriptT
 function technicalTurn(scope: TurnScope, response: { readonly status: number; readonly body: Body }, progressionBefore: string | undefined): TurnRecord {
   const { context } = scope;
   const kind = technicalKind(response.status, response.body, context.provider, context.options.maxCalls);
-  const retryAfter = (response.body.error as { retryAfter?: unknown } | undefined)?.retryAfter;
-  const technicalError = { kind, name: "HttpReplayError", ...(typeof retryAfter === "number" ? { retryAfterSeconds: retryAfter } : {}) };
+  const retryAfterSeconds = parseApiError(response.body)?.retryAfterSeconds;
+  const technicalError = { kind, name: "HttpReplayError", ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }) };
   addCheck(scope.checks, "final-tutor-response-present", false, kind);
   const modelsPresent = rawTurnChecks(scope, response.body);
   const state = context.content?.progressionState;

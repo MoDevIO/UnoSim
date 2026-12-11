@@ -336,7 +336,7 @@ Aktuelle Coverage-Werte je Datei stehen in SonarQube bzw. in `coverage/` nach `n
 | `server/routes/simulation.ws.ts` | ~55% | >70% | WebSocket-Lifecycle |
 | `server/services/arduino-compiler.ts` | ~60% | >75% | Compiler-Logik |
 | `server/services/sandbox/execution-manager.ts` | ~45% | >70% | Sandbox-Ausführung |
-| `client/src/hooks/useArduinoSimulatorPage.tsx` | ~50% | >75% | ViewModel-Komposition |
+| `client/src/components/simulator/useArduinoSimulatorPage.tsx` | ~50% | >75% | ViewModel-Komposition |
 
 **Aktueller Coverage-Hinweis:** Die extrahierten Hooks liegen bei mindestens 94,0%
 Statement-Coverage; der Orchestrator liegt bei 85,5%. Die Größenabweichungen

@@ -4,7 +4,7 @@ import {
   delegateParsedLineToStreamHandler,
   handleStderrFallbackData,
 } from "../../../../server/services/sandbox/execution-phases/stream-phase";
-import type { ExecutionState } from "../../../../server/services/sandbox/execution-manager";
+import type { ExecutionState } from "../../../../server/services/sandbox/execution-state";
 import type { ParsedStderrOutput } from "../../../../server/services/arduino-output-parser";
 
 const createBaseState = (): ExecutionState => ({

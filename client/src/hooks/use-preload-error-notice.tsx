@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 
 /**
@@ -15,7 +14,7 @@ export function usePreloadErrorNotice(): void {
       toast({
         title: "A new version of UnoSim is available",
         description: "Download your files, then reload the page.",
-        action: <ToastAction altText="Reload the page" onClick={() => globalThis.location.reload()}>Reload</ToastAction>,
+        action: { label: "Reload", altText: "Reload the page", onClick: () => globalThis.location.reload() },
       });
     };
     globalThis.addEventListener("vite:preloadError", onPreloadError);

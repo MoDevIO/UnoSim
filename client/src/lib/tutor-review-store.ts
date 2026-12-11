@@ -1,4 +1,5 @@
 import { z } from "@shared/zod";
+import { parseApiError } from "@shared/api-error";
 import { tutorUmlProposalSchema } from "@shared/tutor-uml";
 import { boardIdSchema } from "@shared/boards";
 import { INPUT_LIMITS } from "@shared/input-limits";
@@ -574,11 +575,11 @@ export function receiveTutorReviewResponse(handle: TutorReviewHandle | undefined
   const body = asRecord(input.body);
   const response = input.ok ? responseRecord(body, run, credential) : undefined;
   const server = step.kind === "models" ? undefined : serverRecord(input.review, step, input.serverAvailable, run, credential);
-  const error = asRecord(body.error);
+  const errorCode = parseApiError(input.body)?.code;
   const failure = input.ok ? undefined : {
     ...(input.httpStatus === undefined ? {} : { httpStatus: input.httpStatus }),
     // Error codes are server text, not a closed enumeration here, so they are redacted like free content.
-    ...(typeof error.code === "string" && /^[A-Z_]{1,64}$/.test(error.code) ? { code: redactedText(error.code, 64, run, credential) } : {}),
+    ...(errorCode !== undefined && /^[A-Z_]{1,64}$/.test(errorCode) ? { code: redactedText(errorCode, 64, run, credential) } : {}),
   };
   const addition = { response, server, failure };
   if (!reserve(run, estimate(addition))) {

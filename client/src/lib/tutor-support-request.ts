@@ -3,7 +3,7 @@ import { tutorCoreStrings } from "./tutor-core-strings";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, tutorDiagnosticFetch } from "./tutor-diagnostics";
 import { tutorSupportResponseSchema, type TutorSupportResponse } from "@shared/tutor-support";
 import type { TutorResponse } from "@shared/tutor";
-import type { TutorTranscriptContent } from "@/hooks/use-tutor";
+import type { TutorTranscriptContent } from "@/types/tutor-transcript";
 
 /**
  * Sends one support action (`POST /api/tutor/support`, LearningQuestions 9.1) and checks the response.

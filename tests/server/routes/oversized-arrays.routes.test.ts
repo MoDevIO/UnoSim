@@ -53,8 +53,8 @@ describe("oversized arrays of invalid elements in requests", () => {
     const libraries = await post("/api/compile", jsonWithArray('"code":"x",', "libraries", "1"));
     const headers = await post("/api/compile", jsonWithArray('"code":"x",', "headers", "{}"));
 
-    expect(libraries).toEqual({ status: 400, body: { error: "Invalid compile request" } });
-    expect(headers).toEqual({ status: 400, body: { error: "Invalid compile request" } });
+    expect(libraries).toEqual({ status: 400, body: { error: { code: "BAD_REQUEST", message: "Invalid compile request" } } });
+    expect(headers).toEqual({ status: 400, body: { error: { code: "BAD_REQUEST", message: "Invalid compile request" } } });
     expect(compile).not.toHaveBeenCalled();
   });
 

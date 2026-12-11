@@ -68,8 +68,8 @@ Der gewählte Scale-Faktor MUSS im localStorage unter dem Key `unoFontScale` ges
 **CSS-Variable**  
 Die CSS-Variable `--ui-font-scale` MUSS mit dem gewählten Scale-Faktor aktualisiert werden.
 
-**Event Dispatch**  
-Nach jeder Änderung MUSS ein `uiFontScaleChange` Custom Event gefeuert werden.
+**Benachrichtigung**  
+Nach jeder Änderung MÜSSEN alle Abonnenten des Einstellungs-Stores (`client/src/lib/settings-store.ts`) benachrichtigt werden; ein eigenes Custom Event gibt es nicht.
 
 ---
 
@@ -171,7 +171,7 @@ Die Schriftgröße wird aktuell NICHT über React Context oder Redux verwaltet, 
 
 - localStorage (`unoFontScale`)
 - CSS-Variable (`--ui-font-scale`)
-- Custom Event (`uiFontScaleChange`)
+- den Einstellungs-Store (`client/src/lib/settings-store.ts`), der Abonnenten benachrichtigt
 
 **Begründung**  
 Dieser Ansatz ist ausreichend, da CSS-Variablen global wirken und keine React-Re-Renders erforderlich sind.
@@ -228,7 +228,7 @@ Dieser Abschnitt bleibt als historische Umsetzungsnotiz erhalten. Er ist kein ak
 - Globalen `keydown` Event-Handler implementieren
 - Logik für Erhöhen/Verringern der Scale-Stufe
 - localStorage-Update und CSS-Variable-Update
-- Event-Dispatch `uiFontScaleChange`
+- Schreiben über den Einstellungs-Store (benachrichtigt die Abonnenten)
 - Browser-Zoom-Verhinderung via `preventDefault()`
 
 ### Phase 2: UI-Verbesserung (Priority: MEDIUM)
@@ -478,7 +478,7 @@ Die Funktion gilt als abgeschlossen, wenn:
 - Die Schriftgröße überall in der Anwendung einheitlich über `--ui-font-scale` angewendet wird
 - Die gewählte Einstellung über Seiten-Reloads hinweg aus localStorage wiederhergestellt wird
 - Browser-Standard-Zoom durch die Tastenkürzel verhindert wird
-- Ein `uiFontScaleChange` Event bei jeder Änderung gefeuert wird
+- Jede Änderung die Abonnenten des Einstellungs-Stores benachrichtigt
 
 **Nachweis-Anforderungen (KRITISCH):**
 - Das Python-Messskript (`measure_font_sizes.py`) wurde erstellt und läuft fehlerfrei

@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { sendApiError } from "../http/send-api-error";
 
 interface TestResetApi {
   stopAllRunnersAndNotify: () => Promise<{
@@ -55,7 +56,7 @@ export function registerTestResetRoute(
       });
     } catch (error) {
       options.logger.error(`[Test Reset] Error during reset: ${error}`);
-      res.status(500).json({ error: "Reset failed", message: String(error) });
+      sendApiError(res, 500, "INTERNAL", `Reset failed: ${String(error)}`);
     }
   });
 }

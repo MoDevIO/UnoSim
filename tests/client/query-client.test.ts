@@ -61,6 +61,18 @@ describe("queryClient / apiRequest", () => {
       await expect(apiRequest("GET", "/api/missing")).rejects.toThrow("404: Resource not found");
     });
 
+    it("shows the message of an API error envelope", async () => {
+      const mockResponse = {
+        ok: false,
+        status: 429,
+        statusText: "Too Many Requests",
+        text: vi.fn(() => Promise.resolve(JSON.stringify({ error: { code: "RATE_LIMITED", message: "Slow down", retryAfterSeconds: 3 } }))),
+      };
+      fetchMock.mockResolvedValue(mockResponse);
+
+      await expect(apiRequest("POST", "/api/compile")).rejects.toThrow("429: Slow down");
+    });
+
     it("uses statusText when response body is empty", async () => {
       const mockResponse = {
         ok: false,

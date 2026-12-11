@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useExternalApi } from "@/hooks/use-external-api";
-import { useArduinoSimulatorPage } from "@/hooks/useArduinoSimulatorPage";
+import { useArduinoSimulatorPage } from "@/components/simulator/useArduinoSimulatorPage";
 
 const noop = vi.fn();
 
@@ -223,7 +223,7 @@ vi.mock("@/hooks/useSimulatorFileSystem", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useSimulatorUIState", () => ({
+vi.mock("@/components/simulator/useSimulatorUIState", () => ({
   useSimulatorUIState: () => ({
     outputPanelRef: { current: null },
     compilationPanelSize: 0,

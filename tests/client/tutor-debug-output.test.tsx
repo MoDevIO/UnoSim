@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DebugOutput } from "@/components/features/debug-output";
 import { filterDebugMessages, formatDebugMessages } from "@/lib/debug-messages";
-import type { DebugMessage } from "@/hooks/use-debug-console";
+import type { DebugMessage } from "@/types/debug-message";
 
 const traceId = "11111111-1111-4111-8111-111111111111";
 const messages: DebugMessage[] = Array.from({ length: 180 }, (_, index) => ({

@@ -1,4 +1,4 @@
-import type { DebugMessage } from "@/hooks/use-debug-console";
+import type { DebugMessage } from "@/types/debug-message";
 
 // The lazy runtime installs the decoder before emitting any event.
 let decode: ((value: unknown) => DebugMessage | undefined) | undefined;

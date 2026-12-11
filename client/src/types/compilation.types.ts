@@ -13,3 +13,6 @@ export type CompilationResultType = "success" | "error" | null;
 
 /** Active tab in the output panel. */
 export type OutputTab = "compiler" | "messages" | "registry" | "debug";
+
+/** Phase of the compile sandbox (Docker/GCC) shown in the toolbar. */
+export type DockerGccPhase = "idle" | "queued" | "active";

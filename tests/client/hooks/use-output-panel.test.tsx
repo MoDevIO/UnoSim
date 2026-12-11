@@ -3,6 +3,8 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { useOutputPanel } from "../../../client/src/hooks/use-output-panel";
 import type { ParserMessage } from "../../../shared/schema";
 import type { ImperativePanelHandle } from "react-resizable-panels";
+import { writeSetting } from "@/lib/settings-store";
+import { UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 
 // Tests only need a few methods of the panel handle; the hook calls nothing else.
 const asPanelHandle = (handle: Partial<ImperativePanelHandle>) => handle as ImperativePanelHandle;
@@ -464,7 +466,7 @@ describe("useOutputPanel", () => {
     expect(result.current.enforceOutputPanelFloor).toBeDefined();
   });
 
-  it("should handle uiFontScaleChange event on window", () => {
+  it("should handle a font scale written through the settings store", () => {
     const { result } = renderHook(() =>
       useHookHelper({ ...defaultProps, stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true } }),
     );
@@ -473,7 +475,7 @@ describe("useOutputPanel", () => {
     result.current.outputPanelRef.current = asPanelHandle({ resize: mockResize });
 
     act(() => {
-      globalThis.dispatchEvent(new Event("uiFontScaleChange"));
+      writeSetting(UI_FONT_SCALE_SETTING, 1.25);
       vi.runAllTimers();
     });
 
@@ -481,7 +483,7 @@ describe("useOutputPanel", () => {
     expect(result.current.enforceOutputPanelFloor).toBeDefined();
   });
 
-  it("should handle uiFontScaleChange event on document", () => {
+  it("should handle a font scale changed in another tab", () => {
     const { result } = renderHook(() =>
       useHookHelper({ ...defaultProps, stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true } }),
     );
@@ -490,7 +492,7 @@ describe("useOutputPanel", () => {
     result.current.outputPanelRef.current = asPanelHandle({ resize: mockResize });
 
     act(() => {
-      document.dispatchEvent(new Event("uiFontScaleChange"));
+      globalThis.dispatchEvent(new StorageEvent("storage", { key: "unoFontScale" }));
       vi.runAllTimers();
     });
 
@@ -508,8 +510,8 @@ describe("useOutputPanel", () => {
     unmount();
 
     expect(removeEventListenerSpy).toHaveBeenCalledWith("resize", expect.any(Function));
-    expect(removeEventListenerSpy).toHaveBeenCalledWith("uiFontScaleChange", expect.any(Function));
-    expect(docRemoveListenerSpy).toHaveBeenCalledWith("uiFontScaleChange", expect.any(Function));
+    expect(removeEventListenerSpy).toHaveBeenCalledWith("storage", expect.any(Function));
+    expect(docRemoveListenerSpy).toHaveBeenCalledWith("showCompileOutputChange", expect.any(Function));
   });
 
   it("should cleanup showCompileOutputChange listener on unmount", () => {
@@ -875,7 +877,7 @@ describe("useOutputPanel", () => {
     enforceFloorSpy.mockRestore();
   });
 
-  it("should call enforceOutputPanelFloor on uiFontScaleChange event", () => {
+  it("should call enforceOutputPanelFloor on a font scale change", () => {
     renderHook(() => useHookHelper({
       ...defaultProps,
       stateHandlers: { ...defaultProps.stateHandlers, showCompilationOutput: true },
@@ -884,8 +886,7 @@ describe("useOutputPanel", () => {
     // Should not throw when dispatching font scale change event
     expect(() => {
       act(() => {
-        globalThis.dispatchEvent(new Event("uiFontScaleChange"));
-        document.dispatchEvent(new Event("uiFontScaleChange"));
+        writeSetting(UI_FONT_SCALE_SETTING, 1.5);
         vi.runAllTimers();
       });
     }).not.toThrow();
@@ -905,13 +906,9 @@ describe("useOutputPanel", () => {
       expect.any(Function),
     );
 
-    // Should remove font scale change listeners
+    // Should remove the font scale subscription (its listener for other tabs)
     expect(removeEventListenerSpy).toHaveBeenCalledWith(
-      "uiFontScaleChange",
-      expect.any(Function),
-    );
-    expect(docRemoveListenerSpy).toHaveBeenCalledWith(
-      "uiFontScaleChange",
+      "storage",
       expect.any(Function),
     );
 

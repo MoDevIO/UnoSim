@@ -11,7 +11,7 @@ import { X } from "lucide-react";
 import clsx from "clsx";
 import type { ParserMessage, IOPinRecord } from "@shared/schema";
 import { pinModeToString } from "@shared/utils/arduino-utils";
-import type { DebugMessage } from "@/hooks/use-debug-console";
+import type { DebugMessage } from "@/types/debug-message";
 import type { OutputTab } from "@/types/compilation.types";
 import type { SourceNavigationTarget } from "@/types/source-navigation";
 import { TabBar } from "@/components/ui/tab-bar";

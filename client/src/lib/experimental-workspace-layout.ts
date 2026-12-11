@@ -1,6 +1,5 @@
 export const EXPERIMENTAL_WORKSPACE_LAYOUT_KEY = "unoExperimentalWorkspaceLayout";
 export const EXPERIMENTAL_WORKSPACE_COLUMNS_KEY = "unoExperimentalWorkspaceColumns";
-export const EXPERIMENTAL_WORKSPACE_LAYOUT_CHANGE_EVENT = "experimentalWorkspaceLayoutChange";
 export const DEFAULT_EXPERIMENTAL_WORKSPACE_LAYOUT = false;
 
 export type WorkspaceColumn = "code" | "simulation" | "tutor";

@@ -3,8 +3,8 @@ import ReactDOM from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Cpu, Wrench, Terminal, Monitor, GraduationCap } from "lucide-react";
 import clsx from "clsx";
+import type { MobilePanel } from "@/types/mobile-panel";
 
-export type MobilePanel = "code" | "compile" | "serial" | "board" | "tutor";
 
 interface MobileLayoutProps {
   readonly isMobile: boolean;

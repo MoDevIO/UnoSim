@@ -15,7 +15,7 @@ describe("SANDBOX_CONFIG – env-var resource limits", () => {
     process.env.SANDBOX_MEMORY_MB = "128";
     vi.resetModules();
     const { SANDBOX_CONFIG } = await import(
-      "../../../server/services/sandbox/execution-manager"
+      "../../../server/services/sandbox/execution-state"
     );
     expect(SANDBOX_CONFIG.maxMemoryMB).toBe(128);
   });
@@ -24,7 +24,7 @@ describe("SANDBOX_CONFIG – env-var resource limits", () => {
     process.env.SANDBOX_CPU_LIMIT = "0.25";
     vi.resetModules();
     const { SANDBOX_CONFIG } = await import(
-      "../../../server/services/sandbox/execution-manager"
+      "../../../server/services/sandbox/execution-state"
     );
     expect(SANDBOX_CONFIG.cpuLimit).toBe("0.25");
   });
@@ -32,7 +32,7 @@ describe("SANDBOX_CONFIG – env-var resource limits", () => {
   it("falls back to default 256 MB when SANDBOX_MEMORY_MB not set", async () => {
     vi.resetModules();
     const { SANDBOX_CONFIG } = await import(
-      "../../../server/services/sandbox/execution-manager"
+      "../../../server/services/sandbox/execution-state"
     );
     // 256 MB is the safe default for CI (Linux cgroup v2 hard-kills g++/cc1plus at 64 MB).
     // Production overrides this via SANDBOX_MEMORY_MB in docker-compose.yml.
@@ -42,7 +42,7 @@ describe("SANDBOX_CONFIG – env-var resource limits", () => {
   it("falls back to default 0.25 CPU when SANDBOX_CPU_LIMIT not set", async () => {
     vi.resetModules();
     const { SANDBOX_CONFIG } = await import(
-      "../../../server/services/sandbox/execution-manager"
+      "../../../server/services/sandbox/execution-state"
     );
     expect(SANDBOX_CONFIG.cpuLimit).toBe("0.25");
   });

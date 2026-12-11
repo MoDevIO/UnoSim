@@ -5,12 +5,10 @@ import { config } from "../../config";
 import { ExamplesLoadController } from "./examples-load-controller";
 import { CourseContentLoader, type LoadedCourseContentSnapshot } from "../course-content/course-content-loader";
 import { githubApiBudget } from "./github-api-budget";
+import type { TextFetcher, TextFetchOptions } from "./text-fetcher";
 
 export type LoadedRevisionSnapshot = LoadedCourseContentSnapshot;
 
-export interface TextFetchOptions {
-  readonly representation?: "github-commit-sha";
-}
 
 export class ExamplesResponseTooLargeError extends Error {
   constructor() {
@@ -19,9 +17,6 @@ export class ExamplesResponseTooLargeError extends Error {
   }
 }
 
-export interface TextFetcher {
-  fetchText(url: URL, maxBytes: number, signal?: AbortSignal, options?: TextFetchOptions): Promise<string>;
-}
 
 export class SecureExamplesFetcher implements TextFetcher {
   constructor(private readonly controller?: ExamplesLoadController) {}

@@ -1,5 +1,6 @@
 import type { BoardId, RuntimeKind } from "./boards";
 import type { LibraryPackage } from "./library-catalog-schema";
+import type { CompatibilityStatement, CompatibilityStatus } from "./library-compatibility";
 import type { LibraryRequirement } from "./library-requirements";
 import { maskCommentsPreservingLines, resolveIncludePath, type SourceProject } from "./source-project";
 
@@ -11,20 +12,11 @@ import { maskCommentsPreservingLines, resolveIncludePath, type SourceProject } f
  */
 
 export {
-  libraryNameSchema,
-  libraryRequirementSchema,
   type LibraryRequirement,
-  libraryVersionSchema,
   projectLibrariesSchema,
 } from "./library-requirements";
 
-export const COMPATIBILITY_STATUSES = ["verified", "untested", "unsupported"] as const;
-export type CompatibilityStatus = (typeof COMPATIBILITY_STATUSES)[number];
-
-export interface CompatibilityStatement {
-  readonly status: CompatibilityStatus;
-  readonly reason?: string;
-}
+export type { CompatibilityStatement } from "./library-compatibility";
 
 export type { LibraryCatalogResponse, LibraryPackage, OfferedLibraryPackage } from "./library-catalog-schema";
 

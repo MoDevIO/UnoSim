@@ -1,5 +1,6 @@
 import { analogChannelPin } from "@/lib/active-board";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { PIN_MONITOR_VISIBLE_SETTING, useSetting } from "@/lib/settings-store";
 import type { PinMode } from "@shared/types/arduino.types";
 
 interface UsePinStateParams {
@@ -19,32 +20,8 @@ export function usePinState({ resetPinStates }: UsePinStateParams) {
   // Pins that have a detected pinMode(...) declaration which conflicts with analogRead usage
   const [pendingPinConflicts, setPendingPinConflicts] = useState<number[]>([]);
 
-  // Pin Monitor visibility state (persisted to localStorage)
-  const [pinMonitorVisible, setPinMonitorVisible] = useState<boolean>(() => {
-    try {
-      return globalThis.localStorage.getItem("unoPinMonitorVisible") === "1";
-    } catch {
-      return false; // Hidden by default
-    }
-  });
-
-  // Listen for pin monitor visibility change events from settings dialog
-  useEffect(() => {
-    type BoolDetailEvent = CustomEvent<{ value: boolean }>;
-
-    const handler = (ev: BoolDetailEvent) => {
-      try {
-        const newValue = Boolean(ev?.detail?.value);
-        setPinMonitorVisible(newValue);
-      } catch {
-        // ignore
-      }
-    };
-
-    document.addEventListener("pinMonitorVisibleChange", handler as EventListener);
-    return () =>
-      document.removeEventListener("pinMonitorVisibleChange", handler as EventListener);
-  }, []);
+  // Pin Monitor visibility, chosen in the settings dialog
+  const pinMonitorVisible = useSetting(PIN_MONITOR_VISIBLE_SETTING);
 
   // Centralized helper to reset UI pin-related state. Pass { keepDetected: true }
   // to preserve detected pinMode declarations and pending conflicts when desired.
@@ -80,7 +57,6 @@ export function usePinState({ resetPinStates }: UsePinStateParams) {
     pendingPinConflicts,
     setPendingPinConflicts,
     pinMonitorVisible,
-    setPinMonitorVisible,
     resetPinUI,
     pinToNumber,
   };

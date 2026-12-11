@@ -1,17 +1,16 @@
 import { TUTOR_UML_PROFILE } from "@shared/tutor-uml-profile";
+import { parseApiError } from "@shared/api-error";
 import { boundTutorUmlResponse, normalizeTutorUmlPayload } from "@/lib/tutor-uml-image";
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
 import { tutorLanguageRequestField } from "@/lib/tutor-language";
 import { tutorCoreStrings } from "@/lib/tutor-core-strings";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, reportTutorGraphic, reportTutorReviewAction, reportTutorReviewRatingSummary, reportTutorReviewReset, setTutorDiagnosticsAvailable, tutorDiagnosticFetch, tutorRequestTrace } from "@/lib/tutor-diagnostics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { TutorTranscriptContent, TutorTranscriptEntry } from "@/types/tutor-transcript";
 import {
   type TutorDialogTurn,
   calculateNextTutorDifficulty,
   clampTutorDifficulty,
-  TUTOR_CONFIGURED_DIFFICULTY_STORAGE_KEY,
-  TUTOR_DEFAULT_DIFFICULTY,
-  tutorDifficultySchema,
   tutorModelsResponseSchema,
   tutorResponseSchema,
   type TutorAnswerRating,
@@ -23,12 +22,12 @@ import {
   type TutorSupportState,
 } from "@shared/tutor";
 import type { BoardId } from "@shared/boards";
-import type { TutorReferenceView } from "@shared/tutor-support";
 import { INPUT_LIMITS } from "@shared/input-limits";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { refreshExternalExamplesCatalog, resolveTutorCourseContent, useExternalExamples } from "@/lib/external-examples";
 import { useTutorStartAspects, type TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { readSetting, TUTOR_DIFFICULTY_SETTING, writeSetting } from "@/lib/settings-store";
 
 interface TutorConfig {
   readonly provider: string;
@@ -123,15 +122,6 @@ type TutorFailedRequest = (
 export type TutorFailedRequestKind = TutorFailedRequest["kind"];
 
 /** One entry of what the learner sees, in the order it happened. */
-export type TutorTranscriptContent =
-  | { readonly kind: "turn"; readonly turn: TutorDialogTurn; readonly assisted?: true }
-  | { readonly kind: "clarification"; readonly question: string; readonly text: string; readonly learnerText?: string }
-  | { readonly kind: "hint"; readonly question: string; readonly text: string; readonly learnerText?: string }
-  | { readonly kind: "reference"; readonly question: string; readonly reference: TutorReferenceView }
-  | { readonly kind: "skip"; readonly question: string };
-
-/** A transcript entry with the id the view uses as its key. */
-export type TutorTranscriptEntry = TutorTranscriptContent & { readonly id: string };
 
 const withEntryId = (entry: TutorTranscriptContent): TutorTranscriptEntry => ({ ...entry, id: globalThis.crypto.randomUUID() });
 
@@ -176,18 +166,7 @@ function getErrorMessage(body: unknown): string {
 }
 
 function getErrorCode(body: unknown): string | undefined {
-  if (
-    typeof body === "object" &&
-    body !== null &&
-    "error" in body &&
-    typeof body.error === "object" &&
-    body.error !== null &&
-    "code" in body.error &&
-    typeof body.error.code === "string"
-  ) {
-    return body.error.code;
-  }
-  return undefined;
+  return parseApiError(body)?.code;
 }
 
 function getTutorFailure(body: unknown): Error {
@@ -372,25 +351,6 @@ async function postDialogAnswer(body: Record<string, unknown>, signal: AbortSign
   return { data: parsed.data };
 }
 
-function readConfiguredDifficulty(): TutorDifficulty {
-  try {
-    const stored = globalThis.localStorage?.getItem(TUTOR_CONFIGURED_DIFFICULTY_STORAGE_KEY);
-    if (stored === null || stored === undefined) return TUTOR_DEFAULT_DIFFICULTY;
-    const parsed = tutorDifficultySchema.safeParse(Number(stored));
-    return parsed.success ? parsed.data : TUTOR_DEFAULT_DIFFICULTY;
-  } catch {
-    return TUTOR_DEFAULT_DIFFICULTY;
-  }
-}
-
-function persistConfiguredDifficulty(value: TutorDifficulty): void {
-  try {
-    globalThis.localStorage?.setItem(TUTOR_CONFIGURED_DIFFICULTY_STORAGE_KEY, String(value));
-  } catch {
-    // Browser storage can be unavailable in private/restricted contexts.
-  }
-}
-
 export function useTutor(
   capabilities: ServerCapabilities = getServerCapabilities(true),
 ): TutorPanelState {
@@ -408,7 +368,7 @@ export function useTutor(
   const [credential, setCredential] = useState("");
   const [selectedModel, setSelectedModel] = useState("auto");
   const [lastUsedModel, setLastUsedModel] = useState<string | null>(null);
-  const [configuredDifficulty, setConfiguredDifficulty] = useState<TutorDifficulty>(readConfiguredDifficulty);
+  const [configuredDifficulty, setConfiguredDifficulty] = useState<TutorDifficulty>(() => readSetting(TUTOR_DIFFICULTY_SETTING));
   const [effectiveDifficulty, setEffectiveDifficulty] = useState<TutorDifficulty>(() => configuredDifficulty);
   const [availableModels, setAvailableModels] = useState<readonly string[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
@@ -850,7 +810,7 @@ export function useTutor(
   const updateConfiguredDifficulty = useCallback((value: number) => {
     const nextDifficulty = clampTutorDifficulty(value);
     setConfiguredDifficulty(nextDifficulty);
-    persistConfiguredDifficulty(nextDifficulty);
+    writeSetting(TUTOR_DIFFICULTY_SETTING, nextDifficulty);
     if (history.length === 0 && question === null) setEffectiveDifficulty(nextDifficulty);
   }, [history.length, question]);
 

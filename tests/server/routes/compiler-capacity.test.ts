@@ -35,7 +35,7 @@ describe("/api/compile at compile capacity", () => {
 
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("5");
-    expect(await response.json()).toMatchObject({ error: { code: "SYSTEM_BUSY", retryAfter: 5 } });
+    expect(await response.json()).toMatchObject({ error: { code: "SYSTEM_BUSY", retryAfterSeconds: 5 } });
   });
 
   it("aborts the compile signal when the client closes the connection before the answer", async () => {

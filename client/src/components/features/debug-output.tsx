@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 import { Copy, LayoutGrid, Table, Trash2 } from "lucide-react";
 import { UnifiedScrollArea } from "@/components/ui/unified-scroll-area";
 import { ToolbarIconButton } from "@/components/ui/toolbar-icon-button";
-import type { DebugMessage } from "@/hooks/use-debug-console";
+import type { DebugMessage } from "@/types/debug-message";
 import { debugMessageContent, decodeDebugFilter, filterDebugMessages, formatDebugMessages, tutorMessageDetails, type DebugFilter } from "@/lib/debug-messages";
 import { DEBUG_FIELD_CLASS, DEBUG_PROTOCOL_CLASS, DEBUG_SENDER_BADGE_CLASS, DEBUG_SENDER_TEXT_CLASS } from "@/lib/data-colors";
 import { getStatusTextClass } from "@/lib/status-semantics";

@@ -2,6 +2,7 @@ import "@/lib/tutor-diagnostic-runtime";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { useDebugConsole } from "@/hooks/use-debug-console";
+import { DEBUG_MODE_SETTING, writeSetting } from "@/lib/settings-store";
 
 afterEach(() => localStorage.clear());
 const id = "11111111-1111-4111-8111-111111111111";
@@ -13,7 +14,7 @@ it("collects validated Tutor events only while Debug is enabled", () => {
   act(() => document.dispatchEvent(new CustomEvent("tutor-diagnostic", { detail: details })));
   expect(result.current.debugMessages).toHaveLength(1);
   expect(result.current.debugMessages[0]).toMatchObject({ category: "tutor", sender: "frontend", details });
-  act(() => document.dispatchEvent(new CustomEvent("debugModeChange", { detail: { value: false } })));
+  act(() => writeSetting(DEBUG_MODE_SETTING, false));
   act(() => document.dispatchEvent(new CustomEvent("tutor-diagnostic", { detail: { ...details, sequence: 2 } })));
   expect(result.current.debugMessages).toHaveLength(1);
 });

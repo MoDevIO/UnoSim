@@ -1,6 +1,22 @@
 import * as React from "react";
+import { readSetting, TOAST_DURATION_SETTING } from "@/lib/settings-store";
 
-import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
+/** A button in a toast, as data: the Toaster renders it (hooks stay below the UI components). */
+export interface ToastActionSpec {
+  readonly label: string;
+  /** What the button does, for screen readers. */
+  readonly altText: string;
+  readonly onClick: () => void;
+}
+
+/** The props of a toast the Toaster passes on to `Toast`. */
+interface ToastProps {
+  variant?: "default" | "destructive";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  duration?: number;
+  className?: string;
+}
 
 const TOAST_LIMIT = 1;
 // Default visible duration for toasts (ms)
@@ -26,7 +42,7 @@ type ToasterToast = ToastProps & {
   id: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
-  action?: ToastActionElement;
+  action?: ToastActionSpec;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- used via typeof in ActionType
@@ -177,23 +193,8 @@ function toast({ ...props }: Toast) {
     });
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id });
 
-  // Allow overriding the default via localStorage (set by Settings dialog)
-  let duration = props.duration ?? DEFAULT_TOAST_DURATION;
-  try {
-    if (globalThis.window !== undefined) {
-      const stored = globalThis.localStorage.getItem("unoToastDuration");
-      if (stored !== null) {
-        if (stored === "infinite") {
-          duration = Infinity;
-        } else {
-          const ms = Number.parseInt(stored, 10);
-          if (!Number.isNaN(ms)) duration = ms;
-        }
-      }
-    }
-  } catch {
-    // ignore localStorage errors
-  }
+  // The duration chosen in the settings dialog overrides the toast's own one
+  const duration = readSetting(TOAST_DURATION_SETTING) ?? props.duration ?? DEFAULT_TOAST_DURATION;
 
   dispatch({
     type: "ADD_TOAST",

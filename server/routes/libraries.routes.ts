@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { sendApiError } from "../http/send-api-error";
 import { libraryCatalogResponse, type ProvidedLibrary } from "../services/libraries/library-service";
 
 type LibraryRouteDeps = {
@@ -29,7 +30,7 @@ export function registerLibraryRoutes(app: Express, deps: LibraryRouteDeps): voi
         })),
       });
     } catch {
-      res.status(500).json({ error: "Library catalog is not available" });
+      sendApiError(res, 500, "INTERNAL", "Library catalog is not available");
     }
   });
 }

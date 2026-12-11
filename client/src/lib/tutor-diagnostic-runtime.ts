@@ -1,8 +1,10 @@
 import { registerTutorDiagnosticDecoder } from "./tutor-diagnostic-events";
+import { DEBUG_MODE_SETTING, readSetting, subscribeSetting } from "./settings-store";
 import {
-  describeTutorDiagnostic, tutorDiagnosticEnvelopeSchema, tutorDiagnosticOperation, tutorDiagnosticEventSchema,
+  tutorDiagnosticEnvelopeSchema, tutorDiagnosticOperation, tutorDiagnosticEventSchema,
   type TutorDiagnosticData, type TutorDiagnosticEvent,
 } from "@shared/tutor-diagnostics";
+import { describeTutorDiagnostic } from "@shared/tutor-diagnostic-description";
 import { tutorDiagramType } from "@shared/tutor-mermaid-rules";
 import {
   abortTutorReviewStep, addTutorReviewEvent, addTutorReviewLocalStep, beginTutorReviewRequest, clearTutorReviewRuns,
@@ -35,9 +37,7 @@ interface BrowserContext {
 const responses = new WeakMap<object, BrowserContext>();
 const requests = new WeakMap<AbortSignal, BrowserContext>();
 let serverAvailable: boolean | undefined;
-const enabled = () => {
-  try { return globalThis.localStorage?.getItem("unoDebugMode") === "1"; } catch { return false; }
-};
+const enabled = () => readSetting(DEBUG_MODE_SETTING);
 export function setTutorDiagnosticsAvailable(value: boolean): void { serverAvailable = value; }
 
 function dispatch(event: TutorDiagnosticEvent): void {
@@ -47,11 +47,7 @@ function dispatch(event: TutorDiagnosticEvent): void {
 }
 
 // DEBUG off ends the review capture, also for requests still running; switching it on begins a new run.
-if (typeof document !== "undefined") {
-  document.addEventListener("debugModeChange", (event) => {
-    setTutorReviewCaptureEnabled(Boolean((event as CustomEvent<{ value?: boolean }>).detail?.value));
-  });
-}
+subscribeSetting(DEBUG_MODE_SETTING, setTutorReviewCaptureEnabled);
 
 const REVIEW_ENDPOINT = { question: "question", answer: "dialog", support: "support", models: "models" } as const;
 /** A request started before the last Clear or DEBUG off/on must not bring its events back. */

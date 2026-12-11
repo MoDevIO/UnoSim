@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { sendApiError } from "../http/send-api-error";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** Fetch metadata values a page of this origin or the user itself produces. */
@@ -19,12 +20,12 @@ export function guardApiMutations(req: Request, res: Response, next: NextFunctio
   }
   const fetchSite = req.get("sec-fetch-site");
   if (fetchSite !== undefined && !ALLOWED_FETCH_SITES.has(fetchSite)) {
-    res.status(403).json({ error: "Cross-site API requests are not allowed" });
+    sendApiError(res, 403, "FORBIDDEN", "Cross-site API requests are not allowed");
     return;
   }
   // `req.is` is null without a body and false for any other media type; an empty body carries no data.
   if (!hasEmptyBody(req) && req.is("application/json") === false) {
-    res.status(415).json({ error: "API requests must be sent as application/json" });
+    sendApiError(res, 415, "UNSUPPORTED_MEDIA_TYPE", "API requests must be sent as application/json");
     return;
   }
   next();
