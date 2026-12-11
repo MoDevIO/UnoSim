@@ -15,7 +15,7 @@
  * pool, which was misleading.
  */
 
-import { CompilationWorkerPool, CompileCapacityError, getCompilationPool } from "./compilation-worker-pool";
+import { CompilationWorkerPool, CompileAbortedError, CompileCapacityError, getCompilationPool } from "./compilation-worker-pool";
 import { ArduinoCompiler } from "./arduino-compiler";
 import type { CompileRequestOptions } from "./arduino-compiler";
 import type { CompilationResult } from "@shared/compilation-result";
@@ -67,11 +67,12 @@ export class CompilerWithFallback {
     headers?: Array<{ name: string; content: string }>,
     tempRoot?: string,
     options?: CompileRequestOptions,
+    signal?: AbortSignal,
   ): Promise<CompilationResult> {
     if (this.usePool && this.pool) {
       try {
         const task: CompileRequestPayload = { code, headers, tempRoot, ...options };
-        return await this.pool.compile(task);
+        return await this.pool.compile(task, signal);
       } catch (error) {
         if (this.isPoolFailureFinal(error)) throw error;
         // The workers are unavailable: the direct compiler is the expected fallback.
@@ -95,7 +96,7 @@ export class CompilerWithFallback {
    * workers. A failing compile in a working pool would bypass the worker isolation if it ran again.
    */
   private isPoolFailureFinal(error: unknown): boolean {
-    return error instanceof CompileCapacityError || Boolean(this.pool?.isOperational());
+    return error instanceof CompileCapacityError || error instanceof CompileAbortedError || Boolean(this.pool?.isOperational());
   }
 
   private async compileDirectWithMetrics(

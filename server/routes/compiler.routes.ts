@@ -13,7 +13,7 @@ import { config } from "../config";
 import type { RequestIdentity } from "../security/access-control";
 import type { RateLimitResult } from "../services/rate-limiter";
 import { operationError, SYSTEM_BUSY_MESSAGE } from "@shared/operation-errors";
-import { CompileCapacityError } from "../services/compilation-worker-pool";
+import { CompileAbortedError, CompileCapacityError } from "../services/compilation-worker-pool";
 import { safeErrorLogMetadata } from "../services/safe-error-log-metadata";
 import { type ProvidedLibrary, resolveCompileLibraries } from "../services/libraries/library-service";
 
@@ -21,7 +21,7 @@ type CompilerHeader = { name: string; content: string };
 
 type CompilerDeps = {
   compiler: {
-    compile: (code: string, headers?: CompilerHeader[], tempRoot?: string, options?: CompileRequestOptions) => Promise<CompilationResult>;
+    compile: (code: string, headers?: CompilerHeader[], tempRoot?: string, options?: CompileRequestOptions, signal?: AbortSignal) => Promise<CompilationResult>;
     tracksCompileMetrics?: boolean;
     /** Toolchain, libraries, options and artifact format the compiler checks its own cache under (plan E15). */
     buildEnvironmentId?: () => Promise<string>;
@@ -226,6 +226,11 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
 
   app.post("/api/compile", async (req, res) => {
     let compileStartTime: number | null = null;
+    // A client that disconnects before the answer cancels a compile that still waits for a worker.
+    const clientGone = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) clientGone.abort();
+    });
     try {
       if (!enforceCompileRateLimit(res, deps)) return;
 
@@ -265,6 +270,7 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
         headers,
         compileTempRoot,
         compileOptions,
+        clientGone.signal,
       );
 
       recordCompileMetricIfNeeded(compiler, compileStartTime, result);
@@ -279,6 +285,10 @@ export function registerCompilerRoutes(app: Express, deps: CompilerDeps) {
 
       res.json(clientResult);
     } catch (error) {
+      if (error instanceof CompileAbortedError || clientGone.signal.aborted) {
+        logger.info("[Compiler Route] Client closed the connection; compile cancelled");
+        return;
+      }
       if (error instanceof CompileCapacityError) {
         const retryAfter = 5;
         logger.warn(`[Compiler Route] Compile capacity exhausted: ${error.message}`);

@@ -211,6 +211,7 @@ describe("compiler.routes - /api/compile", () => {
       undefined,
       undefined,
       { fqbn: undefined, libraries: undefined },
+      expect.any(AbortSignal),
     );
   });
 
@@ -228,6 +229,7 @@ describe("compiler.routes - /api/compile", () => {
       headers,
       undefined,
       { fqbn: undefined, libraries: undefined, entryFile: "src/main.ino" },
+      expect.any(AbortSignal),
     );
   });
 
