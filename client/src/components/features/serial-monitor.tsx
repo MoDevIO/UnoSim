@@ -35,11 +35,15 @@ function createAudioContext(): AudioContext | null {
 const ROW_HEIGHT = 20; // Exact line height in pixels (matches Monaco editor: 14px font + 20px line-height)
 const OVERSCAN_COUNT = 10; // Extra lines above/below viewport for smooth scrolling
 const ENABLE_VIRTUAL_SCROLL = true; // Feature flag for virtual scrolling
-const ENABLE_RAF_BATCHING = typeof process !== 'undefined' && process.env.NODE_ENV !== 'test'; // Disable rAF in tests
+const ENABLE_RAF_BATCHING = import.meta.env.MODE !== "test"; // Disable rAF in tests
 
 // Simple ANSI escape code processor
 // NOTE: Backspace (\b) is handled separately in applyBackspaceAcrossLines for cross-line support
+/** Text without any of these characters needs none of the processing below. */
+const NEEDS_CONTROL_PROCESSING = /[\u001b\b\t\u0007\f\v]/;
+
 function processAnsiCodes(text: string): string {
+  if (!NEEDS_CONTROL_PROCESSING.test(text)) return text;
   const ESC = String.fromCodePoint(0x1b);
   const ESC_2J = `${ESC}[2J`;
   const ESC_H = `${ESC}[H`;
@@ -222,7 +226,7 @@ export function SerialMonitor({
   const [containerHeight, setContainerHeight] = useState(600); // Default height
   const rafIdRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const prevRenderedTextLengthRef = useRef(0);
+  const prevOutputRef = useRef<{ length: number; lastText: string }>({ length: 0, lastText: "" });
 
   const playBellSound = useCallback(() => {
     const audioCtx = audioCtxRef.current ?? createAudioContext();
@@ -259,17 +263,24 @@ export function SerialMonitor({
   }, []);
 
   useEffect(() => {
-    // Reconstruct the full rendered text from OutputLine[] to get an exact
-    // delta of new characters since the last render. This is necessary because
-    // \x07 can appear inside an already-counted line (same line count, text grew),
-    // which a length-based line-count comparison would silently miss.
-    const fullText = output.map((l) => l.text).join("\n");
-    const prevLength = prevRenderedTextLengthRef.current;
-    prevRenderedTextLengthRef.current = fullText.length;
+    // Only the text that arrived since the last render is searched for the bell. Output grows at its last
+    // line (see serial-line-model), so that is the grown part of the previous last line plus every line
+    // after it. \x07 can appear inside an already-counted line, which a line-count comparison would miss.
+    const previous = prevOutputRef.current;
+    prevOutputRef.current = { length: output.length, lastText: output.at(-1)?.text ?? "" };
 
-    const newText = fullText.length >= prevLength
-      ? fullText.slice(prevLength)
-      : fullText; // output was cleared
+    const previousLast = previous.length - 1;
+    const grewAtTheEnd =
+      previous.length > 0 &&
+      output.length >= previous.length &&
+      output[previousLast].text.startsWith(previous.lastText);
+    let newText: string;
+    if (grewAtTheEnd) {
+      newText = output[previousLast].text.slice(previous.lastText.length);
+      for (let index = previous.length; index < output.length; index++) newText += `\n${output[index].text}`;
+    } else {
+      newText = output.map((l) => l.text).join("\n"); // output was cleared or cut at the front
+    }
 
     if (newText.includes("\x07")) {
       playBellSound();

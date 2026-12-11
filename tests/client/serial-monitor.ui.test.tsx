@@ -152,6 +152,56 @@ describe("SerialMonitor UI", () => {
     expect(await screen.findByText("BellEnd")).not.toBeNull();
   });
 
+  it("rings the bell once per bell character, also when it arrives inside a growing line", () => {
+    const rings = vi.fn();
+    class FakeAudioContext {
+      state = "running";
+      currentTime = 0;
+      destination = {};
+      createOscillator() {
+        rings();
+        return { type: "", frequency: { value: 0 }, connect: vi.fn(), start: vi.fn(), stop: vi.fn(), onended: null };
+      }
+      createGain() {
+        return { gain: { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn() };
+      }
+      resume() {
+        return Promise.resolve();
+      }
+      close() {
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    try {
+      const props = { ...baseProps, showMonitor: true };
+      const { rerender } = render(<SerialMonitor {...props} output={[{ text: "first", complete: false }]} />);
+      expect(rings).not.toHaveBeenCalled();
+
+      // The bell arrives inside the line that is already shown.
+      rerender(<SerialMonitor {...props} output={[{ text: "first\x07", complete: false }]} />);
+      expect(rings).toHaveBeenCalledTimes(1);
+
+      // The same line grows: the old bell must not ring again.
+      rerender(<SerialMonitor {...props} output={[{ text: "first\x07 more", complete: false }]} />);
+      expect(rings).toHaveBeenCalledTimes(1);
+
+      // A bell in a new line rings.
+      rerender(
+        <SerialMonitor
+          {...props}
+          output={[
+            { text: "first\x07 more", complete: true },
+            { text: "\x07", complete: false },
+          ]}
+        />,
+      );
+      expect(rings).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("normalizes form feed to newline", async () => {
     render(
       <SerialMonitor
