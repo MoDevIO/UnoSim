@@ -56,8 +56,7 @@ COPY --from=builder /app/server/assets/tutor-uml/*.puml ./server/assets/tutor-um
 COPY package.json package-lock.json ./
 COPY packages/avr-emulator/package.json ./packages/avr-emulator/package.json
 RUN npm ci --omit=dev --legacy-peer-deps --ignore-scripts \
-    && chown -R node:node /app \
-    && usermod -aG root node
+    && chown -R node:node /app
 
 # Run as non-root user for production
 # node:slim already provides a 'node' user at UID 1000
