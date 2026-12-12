@@ -1,371 +1,412 @@
-# Tutor Quality – Stage 1: Deterministic Quality Foundation
+# Tutor-Qualität – Stufe 1: Deterministische Qualitätsgrundlage
 
-Status: normative for deterministic Tutor quality gates.
+Status: normativ für die deterministischen Tutor-Qualitäts-Gates.
 
-> Extension (2026-11-06): section 8 specifies the additional gates for
-> LearningQuestions 3.10; they are implemented as deterministic tests (listed in
-> section 8). The central TODO list is LearningQuestions section 21.
+> Erweiterung (2026-11-06): Abschnitt 8 spezifiziert die zusätzlichen Gates für
+> LearningQuestions 3.10; sie sind als deterministische Tests umgesetzt (aufgeführt
+> in Abschnitt 8). Die zentrale TODO-Liste ist LearningQuestions Abschnitt 21.
 
-## 1. Scope and quality model
+## 1. Geltungsbereich und Qualitätsmodell
 
-The Tutor's primary quality objective is learning support: each turn should help
-the learner build, test, or transfer an understanding of the current sketch.
-Stage 1 does not claim to measure that outcome directly. It establishes the
-deterministic preconditions without which a turn cannot be reliably
-learning-supportive.
+Das primäre Qualitätsziel des Tutors ist Lernunterstützung: Jeder Turn SOLL den
+Lernenden helfen, ein Verständnis des aktuellen Sketches aufzubauen, zu prüfen
+oder zu übertragen. Stufe 1 erhebt nicht den Anspruch, dieses Ergebnis direkt zu
+messen. Sie stellt die deterministischen Voraussetzungen her, ohne die ein Turn
+nicht verlässlich lernunterstützend sein kann.
 
-The Stage 1 proxy is **deterministic instructional integrity**:
+Der Stufe-1-Stellvertreter ist **deterministische didaktische Integrität**:
 
-- the selected Topic is activated by trusted facts from the current sketch;
-- Topic, Concept, Indicator, Question, Strategy, phase, revision, and session
-  state form one consistent application-owned plan;
-- the plan can reach mastery and the configured DEEPEN criterion without an
-  obvious content-exhaustion path;
-- a successful learner answer progresses to a distinct question or phase;
-- provider output cannot replace application-owned planning metadata;
-- invalid, repeated, multi-question, or complete-solution output is rejected or
-  repaired before state is committed.
+- das gewählte Topic wird durch vertrauenswürdige Fakten aus dem aktuellen
+  Sketch aktiviert;
+- Topic, Concept, Indicator, Question, Strategy, Phase, Revision und
+  Sitzungszustand bilden einen konsistenten, anwendungseigenen Plan;
+- der Plan kann Mastery und das konfigurierte DEEPEN-Kriterium erreichen, ohne
+  dass ein offensichtlicher Weg in die Inhaltserschöpfung besteht;
+- eine erfolgreiche Antwort der Lernenden führt zu einer anderen Frage oder
+  Phase;
+- die Ausgabe des Providers kann anwendungseigene Planungsmetadaten nicht
+  ersetzen;
+- ungültige, wiederholte, mehrere Fragen enthaltende oder eine vollständige
+  Lösung enthaltende Ausgaben werden abgelehnt oder repariert, bevor Zustand
+  committet wird.
 
-Passing these gates means "structurally capable of supporting learning", not
-"empirically proven to improve learning".
+Das Bestehen dieser Gates bedeutet „strukturell in der Lage, Lernen zu
+unterstützen“, nicht „empirisch nachgewiesen lernförderlich“.
 
-## 2. Trust boundaries
+## 2. Vertrauensgrenzen
 
-The existing trust boundaries remain authoritative:
+Die bestehenden Vertrauensgrenzen bleiben maßgeblich:
 
-- the Course Content schemas and loader validate repository-owned data;
-- the fact extractor and Topic matcher decide fact-based applicability;
-- the planner owns Topic, Concept, Indicator, Question, phase, Strategy, and
-  progression metadata;
-- the provider owns natural-language feedback and a proposed question only;
-- `TutorService` validates/repairs provider content, applies the plan, and
-  commits progression state only after the complete request succeeds.
+- die Course-Content-Schemas und der Loader validieren repository-eigene Daten;
+- der Fact-Extractor und der Topic-Matcher entscheiden über die faktenbasierte
+  Anwendbarkeit;
+- der Planner besitzt die Metadaten zu Topic, Concept, Indicator, Question,
+  Phase, Strategy und Progression;
+- der Provider besitzt ausschließlich das natürlichsprachliche Feedback und
+  eine vorgeschlagene Frage;
+- `TutorService` validiert/repariert Provider-Inhalte, wendet den Plan an und
+  committet den Progressionszustand erst, nachdem die gesamte Anfrage
+  erfolgreich war.
 
-With the aspect flow (section 9) the planner owns aspect, level, assignment and
-place, and the provider owns the wording of the question for that assignment.
+Beim Aspektfluss (Abschnitt 9) besitzt der Planner Aspekt, Stufe, Aufgabe und
+Stelle, und der Provider besitzt die Formulierung der Frage für diese Aufgabe.
 
-Provider-supplied planning metadata is untrusted and MUST NOT survive when it
-conflicts with application-owned planning or Strategy resolution. A real
-`TutorPlan` MAY replace provider question text deliberately. Transition and
-blocked outcomes MUST retain an already repaired provider question because they
-carry metadata but no replacement question.
+Vom Provider gelieferte Planungsmetadaten sind nicht vertrauenswürdig und
+DÜRFEN NICHT bestehen bleiben, wenn sie der anwendungseigenen Planung oder der
+Strategy-Auflösung widersprechen. Ein echter `TutorPlan` DARF die Fragetexte des
+Providers gezielt ersetzen. Transition- und Blocked-Ergebnisse MÜSSEN eine
+bereits reparierte Provider-Frage beibehalten, weil sie Metadaten, aber keine
+Ersatzfrage mitführen.
 
-## 3. Deterministic runtime invariants
+## 3. Deterministische Laufzeit-Invarianten
 
-The Stage 1 hard gate covers at least these invariants:
+Das Stufe-1-Hard-Gate deckt mindestens diese Invarianten ab:
 
-1. Topic, Strategy, phase, active Topic, and content revision are mutually
-   consistent and application-owned.
-2. Progression state is committed only after provider output and the complete
-   planning outcome have succeeded.
-3. A content revision change starts with revision-scoped progression state;
-   session state never leaks between Course Content sessions.
-4. Strict repetition never reuses a previously used Question ID. A Question ID
-   is used once the learner has answered it in the current Tutor session. The
-   application derives this from the session's progression evidence together
-   with the bounded dialog history, so a question that has left the dialog
-   window stays used, and the planner evaluates Concept mastery against all
-   session evidence. Relaxed repetition may still revisit a used question when
-   no unused applicable question remains.
-5. Exact and heuristically near question repetition is repaired where the
-   existing bounded similarity heuristic detects it.
-6. Transition and blocked metadata do not overwrite the repaired question.
-7. A real `TutorPlan` does overwrite provider question text and metadata.
-8. Questions and feedback containing a complete solution are rejected by the
-   existing bounded solution guard.
-9. Provider output exposes one primary question field. Deterministically clear
-   multi-question output (more than one question mark) is invalid. This is a
-   syntax invariant, not a semantic judgment of question quality.
-10. A question the application puts in place of the provider's question (a Topic
-    question, a hint or a fallback) MUST NOT refer to a sketch element it does
-    not name ("der betrachteten Variable", "dieser Wert", "der Variable"). The
-    reference counts as named when the question contains a name the sketch
-    declares, quotes code, or asks the learner to pick the element first. A
-    replacement that fails is dropped: the learner receives the provider's
-    question, and no progression state is committed for the dropped question.
-    The provider's own question is not rejected by this rule, because no
-    better question is available at that point. This is a bounded wording
-    rule (`question-concreteness.ts`), not a judgment of meaning.
+1. Topic, Strategy, Phase, aktives Topic und Content-Revision sind untereinander
+   konsistent und anwendungseigen.
+2. Der Progressionszustand wird erst committet, nachdem die Provider-Ausgabe und
+   das gesamte Planungsergebnis erfolgreich waren.
+3. Ein Wechsel der Content-Revision beginnt mit revisionsgebundenem
+   Progressionszustand; Sitzungszustand leckt nie zwischen
+   Course-Content-Sitzungen.
+4. Strikte Wiederholung verwendet nie eine bereits verwendete Question-ID erneut.
+   Eine Question-ID gilt als verwendet, sobald die Lernenden sie in der
+   aktuellen Tutor-Sitzung beantwortet haben. Die Anwendung leitet dies aus den
+   Progressionsbelegen der Sitzung zusammen mit dem begrenzten Dialogverlauf ab,
+   sodass eine Frage, die das Dialogfenster verlassen hat, verwendet bleibt, und
+   der Planner bewertet die Concept-Mastery anhand aller Sitzungsbelege.
+   Gelockerte Wiederholung darf eine verwendete Frage weiterhin erneut
+   aufgreifen, wenn keine unverwendete anwendbare Frage mehr übrig ist.
+5. Exakte und heuristisch nahe Fragewiederholung wird repariert, sofern die
+   bestehende begrenzte Ähnlichkeitsheuristik sie erkennt.
+6. Transition- und Blocked-Metadaten überschreiben die reparierte Frage nicht.
+7. Ein echter `TutorPlan` überschreibt Fragetext und Metadaten des Providers.
+8. Fragen und Feedback, die eine vollständige Lösung enthalten, werden durch den
+   bestehenden begrenzten Lösungs-Guard abgelehnt.
+9. Die Provider-Ausgabe stellt genau ein primäres Fragefeld bereit.
+   Deterministisch eindeutige Ausgaben mit mehreren Fragen (mehr als ein
+   Fragezeichen) sind ungültig. Dies ist eine Syntax-Invariante, keine
+   semantische Beurteilung der Fragequalität.
+10. Eine Frage, die die Anwendung anstelle der Frage des Providers einsetzt
+    (eine Topic-Frage, ein Hinweis oder ein Fallback), DARF NICHT auf ein
+    Sketch-Element verweisen, das sie nicht benennt („der betrachteten
+    Variable“, „dieser Wert“, „der Variable“). Der Verweis gilt als benannt,
+    wenn die Frage einen Namen enthält, den der Sketch deklariert, Code
+    zitiert oder die Lernenden auffordert, zuerst das Element zu wählen. Ein
+    Ersatz, der dies nicht erfüllt, wird verworfen: Die Lernenden erhalten die
+    Frage des Providers, und für die verworfene Frage wird kein
+    Progressionszustand committet. Die eigene Frage des Providers wird durch
+    diese Regel nicht abgelehnt, weil an diesem Punkt keine bessere Frage zur
+    Verfügung steht. Dies ist eine begrenzte Formulierungsregel
+    (`question-concreteness.ts`), keine Beurteilung der Bedeutung.
 
-## 4. Course Content authoring quality
+## 4. Qualität der Course-Content-Erstellung
 
-Schema validity is necessary but not sufficient. A Tutor-enabled repository
-MUST provide a small `tutor/quality-cases.yaml` authoring manifest. Each Topic
-MUST have at least one positive and one negative activation case referencing a
-main sketch from the repository manifest.
+Schema-Gültigkeit ist notwendig, aber nicht hinreichend. Ein Tutor-fähiges
+Repository MUSS ein kleines Authoring-Manifest `tutor/quality-cases.yaml`
+bereitstellen. Jedes Topic MUSS mindestens einen positiven und einen negativen
+Aktivierungsfall besitzen, der auf einen Haupt-Sketch aus dem
+Repository-Manifest verweist.
 
-The deterministic validator MUST use the production schemas, loader, fact
-extractor, matcher, question-applicability rules, and default DEEPEN criterion.
-It fails on:
+Der deterministische Validator MUSS die Produktionsschemas, den Loader, den
+Fact-Extractor, den Matcher, die Regeln zur Anwendbarkeit von Fragen und das
+standardmäßige DEEPEN-Kriterium verwenden. Er schlägt fehl bei:
 
-- a positive case that does not activate every declared expected Topic;
-- a negative case that activates any declared forbidden Topic;
-- a Topic without both positive and negative coverage;
-- a Concept with no applicable question in a positive case;
-- a required Indicator with no applicable question;
-- too few distinct applicable questions or question kinds to satisfy mastery;
-- prerequisites that cannot be reached in progression order;
-- too few remaining non-recall questions, or missing required question kinds,
-  to satisfy DEEPEN after a minimal mastery witness;
-- a Topic question that refers to a sketch element it does not name
-  (`question-silent-reference`, the wording rule of invariant 10 without a
-  sketch: only quoted code or a learner selection names the element);
-- a Topic question given as a `template`: nothing fills its slots before
-  delivery (`question-template-unfilled`);
-- loader failures, invalid references, inconsistent hashes, or an invalid
-  Course Content bundle.
+- einem positiven Fall, der nicht jedes deklarierte erwartete Topic aktiviert;
+- einem negativen Fall, der ein deklariertes verbotenes Topic aktiviert;
+- einem Topic ohne positive und negative Abdeckung;
+- einem Concept ohne anwendbare Frage in einem positiven Fall;
+- einem erforderlichen Indicator ohne anwendbare Frage;
+- zu wenigen verschiedenen anwendbaren Fragen oder Fragearten, um Mastery zu
+  erfüllen;
+- Voraussetzungen, die in der Progressionsreihenfolge nicht erreichbar sind;
+- zu wenigen verbleibenden Nicht-Recall-Fragen oder fehlenden erforderlichen
+  Fragearten, um DEEPEN nach einem minimalen Mastery-Nachweis zu erfüllen;
+- einer Topic-Frage, die auf ein Sketch-Element verweist, das sie nicht benennt
+  (`question-silent-reference`, die Formulierungsregel von Invariante 10 ohne
+  Sketch: nur zitierter Code oder eine Auswahl der Lernenden benennt das
+  Element);
+- einer Topic-Frage, die als `template` angegeben ist: Nichts füllt ihre Slots
+  vor der Auslieferung (`question-template-unfilled`);
+- Loader-Fehlern, ungültigen Referenzen, inkonsistenten Hashes oder einem
+  ungültigen Course-Content-Bundle.
 
-Independent of the quality cases, the validator also checks the whole Example
-catalog: for every Example in the manifest and every Topic that the production
-fact extractor and matcher activate on its main sketch, a learner who answers
-every planned question successfully (production planner, the Example's
-effective LEARN strategy) MUST reach Topic mastery. This fails on Topics that
-are unresolved from the first turn, for example through a prerequisite Concept
-that the sketch cannot probe. It does not cover exhaustion that depends on weak
-answers, or post-mastery (DEEPEN) capacity outside the quality cases. The
-check keeps the gate aligned with every real Example, not only with the cases
-an author chose.
+Unabhängig von den Qualitätsfällen prüft der Validator außerdem den gesamten
+Example-Katalog: Für jedes Example im Manifest und jedes Topic, das der
+Produktions-Fact-Extractor und -Matcher auf dessen Haupt-Sketch aktiviert, MUSS
+eine lernende Person, die jede geplante Frage erfolgreich beantwortet
+(Produktions-Planner, effektive LEARN-Strategy des Examples), Topic-Mastery
+erreichen. Dies schlägt bei Topics fehl, die ab dem ersten Turn unauflösbar sind,
+zum Beispiel durch ein Voraussetzungs-Concept, das der Sketch nicht prüfen kann.
+Es deckt keine Erschöpfung ab, die von schwachen Antworten abhängt, und keine
+Kapazität nach der Mastery (DEEPEN) außerhalb der Qualitätsfälle. Die Prüfung
+hält das Gate an jedem realen Example ausgerichtet, nicht nur an den Fällen, die
+ein Autor gewählt hat.
 
-Question–Indicator–Objective semantic coherence is outside this gate. Apart
-from the wording rule above, authors and later evaluation stages remain
-responsible for meaning, clarity, difficulty, feedback quality, and actual
-learning effect.
+Die semantische Kohärenz von Question, Indicator und Objective liegt außerhalb
+dieses Gates. Abgesehen von der obigen Formulierungsregel bleiben Autoren und
+spätere Bewertungsstufen für Bedeutung, Klarheit, Schwierigkeit,
+Feedbackqualität und tatsächliche Lernwirkung verantwortlich.
 
-## 5. Scenario regression contract
+## 5. Vertrag der Szenario-Regression
 
-A Tutor Quality scenario is a small TypeScript object containing:
+Ein Tutor-Quality-Szenario ist ein kleines TypeScript-Objekt, das enthält:
 
-- stable case ID;
-- action (`initial` or `dialog`);
-- sketch;
-- optional Course Content snapshot and progression state;
-- bounded history, current question, and learner answer;
-- exactly one fake-provider outcome (content or error);
-- expected result/error, metadata, provider-call count, and state-commit effect.
+- stabile Fall-ID;
+- Aktion (`initial` oder `dialog`);
+- Sketch;
+- optionalen Course-Content-Snapshot und Progressionszustand;
+- begrenzten Verlauf, aktuelle Frage und Antwort der Lernenden;
+- genau ein Fake-Provider-Ergebnis (Inhalt oder Fehler);
+- erwartetes Ergebnis/erwarteten Fehler, Metadaten, Anzahl der Provider-Aufrufe
+  und Wirkung auf das Committen von Zustand.
 
-The runner MUST use `TutorService` and, where Course Content is supplied,
-`CurriculumTutorAdapter`. It MUST fake only the external provider. Assertions
-remain in tests so failures show the violated invariant directly.
+Der Runner MUSS `TutorService` und, sofern Course Content geliefert wird,
+`CurriculumTutorAdapter` verwenden. Er MUSS ausschließlich den externen Provider
+fälschen. Assertions bleiben in den Tests, damit Fehlschläge die verletzte
+Invariante direkt zeigen.
 
-`TQ-REG-001` permanently covers the observed PWM failure family: the PWM sketch
-must not activate `variables-and-serial`; after a strong answer an exact or
-heuristically near repeated question must be replaced; and result/state metadata
-must remain coherent through transition or blocked planning outcomes.
+`TQ-REG-001` deckt dauerhaft die beobachtete PWM-Fehlerfamilie ab: Der
+PWM-Sketch DARF `variables-and-serial` nicht aktivieren; nach einer starken
+Antwort MUSS eine exakt oder heuristisch nahe wiederholte Frage ersetzt werden;
+und Ergebnis-/Zustandsmetadaten MÜSSEN über Transition- oder
+Blocked-Planungsergebnisse hinweg kohärent bleiben.
 
-`TQ-REG-003` permanently covers the observed unclear Topic question: on a
-temperature controller sketch that activates `variables-and-serial` through its
-serial output alone, the Topic question "Welche Rolle spielt der Datentyp der
-betrachteten Variable im aktuellen Sketch?" must not reach the learner, and no
-turn of the dialog delivers a question with an unnamed reference.
+`TQ-REG-003` deckt dauerhaft die beobachtete unklare Topic-Frage ab: Bei einem
+Temperaturregler-Sketch, der `variables-and-serial` allein durch die serielle
+Ausgabe aktiviert, DARF die Topic-Frage „Welche Rolle spielt der Datentyp der
+betrachteten Variable im aktuellen Sketch?“ die Lernenden nicht erreichen, und
+kein Turn des Dialogs liefert eine Frage mit einem unbenannten Verweis.
 
-## 6. CI contract
+## 6. CI-Vertrag
 
-UnoSim pull requests run a named, fast `test:tutor-quality` hard gate with no
-network or real-provider dependency. The normal unit/type/doc gates remain in
-force.
+UnoSim-Pull-Requests führen ein benanntes, schnelles Hard-Gate
+`test:tutor-quality` ohne Netzwerk- oder Realprovider-Abhängigkeit aus. Die
+normalen Unit-/Typ-/Doku-Gates bleiben in Kraft.
 
-UnoSim-Examples pull requests validate the repository using a pinned compatible
-UnoSim commit. The pin is explicit and reviewable; floating `main` is forbidden.
-The gate loads the full bundle, verifies hashes, and runs the authoring quality
-cases. No provider credential is present.
+UnoSim-Examples-Pull-Requests validieren das Repository anhand eines
+festgelegten, kompatiblen UnoSim-Commits. Die Festlegung (Pin) ist explizit und
+prüfbar; ein schwebendes `main` ist verboten. Das Gate lädt das vollständige
+Bundle, verifiziert Hashes und führt die Authoring-Qualitätsfälle aus. Es ist
+kein Provider-Credential vorhanden.
 
-## 7. Deferred quality layers
+## 7. Zurückgestellte Qualitätsschichten
 
-> Update (2026-10-02): real-provider execution runs (real-LLM sampling) and the minimal LLM Judge are no longer deferred; they are specified normatively in `ssot_function_definition_TutorQualityEvaluation.md`. The other items below (semantic learning-support evaluation beyond the minimal Judge, human review studies, empirical learning-progress measurement, adaptive Strategy selection, broad fact-extractor expansion) stay out of scope.
+> Aktualisierung (2026-10-02): Ausführungsläufe mit echtem Provider (Real-LLM-Sampling) und der minimale LLM-Judge sind nicht mehr zurückgestellt; sie sind normativ in `ssot_function_definition_TutorQualityEvaluation.md` spezifiziert. Die übrigen Punkte unten (semantische Bewertung der Lernunterstützung über den minimalen Judge hinaus, menschliche Review-Studien, empirische Messung des Lernfortschritts, adaptive Strategy-Auswahl, breite Erweiterung des Fact-Extractors) bleiben außerhalb des Umfangs.
 
-Stage 1 deliberately excludes semantic learning-support evaluation, real-LLM
-sampling, LLM-as-Judge, human review studies, empirical learning-progress
-measurement, adaptive Strategy selection, and a broad fact-extractor expansion.
-Those belong to later layers and may consume Stage 1 scenario traces and stable
-case IDs without changing the deterministic contract.
+Stufe 1 schließt bewusst semantische Bewertung der Lernunterstützung,
+Real-LLM-Sampling, LLM-as-Judge, menschliche Review-Studien, empirische Messung
+des Lernfortschritts, adaptive Strategy-Auswahl und eine breite Erweiterung des
+Fact-Extractors aus. Diese gehören zu späteren Schichten und KÖNNEN
+Stufe-1-Szenario-Traces und stabile Fall-IDs verwenden, ohne den
+deterministischen Vertrag zu ändern.
 
-## 8. Learning-support gates
+## 8. Gates für Lernunterstützung
 
-The authoritative didactic contract is
+Der maßgebliche didaktische Vertrag ist
 [LearningQuestions 3.10](ssot_function_definition_LearningQuestions.md#310-antwortversuche-klärung-musterantwort-und-überspringen),
-with the central TODO list in section 21. These requirements extend the
-existing hard gate when the feature is implemented; they are not claims about
-the current gate's coverage.
+mit der zentralen TODO-Liste in Abschnitt 21. Diese Anforderungen erweitern das
+bestehende Hard-Gate, wenn die Funktion umgesetzt ist; sie sind keine Aussagen
+über die Abdeckung des aktuellen Gates.
 
-The deterministic tests MUST exercise:
+Die deterministischen Tests MÜSSEN abdecken:
 
-- separate answer-attempt and clarification counters bound to one server-owned
-  question/session/context; complete numeric answers such as `1` count;
-- no skip before two successful learner-requested clarifications, skip
-  available after the second, including with zero answer attempts;
-- no reference-answer access before three answer attempts, voluntary access
-  after the third, further attempts allowed, no forced extra attempts after a
-  correct answer and no solution revealed by skipping;
-- no rating, Difficulty change or positive mastery/deepening evidence from
-  clarification, hints, reference-answer viewing or skipping;
-- retained identity and counters across rewording and the history sliding
-  window; correct reset/invalidation on new dialog or material context change;
-- no extra counting on duplicate requests, technical retry, failure, abort or
-  conflicting concurrent actions; no cross-session state or forged unlocks;
-- preservation of the question until an explicit permitted transition,
-  meaningful open completion if no next question exists, and no automatic
-  advance merely because a second answer was weak;
-- action-specific output validation: intentional clarification/retry is not
-  rejected as an accidental repeated question; an authorized reference answer
-  is not rejected as a solution leak; normal questions and hints still cannot
-  reveal the sought answer or provide a replacement sketch;
-- reference applicability to actual code, board and question assumptions;
-  old schemas and content without references remain usable.
+- getrennte Zähler für Antwortversuche und Klärungen, gebunden an eine
+  serverseitig vergebene Frage/Sitzung/Kontext; vollständige numerische Antworten
+  wie `1` zählen;
+- kein Überspringen vor zwei erfolgreichen, von den Lernenden angeforderten
+  Klärungen, Überspringen verfügbar nach der zweiten, auch bei null
+  Antwortversuchen;
+- kein Zugriff auf die Musterantwort vor drei Antwortversuchen, freiwilliger
+  Zugriff nach dem dritten, weitere Versuche erlaubt, keine erzwungenen
+  zusätzlichen Versuche nach einer richtigen Antwort und keine durch Überspringen
+  offengelegte Lösung;
+- keine Bewertung, keine Difficulty-Änderung und kein positiver
+  Mastery-/Vertiefungsnachweis aus Klärung, Hinweisen, Ansehen der Musterantwort
+  oder Überspringen;
+- erhaltene Identität und Zähler über Umformulierung und das gleitende
+  Verlaufsfenster hinweg; korrektes Zurücksetzen/Invalidieren bei neuem Dialog
+  oder Wechsel des Materialkontexts;
+- keine zusätzliche Zählung bei doppelten Anfragen, technischem Retry, Fehler,
+  Abbruch oder widersprüchlichen gleichzeitigen Aktionen; kein
+  sitzungsübergreifender Zustand und keine gefälschten Freischaltungen;
+- Beibehaltung der Frage bis zu einem ausdrücklich erlaubten Übergang,
+  sinnvoller offener Abschluss, falls keine nächste Frage existiert, und kein
+  automatisches Weiterschalten allein deshalb, weil eine zweite Antwort schwach
+  war;
+- aktionsspezifische Ausgabevalidierung: beabsichtigte Klärung/Wiederholung wird
+  nicht als versehentlich wiederholte Frage abgelehnt; eine autorisierte
+  Musterantwort wird nicht als Lösungsleck abgelehnt; normale Fragen und
+  Hinweise können weiterhin nicht die gesuchte Antwort offenlegen oder einen
+  Ersatz-Sketch liefern;
+- Anwendbarkeit der Referenz auf tatsächlichen Code, tatsächliches Board und
+  Annahmen der Frage; alte Schemas und Inhalte ohne Referenzen bleiben nutzbar.
 
-Implemented in `tests/server/routes/tutor-learning-support.routes.test.ts`
+Umgesetzt in `tests/server/routes/tutor-learning-support.routes.test.ts`
 (HTTP), `tests/server/services/tutor/learning-support.test.ts`,
-`learning-support-planning.test.ts`, the IT06.4 cases in
-`answered-question-context.test.ts` and `question-quality-regressions.test.ts`,
-`tests/client/tutor-learning-support.test.tsx` and `e2e/tutor-learning.spec.ts`.
+`learning-support-planning.test.ts`, den IT06.4-Fällen in
+`answered-question-context.test.ts` und `question-quality-regressions.test.ts`,
+`tests/client/tutor-learning-support.test.tsx` und `e2e/tutor-learning.spec.ts`.
 
-These cases use the real production state machine, schemas and planner with
-only the provider faked. Route tests additionally exercise the real HTTP
-boundary. UI tests prove that learner-visible actions, explanations of
-unavailable actions, focus and assistance status match server state.
+Diese Fälle verwenden die echte Produktions-Zustandsmaschine, die echten Schemas
+und den echten Planner, wobei nur der Provider gefälscht ist. Route-Tests
+üben zusätzlich die echte HTTP-Grenze aus. UI-Tests belegen, dass für die
+Lernenden sichtbare Aktionen, Erklärungen nicht verfügbarer Aktionen, Fokus und
+Hilfestatus dem Serverzustand entsprechen.
 
-The existing invariants 4/5 and 8/9 apply to newly selected questions and
-regular question/feedback output. Their planned, explicit exceptions are
-question-preserving retry/clarification and an authorized reference-answer
-action under LearningQuestions R-SUP-7. These exceptions must not disable the
-guards globally. Fake-provider tests prove the protocol, not correct grading
-by a real model; the complementary live/HTTP requirements are in
-[TutorQualityEvaluation section 15](ssot_function_definition_TutorQualityEvaluation.md#15-learning-support-and-http-dialog-evaluation).
+Die bestehenden Invarianten 4/5 und 8/9 gelten für neu gewählte Fragen und für
+reguläre Frage-/Feedback-Ausgaben. Ihre geplanten, ausdrücklichen Ausnahmen sind
+fragebewahrender Retry/Klärung und eine autorisierte Musterantwort-Aktion nach
+LearningQuestions R-SUP-7. Diese Ausnahmen DÜRFEN die Guards nicht global
+abschalten. Fake-Provider-Tests belegen das Protokoll, nicht die korrekte
+Bewertung durch ein echtes Modell; die ergänzenden Live-/HTTP-Anforderungen
+stehen in
+[TutorQualityEvaluation Abschnitt 15](ssot_function_definition_TutorQualityEvaluation.md#15-lernunterstützung-und-bewertung-des-http-dialogs).
 
-## 9. Aspect flow
+## 9. Aspektfluss
 
-Status: implemented, on by default. The learner can switch it off in the Tutor
-settings ("Nach Aspekten des Sketches fragen", stored in the browser as
-`unoTutorAspectPlanning`); every request then carries `aspectPlanning: false`
-and the switch applies from the next question. While it is off, or for Course
-Content without aspect files
-([CourseContent 7.1](ssot_function_definition_CourseContent.md#71-aspect-files)),
-the Topic catalog plans as before.
+Status: umgesetzt, standardmäßig aktiv. Die Lernenden können ihn in den
+Tutor-Einstellungen abschalten („Nach Aspekten des Sketches fragen“, im Browser
+als `unoTutorAspectPlanning` gespeichert); jede Anfrage trägt dann
+`aspectPlanning: false`, und der Schalter wirkt ab der nächsten Frage. Solange er
+aus ist, oder bei Course Content ohne Aspektdateien
+([CourseContent 7.1](ssot_function_definition_CourseContent.md#71-aspektdateien)),
+plant der Topic-Katalog wie bisher.
 
-With the switch on and aspect files present:
+Bei eingeschaltetem Schalter und vorhandenen Aspektdateien:
 
-1. **Detection.** The application detects the aspects of the current sketch
-   from its syntax tree, without macro expansion: variables, expressions,
-   branching, loops, functions, arrays, scope, serial, pins, timing,
-   program flow and diagrams (the `if`, `while` and `for` statements an
-   activity diagram can be drawn for). Each aspect has places ("sites": function, lines, a quotable
-   code text, the identifiers that name it, the features it offers, its
-   complexity) and a weight. A site id does not contain line numbers. The
-   complexity of a site is the cyclomatic complexity of its statement: 1 plus
-   one per `if`, loop, `case` (not `default`), `?:`, `&&` and `||` inside it.
-2. **Planning.** The planner is deterministic: the same sketch, answers and
-   ratings give the same sequence of aspect, level, assignment and site.
-   - The first question of a session probes the heaviest aspect with
-     assignments on the level the learner's difficulty asks for
-     (LearningQuestions 3.7): level 1 (recognize) up to 30, level 2
-     (explain) up to 50, level 3 (predict) above. Level 4 (change) is not an
-     entry level; it stays the deepening after an aspect was shown. A
-     request without a difficulty starts on level 2.
-   - The level also chooses the site: level 1 asks about the simplest site
-     of the aspect, level 2 about one of middle complexity, levels 3 and 4
-     about the most complex one. The sites are ranked by their distinct
-     complexity values; sites equally close to the level's rank keep the
-     code's order. A site of another kind than the ones already asked about
-     still comes first, and a site must offer the features the assignment
-     needs. So the difficulty decides the site through the entry level, and
-     the ratings decide it afterwards.
-   - A rating of 4 or 5 raises the level by one; on level 3 or 4 the aspect
-     counts as shown. A rating of 3 keeps the level and takes another site,
-     or another assignment when no other site fits. A rating of 1 or 2 keeps
-     the question open; after the second weak answer the level drops by one
-     once the question is closed.
-   - An aspect is left when it is shown, otherwise after three questions;
-     with learning potential (the last rating is better than the one before,
-     or the level just rose and the aspect is not shown) up to five. After an
-     aspect is shown exactly one level 4 question may follow within that cap.
-   - The next aspect is chosen in this order: the aspect the learner chose
-     to deepen, the aspect in progress, the aspects the teacher listed for
-     the Example (`aspects` of the annotation, in their order), then the
-     heaviest open one. The learner's choice travels with each request
-     (`aspectFocus`: an aspect id, `null` to clear it), is kept in the
-     session and applies from the next question that is planned; choosing an
-     aspect that was finished on this sketch opens it again. The Tutor
-     offers the aspects as a list above the question, with "Automatik" as
-     the default. Choosing an aspect asks about it at once: the client sends
-     the support action `skip` with `refocus: true` and the chosen
-     `aspectFocus`, which leaves the open question without the two
-     clarifications a plain skip needs (section 8); the left question adds
-     no rating and counts for the cap. While the next question is held
-     until "Weiter", and for "Automatik", no request is sent. Every delivered
-     turn carries the aspects the learner can choose from (`aspectChoices`)
-     and the chosen one, also a turn the teacher's focus or the free Tutor
-     planned; an empty list means the sketch has no aspect, a missing one
-     that the flow is not in charge. While the switch is on, the list is
-     always shown, also with a single aspect. When there is nothing to
-     choose it is disabled and says why: no aspects in the Course Content,
-     none in the sketch, or the teacher's focus question runs first.
-   - The diagram aspect exists only when the request can show a diagram, and
-     keeps the statements the application can draw. It asks about statements
-     other aspects ask about too, so it is planned only when the learner
-     chose it, the teacher listed it or one of its questions is in progress;
-     it is always offered in the list. Each of its assignments shows a
-     diagram.
-   - A new aspect starts on level 3 when the mean of the last three ratings
-     is at least 4, on level 1 when it is at most 2, otherwise on level 2.
-     Once ratings exist they decide and the difficulty no longer does: the
-     client adapts the difficulty from the same ratings, so using both would
-     count a rating twice.
-   - Clarification, hints, reference answers and skipping add no rating; a
-     skipped question counts for the cap.
-   - The Topic catalog does not plan. A teacher's focus runs first; the
-     aspect flow follows, unless the Example sets `afterFocus: free`.
-   - When every aspect with assignments is handled the plan reports
-     `content-exhausted` and the free Tutor continues.
-3. **Competence.** The competence per aspect (highest level passed, shown or
-   not, recent ratings) is kept in the session's progression state, apart
-   from the counters of the current sketch. Another sketch (fewer than half
-   of the earlier sites remain) starts the counters anew and keeps the
-   competence; an aspect shown before starts on level 3 with one confirming
-   question. After an edit a level 1 or 2 question whose site is gone is
-   dropped without counting; a level 3 or 4 question stays.
-4. **Wording.** The prompt names aspect, level, task and site of the
-   assignment. For a dialog turn the application plans the follow-up on a copy
-   of the session state for each rating from 3 to 5 and the prompt carries the
-   assignment per rating, so one provider call yields the rating and the final
-   follow-up question. The provider's question is delivered when it contains
-   an identifier of the site or the site's code and, for an assignment with
-   `graphic: activity-error`, does not give the built-in error away: it
-   points at no element of the diagram by position ("die erste
-   Entscheidung", "die obere Raute"), names no kind of error ("vertauscht",
-   "Operator") and quotes no comparison (`wert > 700`). Otherwise the
-   assignment's fallback question, filled with the site, is delivered. Invariant 10 holds
-   for both. The session state is committed as in invariant 2.
-   An assignment of level 4 that asks for two parts (a change and its
-   observation) makes the question name both, with "erstens" and "zweitens".
-5. **Diagram.** For a question whose assignment carries `graphic: activity`,
-   and when the client negotiated the classic UML profile, the application
-   builds the activity diagram itself: the control statement of the site
-   (`if` with `else if` and `else`, `while`, `for`; branches with or without
-   braces; a `return` ends its path), with runs of plain statements as one
-   action each. The diagram follows the UML notation: a decision node is
-   an empty diamond, each outgoing edge carries its condition as a guard in
-   brackets and the edge taken otherwise is `[sonst]`; a loop is drawn the
-   same way. The provider's proposal is not used and no further provider
-   call is made. The diagram passes the same validation and rendering as a
-   provider proposal; the validator accepts this variant (`excerpt:
-   "statement"`) only when it equals what the application builds for the
-   scope. A statement that holds `break`, `continue`, `switch`, `do`, code
-   after a `return` or an empty loop body gets no application-built diagram;
-   the provider's proposal is then handled as before.
-   With `graphic: activity-error` the application changes exactly one place
-   of that diagram, always the same for the same statement: the first
-   ordered comparison is reversed; without one, the branches of the first
-   decision change places. The diagram's title says that it holds an error,
-   the prompt tells the provider what was changed (for the rating only), and
-   the question asks to find it. Such an assignment is planned only when the
-   request can show the diagram (negotiated profile, renderer available) and
-   the statement can be drawn; otherwise the flow plans as if the
-   assignment did not exist.
+1. **Erkennung.** Die Anwendung erkennt die Aspekte des aktuellen Sketches aus
+   dessen Syntaxbaum, ohne Makroexpansion: variables, expressions, branching,
+   loops, functions, arrays, scope, serial, pins, timing, program flow und
+   diagrams (die `if`-, `while`- und `for`-Anweisungen, für die ein
+   Aktivitätsdiagramm gezeichnet werden kann). Jeder Aspekt hat Stellen („Sites“:
+   Funktion, Zeilen, ein zitierbarer Codetext, die Bezeichner, die ihn benennen,
+   die Features, die er bietet, seine Komplexität) und ein Gewicht. Eine
+   Site-ID enthält keine Zeilennummern. Die Komplexität einer Site ist die
+   zyklomatische Komplexität ihrer Anweisung: 1 plus eins je `if`, Schleife,
+   `case` (nicht `default`), `?:`, `&&` und `||` darin.
+2. **Planung.** Der Planner ist deterministisch: Derselbe Sketch, dieselben
+   Antworten und dieselben Bewertungen ergeben dieselbe Abfolge von Aspekt,
+   Stufe, Aufgabe und Site.
+   - Die erste Frage einer Sitzung prüft den gewichtigsten Aspekt mit Aufgaben
+     auf der Stufe, die die Difficulty der Lernenden verlangt
+     (LearningQuestions 3.7): Stufe 1 (erkennen) bis 30, Stufe 2 (erklären) bis
+     50, Stufe 3 (vorhersagen) darüber. Stufe 4 (ändern) ist keine
+     Einstiegsstufe; sie bleibt die Vertiefung, nachdem ein Aspekt gezeigt
+     wurde. Eine Anfrage ohne Difficulty beginnt auf Stufe 2.
+   - Die Stufe wählt auch die Site: Stufe 1 fragt nach der einfachsten Site des
+     Aspekts, Stufe 2 nach einer mittlerer Komplexität, die Stufen 3 und 4 nach
+     der komplexesten. Die Sites werden nach ihren verschiedenen
+     Komplexitätswerten geordnet; Sites, die dem Rang der Stufe gleich nahe
+     liegen, behalten die Reihenfolge des Codes. Eine Site einer anderen Art als
+     die bereits abgefragten kommt trotzdem zuerst, und eine Site MUSS die
+     Features bieten, die die Aufgabe braucht. Die Difficulty entscheidet die
+     Site also über die Einstiegsstufe, und danach entscheiden die Bewertungen.
+   - Eine Bewertung von 4 oder 5 hebt die Stufe um eins; auf Stufe 3 oder 4 gilt
+     der Aspekt als gezeigt. Eine Bewertung von 3 behält die Stufe bei und
+     nimmt eine andere Site, oder eine andere Aufgabe, wenn keine andere Site
+     passt. Eine Bewertung von 1 oder 2 hält die Frage offen; nach der zweiten
+     schwachen Antwort sinkt die Stufe um eins, sobald die Frage geschlossen
+     ist.
+   - Ein Aspekt wird verlassen, wenn er gezeigt ist, andernfalls nach drei
+     Fragen; bei Lernpotenzial (die letzte Bewertung ist besser als die davor,
+     oder die Stufe ist soeben gestiegen und der Aspekt ist nicht gezeigt) bis
+     zu fünf. Nachdem ein Aspekt gezeigt ist, DARF innerhalb dieser Obergrenze
+     genau eine Stufe-4-Frage folgen.
+   - Der nächste Aspekt wird in dieser Reihenfolge gewählt: der Aspekt, den die
+     Lernenden vertiefen wollten, der Aspekt in Bearbeitung, die Aspekte, die die
+     Lehrperson für das Example aufgelistet hat (`aspects` der Annotation, in
+     deren Reihenfolge), dann der gewichtigste offene. Die Wahl der Lernenden
+     reist mit jeder Anfrage (`aspectFocus`: eine Aspekt-ID, `null` zum
+     Löschen), wird in der Sitzung gehalten und gilt ab der nächsten Frage, die
+     geplant wird; die Wahl eines Aspekts, der in diesem Sketch abgeschlossen
+     wurde, öffnet ihn erneut. Der Tutor bietet die Aspekte als Liste über der
+     Frage an, mit „Automatik“ als Vorgabe. Die Wahl eines Aspekts fragt sofort
+     danach: Der Client sendet die Support-Aktion `skip` mit `refocus: true` und
+     dem gewählten `aspectFocus`, was die offene Frage ohne die zwei Klärungen
+     verlässt, die ein einfaches Überspringen braucht (Abschnitt 8); die
+     verlassene Frage fügt keine Bewertung hinzu und zählt für die Obergrenze.
+     Solange die nächste Frage bis „Weiter“ zurückgehalten wird, und bei
+     „Automatik“, wird keine Anfrage gesendet. Jeder ausgelieferte Turn trägt die
+     Aspekte, aus denen die Lernenden wählen können (`aspectChoices`), und den
+     gewählten, auch ein Turn, den der Fokus der Lehrperson oder der freie Tutor
+     geplant hat; eine leere Liste bedeutet, dass der Sketch keinen Aspekt hat,
+     eine fehlende, dass der Fluss nicht zuständig ist. Solange der Schalter an
+     ist, wird die Liste immer angezeigt, auch bei einem einzigen Aspekt. Wenn
+     nichts zu wählen ist, ist sie deaktiviert und nennt den Grund: keine
+     Aspekte im Course Content, keine im Sketch, oder die Fokusfrage der
+     Lehrperson läuft zuerst.
+   - Der Diagramm-Aspekt existiert nur, wenn die Anfrage ein Diagramm anzeigen
+     kann, und behält die Anweisungen, die die Anwendung zeichnen kann. Er fragt
+     nach Anweisungen, nach denen auch andere Aspekte fragen, daher wird er nur
+     geplant, wenn die Lernenden ihn gewählt haben, die Lehrperson ihn aufgelistet
+     hat oder eine seiner Fragen in Bearbeitung ist; er wird immer in der Liste
+     angeboten. Jede seiner Aufgaben zeigt ein Diagramm.
+   - Ein neuer Aspekt beginnt auf Stufe 3, wenn der Mittelwert der letzten drei
+     Bewertungen mindestens 4 beträgt, auf Stufe 1, wenn er höchstens 2 beträgt,
+     sonst auf Stufe 2. Sobald Bewertungen vorliegen, entscheiden sie, und die
+     Difficulty nicht mehr: Der Client passt die Difficulty aus denselben
+     Bewertungen an, sodass die Verwendung beider eine Bewertung doppelt zählen
+     würde.
+   - Klärung, Hinweise, Musterantworten und Überspringen fügen keine Bewertung
+     hinzu; eine übersprungene Frage zählt für die Obergrenze.
+   - Der Topic-Katalog plant nicht. Ein Fokus der Lehrperson läuft zuerst; der
+     Aspektfluss folgt, sofern das Example nicht `afterFocus: free` setzt.
+   - Wenn jeder Aspekt mit Aufgaben abgehandelt ist, meldet der Plan
+     `content-exhausted`, und der freie Tutor setzt fort.
+3. **Kompetenz.** Die Kompetenz je Aspekt (höchste bestandene Stufe, gezeigt oder
+   nicht, jüngste Bewertungen) wird im Progressionszustand der Sitzung gehalten,
+   getrennt von den Zählern des aktuellen Sketches. Ein anderer Sketch (weniger
+   als die Hälfte der früheren Sites bleibt) beginnt die Zähler neu und behält
+   die Kompetenz; ein zuvor gezeigter Aspekt beginnt auf Stufe 3 mit einer
+   bestätigenden Frage. Nach einer Bearbeitung wird eine Frage der Stufe 1 oder
+   2, deren Site entfallen ist, ohne Zählung verworfen; eine Frage der Stufe 3
+   oder 4 bleibt.
+4. **Formulierung.** Der Prompt benennt Aspekt, Stufe, Aufgabe und Site der
+   Aufgabe. Für einen Dialog-Turn plant die Anwendung die Folgefrage auf einer
+   Kopie des Sitzungszustands für jede Bewertung von 3 bis 5, und der Prompt
+   trägt die Aufgabe je Bewertung, sodass ein Provider-Aufruf die Bewertung und
+   die endgültige Folgefrage liefert. Die Frage des Providers wird ausgeliefert,
+   wenn sie einen Bezeichner der Site oder den Code der Site enthält und, bei
+   einer Aufgabe mit `graphic: activity-error`, den eingebauten Fehler nicht
+   verrät: Sie zeigt auf kein Element des Diagramms per Position („die erste
+   Entscheidung“, „die obere Raute“), benennt keine Fehlerart („vertauscht“,
+   „Operator“) und zitiert keinen Vergleich (`wert > 700`). Andernfalls wird die
+   Fallback-Frage der Aufgabe, mit der Site gefüllt, ausgeliefert. Invariante 10
+   gilt für beide. Der Sitzungszustand wird wie in Invariante 2 committet.
+   Eine Aufgabe der Stufe 4, die zwei Teile verlangt (eine Änderung und ihre
+   Beobachtung), lässt die Frage beide benennen, mit „erstens“ und „zweitens“.
+5. **Diagramm.** Für eine Frage, deren Aufgabe `graphic: activity` trägt, und
+   wenn der Client das klassische UML-Profil ausgehandelt hat, baut die Anwendung
+   das Aktivitätsdiagramm selbst: die Kontrollanweisung der Site (`if` mit
+   `else if` und `else`, `while`, `for`; Zweige mit oder ohne geschweifte
+   Klammern; ein `return` beendet seinen Pfad), mit Folgen einfacher Anweisungen
+   als je eine Aktion. Das Diagramm folgt der UML-Notation: Ein Entscheidungsknoten
+   ist eine leere Raute, jede ausgehende Kante trägt ihre Bedingung als Guard in
+   eckigen Klammern, und die sonst genommene Kante ist `[sonst]`; eine Schleife
+   wird auf dieselbe Weise gezeichnet. Der Vorschlag des Providers wird nicht
+   verwendet, und es erfolgt kein weiterer Provider-Aufruf. Das Diagramm durchläuft
+   dieselbe Validierung und Darstellung wie ein Provider-Vorschlag; der Validator
+   akzeptiert diese Variante (`excerpt: "statement"`) nur, wenn sie dem
+   entspricht, was die Anwendung für den Scope baut. Eine Anweisung, die
+   `break`, `continue`, `switch`, `do`, Code nach einem `return` oder einen leeren
+   Schleifenrumpf enthält, erhält kein von der Anwendung gebautes Diagramm; der
+   Vorschlag des Providers wird dann wie bisher behandelt.
+   Bei `graphic: activity-error` ändert die Anwendung genau eine Stelle dieses
+   Diagramms, stets dieselbe für dieselbe Anweisung: Der erste geordnete
+   Vergleich wird umgekehrt; ohne einen solchen tauschen die Zweige der ersten
+   Entscheidung die Plätze. Der Titel des Diagramms sagt, dass es einen Fehler
+   enthält, der Prompt teilt dem Provider mit, was geändert wurde (nur für die
+   Bewertung), und die Frage verlangt, ihn zu finden. Eine solche Aufgabe wird
+   nur geplant, wenn die Anfrage das Diagramm anzeigen kann (ausgehandeltes
+   Profil, Renderer verfügbar) und die Anweisung gezeichnet werden kann;
+   andernfalls plant der Fluss, als gäbe es die Aufgabe nicht.
 
-The deterministic tests are `aspect-detector.test.ts`, `aspect-planner.test.ts`,
-`aspect-flow.test.ts` and `uml/excerpt.test.ts` under `tests/server/services/tutor/`: each aspect
-with a positive and a negative sketch, each rule of the planner as a case, and
-the flow through `TutorService` with only the provider faked.
+Die deterministischen Tests sind `aspect-detector.test.ts`, `aspect-planner.test.ts`,
+`aspect-flow.test.ts` und `uml/excerpt.test.ts` unter `tests/server/services/tutor/`: jeder
+Aspekt mit einem positiven und einem negativen Sketch, jede Regel des Planners als
+Fall und der Fluss durch `TutorService`, wobei nur der Provider gefälscht ist.
 
-Not yet covered by the flow: questions that connect two aspects and the
-overview at the end, and question identity across an edit in the
-learning-support store.
+Vom Fluss noch nicht abgedeckt: Fragen, die zwei Aspekte verbinden, und der
+Überblick am Ende, sowie die Frageidentität über eine Bearbeitung hinweg im
+Learning-Support-Store.

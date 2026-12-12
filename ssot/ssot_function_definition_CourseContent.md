@@ -1,146 +1,162 @@
-# Course Content Repository — SSOT
+# Course-Content-Repository — SSOT
 
 Status: current
 Zielrolle: feature-contract
-Scope: unified repository-controlled Examples and optional Tutor content
+Geltungsbereich: einheitliche, repository-gesteuerte Examples und optionale Tutor-Inhalte
 
-> Extension (2026-11-06): section 6.4 describes reference answers for the
-> learning-support contract in LearningQuestions 3.10. They are implemented as
-> annotation `schemaVersion: 3` and Topic `schemaVersion: 3`; versions 1 and 2
-> remain closed. Acceptance with live samples is still open (LearningQuestions
-> section 21, TUT-08).
+> Erweiterung (2026-11-06): Abschnitt 6.4 beschreibt Musterantworten für den
+> Lernunterstützungsvertrag in LearningQuestions 3.10. Sie sind als
+> Annotation `schemaVersion: 3` und Topic `schemaVersion: 3` umgesetzt; die
+> Versionen 1 und 2 bleiben geschlossen. Die Abnahme mit Live-Samples ist noch
+> offen (LearningQuestions Abschnitt 21, TUT-08).
 
-This document is the normative contract for the single Course Content source.
-It complements the detailed Examples contract in
-ssot_function_definition_ExternalExamples.md and the Tutor behavior contract
+Dieses Dokument ist der normative Vertrag für die einzige Course-Content-Quelle.
+Es ergänzt den detaillierten Examples-Vertrag in
+ssot_function_definition_ExternalExamples.md und den Tutor-Verhaltensvertrag
 in ssot_function_definition_LearningQuestions.md.
 
-## 1. Purpose
+## 1. Zweck
 
-UnoSim SHALL allow a lecturer to change Examples and optional Tutor teaching
-content by updating one public GitHub repository and its configured ref. A
-normal content update SHALL NOT require an UnoSim rebuild or redeployment.
+UnoSim MUSS einer Lehrperson ermöglichen, Examples und optionale
+Tutor-Lehrinhalte zu ändern, indem ein öffentliches GitHub-Repository und
+dessen konfigurierter Ref aktualisiert wird. Eine normale Inhaltsaktualisierung
+DARF NICHT einen Neubau oder ein erneutes Deployment von UnoSim erfordern.
 
-For every activated Course Content context, Examples and Tutor content SHALL
-be selected from the same canonical repository and the same immutable full
-commit revision.
+Für jeden aktivierten Course-Content-Kontext MÜSSEN Examples und Tutor-Inhalte
+aus demselben kanonischen Repository und derselben unveränderlichen vollständigen
+Commit-Revision ausgewählt werden.
 
-The repository may control structured educational data and bounded teaching
-policy. It SHALL NOT control UnoSim's system prompt, security rules, provider
-boundary, or editor behavior.
+Das Repository KANN strukturierte Bildungsdaten und begrenzte Lehrvorgaben
+steuern. Es DARF NICHT den System-Prompt, die Sicherheitsregeln, die
+Provider-Grenze oder das Editorverhalten von UnoSim steuern.
 
-## 2. Goals and non-goals
+## 2. Ziele und Nicht-Ziele
 
-The feature SHALL support:
+Das Feature MUSS unterstützen:
 
-- existing Examples-only repositories without changes;
-- optional multi-topic Tutor content in the same repository;
-- optional repository teaching strategies;
-- browser-scoped Course Content repository/ref overrides;
-- immutable revision snapshots, source-keyed refresh, and revision-keyed reuse;
-- a complete built-in Tutor fallback when no repository or valid Tutor bundle
-  is available;
-- deterministic topic and strategy selection before the LLM is called.
+- bestehende Repositories nur mit Examples ohne Änderungen;
+- optionale Tutor-Inhalte mit mehreren Topics im selben Repository;
+- optionale Lehrstrategien im Repository;
+- browserbezogene Überschreibungen von Repository/Ref für Course Content;
+- unveränderliche Revisions-Snapshots, quellenbezogene Aktualisierung und
+  revisionsbezogene Wiederverwendung;
+- einen vollständigen eingebauten Tutor-Fallback, wenn kein Repository und
+  kein gültiges Tutor-Bundle verfügbar ist;
+- deterministische Topic- und Strategieauswahl, bevor das LLM aufgerufen wird.
 
-The feature SHALL NOT add:
+Das Feature DARF NICHT hinzufügen:
 
-- a second Tutor repository or ref selector;
-- private-repository credentials or GitHub write access;
-- a lecturer-lock or role/governance feature;
-- unrestricted repository prompts, scripts, templates, regexes, URLs, or
-  executable rules;
-- persistent Tutor history, learner profiles, or automatic editor changes.
+- einen zweiten Tutor-Repository- oder Ref-Selektor;
+- Zugangsdaten für private Repositories oder Schreibzugriff auf GitHub;
+- eine Sperre für Lehrpersonen oder ein Rollen-/Governance-Feature;
+- uneingeschränkte Repository-Prompts, Skripte, Templates, reguläre
+  Ausdrücke, URLs oder ausführbare Regeln;
+- persistente Tutor-Verläufe, Lernendenprofile oder automatische
+  Editoränderungen.
 
-## 3. Terminology
+## 3. Begriffe
 
-**Course Content selection** is the effective repository + ref pair selected
-by server configuration or a valid browser override.
+**Course-Content-Auswahl** ist das wirksame Paar aus Repository und Ref, das
+durch die Serverkonfiguration oder eine gültige Browser-Überschreibung
+ausgewählt wird.
 
-**Course revision** is the full 40-character commit SHA resolved server-side
-from a Course Content selection.
+**Course-Revision** ist der vollständige 40-stellige Commit-SHA, der
+serverseitig aus einer Course-Content-Auswahl aufgelöst wird.
 
-**Course snapshot** is the fully loaded and validated content associated with
-one repository + revision. It contains the Examples capability and may contain
-a Tutor capability.
+**Course-Snapshot** sind die vollständig geladenen und validierten Inhalte, die
+zu einem Repository und einer Revision gehören. Er enthält die
+Examples-Fähigkeit und KANN eine Tutor-Fähigkeit enthalten.
 
-**Tutor capability** is the optional, atomically validated set of the Tutor
-manifest, its referenced topics, its referenced strategies, and all validated
-embedded Tutor annotations extracted from Example main files. Manifest-level
-per-Example Tutor bindings are not a published authoring mechanism.
+**Tutor-Fähigkeit** ist die optionale, atomar validierte Menge aus dem
+Tutor-Manifest, den von ihm referenzierten Topics, den von ihm referenzierten
+Strategien und allen validierten eingebetteten Tutor-Annotationen, die aus den
+Hauptdateien der Examples extrahiert werden. Tutor-Bindungen je Example auf
+Manifest-Ebene sind kein veröffentlichter Autorenmechanismus.
 
-**EffectiveTutorStrategy** is the normalized strategy used by every Tutor
-request. It is always present, including in built-in/free Tutor mode.
+**EffectiveTutorStrategy** ist die normalisierte Strategie, die jede
+Tutor-Anfrage verwendet. Sie ist immer vorhanden, auch im eingebauten bzw.
+freien Tutor-Modus.
 
-The strings source, revision, strategyId, and topicId in diagnostics are
-metadata. They are never authorization credentials.
+Die Zeichenketten source, revision, strategyId und topicId in Diagnosen sind
+Metadaten. Sie sind niemals Berechtigungsnachweise.
 
-## 4. One source hierarchy
+## 4. Eine Quellenhierarchie
 
-The effective Course Content selection SHALL be determined in this order:
+Die wirksame Course-Content-Auswahl MUSS in dieser Reihenfolge bestimmt werden:
 
-1. the validated server/operator default repository and ref;
-2. a valid browser Course Content override for that browser;
-3. the server-resolved full commit SHA for that selection.
+1. das validierte Standard-Repository und der Standard-Ref des Servers bzw.
+   Betreibers;
+2. eine gültige Browser-Überschreibung für Course Content in diesem Browser;
+3. der vom Server aufgelöste vollständige Commit-SHA für diese Auswahl.
 
-The existing External Examples selection, validation, ref resolver, SSRF
-protections, caches, and browser preference remain authoritative. The Tutor
-MUST consume that same selection. There is no independent Tutor source.
+Die bestehende Auswahl, Validierung, Ref-Auflösung, die SSRF-Schutzmaßnahmen,
+Caches und die Browser-Präferenz der External Examples bleiben maßgeblich. Der
+Tutor MUSS genau diese Auswahl verwenden. Es gibt keine eigenständige
+Tutor-Quelle.
 
-A browser override therefore changes both capabilities for that browser:
+Eine Browser-Überschreibung ändert daher beide Fähigkeiten für diesen Browser:
 
 ~~~text
-one Course Content repository + ref
+ein Course-Content-Repository + Ref
               |
-       server resolves ref
+       Server löst Ref auf
               |
-       immutable Course revision
+       unveränderliche Course-Revision
           /              \
      Examples            Tutor
 ~~~
 
-The override is a personal, non-sensitive browser preference. It MUST NOT
-change the operator default, another browser's selection, or server-wide
-state. Existing unoExternalExamplesSelection persistence remains supported.
-The user-facing Settings label MAY become Course Content, but there remains
-exactly one repository/ref selector.
+Die Überschreibung ist eine persönliche, nicht sensible Browser-Präferenz. Sie
+DARF NICHT den Betreiber-Standard, die Auswahl eines anderen Browsers oder
+serverweiten Zustand ändern. Die bestehende Persistenz von
+unoExternalExamplesSelection bleibt unterstützt. Die für Nutzende sichtbare
+Bezeichnung in den Einstellungen KANN zu Course Content werden, es bleibt
+jedoch genau ein Repository-/Ref-Selektor.
 
-## 5. Revision authority and untrusted browser metadata
+## 5. Revisionshoheit und nicht vertrauenswürdige Browser-Metadaten
 
-Repository, ref, revision, example ID, and Tutor context values received from
-the browser are untrusted request metadata. A browser-provided SHA SHALL NOT
-by itself authorize or select Tutor content.
+Vom Browser empfangene Werte für Repository, Ref, Revision, Example-ID und
+Tutor-Kontext sind nicht vertrauenswürdige Anfragemetadaten. Ein vom Browser
+gelieferter SHA DARF NICHT für sich allein Tutor-Inhalte autorisieren oder
+auswählen.
 
-The server MUST validate or derive the immutable context before using it:
+Der Server MUSS den unveränderlichen Kontext validieren oder ableiten, bevor er
+ihn verwendet:
 
-- a repository/ref pair is validated with the existing Course/Examples
-  selection rules and its ref is resolved to a full SHA by the server;
-- an example revision is accepted only after the server verifies that the
-  revision belongs to the effective Course selection and that the requested
-  example exists in that immutable snapshot;
-- a new Tutor session for a non-example sketch resolves the effective Course
-  selection at session start and pins the resulting server-derived revision;
-- an exact revision may be reused from the revision cache only when its
-  canonical repository and full SHA match the validated Course context.
+- ein Paar aus Repository und Ref wird mit den bestehenden
+  Auswahlregeln für Course/Examples validiert, und sein Ref wird vom Server zu
+  einem vollständigen SHA aufgelöst;
+- eine Example-Revision wird erst akzeptiert, nachdem der Server geprüft hat,
+  dass die Revision zur wirksamen Course-Auswahl gehört und dass das
+  angeforderte Example in diesem unveränderlichen Snapshot existiert;
+- eine neue Tutor-Sitzung für einen Sketch, der kein Example ist, löst die
+  wirksame Course-Auswahl beim Sitzungsstart auf und fixiert die daraus
+  serverseitig abgeleitete Revision;
+- eine exakte Revision DARF nur dann aus dem Revisions-Cache wiederverwendet
+  werden, wenn ihr kanonisches Repository und ihr vollständiger SHA zum
+  validierten Course-Kontext passen.
 
-Stage B MAY implement this validation with a server-issued context handle,
-server-side re-resolution plus exact-revision checks, or an equivalent
-mechanism. It MUST NOT treat arbitrary client-provided revision metadata as
-the content authority.
+Stage B KANN diese Validierung mit einem vom Server ausgegebenen Kontext-Handle,
+mit serverseitiger erneuter Auflösung plus Prüfung der exakten Revision oder mit
+einem gleichwertigen Mechanismus umsetzen. Sie DARF NICHT beliebige vom Client
+gelieferte Revisionsmetadaten als Inhaltsautorität behandeln.
 
-## 6. Repository structure and manifest versions
+## 6. Repository-Struktur und Manifest-Versionen
 
-The repository root contains manifest.json.
+Die Wurzel des Repositorys enthält manifest.json.
 
-### 6.1 Root manifest schema v1
+### 6.1 Root-Manifest Schema v1
 
-Schema v1 is the existing Examples-only format. It remains valid unchanged.
-Its examples entries and optional legacy repository/ref metadata retain their
-existing meaning. A v1 repository has no active repository Tutor capability
-and uses the built-in Tutor strategy.
+Schema v1 ist das bestehende Format nur für Examples. Es bleibt unverändert
+gültig. Seine examples-Einträge und die optionalen veralteten
+Repository-/Ref-Metadaten behalten ihre bisherige Bedeutung. Ein v1-Repository
+hat keine aktive Repository-Tutor-Fähigkeit und verwendet die eingebaute
+Tutor-Strategie.
 
-### 6.2 Root manifest schema v2
+### 6.2 Root-Manifest Schema v2
 
-Schema v2 retains the Examples structure and adds an optional Tutor descriptor:
+Schema v2 behält die Examples-Struktur bei und fügt einen optionalen
+Tutor-Descriptor hinzu:
 
 ~~~json
 {
@@ -162,51 +178,59 @@ Schema v2 retains the Examples structure and adds an optional Tutor descriptor:
 }
 ~~~
 
-Each examples entry may carry an optional board (a board id such as nano) naming
-the board the Example is written for; an Example without it fits every board and
-an id this version does not know counts as absent (plan P4.6, see the External
-Examples SSOT, section 7.1).
+Jeder examples-Eintrag KANN ein optionales board tragen (eine Board-ID wie
+nano), das das Board benennt, für das das Example geschrieben ist; ein Example
+ohne dieses Feld passt zu jedem Board, und eine ID, die diese Version nicht
+kennt, gilt als nicht vorhanden (Plan P4.6, siehe den External-Examples-SSOT,
+Abschnitt 7.1).
 
-The [Libraries extension](ssot_function_definition_Libraries.md), section 8.3,
-adds optional, strictly validated `libraries` requirements to the v2 Example
-entries. These requirements belong to the core Examples capability,
-independently of the optional Tutor descriptor. Library-bearing Examples must
-use root v2; strict v2 readers of servers before the extension reject that
-field instead of dropping it. Existing v1/v2 Examples without library requirements remain
-valid. This does not assert support in already deployed v1 readers, which can
-silently strip unknown entry fields.
+Die [Libraries-Erweiterung](ssot_function_definition_Libraries.md), Abschnitt 8.3,
+fügt den v2-Example-Einträgen optionale, streng validierte `libraries`-Anforderungen
+hinzu. Diese Anforderungen gehören zur Kern-Examples-Fähigkeit, unabhängig vom
+optionalen Tutor-Descriptor. Examples mit Bibliotheken MÜSSEN Root v2
+verwenden; strikte v2-Leser von Servern vor der Erweiterung weisen dieses Feld
+ab, statt es zu verwerfen. Bestehende v1-/v2-Examples ohne
+Bibliotheksanforderungen bleiben gültig. Dies sichert keine Unterstützung in
+bereits ausgelieferten v1-Lesern zu, die unbekannte Eintragsfelder stillschweigend
+entfernen können.
 
-tutor at the root is optional. Example-specific Tutor metadata is not a root
-manifest field. When present, it is authored only in the terminal structured
-annotation of the Example's declared main `.ino` file. The exact existing
-Examples fields remain authoritative for Examples.
+tutor an der Wurzel ist optional. Example-spezifische Tutor-Metadaten sind kein
+Feld des Root-Manifests. Falls vorhanden, werden sie ausschließlich in der
+abschließenden strukturierten Annotation der deklarierten `.ino`-Hauptdatei des
+Examples verfasst. Die exakten bestehenden Examples-Felder bleiben für Examples
+maßgeblich.
 
-The root is validated in capability-scoped phases, not as one monolithic
-object:
+Die Wurzel wird in fähigkeitsbezogenen Phasen validiert, nicht als ein
+monolithisches Objekt:
 
-1. parse and validate the root/core schema and Examples references;
-2. if core validation succeeds, inspect the optional Tutor descriptor and
-   terminal main-file annotations independently;
-3. activate the Examples capability if and only if core validation succeeds;
-4. activate the Tutor capability only if every Tutor descriptor, referenced
-   Tutor file, hash, schema, graph, and annotation reference succeeds.
+1. das Root-/Kernschema und die Examples-Referenzen werden geparst und
+   validiert;
+2. wenn die Kernvalidierung erfolgreich ist, werden der optionale
+   Tutor-Descriptor und die abschließenden Annotationen der Hauptdateien
+   unabhängig davon geprüft;
+3. die Examples-Fähigkeit wird genau dann aktiviert, wenn die Kernvalidierung
+   erfolgreich ist;
+4. die Tutor-Fähigkeit wird nur aktiviert, wenn jeder Tutor-Descriptor, jede
+   referenzierte Tutor-Datei, jeder Hash, jedes Schema, jeder Graph und jede
+   Annotationsreferenz erfolgreich ist.
 
-An invalid or missing optional Tutor descriptor SHALL NOT invalidate otherwise
-valid Examples. A Tutor-only failure produces examples = valid and Tutor
-capability = invalid, followed by the complete built-in Tutor fallback.
-Unknown fields in the core Examples portion remain core validation errors.
-Unknown fields in Tutor descriptors or Tutor files are Tutor validation errors
-only.
+Ein ungültiger oder fehlender optionaler Tutor-Descriptor DARF NICHT ansonsten
+gültige Examples ungültig machen. Ein Fehler nur im Tutor ergibt Examples =
+gültig und Tutor-Fähigkeit = ungültig, gefolgt vom vollständigen eingebauten
+Tutor-Fallback. Unbekannte Felder im Kernteil der Examples bleiben
+Kern-Validierungsfehler. Unbekannte Felder in Tutor-Descriptoren oder
+Tutor-Dateien sind ausschließlich Tutor-Validierungsfehler.
 
-Only explicitly referenced files may be fetched. Directory crawling is
-forbidden. Paths must be bounded, relative, rooted below the expected tutor/
-or Examples path, and free of traversal, URL, host, and query syntax.
+Es DÜRFEN nur ausdrücklich referenzierte Dateien abgerufen werden. Das
+Durchsuchen von Verzeichnissen ist verboten. Pfade MÜSSEN begrenzt und relativ
+sein, unterhalb des erwarteten tutor/- bzw. Examples-Pfads liegen und frei von
+Traversal-, URL-, Host- und Query-Syntax sein.
 
-### 6.3 Embedded Example Tutor annotation
+### 6.3 Eingebettete Tutor-Annotation des Beispiels
 
-Example-specific Tutor metadata SHALL be stored at the end of the Example's
-declared main `.ino` file. It is optional and is not part of normal Example
-source. The canonical block is:
+Example-spezifische Tutor-Metadaten MÜSSEN am Ende der deklarierten
+`.ino`-Hauptdatei des Examples gespeichert werden. Sie sind optional und kein
+Teil des normalen Example-Quelltexts. Der kanonische Block lautet:
 
 ~~~cpp
 /* @unosim-tutor
@@ -221,17 +245,18 @@ learningObjectives:
 @end-unosim-tutor */
 ~~~
 
-There SHALL be zero or one such block per Example. Only the declared main
-`.ino` may contain it; secondary files and `.h` files may not define one. The
-opening marker is exactly `/* @unosim-tutor` and the closing marker is exactly
-`@end-unosim-tutor */`. The block MUST occur after the final C++ token of the
-sketch, and only whitespace may follow its closing marker. A duplicate block,
-a marker in the middle of executable source, or an unterminated block is
-invalid. An annotation is optional.
+Es MUSS null oder einen solchen Block je Example geben. Nur die deklarierte
+`.ino`-Hauptdatei darf ihn enthalten; sekundäre Dateien und `.h`-Dateien dürfen
+keinen definieren. Die öffnende Markierung lautet genau `/* @unosim-tutor`, die
+schließende Markierung genau `@end-unosim-tutor */`. Der Block MUSS nach dem
+letzten C++-Token des Sketches stehen, und nach seiner schließenden Markierung
+darf nur Leerraum folgen. Ein doppelter Block, eine Markierung mitten im
+ausführbaren Quelltext oder ein nicht abgeschlossener Block ist ungültig. Eine
+Annotation ist optional.
 
-The annotation payload is strict YAML core data with schema version 1 or 2 and
-no additional fields. The complete UTF-8 annotation block is limited to 16 KiB
-before YAML parsing:
+Die Annotationsnutzlast sind strikte YAML-Kerndaten mit Schema-Version 1 oder 2
+und ohne zusätzliche Felder. Der vollständige UTF-8-Annotationsblock ist vor dem
+YAML-Parsing auf 16 KiB begrenzt:
 
 ~~~yaml
 schemaVersion: 1
@@ -242,18 +267,20 @@ learningObjectives:
   - Funktionen und ihren Zweck verstehen.
 ~~~
 
-`topics` is an optional list of safe Tutor IDs. `primaryTopic` is optional but
-requires `topics` and MUST be one of its values. `strategy` is an optional safe
-Tutor Strategy ID. `learningObjectives` is an optional list of at most 10
-teacher-authored objectives; every objective is trimmed, non-empty, at most
-500 Unicode characters, and free of NUL/control characters. Objectives are
-plain bounded data: Markdown, HTML, executable/template semantics, and nested
-structures are not interpreted. YAML duplicate keys, custom tags, unknown
-fields, unsupported schema versions, invalid IDs, and invalid bounds make the
-annotation invalid.
+`topics` ist eine optionale Liste sicherer Tutor-IDs. `primaryTopic` ist
+optional, setzt aber `topics` voraus und MUSS einer von dessen Werten sein.
+`strategy` ist eine optionale sichere Tutor-Strategie-ID. `learningObjectives`
+ist eine optionale Liste von höchstens 10 von der Lehrperson verfassten
+Lernzielen; jedes Lernziel ist getrimmt, nicht leer, höchstens 500
+Unicode-Zeichen lang und frei von NUL-/Steuerzeichen. Lernziele sind schlichte
+begrenzte Daten: Markdown, HTML, ausführbare bzw. Template-Semantik und
+verschachtelte Strukturen werden nicht interpretiert. Doppelte YAML-Schlüssel,
+benutzerdefinierte Tags, unbekannte Felder, nicht unterstützte
+Schema-Versionen, ungültige IDs und ungültige Grenzen machen die Annotation
+ungültig.
 
-Schema version 2 additionally allows inline teacher focus (version 1 MUST NOT
-contain these fields):
+Schema-Version 2 erlaubt zusätzlich einen Inline-Fokus der Lehrperson
+(Version 1 DARF diese Felder NICHT enthalten):
 
 ~~~yaml
 schemaVersion: 2
@@ -267,173 +294,193 @@ focus:
 afterFocus: free
 ~~~
 
-Schema version 3 retains every version 2 field and additionally allows an
-optional reviewed `reference` on a focus question (section 6.4); versions 1
-and 2 MUST NOT contain it.
+Schema-Version 3 behält jedes Feld der Version 2 bei und erlaubt zusätzlich eine
+optionale geprüfte `reference` an einer Fokusfrage (Abschnitt 6.4); die
+Versionen 1 und 2 DÜRFEN sie NICHT enthalten.
 
-`focus` is an ordered list of 1 to 8 focus areas with unique safe IDs. Each
-has a bounded `title` (160) and `objective` (500) and 1 to 6 `questions`, each
-with a `kind` (`recall`, `concept`, `application`, `prediction`, `transfer`)
-and a bounded `text` (500; no URLs, no control characters). The server builds
-one Topic `inline-<exampleId>` from it: one Concept per focus area, mastery by
-one successful probe (rating at least 3) per question of that area, the standard
-rating progression,
-and no fact requirements. This Topic is selected before every repository
-Topic and needs no sketch-fact activation. `afterFocus` requires `focus` and
-defaults to `free`: once every focus area is mastered, or the focus has no
-question left, the Tutor continues as the free Tutor and no repository Topic
-is used for this Example. With `afterFocus: topics` it continues with the
-fact-matched repository Topics instead.
+`focus` ist eine geordnete Liste von 1 bis 8 Fokusbereichen mit eindeutigen
+sicheren IDs. Jeder hat einen begrenzten `title` (160) und `objective` (500)
+sowie 1 bis 6 `questions`, jede mit einem `kind` (`recall`, `concept`,
+`application`, `prediction`, `transfer`) und einem begrenzten `text` (500; keine
+URLs, keine Steuerzeichen). Der Server baut daraus ein Topic
+`inline-<exampleId>`: ein Concept je Fokusbereich, Mastery durch eine
+erfolgreiche Probe (Bewertung mindestens 3) je Frage dieses Bereichs, die
+Standard-Bewertungsprogression und keine Fakten-Anforderungen. Dieses Topic wird
+vor jedem Repository-Topic ausgewählt und braucht keine Aktivierung durch
+Sketch-Fakten. `afterFocus` setzt `focus` voraus und hat den Standardwert
+`free`: Sobald jeder Fokusbereich gemeistert ist oder der Fokus keine Frage mehr
+hat, setzt der Tutor als freier Tutor fort, und für dieses Example wird kein
+Repository-Topic verwendet. Mit `afterFocus: topics` setzt er stattdessen mit
+den durch Fakten zugeordneten Repository-Topics fort.
 
-An annotation of schema version 2 or 3 MAY list `aspects`: up to eleven
-distinct aspect ids (section 7.1). When the aspect flow plans, these aspects
-are asked first, in the listed order, before the remaining aspects of the
-sketch; an aspect the learner chose to deepen still comes before them. An
-aspect the sketch does not have or the repository has no file for is ignored.
+Eine Annotation der Schema-Version 2 oder 3 KANN `aspects` auflisten: bis zu
+elf verschiedene Aspekt-IDs (Abschnitt 7.1). Wenn der Aspektfluss plant, werden
+diese Aspekte zuerst in der aufgelisteten Reihenfolge abgefragt, vor den
+übrigen Aspekten des Sketches; ein Aspekt, den die lernende Person vertiefen
+wollte, kommt dennoch vor ihnen. Ein Aspekt, den der Sketch nicht hat oder für
+den das Repository keine Datei hat, wird ignoriert.
 
-The current sketch stays the factual authority (section 14) for the focus too.
-Code terms in question texts MUST be written in backticks, and every question
-MUST name at least one; the Course Content quality validator rejects a question
-without a term, a backticked term that does not occur in the sketch outside
-comments, more than one question in a text, and solution code. At runtime a
-question applies only while all its terms occur in the current sketch outside
-comments, and the mastery of an area counts only its applicable questions.
-When fewer than half of the terms of the whole focus remain, the sketch counts
-as another program and no question applies. Without an applicable question the
-focus is paused: the free Tutor answers, no repository Topic takes over, and
-the focus resumes if the code returns.
+Der aktuelle Sketch bleibt auch für den Fokus die faktische Autorität
+(Abschnitt 14). Code-Begriffe in Fragetexten MÜSSEN in Backticks stehen, und
+jede Frage MUSS mindestens einen nennen; der Qualitätsvalidator für Course
+Content weist eine Frage ohne Begriff, einen Begriff in Backticks, der im
+Sketch außerhalb von Kommentaren nicht vorkommt, mehr als eine Frage in einem
+Text sowie Lösungscode ab. Zur Laufzeit gilt eine Frage nur, solange alle ihre
+Begriffe im aktuellen Sketch außerhalb von Kommentaren vorkommen, und die
+Mastery eines Bereichs zählt nur seine anwendbaren Fragen. Bleiben weniger als
+die Hälfte der Begriffe des gesamten Fokus übrig, gilt der Sketch als anderes
+Programm, und keine Frage ist anwendbar. Ohne anwendbare Frage ist der Fokus
+pausiert: Der freie Tutor antwortet, kein Repository-Topic übernimmt, und der
+Fokus wird fortgesetzt, wenn der Code zurückkehrt.
 
-In the learning-support cycle (LearningQuestions 3.10, every request of the
-browser) a weak answer (rating 1 or 2) keeps the focus question open with its
-identity; the provider's feedback carries the hint. Clarification keeps the
-question too; two learner-requested clarifications allow skipping, and three
-answer attempts allow the voluntary reference-answer request. A request
-without the support binding keeps the MVP rule: the same focus question is
-asked once more after a weak answer, and a second weak answer moves on. A
-focus that ran out of questions is not reported as understood: the response's
-`focusProgress` distinguishes `active`, `completed`, `open` and `paused`, names
-the open areas, and the free Tutor receives their objectives. The focus text is fixed, so
-adaptive difficulty affects feedback and the free Tutor, not the question. A
-learner-requested clarification explains that question in other words while it
-keeps its identity and learning objective.
+Im Lernunterstützungszyklus (LearningQuestions 3.10, jede Anfrage des Browsers)
+hält eine schwache Antwort (Bewertung 1 oder 2) die Fokusfrage mit ihrer
+Identität offen; die Rückmeldung des Providers trägt den Hinweis. Eine Klärung
+behält die Frage ebenfalls; zwei von der lernenden Person angeforderte Klärungen
+erlauben das Überspringen, und drei Antwortversuche erlauben die freiwillige
+Anforderung der Musterantwort. Eine Anfrage ohne die Support-Bindung behält die
+MVP-Regel: Dieselbe Fokusfrage wird nach einer schwachen Antwort noch einmal
+gestellt, und eine zweite schwache Antwort geht weiter. Ein Fokus, dem die
+Fragen ausgegangen sind, wird nicht als verstanden gemeldet: Der
+`focusProgress` der Antwort unterscheidet `active`, `completed`, `open` und
+`paused`, benennt die offenen Bereiche, und der freie Tutor erhält deren
+Lernziele. Der Fokustext ist fest, daher beeinflusst die adaptive Schwierigkeit
+die Rückmeldung und den freien Tutor, nicht die Frage. Eine von der lernenden
+Person angeforderte Klärung erklärt diese Frage mit anderen Worten, während sie
+ihre Identität und ihr Lernziel behält.
 
-Course Content and the Tutor use the C++ terms ([basic.def], [basic.start.static]):
-every variable definition is also a declaration; `int a;` is a definition without
-an explicit initializer, not one without initialization; `int a = 0;` is a
-definition with an explicit initializer, and its `=` is not an assignment; `a = 3;`
-in a function is an assignment; a global `int` or a local `static int` without an
-explicit initializer starts at zero, a local automatic `int` (no `static`) has no
-specified value; `extern int a;` is a pure declaration. The quality validator rejects
-the complete older claims in Example source and annotations, such as "definition =
-declaration + initialization" or calling `int a;` only a declaration
-(`inline-focus-non-cpp-terms`). It passes negated claims and sentences that merely name
-these terms, and it does not judge a claim without a statement on the same line, so it
-is a guard against the old wording, not a terminology proof. The Tutor's system prompt
-carries these rules.
+Course Content und der Tutor verwenden die C++-Begriffe ([basic.def],
+[basic.start.static]): Jede Variablendefinition ist auch eine Deklaration;
+`int a;` ist eine Definition ohne expliziten Initialisierer, nicht eine ohne
+Initialisierung; `int a = 0;` ist eine Definition mit explizitem
+Initialisierer, und sein `=` ist keine Zuweisung; `a = 3;` in einer Funktion ist
+eine Zuweisung; ein globales `int` oder ein lokales `static int` ohne
+expliziten Initialisierer beginnt bei null, ein lokales automatisches `int`
+(ohne `static`) hat keinen festgelegten Wert; `extern int a;` ist eine reine
+Deklaration. Der Qualitätsvalidator weist die vollständigen älteren
+Behauptungen in Example-Quelltext und Annotationen ab, etwa „Definition =
+Deklaration + Initialisierung“ oder die Bezeichnung von `int a;` als bloße
+Deklaration (`inline-focus-non-cpp-terms`). Er lässt verneinte Behauptungen und
+Sätze durch, die diese Begriffe lediglich nennen, und beurteilt keine Behauptung
+ohne Aussage in derselben Zeile; er ist daher eine Sperre gegen die alte
+Formulierung, kein Terminologienachweis. Der System-Prompt des Tutors enthält
+diese Regeln.
 
-The server extracts and validates the block at the Course Content loading
-boundary. The annotation travels separately in the immutable server snapshot.
-The Example API, browser/editor, compiler, and simulator receive only the
-cleaned sketch source, with a normal trailing newline preserved. Removing the
-block does not alter the line numbers of the actual preceding C++ program.
+Der Server extrahiert und validiert den Block an der Ladegrenze für Course
+Content. Die Annotation wird getrennt im unveränderlichen Server-Snapshot
+transportiert. Die Example-API, Browser/Editor, Compiler und Simulator erhalten
+nur den bereinigten Sketch-Quelltext, wobei ein normaler abschließender
+Zeilenumbruch erhalten bleibt. Das Entfernen des Blocks verändert die
+Zeilennummern des tatsächlich vorangehenden C++-Programms nicht.
 
-If a structurally recognized block has invalid YAML or schema data, the server
-MUST strip/hide the block, keep the cleaned Example usable, and mark the whole
-repository Tutor capability invalid. No partial repository Tutor bundle may
-activate. An unterminated or otherwise malformed marker has the same safe
-deterministic outcome: no teacher metadata is exposed or executed, and the
-Tutor capability falls back completely when validation cannot establish a
-valid annotation boundary.
+Hat ein strukturell erkannter Block ungültige YAML- oder Schemadaten, MUSS der
+Server den Block entfernen bzw. verbergen, das bereinigte Example nutzbar halten
+und die gesamte Repository-Tutor-Fähigkeit als ungültig markieren. Kein
+teilweises Repository-Tutor-Bundle DARF aktiviert werden. Eine nicht
+abgeschlossene oder anderweitig fehlerhafte Markierung hat dasselbe sichere
+deterministische Ergebnis: Es werden keine Lehrenden-Metadaten offengelegt oder
+ausgeführt, und die Tutor-Fähigkeit fällt vollständig zurück, wenn die
+Validierung keine gültige Annotationsgrenze feststellen kann.
 
-### 6.4 Reference-answer content (schema version 3)
+### 6.4 Inhalt von Musterantworten (Schema-Version 3)
 
-The learning-support rules and thresholds are owned by
+Die Regeln und Schwellenwerte der Lernunterstützung gehören
 [LearningQuestions 3.10](ssot_function_definition_LearningQuestions.md#310-antwortversuche-klärung-musterantwort-und-überspringen).
-The implementation backlog is its section 21 (TUT-01 to TUT-08).
-Examples, Topics and built-in questions should support reviewed reference
-answers with an explanation, explicitly bound to the question and its
-applicable sketch/board/assumptions. References are bounded plain educational
-data, never repository prompts, executable expressions, templates or replacement
-sketches. Equivalent correct answers remain acceptable; a single literal
-answer is not a universal grading rubric.
+Das Umsetzungs-Backlog ist dessen Abschnitt 21 (TUT-01 bis TUT-08).
+Examples, Topics und eingebaute Fragen SOLLEN geprüfte Musterantworten mit einer
+Erklärung unterstützen, die ausdrücklich an die Frage und deren anwendbare
+Sketch-, Board- und Annahmenbedingungen gebunden sind. Referenzen sind begrenzte
+schlichte Bildungsdaten, niemals Repository-Prompts, ausführbare Ausdrücke,
+Templates oder Ersatz-Sketches. Gleichwertige richtige Antworten bleiben
+akzeptabel; eine einzelne wörtliche Antwort ist kein universelles
+Bewertungsraster.
 
-A reference is attached to one question with a fixed text: a focus question in
-annotation `schemaVersion: 3`, or a Topic question (with `text`, not
-`template`) in Topic `schemaVersion: 3`:
+Eine Referenz wird an eine Frage mit festem Text angehängt: eine Fokusfrage in
+der Annotation `schemaVersion: 3` oder eine Topic-Frage (mit `text`, nicht
+`template`) im Topic `schemaVersion: 3`:
 
 ~~~yaml
 reference:
   answer: "1"
   explanation: "Im ersten Durchlauf ist i = 7, also 1 << 7 = 128. 200 & 128 = 128, und 128 && 1 ist wahr: Serial.print gibt 1 aus."
-  accept: ["1", "200 = 1"]          # optional, short answers that are certainly correct
-  assumptions: ["a = 200"]          # optional, values the question itself sets
-  requiresCode:                     # required, the code lines the answer depends on, in order
+  accept: ["1", "200 = 1"]          # optional, kurze Antworten, die sicher richtig sind
+  assumptions: ["a = 200"]          # optional, Werte, die die Frage selbst setzt
+  requiresCode:                     # erforderlich, die Codezeilen, von denen die Antwort abhängt, in Reihenfolge
     - "for (int i = 7; i >= 0; i--) {"
     - "Serial.print(a & (1 << i) && 1);"
-  # reviewedCode: "..."             # Topic questions only (required there): the complete reviewed program
-  # reviewedBoard: uno              # Topic questions only, optional: the board it was reviewed for
+  # reviewedCode: "..."             # nur Topic-Fragen (dort erforderlich): das vollständige geprüfte Programm
+  # reviewedBoard: uno              # nur Topic-Fragen, optional: das Board, für das geprüft wurde
 ~~~
 
-`answer` (300), `explanation` (1 500), up to 8 `accept` entries (120), up to 6
-`assumptions` (160) and 1 to 8 `requiresCode` lines (160) are bounded,
-URL-free and control-character free; a code block or a replacement sketch makes
-the reference invalid. A reference is bound to the exact program and board it
-was reviewed for: a focus reference to its Example and the Example's board (it
-must carry neither `reviewedCode` nor `reviewedBoard`), a Topic reference to its
-required `reviewedCode` (at most 8 000 characters, line breaks and tabs as the
-only control characters), which must contain every `requiresCode` entry as a
-whole line, and its optional `reviewedBoard` (default `uno`). The server looks
-the reference up by the exact text of the asked question. `accept` is no universal rubric: an answer listed there
-gets 5 with a confirming feedback, and a single number that contradicts a
-numeric `answer` gets at most 2 with a neutral hint; when the reference decides,
-its feedback replaces the model's wording. Every other answer stays with the
-Tutor's judgement.
-Existing v1/v2 payloads MUST NOT silently accept new fields. Old
-content without references remains valid; a missing reference is not a Tutor
-bundle validation failure. Malformed newly declared reference data follows
-the existing atomic Tutor-validation boundary and never invalidates otherwise
-valid Examples.
+`answer` (300), `explanation` (1 500), bis zu 8 `accept`-Einträge (120), bis zu
+6 `assumptions` (160) und 1 bis 8 `requiresCode`-Zeilen (160) sind begrenzt,
+URL-frei und frei von Steuerzeichen; ein Codeblock oder ein Ersatz-Sketch macht
+die Referenz ungültig. Eine Referenz ist an das exakte Programm und das Board
+gebunden, für das sie geprüft wurde: eine Fokus-Referenz an ihr Example und das
+Board des Examples (sie darf weder `reviewedCode` noch `reviewedBoard` tragen),
+eine Topic-Referenz an ihr erforderliches `reviewedCode` (höchstens 8 000
+Zeichen, Zeilenumbrüche und Tabulatoren als einzige Steuerzeichen), das jeden
+`requiresCode`-Eintrag als ganze Zeile enthalten MUSS, und an ihr optionales
+`reviewedBoard` (Standard `uno`). Der Server schlägt die Referenz anhand des
+exakten Textes der gestellten Frage nach. `accept` ist kein universelles
+Bewertungsraster: Eine dort aufgeführte Antwort erhält 5 mit bestätigender
+Rückmeldung, und eine einzelne Zahl, die einer numerischen `answer`
+widerspricht, erhält höchstens 2 mit einem neutralen Hinweis; wenn die Referenz
+entscheidet, ersetzt ihre Rückmeldung die Formulierung des Modells. Jede andere
+Antwort bleibt der Beurteilung durch den Tutor überlassen.
+Bestehende v1-/v2-Nutzlasten DÜRFEN neue Felder NICHT stillschweigend
+akzeptieren. Alte Inhalte ohne Referenzen bleiben gültig; eine fehlende
+Referenz ist kein Validierungsfehler des Tutor-Bundles. Fehlerhafte neu
+deklarierte Referenzdaten folgen der bestehenden atomaren Tutor-Validierungsgrenze
+und machen ansonsten gültige Examples niemals ungültig.
 
-Reference applicability is checked against the current editor/project code,
-the board and the question's explicit assumptions, not merely the immutable
-Example revision or the presence of a variable name: every project file must
-equal the reviewed one character for character (only whitespace at the end of
-a file is ignored), with the same board. No comment, spacing or line-break
-normalization is applied, because each can change the meaning in C++ (a comment
-marker inside a string literal, the line break that ends a `#define`). The only
-allowed difference is the initial value of a variable the question itself sets
-(`assumptions`, e.g. `byte a = 37;` edited to `byte a = 200;` for `a = 200`),
-and only at its single declaration `<type> name = <plain literal>;` in the
-file-scope preamble before the first `{`. The type must be named explicitly
-with arithmetic type words (`byte`, `int`, `unsigned long`, `uint8_t`, …,
-optionally `const`, `static`, `volatile`); `auto`, `decltype` or any other name
-gives no site. The new literal keeps the reviewed literal's kind (decimal,
-hexadecimal, binary, character) and suffix, so the variable's type cannot
-change (`37` → `200`, never `37u`). The preamble is read like C++: closed
-block and line comments (such as an Example's header comment) are allowed; a
-string or character literal, a line continuation or any preprocessor directive
-(`#`, also after a comment, or the digraph `%:`) ends the safe preamble, since a
-macro such as `#define byte auto` can change what a type name means. A program
-with further project files allows no value change at all, since another file
-can define such a macro. A later assignment to the same variable never becomes
-variable. Where no single safe declaration exists, no value may change. Any
-other change, such as a negated expression, an inserted `i = 0;`, a moved line
-or a reformatted line, makes the reference inapplicable. Editing `a = 37` to `a = 200`
-must not leave a reference for the old value active. A prediction question
-explicitly assuming `a = 200` must use that assumption even when the Example
-default is 37. Stale references must not reject correct learner answers or be
-shown as verified solutions. Where no applicable, supported reference exists,
-the Tutor reports that limitation rather than inventing an authoritative answer.
+Die Anwendbarkeit einer Referenz wird gegen den aktuellen Editor-/Projektcode,
+das Board und die ausdrücklichen Annahmen der Frage geprüft, nicht bloß gegen
+die unveränderliche Example-Revision oder das Vorhandensein eines
+Variablennamens: Jede Projektdatei MUSS der geprüften Datei Zeichen für Zeichen
+gleichen (nur Leerraum am Dateiende wird ignoriert), mit demselben Board. Es
+wird keine Normalisierung von Kommentaren, Abständen oder Zeilenumbrüchen
+vorgenommen, weil jede davon die Bedeutung in C++ ändern kann (eine
+Kommentarmarkierung in einem String-Literal, der Zeilenumbruch, der ein
+`#define` beendet). Die einzige erlaubte Abweichung ist der Anfangswert einer
+Variablen, die die Frage selbst setzt (`assumptions`, z. B. `byte a = 37;`
+geändert zu `byte a = 200;` für `a = 200`), und zwar nur an ihrer einzigen
+Deklaration `<type> name = <plain literal>;` in der Präambel auf Dateiebene vor
+dem ersten `{`. Der Typ MUSS ausdrücklich mit arithmetischen Typwörtern benannt
+sein (`byte`, `int`, `unsigned long`, `uint8_t`, …, optional `const`, `static`,
+`volatile`); `auto`, `decltype` oder jeder andere Name liefert keine Stelle. Das
+neue Literal behält die Art (dezimal, hexadezimal, binär, Zeichen) und das
+Suffix des geprüften Literals, sodass sich der Typ der Variablen nicht ändern
+kann (`37` → `200`, niemals `37u`). Die Präambel wird wie C++ gelesen:
+geschlossene Block- und Zeilenkommentare (etwa der Kopfkommentar eines
+Examples) sind erlaubt; ein String- oder Zeichenliteral, eine
+Zeilenfortsetzung oder jede Präprozessor-Direktive (`#`, auch nach einem
+Kommentar, oder das Digraph `%:`) beendet die sichere Präambel, da ein Makro wie
+`#define byte auto` ändern kann, was ein Typname bedeutet. Ein Programm mit
+weiteren Projektdateien erlaubt überhaupt keine Wertänderung, da eine andere
+Datei ein solches Makro definieren kann. Eine spätere Zuweisung an dieselbe
+Variable wird niemals zu variable. Wo keine einzelne sichere
+Deklaration existiert, DARF kein Wert geändert werden. Jede andere Änderung,
+etwa ein negierter Ausdruck, ein eingefügtes `i = 0;`, eine verschobene Zeile
+oder eine umformatierte Zeile, macht die Referenz unanwendbar. Das Ändern von
+`a = 37` zu `a = 200` DARF NICHT eine Referenz für den alten Wert aktiv
+lassen. Eine Vorhersagefrage, die ausdrücklich `a = 200` annimmt, MUSS diese
+Annahme auch dann verwenden, wenn der Standardwert des Examples 37 ist. Veraltete
+Referenzen DÜRFEN korrekte Antworten der Lernenden NICHT ablehnen und NICHT als
+verifizierte Lösungen angezeigt werden. Wo keine anwendbare, unterstützte
+Referenz existiert, weist der Tutor auf diese Einschränkung hin, statt eine
+autoritative Antwort zu erfinden.
 
-Repository strategies cannot lower the application-owned clarification or
-answer-attempt thresholds, request an early solution, count assistance as
-mastery, or disable the regular no-answer-reveal rules. Reference fields are
-not question text: validators and guards must distinguish a legitimate,
-authorized reference answer from a question that reveals its own answer.
+Repository-Strategien können die von der Anwendung verantworteten
+Schwellenwerte für Klärung oder Antwortversuche nicht senken, keine frühe
+Lösung anfordern, Unterstützung nicht als Mastery zählen und die regulären
+Regeln gegen das Offenlegen von Antworten nicht abschalten. Referenzfelder sind
+kein Fragetext: Validatoren und Wächter MÜSSEN eine legitime, autorisierte
+Musterantwort von einer Frage unterscheiden, die ihre eigene Antwort offenlegt.
 
-## 7. Tutor manifest and Tutor bundle atomicity
+## 7. Tutor-Manifest und Atomarität des Tutor-Bundles
 
-The optional tutor/manifest.yaml uses schema version 1:
+Das optionale tutor/manifest.yaml verwendet Schema-Version 1:
 
 ~~~yaml
 schemaVersion: 1
@@ -441,145 +488,153 @@ defaultStrategy: socratic
 topics:
   - id: arrays
     path: tutor/topics/arrays.yaml
-    sha256: <64 lowercase hexadecimal characters>
+    sha256: <64 hexadezimale Kleinbuchstaben>
 strategies:
   - id: socratic
     path: tutor/strategies/socratic.yaml
-    sha256: <64 lowercase hexadecimal characters>
+    sha256: <64 hexadezimale Kleinbuchstaben>
 ~~~
 
-defaultStrategy is optional. topics and strategies may each be empty; this
-explicitly supports a strategy-only repository and a topics-only repository.
-Tutor manifest `schemaVersion: 1` remains exactly this contract: it has the
-existing fields above and has no `phaseStrategies` field. Tutor manifest
-`schemaVersion: 2` retains every v1 field and may add the fixed optional
-entries `phaseStrategies.deepen` and `phaseStrategies.expand`; each entry may
-reference only a strategy enumerated in the same validated bundle. A future
-implementation MUST support both versions. A v1 manifest therefore continues
-to work unchanged, while an unknown field in a strict v1 manifest remains
-invalid rather than being reinterpreted as a v2 field.
-IDs are unique, lower-case safe IDs. File counts, individual file sizes, total
-Tutor bytes, and total referenced files are bounded by server configuration.
+defaultStrategy ist optional. topics und strategies können jeweils leer sein;
+dies unterstützt ausdrücklich ein Repository nur mit Strategien und ein
+Repository nur mit Topics. Tutor-Manifest `schemaVersion: 1` bleibt genau dieser
+Vertrag: Es hat die oben genannten bestehenden Felder und kein Feld
+`phaseStrategies`. Tutor-Manifest `schemaVersion: 2` behält jedes v1-Feld bei und
+KANN die festen optionalen Einträge `phaseStrategies.deepen` und
+`phaseStrategies.expand` hinzufügen; jeder Eintrag darf nur eine Strategie
+referenzieren, die im selben validierten Bundle aufgeführt ist. Eine künftige
+Implementierung MUSS beide Versionen unterstützen. Ein v1-Manifest funktioniert
+daher unverändert weiter, während ein unbekanntes Feld in einem strikten
+v1-Manifest ungültig bleibt, statt als v2-Feld umgedeutet zu werden.
+IDs sind eindeutig und sichere IDs in Kleinbuchstaben. Dateianzahl,
+Einzeldateigrößen, Tutor-Gesamtbytes und die Gesamtzahl referenzierter Dateien
+werden durch die Serverkonfiguration begrenzt.
 
-Tutor capability validation is all-or-nothing:
+Die Validierung der Tutor-Fähigkeit ist alles oder nichts:
 
-- a bad Tutor manifest invalidates the whole Tutor capability;
-- a missing or hash-mismatched topic or strategy invalidates the whole Tutor
-  capability;
-- an unknown field, unsupported schema version, duplicate ID, invalid path,
-  invalid dependency, cyclic dependency, or broken question/scaffold/mastery
-  reference invalidates the whole Tutor capability;
-- an invalid phase-strategy reference, malformed bounded deepening criterion,
-  unknown extension target, or invalid extension data invalidates the whole
-  Tutor capability;
-- an annotation referring to an unknown topic or strategy invalidates the
-  whole Tutor capability;
-- an invalid embedded annotation invalidates the whole Tutor capability but
-  does not invalidate otherwise valid Examples;
-- no arbitrary subset of valid Tutor files may activate.
+- ein fehlerhaftes Tutor-Manifest macht die gesamte Tutor-Fähigkeit ungültig;
+- ein fehlendes Topic bzw. eine fehlende Strategie oder ein Hash-Abgleichsfehler
+  macht die gesamte Tutor-Fähigkeit ungültig;
+- ein unbekanntes Feld, eine nicht unterstützte Schema-Version, eine doppelte
+  ID, ein ungültiger Pfad, eine ungültige Abhängigkeit, eine zyklische
+  Abhängigkeit oder eine fehlerhafte Referenz auf Frage, Scaffold oder Mastery
+  macht die gesamte Tutor-Fähigkeit ungültig;
+- eine ungültige Phasenstrategie-Referenz, ein fehlerhaftes begrenztes
+  Vertiefungskriterium, ein unbekanntes Erweiterungsziel oder ungültige
+  Erweiterungsdaten machen die gesamte Tutor-Fähigkeit ungültig;
+- eine Annotation, die auf ein unbekanntes Topic oder eine unbekannte Strategie
+  verweist, macht die gesamte Tutor-Fähigkeit ungültig;
+- eine ungültige eingebettete Annotation macht die gesamte Tutor-Fähigkeit
+  ungültig, aber nicht ansonsten gültige Examples;
+- keine beliebige Teilmenge gültiger Tutor-Dateien DARF aktiviert werden.
 
-The Examples capability remains active whenever its own core snapshot is valid.
-Tutor diagnostics MUST expose the capability fallback reason without exposing
-secrets or raw untrusted file contents.
+Die Examples-Fähigkeit bleibt aktiv, solange ihr eigener Kern-Snapshot gültig
+ist. Tutor-Diagnosen MÜSSEN den Grund des Fähigkeits-Fallbacks offenlegen, ohne
+Geheimnisse oder rohe nicht vertrauenswürdige Dateiinhalte offenzulegen.
 
-### 7.1 Aspect files
+### 7.1 Aspektdateien
 
-A Tutor manifest of either schema version MAY list aspect files:
+Ein Tutor-Manifest beider Schema-Versionen KANN Aspektdateien auflisten:
 
 ~~~yaml
 aspects:
   - id: branching
     path: tutor/aspects/branching.yaml
-    sha256: <64 lowercase hexadecimal characters>
+    sha256: <64 hexadezimale Kleinbuchstaben>
 ~~~
 
-An aspect file describes one aspect of a sketch the application detects itself
-(the fixed set of the aspect detector, for example `branching`, `loops`,
-`variables`) and the question assignments that probe it:
+Eine Aspektdatei beschreibt einen Aspekt eines Sketches, den die Anwendung
+selbst erkennt (die feste Menge des Aspektdetektors, zum Beispiel `branching`,
+`loops`, `variables`), und die Fragezuordnungen, die ihn prüfen:
 
 ~~~yaml
 schemaVersion: 1
 id: branching
 title: Verzweigungen
-objective: <what the learner can do>
+objective: <was die lernende Person können soll>
 assignments:
   - id: branching-predict-value
-    level: 3            # 1 recognize, 2 explain, 3 predict, 4 change
-    task: <what the question must make the learner do, addressed to the model>
-    needs: [condition, variable]   # what the chosen place must offer
+    level: 3            # 1 erkennen, 2 erklären, 3 vorhersagen, 4 ändern
+    task: <was die Frage die lernende Person tun lassen muss, an das Modell gerichtet>
+    needs: [condition, variable]   # was die gewählte Stelle bieten muss
     fallback: "Betrachte die Bedingung {code} in {function}: ...?"
-    graphic: activity   # optional; `activity-error` shows the diagram with one deliberate error to find
+    graphic: activity   # optional; `activity-error` zeigt das Diagramm mit einem absichtlichen Fehler, der zu finden ist
 ~~~
 
-An assignment holds no finished question. `task` tells the model what to ask
-about a place the application chose; `fallback` is the question the learner
-receives when the model's wording does not name that place. A fallback uses
-only the slots `{code}`, `{function}` and `{name}`, contains `{code}` or
-`{name}`, is exactly one question and passes the wording rule of
-[TutorQualityGates](ssot_function_definition_TutorQualityGates.md) invariant
-10. Every aspect file provides at least two assignments on each of the four
-levels. `id` is unique within the manifest and equals the `id` of the file. In
-the aspect file `diagrams` every assignment carries a `graphic`: that aspect
-asks about the activity diagram the application draws.
+Eine Zuordnung enthält keine fertige Frage. `task` sagt dem Modell, wonach es an
+einer von der Anwendung gewählten Stelle fragen soll; `fallback` ist die Frage,
+die die lernende Person erhält, wenn die Formulierung des Modells diese Stelle
+nicht benennt. Ein Fallback verwendet nur die Platzhalter `{code}`, `{function}`
+und `{name}`, enthält `{code}` oder `{name}`, ist genau eine Frage und besteht
+die Formulierungsregel der Invariante 10 von
+[TutorQualityGates](ssot_function_definition_TutorQualityGates.md). Jede
+Aspektdatei liefert auf jeder der vier Stufen mindestens zwei Zuordnungen. `id`
+ist im Manifest eindeutig und gleich der `id` der Datei. In der Aspektdatei
+`diagrams` trägt jede Zuordnung ein `graphic`: Dieser Aspekt fragt nach dem
+Aktivitätsdiagramm, das die Anwendung zeichnet.
 
-Aspect files are part of the Tutor bundle: a missing, hash-mismatched or
-invalid aspect file invalidates the whole Tutor capability, like a Topic. A
-manifest without `aspects` is valid and keeps the Topic catalog in charge.
-An application that does not know the `aspects` field rejects the manifest as
-an unknown field; a repository therefore adds aspect files only after every
-consuming application supports them.
+Aspektdateien sind Teil des Tutor-Bundles: Eine fehlende, hash-abweichende oder
+ungültige Aspektdatei macht die gesamte Tutor-Fähigkeit ungültig, wie ein Topic.
+Ein Manifest ohne `aspects` ist gültig und belässt den Topic-Katalog in der
+Zuständigkeit. Eine Anwendung, die das Feld `aspects` nicht kennt, weist das
+Manifest als unbekanntes Feld ab; ein Repository fügt daher Aspektdateien erst
+hinzu, nachdem jede verwendende Anwendung sie unterstützt.
 
-The aspect files are used unless the learner switched planning by aspects off
-in the Tutor settings; the flow is specified in
-[TutorQualityGates section 9](ssot_function_definition_TutorQualityGates.md#9-aspect-flow).
+Die Aspektdateien werden verwendet, sofern die lernende Person die Planung nach
+Aspekten in den Tutor-Einstellungen nicht abgeschaltet hat; der Ablauf ist in
+[TutorQualityGates Abschnitt 9](ssot_function_definition_TutorQualityGates.md#9-aspektfluss)
+spezifiziert.
 
-## 8. Topic model
+## 8. Topic-Modell
 
-Topics describe what should be learned. A generic topic owns:
+Topics beschreiben, was gelernt werden soll. Ein generisches Topic besitzt:
 
-- id, title, locale, and bounded objective text;
-- closed fact-based activation requirements;
-- concepts and their bounded prerequisites;
-- misconceptions and indicators;
-- mastery requirements;
-- question text/data, question kind, applicability requirements, and
-  difficulty ranges;
-- content-specific scaffolds and their next-question references;
-- entry concepts and preferred concept order;
-- optional bounded deepening criteria and Topic extension targets as defined in
-  section 9.2.
+- ID, Titel, Locale und begrenzten Zieltext;
+- geschlossene faktenbasierte Aktivierungsanforderungen;
+- Concepts und deren begrenzte Voraussetzungen;
+- Fehlvorstellungen und Indikatoren;
+- Mastery-Anforderungen;
+- Fragetext/-daten, Fragenart, Anwendbarkeitsanforderungen und
+  Schwierigkeitsbereiche;
+- inhaltsspezifische Scaffolds und deren Verweise auf Folgefragen;
+- Einstiegs-Concepts und bevorzugte Concept-Reihenfolge;
+- optionale begrenzte Vertiefungskriterien und Topic-Erweiterungsziele gemäß
+  Abschnitt 9.2.
 
-The supported question kinds remain exactly:
-recall, concept, application, prediction, and transfer.
+Die unterstützten Fragenarten bleiben genau:
+recall, concept, application, prediction und transfer.
 
-The current one-topic pilot assumption memory-and-data-types is removed from
-the generic schema. The existing pilot fields are normalized as follows:
+Die bisherige Pilotannahme eines einzigen Topics memory-and-data-types wird aus
+dem generischen Schema entfernt. Die bestehenden Pilotfelder werden wie folgt
+normalisiert:
 
-- concept, question, scaffold, mastery, fact-matcher, and dependency data are
-  retained where valid;
-- concept order remains topic content;
-- response-policy fields such as rating-to-action mappings are owned by
-  EffectiveTutorStrategy, not by a topic;
-- any legacy pilot response-policy field is accepted only through an explicit
-  compatibility normalizer and cannot override the effective strategy.
+- Daten zu Concept, Frage, Scaffold, Mastery, Fact-Matcher und Abhängigkeiten
+  bleiben erhalten, soweit sie gültig sind;
+- die Concept-Reihenfolge bleibt Topic-Inhalt;
+- Felder der Antwortpolitik wie Zuordnungen von Bewertung zu Aktion gehören der
+  EffectiveTutorStrategy, nicht einem Topic;
+- jedes veraltete Pilotfeld der Antwortpolitik wird nur über einen
+  ausdrücklichen Kompatibilitäts-Normalisierer akzeptiert und kann die wirksame
+  Strategie nicht überschreiben.
 
-Repository text is untrusted educational data. It is bounded, control-character
-checked, URL-free, and passed only as structured didactic context.
+Repository-Text besteht aus nicht vertrauenswürdigen Bildungsdaten. Er ist begrenzt, auf
+Steuerzeichen geprüft, URL-frei und wird ausschließlich als strukturierter
+didaktischer Kontext weitergereicht.
 
-Curriculum Topic `schemaVersion: 1` remains exactly this contract and has no
-`deepening` or `extensions` fields. Curriculum Topic `schemaVersion: 2`
-retains every v1 semantic and may add the optional bounded `deepening` and
-`extensions` fields defined in section 9.2. Curriculum Topic
-`schemaVersion: 3` retains every v2 semantic and may add a reviewed
-`reference` to a question with a fixed text (section 6.4). A future implementation MUST
-support both versions. A v1 Topic therefore continues to work unchanged and
-uses the normative application default for deepening; strict v1 validation
-does not reinterpret v2-only fields.
+Curriculum-Topic `schemaVersion: 1` bleibt genau dieser Vertrag und hat keine
+Felder `deepening` oder `extensions`. Curriculum-Topic `schemaVersion: 2` behält
+jede v1-Semantik bei und KANN die optionalen begrenzten Felder `deepening` und
+`extensions` gemäß Abschnitt 9.2 hinzufügen. Curriculum-Topic `schemaVersion: 3`
+behält jede v2-Semantik bei und KANN einer Frage mit festem Text eine geprüfte
+`reference` hinzufügen (Abschnitt 6.4). Eine künftige Implementierung MUSS
+beide Versionen unterstützen. Ein v1-Topic funktioniert daher unverändert
+weiter und verwendet den normativen Anwendungsstandard für die Vertiefung; die
+strikte v1-Validierung deutet Felder, die nur v2 kennt, nicht um.
 
-## 9. Strategy model
+## 9. Strategiemodell
 
-Strategies describe how the Tutor teaches. A strategy file uses a strict,
-versioned, closed schema:
+Strategien beschreiben, wie der Tutor lehrt. Eine Strategiedatei verwendet ein
+striktes, versioniertes, geschlossenes Schema:
 
 ~~~yaml
 schemaVersion: 1
@@ -601,276 +656,303 @@ hintFirst: true
 adaptiveDifficulty: current-contract
 ~~~
 
-The schema SHALL enforce:
+Das Schema MUSS erzwingen:
 
-- all five question-kind weights are present, integers in 0..100, and sum to
-  100;
-- closed enums for sketch specificity, repetition, remediation,
-  clarification, progression, scaffolding, feedback verbosity, and adaptive
-  difficulty;
-- bounded IDs and no additional fields;
-- no prompt, role, systemPrompt, assistantPrompt, rawPrompt, URL, executable
-  expression, JavaScript, arbitrary regex, or external resource field.
+- alle fünf Gewichte der Fragenarten sind vorhanden, ganze Zahlen in 0..100 und
+  ergeben in der Summe 100;
+- geschlossene Enums für Sketch-Spezifität, Wiederholung, Remediation, Klärung,
+  Progression, Scaffolding, Ausführlichkeit der Rückmeldung und adaptive
+  Schwierigkeit;
+- begrenzte IDs und keine zusätzlichen Felder;
+- kein Feld für Prompt, Rolle, systemPrompt, assistantPrompt, rawPrompt, URL,
+  ausführbaren Ausdruck, JavaScript, beliebige reguläre Ausdrücke oder externe
+  Ressourcen.
 
-Strategy values influence the behavior-producing path for every Tutor request.
-They cannot make an inapplicable question eligible, override sketch facts,
-remove the one-question invariant, disable response validation, or replace
-application-owned safety rules. The same normalized strategy contract is used
-by deterministic curriculum planning and by the free-Tutor prompt/dialogue
-path; strategy metadata attached after generation is not strategy application.
+Strategiewerte beeinflussen den verhaltenserzeugenden Pfad jeder Tutor-Anfrage.
+Sie können eine nicht anwendbare Frage nicht zulässig machen, Sketch-Fakten
+nicht überschreiben, die Ein-Frage-Invariante nicht entfernen, die
+Antwortvalidierung nicht abschalten und von der Anwendung verantwortete
+Sicherheitsregeln nicht ersetzen. Derselbe normalisierte Strategievertrag wird
+von der deterministischen Curriculum-Planung und vom Prompt-/Dialogpfad des
+freien Tutors verwendet; nach der Erzeugung angehängte Strategiemetadaten sind
+keine Anwendung der Strategie.
 
-The built-in strategy is normative UnoSim policy, not a claim about the
-weights of the current planner. Its exact values are:
+Die eingebaute Strategie ist normative UnoSim-Politik, keine Aussage über die
+Gewichte des aktuellen Planers. Ihre exakten Werte sind:
 
-| Field | Built-in value |
+| Feld | Eingebauter Wert |
 |---|---|
 | ID | built-in-default |
-| question weights | recall 10, concept 25, application 35, prediction 15, transfer 15 |
-| sketch specificity | prefer |
-| repetition | strict near-duplicate avoidance |
-| weak answer | scaffold-first remediation |
-| partial answer | same-indicator clarification |
-| strong answer | mastery-then-advance |
-| scaffolding | prefer-content |
-| feedback | short |
-| hint-first | true |
-| adaptive difficulty | current-contract |
+| Fragengewichte | recall 10, concept 25, application 35, prediction 15, transfer 15 |
+| Sketch-Spezifität | prefer |
+| Wiederholung | strikte Vermeidung von Beinahe-Duplikaten |
+| schwache Antwort | Remediation mit Scaffold zuerst |
+| Teilantwort | Klärung desselben Indikators |
+| starke Antwort | mastery-then-advance |
+| Scaffolding | prefer-content |
+| Rückmeldung | short |
+| Hinweis zuerst | true |
+| adaptive Schwierigkeit | current-contract |
 
-current-contract preserves the existing LearningQuestions semantics: the rating
-deltas are 1: -6, 2: -3, 3: 0, 4: +2, and 5: +4, within the existing
-1..100 clamp, bounded recent-rating window, and per-step limits. These values
-are inherited from the existing LearningQuestions contract; the question
-weights above are new normative built-in policy and are not described as an
-existing planner weighting.
+current-contract bewahrt die bestehende Semantik von LearningQuestions: Die
+Bewertungsdeltas sind 1: -6, 2: -3, 3: 0, 4: +2 und 5: +4, innerhalb der
+bestehenden Begrenzung auf 1..100, des begrenzten Fensters der letzten
+Bewertungen und der Grenzen je Schritt. Diese Werte werden vom bestehenden
+Vertrag LearningQuestions übernommen; die oben genannten Fragengewichte sind
+neue normative Politik der eingebauten Strategie und werden nicht als bereits
+bestehende Gewichtung des Planers beschrieben.
 
-### 9.1 Normative strategy behavior
+### 9.1 Normatives Strategieverhalten
 
-Every normal Tutor request SHALL use exactly one EffectiveTutorStrategy before
-the behavior-producing path runs. This includes:
+Jede normale Tutor-Anfrage MUSS genau eine EffectiveTutorStrategy verwenden,
+bevor der verhaltenserzeugende Pfad läuft. Dies umfasst:
 
-1. a repository Topic with an embedded Example annotation;
-2. a repository Topic without an embedded Example annotation;
-3. a repository strategy with no Topics;
-4. a repository with Topics when no Topic matches the current sketch;
-5. an arbitrary, self-written, or local sketch;
-6. an Examples-only repository;
-7. no Course repository; and
-8. an invalid Tutor capability fallback.
+1. ein Repository-Topic mit eingebetteter Example-Annotation;
+2. ein Repository-Topic ohne eingebettete Example-Annotation;
+3. eine Repository-Strategie ohne Topics;
+4. ein Repository mit Topics, wenn kein Topic zum aktuellen Sketch passt;
+5. einen beliebigen, selbst geschriebenen oder lokalen Sketch;
+6. ein Repository nur mit Examples;
+7. kein Course-Repository; und
+8. den Fallback bei ungültiger Tutor-Fähigkeit.
 
-Topic planning and strategy selection are independent concerns. A Topic answers
-what should be learned. An EffectiveTutorStrategy answers how the Tutor
-teaches. Reaching the free-Tutor path because no Topic applies MUST NOT reset a
-repository-selected strategy to built-in-default. Only an invalid Tutor
-capability disables repository Topics and repository Strategies together.
+Topic-Planung und Strategieauswahl sind unabhängige Belange. Ein Topic
+beantwortet, was gelernt werden soll. Eine EffectiveTutorStrategy beantwortet,
+wie der Tutor lehrt. Das Erreichen des Pfads des freien Tutors, weil kein Topic
+anwendbar ist, DARF NICHT eine vom Repository gewählte Strategie auf
+built-in-default zurücksetzen. Nur eine ungültige Tutor-Fähigkeit deaktiviert
+Repository-Topics und Repository-Strategien gemeinsam.
 
-The strategy precedence is:
+Der Vorrang der Strategie ist:
 
-1. an embedded Example strategy, but only when a valid active Example context
-   defines that strategy;
-2. the validated Tutor manifest defaultStrategy; then
+1. eine eingebettete Example-Strategie, aber nur, wenn ein gültiger aktiver
+   Example-Kontext diese Strategie definiert;
+2. die validierte defaultStrategy des Tutor-Manifests; dann
 3. built-in-default.
 
-Arbitrary or local sketches have no per-example strategy and therefore use the
-repository defaultStrategy when available, otherwise built-in-default.
+Beliebige oder lokale Sketches haben keine Strategie je Example und verwenden
+daher die defaultStrategy des Repositorys, sofern vorhanden, andernfalls
+built-in-default.
 
-The Topic precedence remains:
+Der Vorrang der Topics bleibt:
 
-1. applicable embedded primaryTopic;
-2. other applicable embedded Topics;
-3. fact-matched repository Topics; then
-4. no Topic, using the free Tutor path with the already selected
-   EffectiveTutorStrategy.
+1. anwendbares eingebettetes primaryTopic;
+2. andere anwendbare eingebettete Topics;
+3. durch Fakten zugeordnete Repository-Topics; dann
+4. kein Topic, wobei der Pfad des freien Tutors mit der bereits gewählten
+   EffectiveTutorStrategy verwendet wird.
 
-The operational meaning of the strategy fields is:
+Die operative Bedeutung der Strategiefelder ist:
 
-- `questionKindWeights` are deterministic preferences among otherwise
-  applicable candidate questions after factual applicability and difficulty
-  constraints. In the free Tutor path they become application-owned guidance
-  about preferred question kinds. They are not statistical frequency
-  guarantees. A zero weight means least preferred and avoided when an
-  alternative exists; it is not an absolute prohibition when only that kind
-  is pedagogically and factually possible.
-- `sketchSpecificity: prefer` keeps every question related to the current
-  sketch while allowing one conceptual or transfer step beyond literal code;
-  `strict` anchors the question directly in concrete constructs or facts in
-  the sketch. Neither mode permits invented sketch facts.
-- `repetition: strict` avoids semantic near-duplicates and repairs or
-  regenerates a repeated question where possible; `relaxed` permits a
-  meaningful revisit from a different angle while still avoiding literal or
-  near-identical repetition. Core anti-loop safety applies to both.
-- `remediation: scaffold-first` provides a bounded hint or scaffold before
-  the next focused question after a weak answer; `question-first` prefers a
-  smaller diagnostic question without an immediate content hint, while still
-  allowing brief feedback that identifies the gap.
-- `clarification: same-indicator` stays on the same immediate conceptual or
-  code aspect with a distinct probe; `new-indicator` prefers a neighboring
-  aspect of the same learning context before returning to the previous one.
-  Free mode does not invent formal indicator IDs.
-- `progression: mastery-then-advance` may use a consolidation or mastery probe
-  after a strong answer before advancing; `advance-immediately` moves directly
-  to another relevant concept or aspect where possible after the existing
-  answerRating semantics identify a sufficiently strong answer.
-- `scaffolding: prefer-content` prefers a valid Topic content scaffold and
-  falls back to generated, application-owned scaffolding when none exists or
-  no Topic plan exists; `prefer-generated` prefers generated scaffolding even
-  when content scaffolds exist unless a content-specific prerequisite is
-  necessary for factual correctness.
-- `feedbackVerbosity: short` requests bounded concise classification or hint
-  feedback; `detailed` requests a somewhat fuller explanation of the gap or
-  reasoning. Both remain within existing response/input limits and never
-  authorize a full solution.
-- `hintFirst: true` places a bounded hint before the next question when
-  assistance/remediation is appropriate; `false` prefers the next diagnostic
-  question first. It is didactic sequencing, not a UI-layout setting and does
-  not alter the one-primary-question rule.
-- `adaptiveDifficulty: current-contract` uses the existing LearningQuestions
-  adaptive-difficulty algorithm and limits. Strategy schema version 1 cannot
-  redefine difficulty deltas. Future profiles require an explicit schema and
-  SSOT extension.
+- `questionKindWeights` sind deterministische Präferenzen unter ansonsten
+  anwendbaren Kandidatenfragen, nach den Einschränkungen durch faktische
+  Anwendbarkeit und Schwierigkeit. Im Pfad des freien Tutors werden sie zu einer
+  von der Anwendung verantworteten Orientierung über bevorzugte Fragenarten.
+  Sie sind keine Garantien statistischer Häufigkeit. Ein Gewicht von null
+  bedeutet am wenigsten bevorzugt und wird vermieden, wenn eine Alternative
+  existiert; es ist kein absolutes Verbot, wenn nur diese Art didaktisch und
+  faktisch möglich ist.
+- `sketchSpecificity: prefer` hält jede Frage mit dem aktuellen Sketch
+  verbunden und erlaubt zugleich einen konzeptionellen oder Transfer-Schritt
+  über den wörtlichen Code hinaus; `strict` verankert die Frage direkt in
+  konkreten Konstrukten oder Fakten des Sketches. Keiner der Modi erlaubt
+  erfundene Sketch-Fakten.
+- `repetition: strict` vermeidet semantische Beinahe-Duplikate und repariert
+  oder regeneriert eine wiederholte Frage, wo möglich; `relaxed` erlaubt eine
+  sinnvolle erneute Betrachtung aus anderem Blickwinkel und vermeidet dennoch
+  wörtliche oder nahezu identische Wiederholung. Die Kern-Schleifensicherung
+  gilt für beide.
+- `remediation: scaffold-first` liefert nach einer schwachen Antwort einen
+  begrenzten Hinweis oder ein Scaffold vor der nächsten fokussierten Frage;
+  `question-first` bevorzugt eine kleinere Diagnosefrage ohne sofortigen
+  inhaltlichen Hinweis, erlaubt aber weiterhin eine kurze Rückmeldung, die die
+  Lücke benennt.
+- `clarification: same-indicator` bleibt beim selben unmittelbaren
+  konzeptionellen oder Code-Aspekt mit einer anderen Probe; `new-indicator`
+  bevorzugt einen benachbarten Aspekt desselben Lernkontexts, bevor zum
+  vorherigen zurückgekehrt wird. Der freie Modus erfindet keine formalen
+  Indikator-IDs.
+- `progression: mastery-then-advance` KANN nach einer starken Antwort eine
+  Festigungs- oder Mastery-Probe verwenden, bevor es weitergeht;
+  `advance-immediately` geht, wo möglich, direkt zu einem anderen relevanten
+  Concept oder Aspekt über, nachdem die bestehende Semantik von answerRating
+  eine ausreichend starke Antwort erkannt hat.
+- `scaffolding: prefer-content` bevorzugt ein gültiges Topic-Inhalts-Scaffold
+  und weicht auf erzeugtes, von der Anwendung verantwortetes Scaffolding aus,
+  wenn keines existiert oder kein Topic-Plan existiert; `prefer-generated`
+  bevorzugt erzeugtes Scaffolding auch dann, wenn Inhalts-Scaffolds existieren,
+  außer eine inhaltsspezifische Voraussetzung ist für die faktische
+  Korrektheit nötig.
+- `feedbackVerbosity: short` verlangt begrenzte knappe Klassifikation oder
+  Hinweis-Rückmeldung; `detailed` verlangt eine etwas ausführlichere Erklärung
+  der Lücke oder Begründung. Beide bleiben innerhalb der bestehenden
+  Antwort-/Eingabegrenzen und autorisieren niemals eine vollständige Lösung.
+- `hintFirst: true` stellt einen begrenzten Hinweis vor die nächste Frage, wenn
+  Unterstützung bzw. Remediation angemessen ist; `false` bevorzugt zuerst die
+  nächste Diagnosefrage. Es ist didaktische Reihenfolge, keine Einstellung des
+  UI-Layouts und ändert die Regel der einen primären Frage nicht.
+- `adaptiveDifficulty: current-contract` verwendet den bestehenden Algorithmus
+  für adaptive Schwierigkeit und dessen Grenzen aus LearningQuestions.
+  Strategie-Schema-Version 1 kann die Schwierigkeitsdeltas nicht neu definieren.
+  Künftige Profile erfordern eine ausdrückliche Schema- und SSOT-Erweiterung.
 
-The LLM is not required to produce a question-kind distribution matching the
-configured weights. All guidance text is owned by UnoSim and is generated from
-the normalized closed values; repository files never supply raw instructions.
+Vom LLM wird nicht verlangt, eine Verteilung der Fragenarten zu erzeugen, die
+den konfigurierten Gewichten entspricht. Der gesamte Orientierungstext gehört
+UnoSim und wird aus den normalisierten geschlossenen Werten erzeugt;
+Repository-Dateien liefern niemals rohe Anweisungen.
 
-### 9.2 Mastery-driven didactic progression
+### 9.2 Mastery-gesteuerte didaktische Progression
 
-Topic, EffectiveTutorStrategy, and didactic phase are separate concerns:
+Topic, EffectiveTutorStrategy und didaktische Phase sind getrennte Belange:
 
-- a Topic defines **WHAT** is learned;
-- the EffectiveTutorStrategy defines **HOW** the Tutor teaches;
-- the didactic phase defines **WHERE** the learner is in the bounded
-  progression.
+- ein Topic definiert, **WAS** gelernt wird;
+- die EffectiveTutorStrategy definiert, **WIE** der Tutor lehrt;
+- die didaktische Phase definiert, **WO** die lernende Person in der
+  begrenzten Progression steht.
 
-The only normative phases are `LEARN`, `DEEPEN`, and `EXPAND`. Repository
-content cannot define additional phase names. A phase is not a strategy ID and
-must not be represented only by changing strategy metadata.
+Die einzigen normativen Phasen sind `LEARN`, `DEEPEN` und `EXPAND`.
+Repository-Inhalt kann keine zusätzlichen Phasennamen definieren. Eine Phase ist
+keine Strategie-ID und DARF NICHT allein durch Änderung von Strategiemetadaten
+dargestellt werden.
 
-Formal phase progression exists only while one validated repository Topic is
-the active primary Topic. A free Tutor without an active Topic remains normal
-free Tutor behavior and does not claim formal Topic mastery. This restriction
-also applies to arbitrary sketches with no matching Topic.
+Formale Phasenprogression gibt es nur, solange ein validiertes Repository-Topic
+das aktive primäre Topic ist. Ein freier Tutor ohne aktives Topic bleibt normales
+Verhalten des freien Tutors und erhebt keinen Anspruch auf formale
+Topic-Mastery. Diese Einschränkung gilt auch für beliebige Sketches ohne
+passendes Topic.
 
-Topic activation and Topic mastery use two explicit domains. The
-`TopicMatcher`'s activation match is only a candidate. For the active Topic:
+Topic-Aktivierung und Topic-Mastery verwenden zwei ausdrückliche Domänen. Der
+Aktivierungstreffer des `TopicMatcher` ist nur ein Kandidat. Für das aktive
+Topic gilt:
 
-- a question is fact-applicable when it is schema-valid and every question
-  `requires` entry matches the current sketch facts;
-- a concept is in the current Topic mastery domain when at least one of its
-  questions is fact-applicable;
-- a Topic is a probeable acquisition candidate when it has a non-empty mastery
-  domain and the normal planner can produce at least one fact-applicable
-  question under the active strategy, difficulty, repetition, and anti-loop
-  rules;
-- a Topic activation match with a non-empty mastery domain, unmet mastery
-  criteria, and no probeable question is an unmastered unresolved diagnostic
-  result; the application must not silently treat it as mastered or use it to
-  enter DEEPEN;
-- a Topic activation match with an empty mastery domain is not mastered and is
-  not an acquisition candidate or progression blocker; it cannot justify a
-  Topic question or a mastery claim;
-- a mastery-domain concept whose applicable questions are exhausted or
-  otherwise cannot currently produce a fresh probe remains an unmet blocker
-  when its mastery criteria are false. It is not silently removed from the
-  domain. Existing evidence may still satisfy it if its criteria are already
-  true.
+- eine Frage ist faktenanwendbar, wenn sie schemagültig ist und jeder
+  `requires`-Eintrag der Frage zu den aktuellen Sketch-Fakten passt;
+- ein Concept gehört zur aktuellen Topic-Mastery-Domäne, wenn mindestens eine
+  seiner Fragen faktenanwendbar ist;
+- ein Topic ist ein prüfbarer Erwerbskandidat, wenn es eine nicht leere
+  Mastery-Domäne hat und der normale Planer unter den aktiven Regeln für
+  Strategie, Schwierigkeit, Wiederholung und Schleifensicherung mindestens eine
+  faktenanwendbare Frage erzeugen kann;
+- ein Topic-Aktivierungstreffer mit nicht leerer Mastery-Domäne, nicht erfüllten
+  Mastery-Kriterien und ohne prüfbare Frage ist ein nicht gemeistertes
+  ungelöstes Diagnoseergebnis; die Anwendung DARF es nicht stillschweigend als
+  gemeistert behandeln oder damit DEEPEN betreten;
+- ein Topic-Aktivierungstreffer mit leerer Mastery-Domäne ist nicht gemeistert
+  und weder ein Erwerbskandidat noch ein Progressionshindernis; er kann weder
+  eine Topic-Frage noch eine Mastery-Behauptung rechtfertigen;
+- ein Concept der Mastery-Domäne, dessen anwendbare Fragen erschöpft sind oder
+  das anderweitig derzeit keine frische Probe erzeugen kann, bleibt ein
+  ungelöstes Hindernis, wenn seine Mastery-Kriterien falsch sind. Es wird nicht
+  stillschweigend aus der Domäne entfernt. Vorhandene Evidenz kann es dennoch
+  erfüllen, wenn seine Kriterien bereits wahr sind.
 
-In the transition rules below, “currently applicable Topic” means a normal
-TopicMatcher match that is also a probeable acquisition candidate. A bare
-activation match with no valid probe does not qualify as an unmastered
-acquisition Topic.
+In den folgenden Übergangsregeln bedeutet „aktuell anwendbares Topic“ einen
+normalen Treffer des TopicMatcher, der zugleich ein prüfbarer Erwerbskandidat
+ist. Ein bloßer Aktivierungstreffer ohne gültige Probe gilt nicht als nicht
+gemeistertes Erwerbs-Topic.
 
-The current Topic schema expresses factual applicability on Questions, not on
-Concepts or individual mastery indicators. It therefore cannot statically
-guarantee that every required indicator has a fact-applicable probe for every
-sketch. This contract does not invent concept-level requirements: when such a
-probe is unavailable, the concept remains unresolved and blocks Topic mastery.
-That is an explicit authoring/runtime limitation for the current schema.
+Das aktuelle Topic-Schema drückt faktische Anwendbarkeit an Fragen aus, nicht an
+Concepts oder einzelnen Mastery-Indikatoren. Es kann daher nicht statisch
+garantieren, dass jeder erforderliche Indikator für jeden Sketch eine
+faktenanwendbare Probe hat. Dieser Vertrag erfindet keine Anforderungen auf
+Concept-Ebene: Ist eine solche Probe nicht verfügbar, bleibt das Concept
+ungelöst und blockiert die Topic-Mastery. Das ist eine ausdrückliche
+Einschränkung bei Autorenschaft und Laufzeit für das aktuelle Schema.
 
-Topic mastery is application-controlled and deterministic. It requires every
-concept in the non-empty current mastery domain to satisfy its existing
-concept-level mastery criteria. A concept with no fact-applicable question is
-outside that evaluation and does not create a false requirement. A Topic with
-no mastery-domain concept is not mastered. The application evaluates the
-existing fields as follows:
+Topic-Mastery ist anwendungsgesteuert und deterministisch. Sie verlangt, dass
+jedes Concept in der nicht leeren aktuellen Mastery-Domäne seine bestehenden
+Mastery-Kriterien auf Concept-Ebene erfüllt. Ein Concept ohne faktenanwendbare
+Frage liegt außerhalb dieser Auswertung und erzeugt keine falsche Anforderung.
+Ein Topic ohne Concept in der Mastery-Domäne ist nicht gemeistert. Die
+Anwendung wertet die bestehenden Felder wie folgt aus:
 
-- `minimumSuccessfulProbes` counts rated, valid probes for that concept whose
-  `answerRating` meets that concept's `successRatingAtLeast`;
-- `successRatingAtLeast` is the minimum `answerRating` that makes a probe
-  successful;
-- `requiredIndicators` requires at least one such successful probe for every
-  listed indicator;
-- `minimumDistinctQuestionKinds` requires the successful probes to contain the
-  configured number of distinct question kinds;
-- `recentWeakAnswersAllowed` uses the existing trailing weak-answer semantics:
-  a weak answer is an `answerRating` of `1` or `2`, and the relevant suffix
-  after the latest non-weak observation must not exceed the configured
-  allowance. It is not a free-form time window;
-- one rated Tutor turn is one observation tied to one validated question,
-  concept, indicator, and kind. It may count simultaneously as one successful
-  probe, one indicator observation, and one question kind, but it cannot satisfy
-  multiple indicator IDs by itself.
+- `minimumSuccessfulProbes` zählt bewertete, gültige Proben für dieses Concept,
+  deren `answerRating` das `successRatingAtLeast` dieses Concepts erreicht;
+- `successRatingAtLeast` ist die minimale `answerRating`, die eine Probe
+  erfolgreich macht;
+- `requiredIndicators` verlangt mindestens eine solche erfolgreiche Probe für
+  jeden aufgeführten Indikator;
+- `minimumDistinctQuestionKinds` verlangt, dass die erfolgreichen Proben die
+  konfigurierte Anzahl verschiedener Fragenarten enthalten;
+- `recentWeakAnswersAllowed` verwendet die bestehende Semantik schwacher
+  Antworten am Ende: Eine schwache Antwort ist eine `answerRating` von `1` oder
+  `2`, und das relevante Suffix nach der letzten nicht schwachen Beobachtung
+  darf die konfigurierte Toleranz nicht überschreiten. Es ist kein freies
+  Zeitfenster;
+- ein bewerteter Tutor-Zug ist eine Beobachtung, die an eine validierte Frage,
+  ein Concept, einen Indikator und eine Art gebunden ist. Er kann gleichzeitig
+  als eine erfolgreiche Probe, eine Indikatorbeobachtung und eine Fragenart
+  zählen, kann aber nicht allein mehrere Indikator-IDs erfüllen.
 
-After each valid rated Tutor turn, the application reevaluates the active
-Topic's mastery against all accumulated evidence. Mastery evidence and
-`effectiveDifficulty` are separate values: the existing adaptive-difficulty
-algorithm may influence question selection, but difficulty neither declares
-mastery nor replaces any mastery criterion.
+Nach jedem gültigen bewerteten Tutor-Zug bewertet die Anwendung die Mastery des
+aktiven Topics erneut anhand aller gesammelten Evidenz. Mastery-Evidenz und
+`effectiveDifficulty` sind getrennte Werte: Der bestehende Algorithmus für
+adaptive Schwierigkeit KANN die Fragenauswahl beeinflussen, die Schwierigkeit
+erklärt aber weder Mastery noch ersetzt sie ein Mastery-Kriterium.
 
-A strong answer is evidence only. The LLM cannot declare Topic mastery, and a
-`5` does not bypass any configured mastery criterion. After all criteria become
-true, the application latches that Topic as mastered for the current session
-and revision. Weak later answers do not erase that latch while the session and
-Course revision remain valid.
+Eine starke Antwort ist nur Evidenz. Das LLM kann Topic-Mastery nicht erklären,
+und eine `5` umgeht kein konfiguriertes Mastery-Kriterium. Sobald alle
+Kriterien wahr werden, rastet die Anwendung dieses Topic für die aktuelle
+Sitzung und Revision als gemeistert ein. Spätere schwache Antworten löschen
+diese Einrastung nicht, solange Sitzung und Course-Revision gültig bleiben.
 
-Topic applicability controls whether a Topic may currently be used; it does
-not erase session-local mastery evidence. When a learner edit makes a mastered
-Topic fact-inapplicable, UnoSim suspends it as the active Topic but retains its
-mastered state, evidence, and retained post-mastery phase for the current
-session. No fact-dependent question, Topic claim, or phase action may use that
-Topic while it is inapplicable. If the same Topic becomes fact-applicable again
-in the same session, it remains mastered and resumes its retained `DEEPEN` or
-`EXPAND` phase rather than restarting `LEARN`. A new Tutor dialog/session or a
-Course source, ref, revision, or example-context reset clears this retained
-state under the existing reset contract.
+Die Anwendbarkeit eines Topics steuert, ob ein Topic gerade verwendet werden
+darf; sie löscht keine sitzungslokale Mastery-Evidenz. Macht eine Änderung der
+lernenden Person ein gemeistertes Topic faktenunanwendbar, setzt UnoSim es als
+aktives Topic aus, behält aber seinen Zustand als gemeistert, seine Evidenz und
+die beibehaltene Phase nach der Mastery für die aktuelle Sitzung bei. Keine
+faktenabhängige Frage, keine Topic-Behauptung und keine Phasenaktion DARF dieses
+Topic verwenden, solange es unanwendbar ist. Wird dasselbe Topic in derselben
+Sitzung wieder faktenanwendbar, bleibt es gemeistert und setzt seine
+beibehaltene Phase `DEEPEN` oder `EXPAND` fort, statt `LEARN` neu zu beginnen.
+Ein neuer Tutor-Dialog bzw. eine neue Sitzung oder ein Zurücksetzen von Course-
+Quelle, Ref, Revision oder Example-Kontext löscht diesen beibehaltenen Zustand
+gemäß dem bestehenden Reset-Vertrag.
 
-Each relevant Topic is classified as exactly one of: mastered; unmastered and
-probeable; or unmastered and unresolved. An unresolved Topic has a non-empty
-current mastery domain with unmet Concept mastery requirements, but the normal
-planner cannot currently produce a valid fresh probe. It is not equivalent to
-mastery or to an inapplicable Topic.
+Jedes relevante Topic wird genau einer Klasse zugeordnet: gemeistert; nicht
+gemeistert und prüfbar; oder nicht gemeistert und ungelöst. Ein ungelöstes Topic
+hat eine nicht leere aktuelle Mastery-Domäne mit nicht erfüllten
+Mastery-Anforderungen an Concepts, aber der normale Planer kann derzeit keine
+gültige frische Probe erzeugen. Es ist weder gleichbedeutend mit Mastery noch
+mit einem unanwendbaren Topic.
 
-After the active Topic reaches mastery, UnoSim recomputes currently applicable
-Topics and applies the existing precedence: applicable embedded primary Topic,
-other applicable embedded Topics, then fact-matched repository Topics.
-Mastered Topics are skipped for acquisition selection during the current
-session. If an applicable unmastered and probeable Topic remains, the
-highest-precedence such Topic becomes active and the phase remains `LEARN`.
-Thus a mastered Topic A plus an applicable probeable unmastered Topic B selects
-Topic B in `LEARN`, never `DEEPEN` on A.
+Nachdem das aktive Topic Mastery erreicht hat, berechnet UnoSim die aktuell
+anwendbaren Topics neu und wendet den bestehenden Vorrang an: anwendbares
+eingebettetes primäres Topic, andere anwendbare eingebettete Topics, dann durch
+Fakten zugeordnete Repository-Topics. Gemeisterte Topics werden bei der
+Auswahl für den Erwerb in der aktuellen Sitzung übersprungen. Bleibt ein
+anwendbares nicht gemeistertes und prüfbares Topic übrig, wird das Topic mit
+dem höchsten Vorrang unter ihnen aktiv, und die Phase bleibt `LEARN`. Somit
+wählt ein gemeistertes Topic A plus ein anwendbares prüfbares nicht
+gemeistertes Topic B das Topic B in `LEARN`, niemals `DEEPEN` auf A.
 
-If no probeable unmastered Topic remains but an applicable unresolved
-unmastered Topic remains, progression is blocked. The conceptual phase remains
-`LEARN`, the application emits the safe diagnostic
-`progressionBlockedReason: content-exhausted`, and it never marks the Topic
-mastered or enters `DEEPEN`. The existing `plan == null` free-Tutor fallback
-may provide one bounded, user-initiated sketch-grounded remediation question
-under the normal safety contract, without Topic mastery claims or new Topic
-evidence. No autonomous request is created. If no safe free response can be
-produced, the request fails as a controlled content-exhaustion condition
-without mutating mastery or phase state.
+Bleibt kein prüfbares nicht gemeistertes Topic übrig, aber ein anwendbares
+ungelöstes nicht gemeistertes Topic, ist die Progression blockiert. Die
+konzeptionelle Phase bleibt `LEARN`, die Anwendung gibt die sichere Diagnose
+`progressionBlockedReason: content-exhausted` aus und markiert das Topic nie als
+gemeistert und betritt nie `DEEPEN`. Der bestehende Fallback des freien Tutors
+bei `plan == null` KANN eine begrenzte, von der lernenden Person ausgelöste,
+am Sketch verankerte Remediationsfrage unter dem normalen Sicherheitsvertrag
+liefern, ohne Topic-Mastery-Behauptungen oder neue Topic-Evidenz. Es wird keine
+autonome Anfrage erzeugt. Kann keine sichere freie Antwort erzeugt werden,
+schlägt die Anfrage als kontrollierter Zustand erschöpfter Inhalte fehl, ohne
+Mastery- oder Phasenzustand zu verändern.
 
-`DEEPEN` is admitted only when every currently relevant acquisition Topic is
-either mastered or no longer fact-applicable, and no unresolved unmastered
-Topic remains as a blocker. A Topic activation match with an empty mastery
-domain is not a relevant acquisition Topic and is never treated as mastered.
+`DEEPEN` wird nur zugelassen, wenn jedes aktuell relevante Erwerbs-Topic
+entweder gemeistert oder nicht mehr faktenanwendbar ist und kein ungelöstes
+nicht gemeistertes Topic als Hindernis übrig bleibt. Ein
+Topic-Aktivierungstreffer mit leerer Mastery-Domäne ist kein relevantes
+Erwerbs-Topic und wird nie als gemeistert behandelt.
 
-The transition into `DEEPEN` is therefore deterministic and does not require
-a special user control or another LLM judgment. DEEPEN remains centered on the
-mastered Topic only after that acquisition check and prefers application,
-prediction, transfer, changed examples, consequences, and small conceptual
-variations. It must not activate an unrelated Topic.
+Der Übergang nach `DEEPEN` ist daher deterministisch und erfordert weder ein
+besonderes Bedienelement noch eine weitere LLM-Beurteilung. DEEPEN bleibt erst
+nach dieser Erwerbsprüfung auf das gemeisterte Topic zentriert und bevorzugt
+Anwendung, Vorhersage, Transfer, geänderte Beispiele, Konsequenzen und kleine
+konzeptionelle Variationen. Es DARF NICHT ein unzusammenhängendes Topic
+aktivieren.
 
-Topic `schemaVersion: 2` may optionally define bounded deepening criteria:
+Topic `schemaVersion: 2` KANN optional begrenzte Vertiefungskriterien
+definieren:
 
 ~~~yaml
 deepening:
@@ -881,57 +963,62 @@ deepening:
   recentWeakAnswersAllowed: 0
 ~~~
 
-The fields are bounded as follows: probes `1..10`, success threshold `3..5`,
-one to three unique required kinds from `application`, `prediction`, and
-`transfer`, and trailing weak allowance `0..3`. The normative default when
-`deepening` is absent is two successful post-mastery probes, each rated at
-least `4`, with at least one `transfer` probe and no trailing weak probe.
-Deepening evidence starts at the LEARN-to-DEEPEN transition; pre-mastery
-answers do not count toward it. When the criteria are met, `DEEPEN -> EXPAND`
-occurs deterministically. Schema v1 Topics cannot contain this field.
+Die Felder sind wie folgt begrenzt: Proben `1..10`, Erfolgsschwelle `3..5`, eine
+bis drei eindeutige erforderliche Arten aus `application`, `prediction` und
+`transfer` sowie eine Toleranz für schwache Antworten am Ende von `0..3`. Der
+normative Standard, wenn `deepening` fehlt, sind zwei erfolgreiche Proben nach
+der Mastery, jede mit einer Bewertung von mindestens `4`, mit mindestens einer
+`transfer`-Probe und ohne schwache Probe am Ende. Die Vertiefungs-Evidenz beginnt
+beim Übergang von LEARN nach DEEPEN; Antworten vor der Mastery zählen nicht
+dazu. Sind die Kriterien erfüllt, erfolgt `DEEPEN -> EXPAND` deterministisch.
+Topics der Schema v1 DÜRFEN dieses Feld NICHT enthalten.
 
-`learningObjectives` remain applicable didactic emphasis in all three phases:
-they may guide question, deepening, and extension direction, but they never
-define mastery, activate a Topic, or select a strategy. EXPAND may present a
-bounded extension direction or transfer challenge. It may
-not edit the sketch, provide a normal full solution, force a Topic, or claim a
-new Topic is active. If the learner does not change the sketch, the Tutor may
-continue bounded transfer, offer another finite extension direction, or revisit
-a demonstrated gap, subject to the existing anti-loop rules. It must not repeat
-the same extension indefinitely or fabricate a new Topic.
+`learningObjectives` bleiben in allen drei Phasen anwendbare didaktische
+Schwerpunkte: Sie KÖNNEN die Richtung von Frage, Vertiefung und Erweiterung
+leiten, definieren aber niemals Mastery, aktivieren kein Topic und wählen keine
+Strategie aus. EXPAND KANN eine begrenzte Erweiterungsrichtung oder
+Transferaufgabe vorstellen. Es DARF NICHT den Sketch bearbeiten, keine normale
+vollständige Lösung liefern, kein Topic erzwingen und nicht behaupten, ein neues
+Topic sei aktiv. Ändert die lernende Person den Sketch nicht, KANN der Tutor mit
+begrenztem Transfer fortfahren, eine weitere endliche Erweiterungsrichtung
+anbieten oder eine gezeigte Lücke erneut aufgreifen, vorbehaltlich der
+bestehenden Schleifensicherungen. Er DARF NICHT dieselbe Erweiterung unbegrenzt
+wiederholen oder ein neues Topic erfinden.
 
-An optional Topic v2 extension list is bounded structured data:
+Eine optionale Erweiterungsliste von Topic v2 sind begrenzte strukturierte
+Daten:
 
 ~~~yaml
 extensions:
   - topic: functions
-    objective: Repeated behavior can be moved into a function.
+    objective: Wiederholtes Verhalten kann in eine Funktion ausgelagert werden.
 ~~~
 
-Each schemaVersion 2 Topic may contain at most eight extensions. Each entry has
-only a safe target Topic ID and a trimmed bounded objective/reason (maximum 500
-Unicode
-characters, no control characters, URLs, prompts, roles, templates, scripts,
-or expressions). The target must exist in the same validated Tutor bundle.
-An extension is educational guidance, never activation authority. The target
-becomes active only when the normal fact matcher proves it applicable to the
-current changed sketch.
+Jedes Topic mit schemaVersion 2 darf höchstens acht Erweiterungen enthalten.
+Jeder Eintrag hat nur eine sichere Ziel-Topic-ID und ein getrimmtes begrenztes
+Ziel/eine Begründung (höchstens 500 Unicode-Zeichen, keine Steuerzeichen, URLs,
+Prompts, Rollen, Templates, Skripte oder Ausdrücke). Das Ziel MUSS im selben
+validierten Tutor-Bundle existieren. Eine Erweiterung ist Bildungsorientierung,
+niemals Aktivierungsautorität. Das Ziel wird nur aktiv, wenn der normale
+Fact-Matcher seine Anwendbarkeit auf den aktuellen geänderten Sketch belegt.
 
-After a sketch edit, UnoSim re-extracts facts and reruns normal Topic
-precedence. If a new unmastered and probeable Topic becomes applicable during
-`DEEPEN` or `EXPAND`, the highest-precedence such Topic becomes active and
-starts in `LEARN`. If a new unresolved unmastered Topic becomes applicable,
-progression leaves `DEEPEN`/`EXPAND` for the blocked `LEARN` state described
-above; it cannot be bypassed by the absence of a question. If the current
-Topic becomes inapplicable, the same selection is rerun: a probeable
-unmastered Topic starts in `LEARN`, an unresolved Topic blocks in `LEARN`, an
-applicable mastered Topic resumes its retained `DEEPEN` or `EXPAND` phase, and
-if no applicable Topic can be selected the Tutor falls back to free mode.
-Multiple applicable Topics remain candidates, but only one primary Topic and
-one primary question exist at a time.
+Nach einer Änderung des Sketches extrahiert UnoSim die Fakten erneut und führt
+den normalen Topic-Vorrang erneut aus. Wird während `DEEPEN` oder `EXPAND` ein
+neues nicht gemeistertes und prüfbares Topic anwendbar, wird das Topic mit dem
+höchsten Vorrang unter ihnen aktiv und beginnt in `LEARN`. Wird ein neues
+ungelöstes nicht gemeistertes Topic anwendbar, verlässt die Progression
+`DEEPEN`/`EXPAND` in den oben beschriebenen blockierten Zustand `LEARN`; dies
+kann nicht durch das Fehlen einer Frage umgangen werden. Wird das aktuelle Topic
+unanwendbar, wird dieselbe Auswahl erneut ausgeführt: Ein prüfbares nicht
+gemeistertes Topic beginnt in `LEARN`, ein ungelöstes Topic blockiert in
+`LEARN`, ein anwendbares gemeistertes Topic setzt seine beibehaltene Phase
+`DEEPEN` oder `EXPAND` fort, und wenn kein anwendbares Topic ausgewählt werden
+kann, fällt der Tutor in den freien Modus zurück. Mehrere anwendbare Topics
+bleiben Kandidaten, es existiert aber jeweils nur ein primäres Topic und eine
+primäre Frage.
 
-The minimal post-mastery strategy design is a fixed phase-strategy map in
-Tutor manifest `schemaVersion: 2`:
+Der minimale Entwurf für die Strategie nach der Mastery ist eine feste Zuordnung
+von Phasenstrategien in Tutor-Manifest `schemaVersion: 2`:
 
 ~~~yaml
 phaseStrategies:
@@ -939,189 +1026,210 @@ phaseStrategies:
   expand: exploration-policy
 ~~~
 
-Only the fixed keys `deepen` and `expand` are allowed. LEARN continues to use
-the existing strategy precedence. For DEEPEN and EXPAND, a valid embedded
-Example strategy remains highest priority, then the configured phase strategy,
-then the repository `defaultStrategy`, then `built-in-default`. A missing phase
-entry falls back to the already effective LEARN strategy. A phase strategy
-reference that is unknown or invalid invalidates the complete Tutor capability;
-no partial phase graph activates. Direct phase references do not chain to other
-phase references, so circular transition ambiguity is impossible. This design
-supports repository-controlled post-mastery strategy changes without a general
-scripting or workflow language.
+Es sind nur die festen Schlüssel `deepen` und `expand` erlaubt. LEARN verwendet
+weiterhin den bestehenden Strategievorrang. Für DEEPEN und EXPAND hat eine
+gültige eingebettete Example-Strategie weiterhin höchste Priorität, danach die
+konfigurierte Phasenstrategie, dann die `defaultStrategy` des Repositorys, dann
+`built-in-default`. Ein fehlender Phaseneintrag fällt auf die bereits wirksame
+LEARN-Strategie zurück. Eine unbekannte oder ungültige Phasenstrategie-Referenz
+macht die gesamte Tutor-Fähigkeit ungültig; kein teilweiser Phasengraph wird
+aktiviert. Direkte Phasenreferenzen verketten sich nicht mit anderen
+Phasenreferenzen, sodass zirkuläre Übergangsmehrdeutigkeit unmöglich ist. Dieser
+Entwurf unterstützt vom Repository gesteuerte Strategiewechsel nach der Mastery
+ohne allgemeine Skript- oder Workflow-Sprache.
 
-Didactic phase state is session-local and pinned to the same immutable Course
-revision as the Tutor content. Conceptually it includes the revision, active
-Topic, its phase, per-Topic mastery state/evidence, retained per-Topic phase
-evidence, and progression-blocked reason when applicable. It is not a
-persistent learner model, grade, or cross-session profile.
-Course selection, revision, or source-context changes reset it with the existing
-Tutor dialog. A new learning question or new dialog starts a fresh didactic
-session in the current validated Course context: dialog history, active Topic,
-phase, mastery evidence, deepening evidence, session rating, and effective
-difficulty reset; configured start difficulty, provider/model choice, and the
-transient credential behavior retain their existing contracts.
+Der didaktische Phasenzustand ist sitzungslokal und an dieselbe unveränderliche
+Course-Revision wie der Tutor-Inhalt gebunden. Konzeptionell umfasst er die
+Revision, das aktive Topic, dessen Phase, den Mastery-Zustand bzw. die Evidenz
+je Topic, die beibehaltene Phasen-Evidenz je Topic und gegebenenfalls den Grund
+der blockierten Progression. Er ist kein persistentes Lernendenmodell, keine
+Note und kein sitzungsübergreifendes Profil.
+Änderungen von Course-Auswahl, Revision oder Quellenkontext setzen ihn mit dem
+bestehenden Tutor-Dialog zurück. Eine neue Lernfrage oder ein neuer Dialog
+beginnt eine frische didaktische Sitzung im aktuellen validierten Course-Kontext:
+Dialogverlauf, aktives Topic, Phase, Mastery-Evidenz, Vertiefungs-Evidenz,
+Sitzungsbewertung und effektive Schwierigkeit werden zurückgesetzt; die
+konfigurierte Startschwierigkeit, die Wahl von Provider/Modell und das
+Verhalten der flüchtigen Zugangsdaten behalten ihre bestehenden Verträge.
 
-The complete phase transition contract is defined in
-ssot_function_definition_LearningQuestions.md and ADR 0007. The repository
-cannot change the one-question, factual-authority, privacy, security, response,
-or automatic-editor boundaries.
+Der vollständige Vertrag der Phasenübergänge ist in
+ssot_function_definition_LearningQuestions.md und ADR 0007 definiert. Das
+Repository kann die Grenzen der einen Frage, der faktischen Autorität, des
+Datenschutzes, der Sicherheit, der Antwort oder des automatischen Editors nicht
+ändern.
 
-An observed response is conformant only when `strategySource` and
-`strategyId` identify the EffectiveTutorStrategy that actually influenced the
-applicable planner, prompt, or dialogue behavior. Adding those fields after a
-behavior has already been generated is metadata-only and is a conformance
-failure.
+Eine beobachtete Antwort ist nur dann konform, wenn `strategySource` und
+`strategyId` die EffectiveTutorStrategy bezeichnen, die den anwendbaren
+Planer, Prompt oder das Dialogverhalten tatsächlich beeinflusst hat. Das
+Hinzufügen dieser Felder, nachdem ein Verhalten bereits erzeugt wurde, sind
+reine Metadaten und ein Konformitätsfehler.
 
-## 10. Strategy and topic precedence
+## 10. Vorrang von Strategie und Topic
 
-For an active Course example, strategy precedence is:
+Für ein aktives Course-Example gilt für die Strategie folgender Vorrang:
 
-1. valid embedded tutor.strategy when there is a valid active Example context
-   that defines it;
-2. valid Tutor manifest defaultStrategy;
+1. eine gültige eingebettete tutor.strategy, wenn es einen gültigen aktiven
+   Example-Kontext gibt, der sie definiert;
+2. die gültige defaultStrategy des Tutor-Manifests;
 3. built-in-default.
 
-For an arbitrary or self-written sketch without a valid Course-example
-annotation, the Tutor manifest defaultStrategy and then the built-in strategy
-apply. A repository defaultStrategy therefore affects arbitrary programs too.
+Für einen beliebigen oder selbst geschriebenen Sketch ohne gültige
+Course-Example-Annotation gelten die defaultStrategy des Tutor-Manifests und
+danach die eingebaute Strategie. Eine defaultStrategy des Repositorys wirkt
+daher auch auf beliebige Programme.
 
-Topic selection is:
+Die Topic-Auswahl ist:
 
-1. applicable embedded primaryTopic;
-2. other applicable embedded topics;
-3. applicable topics matched from extracted sketch facts;
-4. no repository topic, so use the free Tutor path without changing the
-   already selected EffectiveTutorStrategy.
+1. anwendbares eingebettetes primaryTopic;
+2. andere anwendbare eingebettete Topics;
+3. anwendbare Topics, die aus extrahierten Sketch-Fakten zugeordnet werden;
+4. kein Repository-Topic, sodass der Pfad des freien Tutors verwendet wird,
+   ohne die bereits gewählte EffectiveTutorStrategy zu ändern.
 
-Embedded topics and primaryTopic are preferences, not factual authority. If
-editing makes an embedded topic inapplicable, it is skipped. The matcher may
-select another applicable topic; it MUST NOT force an unsupported question.
-Skipping an inapplicable Topic affects current selection only and does not
-erase its retained session-local mastery state.
+Eingebettete Topics und primaryTopic sind Präferenzen, keine faktische
+Autorität. Macht eine Änderung ein eingebettetes Topic unanwendbar, wird es
+übersprungen. Der Matcher KANN ein anderes anwendbares Topic auswählen; er DARF
+NICHT eine nicht unterstützte Frage erzwingen. Das Überspringen eines
+unanwendbaren Topics betrifft nur die aktuelle Auswahl und löscht dessen
+beibehaltenen sitzungslokalen Mastery-Zustand nicht.
 
-### 10.1 Example learning objectives
+### 10.1 Lernziele des Beispiels
 
-`learningObjectives` answer **what this learner should understand in relation
-to this Example**. They are teacher-authored didactic data and do not define
-how the Tutor behaves. The teaching method remains the selected
-EffectiveTutorStrategy. A Topic is reusable structured curriculum knowledge;
-learning objectives are Example-specific teacher emphasis; the UnoSim Tutor
-system/application rules remain non-configurable.
+`learningObjectives` beantworten, **was diese lernende Person in Bezug auf dieses
+Example verstehen soll**. Sie sind von der Lehrperson verfasste didaktische Daten
+und definieren nicht, wie sich der Tutor verhält. Die Lehrmethode bleibt die
+ausgewählte EffectiveTutorStrategy. Ein Topic ist wiederverwendbares
+strukturiertes Curriculum-Wissen; Lernziele sind Example-spezifische
+Schwerpunkte der Lehrperson; die System-/Anwendungsregeln des UnoSim-Tutors
+bleiben nicht konfigurierbar.
 
-When a valid Example annotation has learning objectives and a Topic matches,
-the planned Tutor context contains the Topic plan, applicable objectives,
-current sketch facts, and the EffectiveTutorStrategy. When objectives exist
-but no Topic matches, the free Tutor still receives the objectives together
-with the same selected EffectiveTutorStrategy. Reaching the free path MUST
-NOT discard objectives.
+Hat eine gültige Example-Annotation Lernziele und passt ein Topic, enthält der
+geplante Tutor-Kontext den Topic-Plan, die anwendbaren Lernziele, die aktuellen
+Sketch-Fakten und die EffectiveTutorStrategy. Existieren Lernziele, aber kein
+Topic passt, erhält der freie Tutor die Lernziele dennoch zusammen mit derselben
+ausgewählten EffectiveTutorStrategy. Das Erreichen des freien Pfads DARF
+Lernziele NICHT verwerfen.
 
-Objectives remain subordinate to the current sketch as factual authority,
-Tutor safety rules, the no-complete-solution rule, the response schema, and
-the one-question contract. An objective that is unsupported by the current
-sketch may guide bounded reflection, but MUST NOT cause the Tutor to invent
-facts. UnoSim owns all instruction text used to present objectives to the
-provider; repository objective text is never a raw prompt or instruction
-channel.
+Lernziele bleiben dem aktuellen Sketch als faktischer Autorität, den
+Sicherheitsregeln des Tutors, der Regel der fehlenden vollständigen Lösung, dem
+Antwortschema und dem Vertrag der einen Frage untergeordnet. Ein Lernziel, das
+vom aktuellen Sketch nicht gestützt wird, KANN eine begrenzte Reflexion leiten,
+DARF aber NICHT dazu führen, dass der Tutor Fakten erfindet. UnoSim besitzt
+den gesamten Anweisungstext, mit dem Lernziele dem Provider präsentiert werden;
+Lernzieltext des Repositorys ist niemals ein roher Prompt- oder
+Anweisungskanal.
 
-## 11. Effective strategy and Tutor fallback matrix
+## 11. Wirksame Strategie und Tutor-Fallback-Matrix
 
-Every Tutor request uses exactly one normalized EffectiveTutorStrategy.
-There is one built-in implementation of that strategy in application code.
-Repository strategies are normalized into the same type and planner path.
+Jede Tutor-Anfrage verwendet genau eine normalisierte EffectiveTutorStrategy.
+Es gibt eine eingebaute Implementierung dieser Strategie im Anwendungscode.
+Repository-Strategien werden in denselben Typ und denselben Planerpfad
+normalisiert.
 
-| Case | Examples | Tutor topics | Effective strategy | Tutor behavior |
+| Fall | Examples | Tutor-Topics | Wirksame Strategie | Tutor-Verhalten |
 |---|---|---|---|---|
-| A. no Course repository | built-in | none | built-in-default | free sketch-based Tutor |
-| B. valid Examples-only repository | repository | none | built-in-default | free sketch-based Tutor |
-| C. valid topics, no strategy | repository | repository topics | built-in-default | repository topics with built-in policy |
-| D. valid strategy, no topics | repository | none | repository strategy | free Tutor with repository teaching policy |
-| E. valid topics and strategy | repository | repository topics | repository strategy | repository-controlled deterministic planning |
-| F. invalid Tutor descriptor/manifest/file/reference | repository if core valid | none active | built-in-default | free Tutor; no partial Tutor bundle |
-| G. current revision unavailable | repository if core valid | none unless exact revision cached | built-in-default | built-in fallback; never another revision |
+| A. kein Course-Repository | eingebaut | keine | built-in-default | freier Sketch-basierter Tutor |
+| B. gültiges Repository nur mit Examples | Repository | keine | built-in-default | freier Sketch-basierter Tutor |
+| C. gültige Topics, keine Strategie | Repository | Repository-Topics | built-in-default | Repository-Topics mit eingebauter Politik |
+| D. gültige Strategie, keine Topics | Repository | keine | Repository-Strategie | freier Tutor mit Lehrpolitik des Repositorys |
+| E. gültige Topics und Strategie | Repository | Repository-Topics | Repository-Strategie | vom Repository gesteuerte deterministische Planung |
+| F. ungültiger Tutor-Descriptor/-Manifest/-Datei/-Referenz | Repository, wenn Kern gültig | keine aktiv | built-in-default | freier Tutor; kein teilweises Tutor-Bundle |
+| G. aktuelle Revision nicht verfügbar | Repository, wenn Kern gültig | keine, außer die exakte Revision ist im Cache | built-in-default | eingebauter Fallback; niemals eine andere Revision |
 
-Missing Tutor content is not an error for Examples. A topic mismatch is not a
-reason to disable a valid repository strategy; the free Tutor uses the
-selected strategy when no topic plan exists. An invalid Tutor bundle is
-different: all repository Tutor topics and strategies are disabled together.
+Fehlender Tutor-Inhalt ist für Examples kein Fehler. Ein Topic-Mismatch ist kein
+Grund, eine gültige Repository-Strategie zu deaktivieren; der freie Tutor
+verwendet die ausgewählte Strategie, wenn kein Topic-Plan existiert. Ein
+ungültiges Tutor-Bundle ist etwas anderes: Alle Repository-Tutor-Topics und
+-Strategien werden gemeinsam deaktiviert.
 
-Diagnostics SHALL distinguish at least no-repository, no-tutor-manifest,
-invalid-tutor-bundle, snapshot-unavailable, and no-matching-topic where
-applicable. Diagnostics are safe metadata, not a prompt channel.
+Diagnosen MÜSSEN, soweit zutreffend, mindestens no-repository,
+no-tutor-manifest, invalid-tutor-bundle, snapshot-unavailable und
+no-matching-topic unterscheiden. Diagnosen sind sichere Metadaten, kein
+Prompt-Kanal.
 
-## 12. Source and session metadata
+## 12. Quell- und Sitzungsmetadaten
 
-Tutor responses MAY expose the following bounded metadata:
+Tutor-Antworten KÖNNEN folgende begrenzte Metadaten offenlegen:
 
-- content source: built-in or repository;
-- canonical repository, selected ref, and server-derived revision;
-- strategy source: built-in or repository;
-- effective strategyId;
-- topicId, conceptId, questionId, indicator, and question kind where
-  applicable;
-- a bounded fallback reason where applicable.
+- Inhaltsquelle: eingebaut oder Repository;
+- kanonisches Repository, ausgewählter Ref und serverseitig abgeleitete
+  Revision;
+- Strategiequelle: eingebaut oder Repository;
+- wirksame strategyId;
+- topicId, conceptId, questionId, Indikator und Fragenart, soweit zutreffend;
+- einen begrenzten Fallback-Grund, soweit zutreffend.
 
-strategyId identifies a teaching strategy. Scaffold identity is separate. No
-credential, private URL, or raw repository payload is exposed.
+strategyId bezeichnet eine Lehrstrategie. Die Scaffold-Identität ist getrennt.
+Es werden keine Zugangsdaten, keine privaten URLs und keine rohen
+Repository-Nutzlasten offengelegt.
 
-For a Tutor dialog:
+Für einen Tutor-Dialog gilt:
 
-- an external Course example loaded from revision A uses Tutor data from A;
-- a ref update to B affects only a new Course context or new dialog;
-- an active dialog remains pinned to A;
-- changing Course selection, revision, or example context resets the dialog;
-- no dialog history may contain turns from different Tutor revisions;
-- if exact revision B cannot be loaded, content from A is never substituted.
+- ein externes Course-Example, das aus Revision A geladen wurde, verwendet
+  Tutor-Daten aus A;
+- eine Ref-Aktualisierung auf B betrifft nur einen neuen Course-Kontext oder
+  einen neuen Dialog;
+- ein aktiver Dialog bleibt an A gebunden;
+- das Ändern von Course-Auswahl, Revision oder Example-Kontext setzt den Dialog
+  zurück;
+- kein Dialogverlauf DARF Züge aus verschiedenen Tutor-Revisionen enthalten;
+- kann die exakte Revision B nicht geladen werden, wird niemals Inhalt aus A
+  stattdessen verwendet.
 
-## 13. Capability status and Settings
+## 13. Fähigkeitsstatus und Einstellungen
 
-The existing Examples catalog/source response remains the single source for
-Course Content status. It MAY report:
+Die bestehende Katalog-/Quellantwort der Examples bleibt die einzige Quelle für
+den Course-Content-Status. Sie KANN melden:
 
-- repository, ref, revision, stale/cache status;
-- Examples capability status/count;
-- Tutor capability status, topic count, strategy count, selected strategy;
-- safe Tutor fallback reason.
+- Repository, Ref, Revision, Stale-/Cache-Status;
+- Status/Anzahl der Examples-Fähigkeit;
+- Status der Tutor-Fähigkeit, Anzahl der Topics, Anzahl der Strategien,
+  ausgewählte Strategie;
+- den sicheren Grund des Tutor-Fallbacks.
 
-Settings SHALL present one Course Content repository/ref selection and make the
-effective revision and Tutor status understandable. It SHALL not provide a
-Tutor-specific selector. Apply remains transactional and Reset returns to the
-server default.
+Die Einstellungen MÜSSEN eine einzige Auswahl von Repository/Ref für Course
+Content darstellen und die wirksame Revision und den Tutor-Status verständlich
+machen. Sie DÜRFEN keinen Tutor-spezifischen Selektor bereitstellen. Apply
+bleibt transaktional, und Reset kehrt zum Server-Standard zurück.
 
-## 14. Security invariants
+## 14. Sicherheitsinvarianten
 
-The following are application-owned and cannot be changed by repository data:
+Das Folgende liegt in der Verantwortung der Anwendung und kann nicht durch
+Repository-Daten geändert werden:
 
-- server-side system/security prompt;
-- no arbitrary system/user/assistant prompt roles;
-- exactly one primary learning question;
-- no unrestricted general chat;
-- no automatic full solution or editor modification;
-- current sketch as factual authority;
-- Tutor privacy and transient credential rules;
-- Mermaid restrictions;
-- server-side provider isolation;
-- response schema validation;
-- HTTPS, allowlist, SSRF, redirect, path, size, count, timeout, and cache
-  limits;
-- immutable SHA loading and same-revision consistency.
+- serverseitiger System-/Sicherheits-Prompt;
+- keine beliebigen System-/User-/Assistant-Prompt-Rollen;
+- genau eine primäre Lernfrage;
+- kein uneingeschränkter allgemeiner Chat;
+- keine automatische vollständige Lösung und keine automatische Änderung am
+  Editor;
+- aktueller Sketch als faktische Autorität;
+- Datenschutz des Tutors und Regeln für flüchtige Zugangsdaten;
+- Mermaid-Einschränkungen;
+- serverseitige Provider-Isolation;
+- Validierung des Antwortschemas;
+- Grenzen für HTTPS, Allowlist, SSRF, Redirects, Pfade, Größe, Anzahl, Timeout
+  und Cache;
+- Laden unveränderlicher SHAs und Konsistenz derselben Revision.
 
-Strategy values are bounded teaching data, not instructions. They cannot
-override the system or safety prompt, the one-primary-question invariant, the
-current sketch as factual authority, no-full-solution/replacement-sketch
-rules, provider isolation, credential/privacy rules, Mermaid safety, response
-schemas, answerRating semantics, persistent-storage rules, maximum lengths, or
-validation behavior.
+Strategiewerte sind begrenzte Lehrdaten, keine Anweisungen. Sie können den
+System- oder Sicherheits-Prompt, die Invariante der einen primären Frage, den
+aktuellen Sketch als faktische Autorität, die Regeln gegen vollständige
+Lösungen/Ersatz-Sketches, die Provider-Isolation, die Regeln für
+Zugangsdaten/Datenschutz, die Mermaid-Sicherheit, die Antwortschemas, die
+Semantik von answerRating, die Regeln für persistenten Speicher, die maximalen
+Längen oder das Validierungsverhalten nicht überschreiben.
 
-No Tutor YAML may contain systemPrompt, prompt, role, rawPrompt,
-promptTemplate, JavaScript, executable expressions, arbitrary regexes, URLs,
-or external resources. Text is data only and enters structured User-context /
-DidacticBrief paths.
+Kein Tutor-YAML DARF systemPrompt, prompt, role, rawPrompt, promptTemplate,
+JavaScript, ausführbare Ausdrücke, beliebige reguläre Ausdrücke, URLs oder
+externe Ressourcen enthalten. Text ist ausschließlich Daten und gelangt nur über
+strukturierte User-Kontext-/DidacticBrief-Pfade.
 
-## 15. Migration and compatibility
+## 15. Migration und Kompatibilität
 
-The old independently configured Tutor source is removed. These environment
-variables are startup tombstones and MUST fail explicitly when present:
+Die alte, unabhängig konfigurierte Tutor-Quelle ist entfernt. Diese
+Umgebungsvariablen sind Start-Tombstones und MÜSSEN, wenn sie vorhanden sind,
+ausdrücklich fehlschlagen:
 
 - UNOSIM_TUTOR_CURRICULUM_SOURCE;
 - UNOSIM_TUTOR_CURRICULUM_COMMIT;
@@ -1132,35 +1240,38 @@ variables are startup tombstones and MUST fail explicitly when present:
 - UNOSIM_TUTOR_CURRICULUM_MAX_TOPIC_BYTES;
 - UNOSIM_TUTOR_CURRICULUM_MAX_TOTAL_BYTES.
 
-They MUST NOT be silently ignored or combined with Course Content. Operators
-must migrate Tutor files into the configured Course Content repository and use
-the Course repository/ref settings. UNOSIM_EXAMPLES_SOURCE and
-UNOSIM_EXAMPLES_REF remain the underlying technical names for the one
-selection.
+Sie DÜRFEN NICHT stillschweigend ignoriert oder mit Course Content kombiniert
+werden. Betreibende MÜSSEN Tutor-Dateien in das konfigurierte
+Course-Content-Repository migrieren und die Einstellungen für Course-Repository
+und -Ref verwenden. UNOSIM_EXAMPLES_SOURCE und UNOSIM_EXAMPLES_REF bleiben die
+zugrunde liegenden technischen Namen für die eine Auswahl.
 
-The tests/fixtures/curriculum/ files are authoring/test fixtures only. They are not a
-production source and do not create a second runtime content path.
+Die Dateien in tests/fixtures/curriculum/ sind ausschließlich Autoren- bzw.
+Test-Fixtures. Sie sind keine Produktionsquelle und schaffen keinen zweiten
+Laufzeit-Inhaltspfad.
 
-## 16. Required conformance tests
+## 16. Erforderliche Konformitätstests
 
-Stage B SHALL test at least:
+Stage B MUSS mindestens testen:
 
-- no repository, Examples-only v1, topics-only, strategy-only, and full v2;
-- invalid Tutor descriptor while Examples remain valid;
-- invalid Tutor manifest, topic, strategy, missing reference, unknown field,
-  bad hash, dependency cycle, and broken binding with no partial activation;
-- strategy influence on question kind, remediation, clarification,
-  progression, scaffolding, repetition, and bounded difficulty behavior;
-- built-in strategy values through the same normalization interface;
-- example binding and primary-topic precedence, code-edit fallback, and fact
-  matching;
-- revision A/B consistency, exact-revision cache reuse, dialog reset, and no
-  stale cross-revision substitution;
-- browser override affecting both capabilities without changing the server
-  default;
-- old Tutor source variables failing at startup;
-- no repository-controlled system prompt, roles, URLs, executable content, or
-  direct browser-to-GitHub access.
+- kein Repository, Examples-only v1, nur Topics, nur Strategien und vollständiges
+  v2;
+- ungültiger Tutor-Descriptor, während Examples gültig bleiben;
+- ungültiges Tutor-Manifest, ungültiges Topic bzw. ungültige Strategie, fehlende
+  Referenz, unbekanntes Feld, falscher Hash, Abhängigkeitszyklus und fehlerhafte
+  Bindung ohne teilweise Aktivierung;
+- Strategieeinfluss auf Fragenart, Remediation, Klärung, Progression,
+  Scaffolding, Wiederholung und begrenztes Schwierigkeitsverhalten;
+- Werte der eingebauten Strategie über dieselbe Normalisierungsschnittstelle;
+- Example-Bindung und Vorrang des primären Topics, Fallback bei Codeänderung und
+  Fakten-Matching;
+- Konsistenz der Revisionen A/B, Wiederverwendung des Caches für die exakte
+  Revision, Dialog-Reset und keine veraltete Ersetzung über Revisionen hinweg;
+- Browser-Überschreibung, die beide Fähigkeiten beeinflusst, ohne den
+  Server-Standard zu ändern;
+- Fehlschlagen der alten Tutor-Quellvariablen beim Start;
+- kein vom Repository gesteuerter System-Prompt, keine Rollen, URLs oder
+  ausführbaren Inhalte und kein direkter Zugriff vom Browser auf GitHub.
 
-This SSOT is complete only when implementation and tests preserve the above
-capability separation and fallback behavior.
+Dieser SSOT ist nur vollständig, wenn Implementierung und Tests die oben
+genannte Fähigkeitstrennung und das Fallback-Verhalten bewahren.
