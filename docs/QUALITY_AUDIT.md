@@ -1694,7 +1694,12 @@ setzt eine Session die zugehörige Aufgabe um.
   eslint-plugin-unicorn 80, esbuild 0.28, @types/react 19.
 - **Empfehlung:** nach dem Pilot (`P7.3-PILOT`), je Update ein Branch, in der
   Reihenfolge Vitest → TypeScript → Express → React.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Alle Kandidaten, je Update ein Branch und PR mit
+  vollem Gate-Lauf, und zwar jetzt statt nach dem Pilot: Es laufen keine
+  produktiven Instanzen, nur Testinstanzen. Reihenfolge: Vitest → TypeScript →
+  Express → React (mit `@types/react`), dann recharts, lucide-react,
+  react-resizable-panels, jsdom, eslint-plugin-unicorn, esbuild. Umsetzung noch
+  nicht beauftragt.
 
 **D-7 · Tag `v2.0.0-beta.1`.**
 - **Lage:** Der CHANGELOG führt die Version (2026-10-24), ein Tag fehlt.
