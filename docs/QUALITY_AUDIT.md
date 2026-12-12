@@ -1705,7 +1705,8 @@ setzt eine Session die zugehörige Aufgabe um.
 - **Lage:** Der CHANGELOG führt die Version (2026-10-24), ein Tag fehlt.
 - **Optionen:** den Tag auf den Release-Commit nachtragen, oder im CHANGELOG
   vermerken, dass beta.1 nur auf dem Integrationsbranch existierte.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Im CHANGELOG vermerkt (Eintrag `v2.0.0-beta.1`),
+  kein Tag: beta.1 wurde nie veröffentlicht.
 
 ## 8. Aufgaben für Menschen
 
