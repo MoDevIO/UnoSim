@@ -26,6 +26,7 @@ import { useDebugConsole } from "@/hooks/use-debug-console";
 import { useEditorCommands } from "@/hooks/use-editor-commands";
 import { useFileSystem } from "@/hooks/useFileSystem";
 import { useSimulatorFileSystem } from "@/hooks/useSimulatorFileSystem";
+import { useSketchDraft } from "@/hooks/use-sketch-draft";
 import { useProjectLibraries } from "@/hooks/use-project-libraries";
 import { useChangeGuard } from "@/hooks/use-change-guard";
 import { LibraryHintsBar } from "@/components/features/project-libraries-controls";
@@ -88,6 +89,8 @@ export function useArduinoSimulatorPage() {
     activeTabId,
     setActiveTabId,
     initializeDefaultSketch,
+    draftRestoredRef,
+    resetToDefaultSketch,
   } = useFileSystem({ sketches: undefined });
 
   const sourceProject = useMemo(
@@ -441,6 +444,30 @@ export function useArduinoSimulatorPage() {
     setHasCompiledOnce,
   });
 
+  // The files are kept in the tab's sessionStorage and come back after a reload (decision D-2).
+  const { dropRestoredDraft, supersedeRestoredDraft } = useSketchDraft({
+    tabs,
+    setTabs,
+    activeTabId,
+    setActiveTabId,
+    code,
+    setCode,
+    setIsModified,
+    hasOnlyDefaultSketch,
+    draftRestoredRef,
+    resetToDefaultSketch,
+    toast,
+  });
+
+  const replaceAllFiles = useCallback(() => {
+    supersedeRestoredDraft();
+    onReplaceAllFiles();
+  }, [onReplaceAllFiles, supersedeRestoredDraft]);
+  const loadExampleFiles = useCallback(() => {
+    supersedeRestoredDraft();
+    onLoadExample();
+  }, [onLoadExample, supersedeRestoredDraft]);
+
   const {
     downloadAllFiles,
     handleTabClick,
@@ -460,8 +487,8 @@ export function useArduinoSimulatorPage() {
     setActiveTabId,
     initializeDefaultSketch,
     toast,
-    onReplaceAllFiles,
-    onLoadExample,
+    onReplaceAllFiles: replaceAllFiles,
+    onLoadExample: loadExampleFiles,
   });
 
   // "Download all files" stays a source download; the selected libraries are named, not exported (SSOT Libraries §8.1).
@@ -745,8 +772,10 @@ export function useArduinoSimulatorPage() {
 
   const loadExternalCode = useCallback((nextCode: string) => {
     invalidatePendingStart();
+    // A project loaded from outside wins over a restored draft, whose other files would not belong to it.
+    dropRestoredDraft();
     setCode(nextCode);
-  }, [invalidatePendingStart, setCode]);
+  }, [dropRestoredDraft, invalidatePendingStart, setCode]);
 
   // The runtime of the current run, or the one the next start will use while idle (the debug bar names it).
   const engine = holdsServerSimulation(simulationStatus) ? (getRuntimeHub().active ?? runtimeSelection.runtimeKind) : runtimeSelection.runtimeKind;
