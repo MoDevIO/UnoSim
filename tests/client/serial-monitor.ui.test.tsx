@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { SerialMonitor, applyBackspaceAcrossLines } from "@/components/features/serial-monitor";
-import { SerialMonitorView } from "@/components/simulator/SerialMonitorView";
+import { SerialMonitorView } from "@/components/simulator/serial-monitor-view";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 

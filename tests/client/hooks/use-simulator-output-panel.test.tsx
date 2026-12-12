@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useSimulatorOutputPanel } from "../../../client/src/hooks/useSimulatorOutputPanel";
+import { useSimulatorOutputPanel } from "../../../client/src/hooks/use-simulator-output-panel";
 import type { ParserMessage } from "../../../shared/schema";
 
 describe("useSimulatorOutputPanel", () => {

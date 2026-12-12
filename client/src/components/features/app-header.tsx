@@ -833,7 +833,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               strokeWidth={1.67}
             />
             <h1 className="ui-type-toolbar font-semibold truncate select-none">
-              Arduino UNO Simulator
+              UnoSim
             </h1>
           </div>
 

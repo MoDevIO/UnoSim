@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useSimulatorPinControls } from "../../../client/src/hooks/useSimulatorPinControls";
+import { useSimulatorPinControls } from "../../../client/src/hooks/use-simulator-pin-controls";
 import type { PinState } from "../../../client/src/hooks/use-simulation-store";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 

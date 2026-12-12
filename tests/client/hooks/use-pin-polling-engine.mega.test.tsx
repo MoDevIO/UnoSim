@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { MutableRefObject, RefObject } from "react";
-import { usePinPollingEngine } from "@/hooks/usePinPollingEngine";
+import { usePinPollingEngine } from "@/hooks/use-pin-polling-engine";
 import type { PinState } from "@/hooks/use-simulation-store";
 import { setActiveBoard } from "@/lib/active-board";
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useExternalApi } from "@/hooks/use-external-api";
-import { useArduinoSimulatorPage } from "@/components/simulator/useArduinoSimulatorPage";
+import { useArduinoSimulatorPage } from "@/components/simulator/use-arduino-simulator-page";
 
 const noop = vi.fn();
 
@@ -68,7 +68,7 @@ vi.mock("@/hooks/use-websocket", () => ({
   useWebSocket: useWebSocketMock,
 }));
 
-vi.mock("@/hooks/useSimulatorActions", () => ({
+vi.mock("@/hooks/use-simulator-actions", () => ({
   useSimulatorActions: () => ({
     handleStart: noop,
     handleStop: noop,
@@ -143,21 +143,21 @@ vi.mock("@/hooks/use-serial-io", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useSimulatorSerialPanel", () => ({
+vi.mock("@/hooks/use-simulator-serial-panel", () => ({
   useSimulatorSerialPanel: () => ({
     handleSerialSend: noop,
     handleClearSerialOutput: noop,
   }),
 }));
 
-vi.mock("@/hooks/useSimulatorPinControls", () => ({
+vi.mock("@/hooks/use-simulator-pin-controls", () => ({
   useSimulatorPinControls: () => ({
     handlePinToggle: noop,
     handleAnalogChange: noop,
   }),
 }));
 
-vi.mock("@/hooks/useSimulatorKeyboardShortcuts", () => ({
+vi.mock("@/hooks/use-simulator-keyboard-shortcuts", () => ({
   useSimulatorKeyboardShortcuts: () => undefined,
 }));
 
@@ -208,7 +208,7 @@ vi.mock("@/hooks/use-editor-commands", () => ({
   }),
 }));
 
-vi.mock("@/hooks/useSimulatorFileSystem", () => ({
+vi.mock("@/hooks/use-simulator-file-system", () => ({
   useSimulatorFileSystem: () => ({
     fileInputRef: { current: null },
     onLoadFiles: noop,
@@ -223,7 +223,7 @@ vi.mock("@/hooks/useSimulatorFileSystem", () => ({
   }),
 }));
 
-vi.mock("@/components/simulator/useSimulatorUIState", () => ({
+vi.mock("@/components/simulator/use-simulator-ui-state", () => ({
   useSimulatorUIState: () => ({
     outputPanelRef: { current: null },
     compilationPanelSize: 0,

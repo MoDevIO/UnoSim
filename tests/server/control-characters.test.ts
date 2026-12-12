@@ -116,7 +116,7 @@ describe("Control Characters Examples and Handling", () => {
 
   it(String.raw`simulator should preserve \r (regression guard)`, () => {
     const simCode = fs.readFileSync(simulatorPath, "utf8");
-    const hookPath = path.join(__dirname, "../../client/src/hooks/useWebSocketHandler.ts");
+    const hookPath = path.join(__dirname, "../../client/src/hooks/use-websocket-handler.ts");
     const hookCode = fs.existsSync(hookPath) ? fs.readFileSync(hookPath, "utf8") : "";
 
     // Ensure we didn't accidentally reintroduce strip of CR

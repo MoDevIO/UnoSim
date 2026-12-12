@@ -911,7 +911,7 @@ describe("Simulation state sequence", () => {
 //   idle             | *                 → IDLE
 
 /**
- * Mirror of deriveClientState in useArduinoSimulatorPage.tsx.
+ * Mirror of deriveClientState in use-arduino-simulator-page.tsx.
  * If that function changes, update both places and this test.
  */
 function deriveApiState(
@@ -928,7 +928,7 @@ function deriveApiState(
 describe("External API state consistency (unit)", () => {
   /**
    * States that useWebSocketHandler emits via emitSimulationStateEvent.
-   * Cross-reference with useWebSocketHandler.ts handleSimulationStatus +
+   * Cross-reference with use-websocket-handler.ts handleSimulationStatus +
    * handleCompilationStatus.
    */
   const wsEventToApiState: Record<string, string> = {

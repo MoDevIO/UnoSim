@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useFileSystem } from "@/hooks/useFileSystem";
+import { useFileSystem } from "@/hooks/use-file-system";
 import { SKETCH_DRAFT_SAVE_DELAY_MS, useSketchDraft } from "@/hooks/use-sketch-draft";
 import { loadSketchDraft, saveSketchDraft } from "@/lib/sketch-draft";
 import type { ToastFn } from "@/hooks/use-toast";

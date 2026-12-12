@@ -231,6 +231,8 @@ describe("Desktop top-level menus", () => {
       />,
     );
 
+    // The header names the product, not one board (decision D-4).
+    expect(screen.getByRole("heading", { level: 1, name: "UnoSim" })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("button-simulate-toggle"));
     expect(onSimulate).toHaveBeenCalledTimes(1);
   });

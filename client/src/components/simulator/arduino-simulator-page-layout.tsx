@@ -2,9 +2,9 @@ import clsx from "clsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import { AppHeader } from "@/components/features/app-header";
-import { PinMonitorView } from "@/components/simulator/PinMonitorView";
+import { PinMonitorView } from "@/components/simulator/pin-monitor-view";
 import { SimCockpit } from "@/components/features/sim-cockpit";
-import SimulatorOutputContainer from "@/components/simulator/sub-components/SimulatorOutputContainer";
+import SimulatorOutputContainer from "@/components/simulator/sub-components/simulator-output-container";
 import { MobileLayout } from "@/components/features/mobile-layout";
 import type { MobilePanel } from "@/types/mobile-panel";
 import {
@@ -12,7 +12,7 @@ import {
   WorkspaceCodeColumn,
   WorkspaceVisibilityControls,
   TutorWorkspacePlaceholder,
-} from "@/components/simulator/ExperimentalWorkspace";
+} from "@/components/simulator/experimental-workspace";
 import { useExperimentalWorkspaceLayout } from "@/hooks/use-experimental-workspace-layout";
 import type { TutorPanelState } from "@/hooks/use-tutor";
 import {
@@ -23,8 +23,8 @@ import {
 import {
   ANIMATION_KEYFRAMES,
   CSS_CLASSES,
-} from "@/components/simulator/ArduinoSimulatorPage.styles";
-import type { ArduinoSimulatorPageState } from "@/components/simulator/useArduinoSimulatorPage";
+} from "@/components/simulator/arduino-simulator-page.styles";
+import type { ArduinoSimulatorPageState } from "@/components/simulator/use-arduino-simulator-page";
 import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 // The Tutor is an optional panel: its hook and schemas load after the first render.

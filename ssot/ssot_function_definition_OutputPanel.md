@@ -19,7 +19,7 @@ Das **Output Panel** reagiert automatisch auf Compiler-Ergebnisse und Parser-Mes
 
 ## 2. Geltungsbereich
 
-- **Komponente**: `client/src/components/features/output-panel.tsx`, gesteuert durch `client/src/hooks/use-output-panel.ts` und `client/src/hooks/useSimulatorOutputPanel.ts`
+- **Komponente**: `client/src/components/features/output-panel.tsx`, gesteuert durch `client/src/hooks/use-output-panel.ts` und `client/src/hooks/use-simulator-output-panel.ts`
 - **UI-Element**: Output Panel (Tabs: _Compiler_, _Messages_, _Registry_ und _Debug_)
 - **Trigger**: Änderungen an Compiler-Output, Parser-Messages und Compile-Status
 - **Nicht-Ziel**: Änderungen an bestehender UI-Struktur oder Breaking Changes

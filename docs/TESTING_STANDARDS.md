@@ -336,7 +336,7 @@ Aktuelle Coverage-Werte je Datei stehen in SonarQube bzw. in `coverage/` nach `n
 | `server/routes/simulation.ws.ts` | ~55% | >70% | WebSocket-Lifecycle |
 | `server/services/arduino-compiler.ts` | ~60% | >75% | Compiler-Logik |
 | `server/services/sandbox/execution-manager.ts` | ~45% | >70% | Sandbox-Ausführung |
-| `client/src/components/simulator/useArduinoSimulatorPage.tsx` | ~50% | >75% | ViewModel-Komposition |
+| `client/src/components/simulator/use-arduino-simulator-page.tsx` | ~50% | >75% | ViewModel-Komposition |
 
 **Aktueller Coverage-Hinweis:** Die extrahierten Hooks liegen bei mindestens 94,0%
 Statement-Coverage; der Orchestrator liegt bei 85,5%. Die Größenabweichungen
@@ -344,14 +344,20 @@ des UI-Adapters und des Orchestrators sind im Phase-2.1-Plan dokumentiert.
 
 ---
 
-## Hook-Namenskonvention
+## Namenskonvention
 
-UnoSim verwendet **camelCase** für alle Hooks:
+**Dateien** im Client (`client/src/**`) heißen kebab-case, **Bezeichner** camelCase (Funktionen,
+Hooks) beziehungsweise PascalCase (Komponenten, Typen). Die Lint-Regel `unicorn/filename-case`
+erzwingt das für `client/src`.
 
-- ✅ Korrekt: `useCompileAndRun`, `useArduinoSimulatorPage`
-- ❌ Falsch: `use_compile_and_run`, `use-arduino-simulator-page`
+| Was | Datei | Bezeichner |
+|---|---|---|
+| Hook | `use-compile-and-run.ts` | `useCompileAndRun` |
+| Komponente | `serial-monitor-view.tsx` | `SerialMonitorView` |
+| Test | `use-pin-state.test.tsx` | – |
 
-Diese Konvention gilt für alle neuen und bestehenden Hooks im Projekt.
+- ❌ Falsch: Dateinamen in camelCase, PascalCase oder snake_case
+- Hooks beginnen mit `use` (Regel `react-hooks/rules-of-hooks`).
 
 ---
 

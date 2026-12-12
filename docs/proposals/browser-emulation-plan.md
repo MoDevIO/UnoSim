@@ -127,7 +127,7 @@ dadurch keine Hardware-Anbindung.
 | B4 | Das Pin-Modell 0–19 (A0–A5 = 14–19) ist an vielen Stellen fest verdrahtet. | [input-limits.ts](../../shared/input-limits.ts) (`maxPin: 19`), [use-simulation-store.ts](../../client/src/hooks/use-simulation-store.ts), [arduino-board.tsx](../../client/src/components/features/arduino-board.tsx), [io-registry-parser.ts](../../shared/io-registry-parser.ts), [hardware-compatibility-parser.ts](../../shared/parsers/hardware-compatibility-parser.ts), [EXTERNAL_API.md](../EXTERNAL_API.md), [IoRegistry-SSOT](../../ssot/ssot_function_definition_IoRegistry.md) | Eigene Phase für die Board-Generalisierung (Phase 4). Uno bleibt Default, damit bestehende Tests unverändert gelten. |
 | B5 | Der Client ersetzt während eines Laufs die statische Registry vollständig durch den Laufzeit-Snapshot; die IoRegistry-SSOT verlangt dagegen, dass sich beide ergänzen. Beim Host-Mock fällt das kaum auf, weil seine Instrumentierung Zeilen mitliefert. avr8js macht Lese- und Schreibzugriffe auf I/O-Register beobachtbar (`readHooks`, `writeHooks`; auch `IN`, `LDS`, `LD`, `SBIC`, `SBIS` lesen darüber). Ein Lesezugriff auf ein PIN-Register zeigt für sich nur den Port; Pin und Bit liefert erst der zugreifende Befehl (P0.4). | [io-registry-state.ts](../../client/src/lib/io-registry-state.ts), [arduino-registry-logic.ts](../../server/mocks/arduino-mock/arduino-registry-logic.ts), avr8js 0.21.1 `cpu/cpu`, `cpu/instruction` | Zusammenführung mit Herkunft statt Ersetzen (P3.7); Laufzeit-Erkennung über Registerzugriffe mit Befehlsdekodierung, ELF-Symbole nur optional (E7, P0.4, P1.9). |
 | B6 | Pause friert den Prozess per `SIGSTOP` bzw. `docker pause` ein, `millis()` läuft weiter. Das Pausenbudget schützt Serverressourcen. | [PauseResume-SSOT](../../ssot/ssot_function_definition_PauseResume.md) 4.3 und 7.2 | Im Browser hält Pause die simulierte Zeit an; das Pausenbudget gilt nur noch für den Host-Mock. |
-| B7 | Der Client steuert die Simulation ausschließlich über den WebSocket; Capabilities folgen aus der Erreichbarkeit des Backends. | [use-simulation-controller.ts](../../client/src/hooks/use-simulation-controller.ts), [useWebSocketHandler.ts](../../client/src/hooks/useWebSocketHandler.ts), [server-capabilities.ts](../../client/src/lib/server-capabilities.ts) | Laufzeit-Schnittstelle im Client (P3.1). Die Browser-Emulation erzeugt dieselben Nachrichtenformen wie der Server, damit die Auswertung bleibt. |
+| B7 | Der Client steuert die Simulation ausschließlich über den WebSocket; Capabilities folgen aus der Erreichbarkeit des Backends. | [use-simulation-controller.ts](../../client/src/hooks/use-simulation-controller.ts), [use-websocket-handler.ts](../../client/src/hooks/use-websocket-handler.ts), [server-capabilities.ts](../../client/src/lib/server-capabilities.ts) | Laufzeit-Schnittstelle im Client (P3.1). Die Browser-Emulation erzeugt dieselben Nachrichtenformen wie der Server, damit die Auswertung bleibt. |
 | B8 | `UNOSIM_SIMULATION_MODE` ist als entfernte Variable gesperrt. | [config.ts](../../server/config.ts) (`removedRuntimeVariables`) | Neue Variablen heißen `UNOSIM_RUNTIME_*` (Abschnitt 4.11). |
 | B9 | Die CSP erlaubt Worker bereits (`worker-src 'self' blob:`). | [server/index.ts](../../server/index.ts) | Kein CSP-Umbau für den Web Worker. |
 | B10 | avr8js 0.21 (aktuell 0.21.1 vom 2026-08-31) enthält Ports A–L, Timer 0–2 und USART0 des ATmega328P, ATtiny-Timer1, USI und einen ADC mit MUX5. Es fehlen Timer 3–5 und USART1–3 des ATmega2560, ein Analogkomparator und der interne Pull-up. Der zweite Parameter des CPU-Konstruktors ist nicht die SRAM-Größe des Chips: avr8js legt `sramBytes + 0x100` Byte Datenraum an (Standard 8192) und setzt SP beim Reset auf dessen letztes Byte. | Paketinhalt 0.21.0 und 0.21.1, Prototyp im Vorschlag (Anhang A) | Mega- und ATtiny-Profile schreibt UnoSim selbst (P5.1, P6.2), den Pull-up ergänzt das Pin-Modell (P1.4), das Speichermodell legt die Abbildung je MCU fest (4.3). |
@@ -1014,10 +1014,10 @@ Verhaltensänderung; alle bestehenden Tests bleiben grün.
 - [use-simulation-controller.ts](../../client/src/hooks/use-simulation-controller.ts):
   Laufzeitmethoden statt `sendMessage`; `ensureBackendConnected` nur noch für
   Compile und Host-Mock.
-- [useWebSocketHandler.ts](../../client/src/hooks/useWebSocketHandler.ts):
+- [use-websocket-handler.ts](../../client/src/hooks/use-websocket-handler.ts):
   verarbeitet den Ereignisstrom der aktiven Laufzeit (Umbenennung in einem
   Folgeschritt).
-- `use-simulation-lifecycle.ts`, `useSimulatorExternalControl.ts`,
+- `use-simulation-lifecycle.ts`, `use-simulator-external-control.ts`,
   `use-external-api.ts`, `server-capabilities.ts` (`canSimulate` je Backend),
   `arduino.types.ts` (`holdsSimulationLifecycle`), ViewModels `simulation` und
   `connection` in `useArduinoSimulatorPage`.
@@ -1077,7 +1077,7 @@ bestehenden Tests sind die Regression.
 
 **P4.3 Client-Zustand (M).**
 `use-simulation-store.ts` (`getPinType`), `use-pin-state.ts`,
-`usePinPollingEngine.ts`, `pin-monitor.tsx`, `parser-output.tsx` und die
+`use-pin-polling-engine.ts`, `pin-monitor.tsx`, `parser-output.tsx` und die
 Registry-Tabelle mit Zeilen je Board.
 
 **P4.4 Board-Darstellung (L).**
@@ -1676,16 +1676,16 @@ Cores zu bestätigen.
 - Client: [io-registry-state.ts](../../client/src/lib/io-registry-state.ts),
   [use-compile-and-run.ts](../../client/src/hooks/use-compile-and-run.ts),
   [use-simulation-controller.ts](../../client/src/hooks/use-simulation-controller.ts),
-  [useWebSocketHandler.ts](../../client/src/hooks/useWebSocketHandler.ts),
+  [use-websocket-handler.ts](../../client/src/hooks/use-websocket-handler.ts),
   [use-simulation-store.ts](../../client/src/hooks/use-simulation-store.ts),
   [server-capabilities.ts](../../client/src/lib/server-capabilities.ts),
   [arduino-board.tsx](../../client/src/components/features/arduino-board.tsx),
   [app-header.tsx](../../client/src/components/features/app-header.tsx),
   [settings-dialog.tsx](../../client/src/components/features/settings-dialog.tsx),
   `pin-monitor.tsx`, `parser-output.tsx`, `serial-monitor.tsx`,
-  `use-simulation-lifecycle.ts`, `useSimulatorExternalControl.ts`,
-  `use-external-api.ts`, `use-pin-state.ts`, `usePinPollingEngine.ts`,
-  `use-sketch-analysis.ts`, `useArduinoSimulatorPage.tsx`
+  `use-simulation-lifecycle.ts`, `use-simulator-external-control.ts`,
+  `use-external-api.ts`, `use-pin-state.ts`, `use-pin-polling-engine.ts`,
+  `use-sketch-analysis.ts`, `use-arduino-simulator-page.tsx`
 - Build und Betrieb: `package.json` (Workspaces, Skripte), `tsconfig.json`,
   `vite.config.ts`, `vitest.config.ts`, `eslint.config.js`, `knip.json`,
   `sonar-project.properties`, [Dockerfile](../../Dockerfile),

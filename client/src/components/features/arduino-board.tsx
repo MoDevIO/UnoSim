@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Cpu, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTelemetryStore } from "@/hooks/use-telemetry-store";
-import { usePinPollingEngine } from "@/hooks/usePinPollingEngine";
+import { usePinPollingEngine } from "@/hooks/use-pin-polling-engine";
 import { sanitizeBoardColor } from "@/lib/board-color";
 import { BOARD_COLOR_SETTING, DEBUG_MODE_SETTING, useSetting } from "@/lib/settings-store";
 import { fetchBoardSvg } from "@/lib/board-svg";
