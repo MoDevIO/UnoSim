@@ -1679,7 +1679,14 @@ setzt eine Session die zugehörige Aufgabe um.
 - **Optionen:** ein geplanter CI-Lauf (`schedule`), oder nur vor Releases laut
   [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) (wie heute).
 - **Empfehlung:** wöchentlich geplant.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Zunächst wöchentlich; die Frequenz muss
+  einstellbar sein, später ist vielleicht monatlich besser. Umsetzung (noch
+  nicht beauftragt): ein Workflow mit `schedule` (wöchentlich) und
+  `workflow_dispatch`. Der Cron-Ausdruck kann keine Variable lesen; deshalb
+  bestimmt eine Repository-Variable (z. B. `LOAD_TESTS_EVERY_N_WEEKS`, Standard
+  1), in jeder wievielten Kalenderwoche der Lauf wirklich startet. Keine
+  harten Messwert-Schwellen (die Runner-Hardware schwankt); der Lauf wird rot,
+  wenn ein Test nicht mehr läuft.
 
 **D-6 · Major-Updates.**
 - **Kandidaten:** React 19, Express 5, Vitest 5, TypeScript 7, recharts 3,
