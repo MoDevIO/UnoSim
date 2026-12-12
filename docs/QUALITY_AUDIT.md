@@ -1668,7 +1668,10 @@ setzt eine Session die zugehörige Aufgabe um.
   ATtiny85 unterstützt werden und das Produkt UnoSim heißt. „Arduino“ ist eine
   Marke; die Nutzung im Produktnamen markenrechtlich prüfen.
 - **Empfehlung:** „UnoSim“ im Header und im Seitentitel.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) „UnoSim“ im Header und im Seitentitel, wie
+  empfohlen. Umsetzung noch nicht beauftragt (zwei Strings, dazu Tests und
+  E2E-Specs, die den Header-Text prüfen). Die markenrechtliche Prüfung von
+  „Arduino“ als Plattformbezeichnung in Doku und Meldungen bleibt offen.
 
 **D-5 · Last- und Skalierungstests regelmäßig ausführen.**
 - **Lage:** Das Projekt `load` (5 Dateien) und `playwright.scalability.config.ts`
