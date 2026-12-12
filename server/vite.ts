@@ -16,9 +16,7 @@ export function log(message: string, source = "express") {
   console.log(`${formattedTime} [${source}] ${message}`);
 }
 
-export function serveStatic(app: Express) {
-  const distPath = path.resolve(__dirname, "..", "dist/public");
-
+export function serveStatic(app: Express, distPath = path.resolve(__dirname, "..", "dist/public")) {
   if (!fs.existsSync(distPath)) {
     throw new Error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`,
@@ -27,8 +25,10 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath));
 
-  // fall through to index.html if the file doesn't exist
-  app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+  // Fall through to index.html if the file doesn't exist. The root option keeps
+  // the dotfile check to the file name: Express 5 refuses an absolute path with
+  // any dot folder in it, such as a checkout below .claude/worktrees.
+  app.use((_req, res) => {
+    res.sendFile("index.html", { root: distPath });
   });
 }
