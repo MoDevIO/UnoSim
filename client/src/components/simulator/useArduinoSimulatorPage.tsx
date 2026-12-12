@@ -268,10 +268,10 @@ export function useArduinoSimulatorPage() {
     if (LOGGED_ELSEWHERE.has(message.type)) return;
     addDebugMessage("frontend", message.type, JSON.stringify(message, null, 2), "websocket");
   }, [addDebugMessage]);
-  const sendMessage = useCallback((message: IncomingArduinoMessage) => {
-    if (!capabilities.canUseRealtimeControls) return;
+  const sendMessage = useCallback((message: IncomingArduinoMessage): boolean => {
+    if (!capabilities.canUseRealtimeControls) return false;
     logOutgoing(message);
-    sendMessageRaw(message);
+    return sendMessageRaw(message);
   }, [capabilities, sendMessageRaw, logOutgoing]);
   const sendMessageImmediateGuarded = useCallback((message: IncomingArduinoMessage) => {
     if (!capabilities.canUseRealtimeControls) return false;

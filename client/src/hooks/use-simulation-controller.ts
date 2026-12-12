@@ -64,7 +64,8 @@ export type SimulationControllerParams = {
   hasCompilationErrors: boolean;
   isModified?: boolean;
   ensureBackendConnected: (reason: string) => boolean;
-  sendMessage: (message: IncomingArduinoMessage) => void;
+  /** False when the message could not be sent (no open connection). */
+  sendMessage: (message: IncomingArduinoMessage) => boolean;
   sendMessageImmediate?: (message: IncomingArduinoMessage) => boolean;
   resetPinUI: (opts?: { keepDetected?: boolean }) => void;
   clearOutputs: () => void;
@@ -86,6 +87,7 @@ export type SimulationControllerParams = {
     | "showPauseFailedToast"
     | "showResumeFailedToast"
     | "showCommandNotConfirmedToast"
+    | "showCommandNotSentToast"
     | "showPinConflictWarning"
     | "extractErrorMessage"
   >;
@@ -175,8 +177,9 @@ export function useSimulationController(
   // The host mock sends its commands through the page's guarded senders; a start that cannot go out
   // unbuffered falls back to the buffered queue and says so in the debug log.
   const sendBuffered = useEventCallback((message: IncomingArduinoMessage) => {
-    params.sendMessage(message);
-    return true;
+    const sent = params.sendMessage(message);
+    if (!sent) params.uiFeedback.showCommandNotSentToast(message.type);
+    return sent;
   });
   const sendUnbuffered = useEventCallback((message: IncomingArduinoMessage) => {
     if (!params.sendMessageImmediate) return false;

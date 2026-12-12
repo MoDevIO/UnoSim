@@ -41,7 +41,8 @@ const buildParams = () => {
     isBackendUnreachableError: vi.fn(() => false),
     triggerErrorGlitch: vi.fn(),
     ensureBackendConnected: vi.fn(() => true),
-    sendMessage: vi.fn(),
+    // The connection is open: every message goes out.
+    sendMessage: vi.fn(() => true),
     resetPinUI: vi.fn(),
     addDebugMessage: vi.fn(),
     serialEventQueueRef: { current: [] as Array<{ payload: IncomingArduinoMessage; receivedAt: number }> },

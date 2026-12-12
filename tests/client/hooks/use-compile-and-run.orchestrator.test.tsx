@@ -101,7 +101,8 @@ const buildParams = () => ({
   isBackendUnreachableError: vi.fn(() => false),
   triggerErrorGlitch: vi.fn(),
   toast: vi.fn(),
-  sendMessage: vi.fn(),
+  // The connection is open: every message goes out.
+  sendMessage: vi.fn(() => true),
   serialEventQueueRef: { current: [] },
   pendingPinConflicts: [],
   setPendingPinConflicts: vi.fn(),

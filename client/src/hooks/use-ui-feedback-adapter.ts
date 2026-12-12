@@ -42,6 +42,16 @@ function formatCompilerDiagnosticMessage(message: string): string {
   ].join("\n");
 }
 
+/** Names of the commands a learner sends, for the "not sent" message. */
+const COMMAND_LABELS: Readonly<Record<string, string>> = {
+  start_simulation: "Start",
+  stop_simulation: "Stop",
+  pause_simulation: "Pause",
+  resume_simulation: "Resume",
+  serial_input: "The serial input",
+  set_pin_value: "The pin change",
+};
+
 export interface UseUiFeedbackAdapterParams {
   // Toast callback
   toast: (args: {
@@ -76,6 +86,8 @@ export interface UseUiFeedbackAdapterResult {
   showResumeFailedToast: () => void;
   /** The host mock did not confirm a pause or resume in time; the run goes on in its confirmed state. */
   showCommandNotConfirmedToast: (command: "pause" | "resume") => void;
+  /** A command could not be handed to the connection (it is closed); `messageType` is the WebSocket message type. */
+  showCommandNotSentToast: (messageType: string) => void;
   showResettingToast: () => void;
   showBackendUnreachableToast: () => void;
 
@@ -216,6 +228,11 @@ export function useUiFeedbackAdapter(params: UseUiFeedbackAdapterParams): UseUiF
     showToast(title, "The simulation server did not answer; the simulation keeps its last confirmed state.", "destructive");
   };
 
+  const showCommandNotSentToast = (messageType: string) => {
+    const command = COMMAND_LABELS[messageType] ?? "The command";
+    showToast("Not sent", `${command} was not sent: there is no connection to the simulation server.`, "destructive");
+  };
+
   const showResettingToast = () => {
     showToast("Resetting...", "Recompiling and restarting simulation");
   };
@@ -335,6 +352,7 @@ export function useUiFeedbackAdapter(params: UseUiFeedbackAdapterParams): UseUiF
     showPauseFailedToast,
     showResumeFailedToast,
     showCommandNotConfirmedToast,
+    showCommandNotSentToast,
     showResettingToast,
     showBackendUnreachableToast,
 

@@ -94,6 +94,20 @@ describe("useUiFeedbackAdapter", () => {
       });
     });
 
+    it("names the command that could not be sent", () => {
+      const { result } = renderAdapter();
+      result.current.showCommandNotSentToast("serial_input");
+      result.current.showCommandNotSentToast("unknown_message");
+      expect(mockToast).toHaveBeenNthCalledWith(1, {
+        title: "Not sent",
+        description: "The serial input was not sent: there is no connection to the simulation server.",
+        variant: "destructive",
+      });
+      expect(mockToast).toHaveBeenNthCalledWith(2, expect.objectContaining({
+        description: "The command was not sent: there is no connection to the simulation server.",
+      }));
+    });
+
     it("shows start failed toast with message", () => {
       const { result } = renderAdapter();
       result.current.showStartFailedToast("Connection timeout");

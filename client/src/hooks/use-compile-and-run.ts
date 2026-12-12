@@ -81,7 +81,7 @@ export type CompileAndRunParams = {
   }) => void;
 
   // simulation-specific inputs (some overlap allowed)
-  sendMessage: (message: IncomingArduinoMessage) => void;
+  sendMessage: (message: IncomingArduinoMessage) => boolean;
   // changed to boolean return so callers know if the frame was actually sent
   sendMessageImmediate?: (message: IncomingArduinoMessage) => boolean;
   /** Logs a serial or pin command the browser runtime took. */

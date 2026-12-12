@@ -32,9 +32,6 @@ interface WSManagerEvents {
 
 // Configuration
 const CONFIG = {
-  // Message buffer settings
-  BUFFER_FLUSH_INTERVAL_MS: 30, // Collect messages for 30ms before sending
-  MAX_BUFFER_SIZE: 100,         // Force flush if buffer exceeds this
   
   // Reconnection settings
   RECONNECT_BASE_DELAY_MS: 1000,
@@ -60,8 +57,6 @@ class WebSocketManager {
   private staggerTimeout: ReturnType<typeof setTimeout> | null = null;
   
   // Message buffer for batching
-  private messageBuffer: WSMessage[] = [];
-  private bufferFlushTimeout: ReturnType<typeof setTimeout> | null = null;
   
   // Event listeners
   private readonly listeners: Map<keyof WSManagerEvents, Set<Function>> = new Map();
@@ -223,33 +218,13 @@ class WebSocketManager {
   }
   
   /**
-   * Send a message through the WebSocket
-   * Messages are buffered and sent in batches for efficiency
+   * Send a message through the WebSocket. True only when the message was handed to an open connection:
+   * nothing is held back, so a message is never reported as sent and then dropped on a connection loss.
    */
   public send(message: WSMessage): boolean {
-    // CRITICAL: Never create new WebSocket in send()
-    if (this.ws?.readyState !== WebSocket.OPEN) {
-      logger.warn(`Cannot send - WebSocket not open (state: ${this.ws?.readyState}). Message dropped: ${message.type}`);
-      return false;
-    }
-    
-    // Add to buffer
-    this.messageBuffer.push(message);
-    
-    // Force flush if buffer is full
-    if (this.messageBuffer.length >= CONFIG.MAX_BUFFER_SIZE) {
-      this.flushBuffer();
-      return true;
-    }
-    
-    // Schedule flush if not already scheduled
-    this.bufferFlushTimeout ??= setTimeout(() => {
-      this.flushBuffer();
-    }, CONFIG.BUFFER_FLUSH_INTERVAL_MS);
-    
-    return true;
+    return this.sendImmediate(message);
   }
-  
+
   /**
    * Send immediately without buffering (for critical messages)
    */
@@ -265,41 +240,6 @@ class WebSocketManager {
     } catch (error) {
       logger.error(`Failed to send message: ${error}`);
       return false;
-    }
-  }
-  
-  /**
-   * Flush the message buffer
-   */
-  private flushBuffer(): void {
-    if (this.bufferFlushTimeout) {
-      clearTimeout(this.bufferFlushTimeout);
-      this.bufferFlushTimeout = null;
-    }
-    
-    if (this.messageBuffer.length === 0) return;
-    
-    if (this.ws?.readyState !== WebSocket.OPEN) {
-      logger.warn(`Cannot flush buffer - WebSocket not open. ${this.messageBuffer.length} messages dropped.`);
-      this.messageBuffer = [];
-      return;
-    }
-    
-    // Send each message individually (server expects individual messages)
-    // But we batch the sends in one synchronous block
-    const messages = [...this.messageBuffer];
-    this.messageBuffer = [];
-    
-    for (const msg of messages) {
-      try {
-        this.ws.send(JSON.stringify(msg));
-      } catch (error) {
-        logger.error(`Failed to send buffered message: ${error}`);
-      }
-    }
-    
-    if (messages.length > 1) {
-      logger.debug(`Flushed ${messages.length} buffered messages`);
     }
   }
   
@@ -463,12 +403,6 @@ class WebSocketManager {
   }
   
   private cleanupConnection(): void {
-    // Flush any remaining buffered messages
-    if (this.bufferFlushTimeout) {
-      clearTimeout(this.bufferFlushTimeout);
-      this.bufferFlushTimeout = null;
-    }
-    this.messageBuffer = [];
     
     if (this.ws) {
       // Remove all event handlers to prevent memory leaks
