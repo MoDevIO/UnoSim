@@ -138,8 +138,8 @@
     "@typescript-eslint/parser": "^8.56.0",
     "@unosim/avr-emulator": "0.1.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "@vitest/coverage-v8": "^4.1.12",
-    "@vitest/ui": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/ui": "^5.1.2",
     "concurrently": "^9.2.1",
     "dependency-cruiser": "^18.7.2",
     "esbuild": "^0.27.7",
@@ -158,7 +158,7 @@
     "tsx": "^4.20.5",
     "typescript": "^5.6.3",
     "vite": "^8.3.3",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "optionalDependencies": {
     "bufferutil": "^4.0.8"
