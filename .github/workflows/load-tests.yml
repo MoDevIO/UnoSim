@@ -1,0 +1,159 @@
+name: Load Tests (weekly)
+
+# Decision D-5: load and scalability tests run weekly with an adjustable frequency.
+# The repository variable LOAD_TESTS_EVERY_N_WEEKS (default 1) runs the job only in ISO weeks
+# divisible by N. A manual run (workflow_dispatch) always runs.
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays, 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-tests
+  cancel-in-progress: false
+
+jobs:
+  load-tests:
+    name: Load and scalability tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LOAD_TEST_SERVER_URL: http://127.0.0.1:3000
+      LOAD_TEST_CLIENT_COUNT: ${{ vars.LOAD_TESTS_CLIENT_COUNT || '20' }}
+    steps:
+      - name: Decide whether this run is due
+        id: due
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVERY_N_WEEKS: ${{ vars.LOAD_TESTS_EVERY_N_WEEKS || '1' }}
+        run: |
+          if ! [[ "$EVERY_N_WEEKS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "LOAD_TESTS_EVERY_N_WEEKS must be a positive integer, got '$EVERY_N_WEEKS'" >&2
+            exit 1
+          fi
+          week=$((10#$(date +%V)))
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ $((week % EVERY_N_WEEKS)) -eq 0 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped: ISO week $week is not a multiple of $EVERY_N_WEEKS."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.due.outputs.run == 'true'
+
+      - name: Setup Node.js
+        if: steps.due.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+
+      - name: Install dependencies
+        if: steps.due.outputs.run == 'true'
+        run: npm ci
+
+      - name: Provision Tutor UML runtime and libraries
+        if: steps.due.outputs.run == 'true'
+        run: |
+          npm run provision:tutor-uml
+          npm run check:tutor-uml-runtime
+          npm run provision:libraries
+
+      - name: Set up Docker Buildx
+        if: steps.due.outputs.run == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build Sandbox Image
+        if: steps.due.outputs.run == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: Dockerfile.sandbox
+          load: true
+          tags: unosim-sandbox:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Compile Sandbox Image
+        if: steps.due.outputs.run == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: Dockerfile.compile-sandbox
+          load: true
+          tags: unosim-compile-sandbox:latest
+          cache-from: type=gha,scope=compile-sandbox
+          cache-to: type=gha,scope=compile-sandbox,mode=max
+
+      - name: Build application
+        if: steps.due.outputs.run == 'true'
+        run: npm run build
+
+      # Same server setup as the Docker sandbox integration tests (docker mode, gateway bypass for
+      # test mode), with the WebSocket and admission limits raised for 50 or more clients on one IP.
+      - name: Start UnoSim stack
+        if: steps.due.outputs.run == 'true'
+        env:
+          NODE_ENV: test
+          UNOSIM_SERVER_MODE: docker
+          UNOSIM_DOCKER_TEST_BYPASS_GATEWAY: "1"
+          DOCKER_SANDBOX_IMAGE: unosim-sandbox:latest
+          PORT: "3000"
+          DISABLE_RATE_LIMIT: "true"
+          ENABLE_TEST_ENDPOINTS: "true"
+          WS_MAX_CONNECTIONS_PER_SUBJECT: "200"
+          WS_CONNECT_RATE_PER_MINUTE: "1000"
+          SIMULATION_MAX_CONCURRENT: "55"
+          SIMULATION_ADMISSION_MAX: "55"
+          LOG_LEVEL: warn
+        run: |
+          mkdir -p load-test-results
+          nohup node dist/index.js > load-test-results/server.log 2>&1 &
+          echo $! > load-test-results/server.pid
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/readiness > /dev/null; then
+              echo "Stack is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Stack did not become ready." >&2
+          tail -n 50 load-test-results/server.log >&2
+          exit 1
+
+      - name: Run load tests (Vitest project load)
+        if: steps.due.outputs.run == 'true'
+        run: npx vitest run --project=load
+
+      - name: Install Playwright browser
+        if: steps.due.outputs.run == 'true'
+        run: npx playwright install chromium
+
+      - name: Run Playwright scalability spec
+        if: steps.due.outputs.run == 'true'
+        run: npx playwright test --config=playwright.scalability.config.ts
+
+      - name: Stop UnoSim stack
+        if: always() && steps.due.outputs.run == 'true'
+        run: |
+          if [ -f load-test-results/server.pid ]; then
+            kill "$(cat load-test-results/server.pid)" || true
+          fi
+          for container in $(docker ps -aq --filter 'name=unosim-'); do docker rm -f "$container" > /dev/null || true; done
+
+      - name: Upload load test artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: load-test-results
+          path: |
+            load-test-results/
+            load-test-debug.log
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("../../../server/services/sandbox-runner", () => {
   class MockSandboxRunner {
     isRunning = false;
+    initialize = vi.fn().mockResolvedValue(undefined);
     stop = vi.fn().mockResolvedValue(undefined);
     _state = "stopped";
     get state() {

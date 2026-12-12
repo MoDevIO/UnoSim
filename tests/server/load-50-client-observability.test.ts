@@ -9,6 +9,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 function getTestCode(clientId: number): string {
@@ -359,7 +360,9 @@ Compile Metrics (Absolute):
 
     // Assertions
     expect(result.successRate).toBeGreaterThanOrEqual(98); // Allow 1 failure
-    expect(serverMetricsPeak.maxCpuPercent).toBeLessThan(90); // CPU should not max out
+    // The server reports process CPU in percent of ONE core (a multi-threaded process can exceed 100),
+    // so "not maxed out" means below 90% of all cores of this machine.
+    expect(serverMetricsPeak.maxCpuPercent).toBeLessThan(90 * os.availableParallelism());
     expect(serverMetricsPeak.maxMemoryPercent).toBeLessThan(90); // Memory should not max out
   }, 300000); // 5 minute timeout
 });

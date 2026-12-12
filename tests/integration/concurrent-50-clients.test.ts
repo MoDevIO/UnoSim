@@ -64,6 +64,7 @@ function parseWebSocketMessage(
 // ── Heavy mocks (must be hoisted before any server import) ──────────────
 
 class MockSandboxRunner {
+  initialize = vi.fn().mockResolvedValue(undefined);
   isRunning = false;
   _state = "stopped";
   get state() {
@@ -106,7 +107,7 @@ class MockSandboxRunner {
   flushMessageQueue = vi.fn();
   _sketchDir: string | null = null;
 
-  async runSketch(options: Record<string, unknown>): Promise<void> {
+  async runSketch(options: Record<string, unknown>): Promise<boolean> {
     this.isRunning = true;
     this._state = "running";
     this.lastSketchCode =
@@ -133,24 +134,23 @@ class MockSandboxRunner {
     // Simulate a short compile + output cycle — the gap between output
     // and exit must be large enough for the 50ms serial batcher to flush.
     const delay = 1 + ((this.lastSketchCode?.length ?? 0) % 3);
-    await new Promise<void>((resolve) => {
+    // Like the production runner, resolve once the process is ready (true) and
+    // let the compile/output/exit cycle continue in the background.
+    setTimeout(() => {
+      if (this._state !== "running") {
+        return;
+      }
+      onCompileSuccess?.();
+      onOutput?.(marker, true);
+      onOutput?.("LED OFF", true);
+      // Wait one 50ms batch interval so serial output is emitted before exit.
       setTimeout(() => {
-        if (this._state !== "running") {
-          resolve();
-          return;
-        }
-        onCompileSuccess?.();
-        onOutput?.(marker, true);
-        onOutput?.("LED OFF", true);
-        // Wait one 50ms batch interval so serial output is emitted before exit.
-        setTimeout(() => {
-          this.isRunning = false;
-          this._state = "stopped";
-          onExit?.(0);
-          resolve();
-        }, 55);
-      }, delay);
-    });
+        this.isRunning = false;
+        this._state = "stopped";
+        onExit?.(0);
+      }, 55);
+    }, delay);
+    return true;
   }
 
   async stop(): Promise<void> {
@@ -359,6 +359,8 @@ describe("50 concurrent clients — compile + simulate + output", () => {
     // Configure pool for 50 concurrent runners
     process.env.NODE_ENV = "test";
     process.env.SIMULATION_MAX_CONCURRENT = "55";
+    // Admission (default 25) is separate from the pool size; 50 clients need room for all of them.
+    process.env.SIMULATION_ADMISSION_MAX = "55";
     process.env.SANDBOX_POOL_IDLE_TIMEOUT_MS = "60000";
     process.env.DISABLE_RATE_LIMIT = "true";
 
