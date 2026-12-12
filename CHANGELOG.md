@@ -68,6 +68,7 @@ API errors have a new body (see Changed).
 - The number and rate of **WebSocket connections** per user is limited (new
   variables `WS_MAX_CONNECTIONS_PER_SUBJECT`, `WS_MAX_CONNECTIONS`,
   `WS_CONNECT_RATE_PER_MINUTE`).
+- The production container user is no longer in the root group.
 - Test run IDs are accepted only in test mode; stricter checks for the stored
   board colour and for the parent origin used before the external API starts.
 

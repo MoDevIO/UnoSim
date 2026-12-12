@@ -371,7 +371,7 @@ Aufwand: S < ½ Tag · M ½–1 Tag · L 1–2 Tage.
 | QA-07 | 1 | Logging: Debug abrufbar, Pegel, Test-IDs | `fix/qa-07-logging` | M | A, S, D | – | #448 merged |
 | QA-08 | 1 | Unbekannte API-Pfade: 404 als JSON | `fix/qa-08-api-404` | S | A, S | – | #449 merged |
 | QA-09 | 1 | Docker-Check mit Ablauf, kein Hauptthread-Fallback | `fix/qa-09-compile-resilience` | S | A, S | – | #450 merged |
-| QA-10 | 1 | Produktionsimage ohne root-Gruppe | `fix/qa-10-docker-root-group` | S | A, K | – | übersprungen (`npm run test:deployment` scheitert lokal: Docker-Desktop-Socket gehört `root:root`, `DOCKER_GID` ist 1; der Job „Production Gateway Deployment“ muss entscheiden) |
+| QA-10 | 1 | Produktionsimage ohne root-Gruppe | `fix/qa-10-docker-root-group` | S | A, K | – | #487 merged |
 | QA-11 | 1 | CI: Rechte trennen, gh-pages ohne Historie | `ci/qa-11-ci-hygiene` | S | A, K | – | #451 merged |
 | QA-12 | 1 | Kleine Client-Härtungen | `fix/qa-12-client-hardening` | M | A, C | – | #452 merged |
 | QA-13 | 2 | Verwaiste Dateien und Konfig-Leichen | `chore/qa-13-orphans` | S | A, D | – | #453 merged |
