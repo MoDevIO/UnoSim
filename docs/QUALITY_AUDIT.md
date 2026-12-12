@@ -1659,7 +1659,8 @@ setzt eine Session die zugehörige Aufgabe um.
   kebab-case.
 - **Empfehlung:** Dateien kebab-case (160 von 181 Dateien), Bezeichner
   camelCase. Daraus wird QA-20.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Dateien kebab-case, Bezeichner camelCase bzw.
+  PascalCase, wie empfohlen. QA-20 ist damit freigegeben.
 
 **D-4 · Produktname in der UI.**
 - **Lage:** Der Header zeigt „Arduino UNO Simulator“
