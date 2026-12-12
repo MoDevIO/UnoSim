@@ -362,52 +362,52 @@ Aufwand: S < ½ Tag · M ½–1 Tag · L 1–2 Tage.
 
 | ID | Stufe | Aufgabe | Branch | Aufwand | Profile | Abhängig | Status |
 |---|---|---|---|---|---|---|---|
-| QA-01 | 1 | Serial-Anzeige im Takt der Baudrate | `fix/qa-01-serial-pacing` | S | A, C | – | offen |
-| QA-02 | 1 | Nachrichten-Queue der Seite abschalten | `fix/qa-02-page-message-queue` | S | A, C | – | offen |
-| QA-03 | 1 | Compile-Lock heilt sich selbst | `fix/qa-03-core-cache-lock` | S | A, S | – | offen |
-| QA-04 | 1 | Seitentitel, Zoom, Favicon, Tutor-Sprache | `fix/qa-04-html-basics` | S | A, C | – | offen |
-| QA-05 | 1 | Abhängigkeiten aufräumen | `chore/qa-05-deps` | S | A, C, S | – | offen |
-| QA-06 | 1 | Sichere Defaults für Produktion | `fix/qa-06-secure-defaults` | S | A, S, D | – | offen |
-| QA-07 | 1 | Logging: Debug abrufbar, Pegel, Test-IDs | `fix/qa-07-logging` | M | A, S, D | – | offen |
-| QA-08 | 1 | Unbekannte API-Pfade: 404 als JSON | `fix/qa-08-api-404` | S | A, S | – | offen |
-| QA-09 | 1 | Docker-Check mit Ablauf, kein Hauptthread-Fallback | `fix/qa-09-compile-resilience` | S | A, S | – | offen |
-| QA-10 | 1 | Produktionsimage ohne root-Gruppe | `fix/qa-10-docker-root-group` | S | A, K | – | offen |
-| QA-11 | 1 | CI: Rechte trennen, gh-pages ohne Historie | `ci/qa-11-ci-hygiene` | S | A, K | – | offen |
-| QA-12 | 1 | Kleine Client-Härtungen | `fix/qa-12-client-hardening` | M | A, C | – | offen |
-| QA-13 | 2 | Verwaiste Dateien und Konfig-Leichen | `chore/qa-13-orphans` | S | A, D | – | offen |
-| QA-14 | 2 | Curriculum-Fixture zu den Tests | `chore/qa-14-curriculum-fixture` | S | A, D | – | offen |
-| QA-15 | 2 | Sonar, Bundle-Budget, npm-Skripte, Vitest-Listen | `chore/qa-15-tooling-config` | M | A, C, D | nach QA-05 | offen |
-| QA-16 | 2 | Code-Kleinkram und UI-Sprache | `refactor/qa-16-code-tidy` | M | A, C, S | – | offen |
-| QA-17 | 2 | Historisches aus dem Arbeitsbaum | `docs/qa-17-history-permalinks` | M | A, D | – | offen |
-| QA-18 | 2 | Normative Doku vom Plan lösen | `docs/qa-18-plan-independence` | M | D | – | offen |
-| QA-19 | 2 | Doku-Feinschliff | `docs/qa-19-docs-tidy` | S | D | nach QA-13, QA-17 | offen |
-| QA-20 | 2 | Dateinamen vereinheitlichen | `refactor/qa-20-file-names` | M | A, C | wartet auf D-3 | offen |
-| QA-21 | 3 | Board per Tastatur bedienbar, axe-Check | `fix/qa-21-board-keyboard` | L | A, C, E | nach QA-05, QA-12 | offen |
-| QA-22 | 3 | Testtypen 1: mechanische Fehler | `test/qa-22-test-types-mechanical` | S | A | – | offen |
-| QA-23 | 3 | Testtypen 2: Server- und übrige Tests | `test/qa-23-test-types-server` | M | A | nach QA-22 | offen |
-| QA-24 | 3 | Testtypen 3: Client-Tests und Gate | `test/qa-24-test-types-client-gate` | M | A | nach QA-23 | offen |
-| QA-25 | 3 | Fehlergrenzen je Panel | `fix/qa-25-error-boundaries` | M | A, C | – | offen |
-| QA-26 | 3 | Compile: Abbruch, Watchdog, Speichergrenze | `fix/qa-26-compile-abort` | L | A, S, K | nach QA-09 | offen |
-| QA-27 | 3 | Datenschutz für Betreiber, Meldeweg | `docs/qa-27-privacy-security-policy` | M | D | – | offen |
-| QA-28 | 3 | CSP verschärfen | `fix/qa-28-csp` | M | A, S, E | – | offen |
-| QA-29 | 3 | WebSocket-Verbindungen begrenzen | `fix/qa-29-ws-limits` | M | A, S, D | nach QA-07 | offen |
-| QA-30 | 3 | Konfigurationsreferenz mit Prüftest | `docs/qa-30-config-reference` | M | A, D | nach QA-06, QA-07, QA-29 | offen |
-| QA-31 | 3 | Pin-Polling nur bei Änderung | `perf/qa-31-pin-polling` | M | A, C | nach QA-21 | offen |
-| QA-32 | 3 | Serial-Pfad inkrementell | `perf/qa-32-serial-path` | M | A, C | nach QA-01 | offen |
-| QA-33 | 3 | Schichtregeln und Zyklen | `refactor/qa-33-layers` | L | A, C, S | nach QA-16 | offen |
-| QA-34 | 3 | Einstellungen als typisierter Store | `refactor/qa-34-settings-store` | L | A, C | nach QA-12, QA-16, QA-21 | offen |
-| QA-35 | 3 | Kompatibilitätspfade entfernen | `refactor/qa-35-compat-removal` | M | A, S, C | – | offen |
-| QA-36 | 3 | Ein Fehlerformat für die API | `refactor/qa-36-error-envelope` | L | A, S, C | nach QA-08 | offen |
-| QA-37 | 3 | E2E-Smoke in Firefox und WebKit | `test/qa-37-cross-browser` | S | C, K | nach QA-11 | offen |
-| QA-38 | 3 | Client-Logging, Testhaken, Monaco-Suppressor | `refactor/qa-38-client-logging` | M | A, C, E | – | offen |
-| QA-39 | 3 | Build-Skript ohne Duplikate | `build/qa-39-bundle-script` | S | A, S, K | nach QA-15 | offen |
-| QA-40 | 3 | Sandbox- und Host-Mock-Kleinbefunde | `fix/qa-40-sandbox-minor` | M | A, S, K | – | offen |
-| QA-41 | 3 | Tutor: Modellliste cachen, Gesamtfrist | `fix/qa-41-tutor-provider` | S | A, S | – | offen |
-| QA-42 | 3 | WebSocket-Puffer | `fix/qa-42-ws-buffers` | M | A, S, C | nach QA-29 | offen |
-| QA-43 | 3 | Ablage: Offline-Tooling, UML-Beispiele | `refactor/qa-43-layout` | S | A, S, K | nach QA-17 | offen |
-| QA-44 | 3 | Kapazitätsdoku auf den Stand bringen | `docs/qa-44-capacity-docs` | M | D | nach QA-17 | offen |
-| QA-45 | 3 | CONTRIBUTING und Vorlagen | `docs/qa-45-contributing` | S | D | – | offen |
-| QA-46 | – | Abschluss: Status, CHANGELOG, OPEN_POINTS | `docs/qa-46-close` | S | D | als letzte | offen |
+| QA-01 | 1 | Serial-Anzeige im Takt der Baudrate | `fix/qa-01-serial-pacing` | S | A, C | – | #442 merged |
+| QA-02 | 1 | Nachrichten-Queue der Seite abschalten | `fix/qa-02-page-message-queue` | S | A, C | – | #443 merged |
+| QA-03 | 1 | Compile-Lock heilt sich selbst | `fix/qa-03-core-cache-lock` | S | A, S | – | #444 merged |
+| QA-04 | 1 | Seitentitel, Zoom, Favicon, Tutor-Sprache | `fix/qa-04-html-basics` | S | A, C | – | #445 merged |
+| QA-05 | 1 | Abhängigkeiten aufräumen | `chore/qa-05-deps` | S | A, C, S | – | #446 merged |
+| QA-06 | 1 | Sichere Defaults für Produktion | `fix/qa-06-secure-defaults` | S | A, S, D | – | #447 merged |
+| QA-07 | 1 | Logging: Debug abrufbar, Pegel, Test-IDs | `fix/qa-07-logging` | M | A, S, D | – | #448 merged |
+| QA-08 | 1 | Unbekannte API-Pfade: 404 als JSON | `fix/qa-08-api-404` | S | A, S | – | #449 merged |
+| QA-09 | 1 | Docker-Check mit Ablauf, kein Hauptthread-Fallback | `fix/qa-09-compile-resilience` | S | A, S | – | #450 merged |
+| QA-10 | 1 | Produktionsimage ohne root-Gruppe | `fix/qa-10-docker-root-group` | S | A, K | – | übersprungen (`npm run test:deployment` scheitert lokal: Docker-Desktop-Socket gehört `root:root`, `DOCKER_GID` ist 1; der Job „Production Gateway Deployment“ muss entscheiden) |
+| QA-11 | 1 | CI: Rechte trennen, gh-pages ohne Historie | `ci/qa-11-ci-hygiene` | S | A, K | – | #451 merged |
+| QA-12 | 1 | Kleine Client-Härtungen | `fix/qa-12-client-hardening` | M | A, C | – | #452 merged |
+| QA-13 | 2 | Verwaiste Dateien und Konfig-Leichen | `chore/qa-13-orphans` | S | A, D | – | #453 merged |
+| QA-14 | 2 | Curriculum-Fixture zu den Tests | `chore/qa-14-curriculum-fixture` | S | A, D | – | #454 merged |
+| QA-15 | 2 | Sonar, Bundle-Budget, npm-Skripte, Vitest-Listen | `chore/qa-15-tooling-config` | M | A, C, D | nach QA-05 | #467 merged |
+| QA-16 | 2 | Code-Kleinkram und UI-Sprache | `refactor/qa-16-code-tidy` | M | A, C, S | – | #455 merged |
+| QA-17 | 2 | Historisches aus dem Arbeitsbaum | `docs/qa-17-history-permalinks` | M | A, D | – | #456 merged |
+| QA-18 | 2 | Normative Doku vom Plan lösen | `docs/qa-18-plan-independence` | M | D | – | #457 merged |
+| QA-19 | 2 | Doku-Feinschliff | `docs/qa-19-docs-tidy` | S | D | nach QA-13, QA-17 | #471 merged |
+| QA-20 | 2 | Dateinamen vereinheitlichen | `refactor/qa-20-file-names` | M | A, C | wartet auf D-3 | offen (wartet auf D-3) |
+| QA-21 | 3 | Board per Tastatur bedienbar, axe-Check | `fix/qa-21-board-keyboard` | L | A, C, E | nach QA-05, QA-12 | #474 merged |
+| QA-22 | 3 | Testtypen 1: mechanische Fehler | `test/qa-22-test-types-mechanical` | S | A | – | #458 merged |
+| QA-23 | 3 | Testtypen 2: Server- und übrige Tests | `test/qa-23-test-types-server` | M | A | nach QA-22 | #475 merged |
+| QA-24 | 3 | Testtypen 3: Client-Tests und Gate | `test/qa-24-test-types-client-gate` | M | A | nach QA-23 | #476 merged |
+| QA-25 | 3 | Fehlergrenzen je Panel | `fix/qa-25-error-boundaries` | M | A, C | – | #459 merged |
+| QA-26 | 3 | Compile: Abbruch, Watchdog, Speichergrenze | `fix/qa-26-compile-abort` | L | A, S, K | nach QA-09 | #477 merged |
+| QA-27 | 3 | Datenschutz für Betreiber, Meldeweg | `docs/qa-27-privacy-security-policy` | M | D | – | #460 merged |
+| QA-28 | 3 | CSP verschärfen | `fix/qa-28-csp` | M | A, S, E | – | #461 merged |
+| QA-29 | 3 | WebSocket-Verbindungen begrenzen | `fix/qa-29-ws-limits` | M | A, S, D | nach QA-07 | #472 merged |
+| QA-30 | 3 | Konfigurationsreferenz mit Prüftest | `docs/qa-30-config-reference` | M | A, D | nach QA-06, QA-07, QA-29 | #473 merged |
+| QA-31 | 3 | Pin-Polling nur bei Änderung | `perf/qa-31-pin-polling` | M | A, C | nach QA-21 | #478 merged |
+| QA-32 | 3 | Serial-Pfad inkrementell | `perf/qa-32-serial-path` | M | A, C | nach QA-01 | #479 merged |
+| QA-33 | 3 | Schichtregeln und Zyklen | `refactor/qa-33-layers` | L | A, C, S | nach QA-16 | #481 merged |
+| QA-34 | 3 | Einstellungen als typisierter Store | `refactor/qa-34-settings-store` | L | A, C | nach QA-12, QA-16, QA-21 | #482 merged |
+| QA-35 | 3 | Kompatibilitätspfade entfernen | `refactor/qa-35-compat-removal` | M | A, S, C | – | #464 merged |
+| QA-36 | 3 | Ein Fehlerformat für die API | `refactor/qa-36-error-envelope` | L | A, S, C | nach QA-08 | #483 merged |
+| QA-37 | 3 | E2E-Smoke in Firefox und WebKit | `test/qa-37-cross-browser` | S | C, K | nach QA-11 | #469 merged |
+| QA-38 | 3 | Client-Logging, Testhaken, Monaco-Suppressor | `refactor/qa-38-client-logging` | M | A, C, E | – | #465 merged |
+| QA-39 | 3 | Build-Skript ohne Duplikate | `build/qa-39-bundle-script` | S | A, S, K | nach QA-15 | #468 merged |
+| QA-40 | 3 | Sandbox- und Host-Mock-Kleinbefunde | `fix/qa-40-sandbox-minor` | M | A, S, K | – | #466 merged (Teilumfang: ohne Temp-Sweep und Docker-Flag-Liste je Unterbefehl) |
+| QA-41 | 3 | Tutor: Modellliste cachen, Gesamtfrist | `fix/qa-41-tutor-provider` | S | A, S | – | #463 merged (Teilumfang: ohne Schritt 3, explizites Modell ohne `listModels`) |
+| QA-42 | 3 | WebSocket-Puffer | `fix/qa-42-ws-buffers` | M | A, S, C | nach QA-29 | #484 merged |
+| QA-43 | 3 | Ablage: Offline-Tooling, UML-Beispiele | `refactor/qa-43-layout` | S | A, S, K | nach QA-17 | #470 merged |
+| QA-44 | 3 | Kapazitätsdoku auf den Stand bringen | `docs/qa-44-capacity-docs` | M | D | nach QA-17 | #485 merged |
+| QA-45 | 3 | CONTRIBUTING und Vorlagen | `docs/qa-45-contributing` | S | D | – | #462 merged |
+| QA-46 | – | Abschluss: Status, CHANGELOG, OPEN_POINTS | `docs/qa-46-close` | S | D | als letzte | dieser PR |
 
 ### Stufe 1 – Tief hängende Früchte
 

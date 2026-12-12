@@ -2,6 +2,98 @@
 
 All notable changes to UnoSim. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+**Upgrade notes.** `ALLOW_EMBED_ORIGINS` is removed: set
+`SIMULATOR_ALLOWED_PARENT_ORIGINS` instead. Production now allows embedding
+only from its own origin unless that variable is set, so an installation that
+relied on the localhost default must list its parent origins.
+`DISABLE_RATE_LIMIT` only works with `NODE_ENV=test`. Classrooms behind one NAT
+with the reference gateway share one subject for the new WebSocket limits:
+raise `WS_MAX_CONNECTIONS_PER_SUBJECT` and `WS_CONNECT_RATE_PER_MINUTE` there.
+API errors have a new body (see Changed).
+
+### Added
+
+- **Operators** find data flows and privacy notes in the server guide, which
+  also lists every configuration variable (a test keeps the list complete);
+  security reports have a private channel. The capacity model starts with a
+  section for the browser emulation default. Contributing guide, pull request
+  template and issue templates are added.
+
+### Changed
+
+- **All API errors use one format** `{ error: { code, message,
+  retryAfterSeconds? } }`, with `Retry-After` as a header.
+- **`LOG_LEVEL=DEBUG`** prints debug lines; WebSocket connection events log at
+  debug level.
+- **Tutor** answers need fewer provider round trips (model list cached for a
+  minute); a Tutor request has one overall time limit.
+- Lower CPU load while a sketch runs; long serial output no longer slows the
+  page down.
+
+### Fixed
+
+- **Serial Monitor** shows output at the configured baud rate; at 9600 baud and
+  below it showed one character per frame and fell behind.
+- **Memory** no longer grows with every message while a tab stays open.
+- **A compile interrupted by a restart** no longer delays every later compile
+  of the same board and library set by two minutes; a cancelled or hung compile
+  frees its worker, and compile workers have a memory limit.
+- **A single slow Docker check** no longer disables a sandbox runner
+  permanently; a failing compile worker is not retried on the main thread while
+  the pool is operational.
+- **Unknown API paths** answer 404 with JSON instead of the app page.
+- **The page** has a title, can be zoomed on tablets and shows an icon; Tutor
+  text declares its language for screen readers.
+- **The board** shows an error with a Retry button when its image cannot be
+  loaded, and its pins, analog inputs and reset can be used with the keyboard
+  and screen readers; the Send and toast close buttons have names.
+- **An error in one panel** no longer replaces the whole app; a new deployment
+  no longer forces a reload that discards code.
+- Remaining **German messages in the English interface** are translated; Tutor
+  diagrams follow the Tutor language.
+- **Settings** changed in one place reach every part of the page.
+- **Commands sent just before a connection loss** are no longer reported as
+  sent.
+- The host mock reads the baud rate like the parser does (a commented-out
+  `Serial.begin` no longer counts).
+
+### Security
+
+- **Production** allows embedding only from its own origin unless
+  `SIMULATOR_ALLOWED_PARENT_ORIGINS` is set; `ALLOW_EMBED_ORIGINS` was removed.
+- A stricter **Content Security Policy** in production (no inline or eval
+  scripts, WebSocket only to the serving host).
+- The number and rate of **WebSocket connections** per user is limited (new
+  variables `WS_MAX_CONNECTIONS_PER_SUBJECT`, `WS_MAX_CONNECTIONS`,
+  `WS_CONNECT_RATE_PER_MINUTE`).
+- Test run IDs are accepted only in test mode; stricter checks for the stored
+  board colour and for the parent origin used before the external API starts.
+
+### Internal
+
+- Dependencies updated (vitest 4.1.12, `postcss-selector-parser` 6.1.6,
+  `@types/node` 24); CI publishes coverage from a separate write-only job to a
+  history-free `gh-pages` branch, third-party actions are pinned to commit
+  SHAs; the E2E smoke test also runs in Firefox and WebKit.
+- Orphaned files, configuration leftovers and historical material (archive,
+  closed spikes, logs) removed from the working tree; permalinks keep them
+  reachable. Documentation tidied; normative docs no longer depend on the
+  browser-emulation plan.
+- Test code is type-checked: `npm run check` covers `tests/` and `e2e/`.
+- Layer rules and import cycles enforced by `npm run check:reachability`.
+- The server no longer keeps the last compiled sketch per user (up to 128 MB
+  less heap); deprecated `/api/status` aliases removed.
+- Client logging goes through the logger; test handles are only exposed in dev
+  builds and under browser automation; the Monaco error suppressor no longer
+  watches the DOM or patches `console`.
+- The server, worker and Tutor UML check bundles are built by one script. The
+  Tutor evaluation tooling moved to `tools/tutor-evaluation`, the UML example
+  sources to `server/assets/tutor-uml`; the Tutor topic fixture moved to
+  `tests/fixtures/curriculum/`. Sonar configuration cleaned up, bundle budget
+  tightened to 715 kB.
+
 ## v2.0.0-beta.3 – 2026-12-07
 
 Third pre-release of version 2, cut from `main`. Contracts as in
