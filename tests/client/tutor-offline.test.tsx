@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { TutorWorkspacePlaceholder } from "@/components/simulator/ExperimentalWorkspace";
+import { TutorWorkspacePlaceholder } from "@/components/simulator/experimental-workspace";
 import { useTutor } from "@/hooks/use-tutor";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 

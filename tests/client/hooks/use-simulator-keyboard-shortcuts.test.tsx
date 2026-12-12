@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useSimulatorKeyboardShortcuts } from "../../../client/src/hooks/useSimulatorKeyboardShortcuts";
+import { useSimulatorKeyboardShortcuts } from "../../../client/src/hooks/use-simulator-keyboard-shortcuts";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 
 const createDefaultOptions = (overrides: Record<string, unknown> = {}) => ({

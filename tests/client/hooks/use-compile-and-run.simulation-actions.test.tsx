@@ -3,11 +3,11 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useCompileAndRun } from "../../../client/src/hooks/use-compile-and-run";
-import { apiRequest } from "../../../client/src/lib/queryClient";
+import { apiRequest } from "../../../client/src/lib/query-client";
 import type { IncomingArduinoMessage } from "../../../client/src/types/websocket";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 
-vi.mock("@/lib/queryClient", () => ({
+vi.mock("@/lib/query-client", () => ({
   apiRequest: vi.fn(),
 }));
 

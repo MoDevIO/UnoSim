@@ -4,7 +4,7 @@ import {
   ExperimentalWorkspace,
   TutorWorkspacePlaceholder,
   WorkspaceVisibilityControls,
-} from "@/components/simulator/ExperimentalWorkspace";
+} from "@/components/simulator/experimental-workspace";
 import type { TutorPanelState } from "@/hooks/use-tutor";
 import { useTutor } from "@/hooks/use-tutor";
 import type { TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
@@ -17,7 +17,7 @@ import {
   getWorkspaceDefaultSizes,
   getWorkspaceResizePairs,
 } from "@/lib/experimental-workspace-layout";
-import SimulatorOutputContainer from "@/components/simulator/sub-components/SimulatorOutputContainer";
+import SimulatorOutputContainer from "@/components/simulator/sub-components/simulator-output-container";
 
 describe("experimental workspace layout", () => {
   beforeEach(() => {

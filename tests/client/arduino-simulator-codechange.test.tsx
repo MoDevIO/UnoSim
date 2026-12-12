@@ -17,7 +17,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
+vi.mock("@/lib/query-client", () => ({ apiRequest: vi.fn() }));
 
 vi.mock("@/hooks/use-websocket", () => ({
   useWebSocket: () => ({

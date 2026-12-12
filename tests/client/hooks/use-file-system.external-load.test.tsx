@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useFileSystem } from "@/hooks/useFileSystem";
+import { useFileSystem } from "@/hooks/use-file-system";
 
 const externalCode = "void setup() { external(); }\nvoid loop() {}";
 const defaultSketch = {

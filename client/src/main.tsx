@@ -2,7 +2,7 @@ import "./lib/monaco-error-suppressor"; // Geändert von @/lib/...
 // Monaco worker wiring to avoid fallback-to-main-thread warning
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { createRoot } from "react-dom/client";
-import App from "./App";
+import App from "./app";
 // Self-hosted fonts: the page must not depend on third-party hosts to load.
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";

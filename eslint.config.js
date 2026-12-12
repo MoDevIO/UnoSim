@@ -78,6 +78,14 @@ export default [
     },
   },
   {
+    // File names in the client are kebab-case; identifiers stay camelCase/PascalCase (docs/TESTING_STANDARDS.md).
+    files: ["client/src/**/*.{ts,tsx}"],
+    plugins: { unicorn },
+    rules: {
+      "unicorn/filename-case": ["error", { case: "kebabCase" }],
+    },
+  },
+  {
     // Hooks only run where React renders: the client and its component tests.
     files: ["client/src/**/*.{ts,tsx}", "tests/client/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },

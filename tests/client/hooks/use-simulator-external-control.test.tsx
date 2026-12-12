@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import {
   claimPendingExternalStart,
   useSimulatorExternalControl,
-} from "../../../client/src/hooks/useSimulatorExternalControl";
+} from "../../../client/src/hooks/use-simulator-external-control";
 
 const {
   useExternalApi,
