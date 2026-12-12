@@ -508,6 +508,51 @@ security defaults, or open public host bindings.
   2. `npm run test:unit`
   3. `./run-tests.sh`
 
+### Lasttests
+
+Last- und Skalierungstests laufen nicht im normalen Gate, sondern wöchentlich im
+Workflow `.github/workflows/load-tests.yml` (Entscheidung D-5). Er läuft montags
+um 03:00 UTC und lässt sich über „Run workflow“ jederzeit von Hand starten.
+
+Der Job baut beide Sandbox-Images und die Anwendung, startet den Server im
+Docker-Modus (`NODE_ENV=test`, `UNOSIM_DOCKER_TEST_BYPASS_GATEWAY=1`, WebSocket-
+und Admission-Limits für 50 Clients angehoben) und führt dann aus:
+
+1. das Vitest-Projekt `load` (`npx vitest run --project=load`),
+2. die Playwright-Spec `e2e/scalability-many-clients.spec.ts` über
+   `playwright.scalability.config.ts`.
+
+Es gibt keine zusätzlichen Messschwellen; es gelten nur die Assertions der Tests.
+Bei einem Fehlschlag lädt der Job `load-test-results/` (inklusive `server.log`),
+`test-results/` und den Playwright-Report als Artefakt `load-test-results` hoch.
+
+**Häufigkeit.** Die Repository-Variable `LOAD_TESTS_EVERY_N_WEEKS` (Standard 1)
+bestimmt, in welchen Wochen der Job läuft: Er rechnet nur, wenn die
+ISO-Kalenderwoche durch N teilbar ist (N = 2: gerade Wochen, N = 4: alle vier
+Wochen). In den übrigen Wochen endet der Lauf grün, ohne Tests auszuführen. Eine
+manuelle Auslösung ignoriert die Variable. Die Variable `LOAD_TESTS_CLIENT_COUNT`
+(Standard 20) setzt die Clientzahl der beiden Echtserver-Tests. 50 parallele Docker-Compiles schafft ein Standard-Runner mit 4 vCPUs nicht (lokal auf einem Laptop kamen 28 von 50 Clients durch); wer 50 messen will, setzt die Variable und nutzt einen größeren Runner.
+
+**Lokal ausführen.** Die Tests `load-50-client-observability` und
+`load-50-client-simulation-observability` brauchen einen laufenden UnoSim-Server
+und die Docker-Images (`npm run build:sandbox`):
+
+```bash
+npm run build
+NODE_ENV=test UNOSIM_SERVER_MODE=docker UNOSIM_DOCKER_TEST_BYPASS_GATEWAY=1 \
+  DOCKER_SANDBOX_IMAGE=unosim-sandbox:latest PORT=3000 DISABLE_RATE_LIMIT=true \
+  WS_MAX_CONNECTIONS_PER_SUBJECT=200 WS_CONNECT_RATE_PER_MINUTE=1000 \
+  SIMULATION_MAX_CONCURRENT=55 SIMULATION_ADMISSION_MAX=55 node dist/index.js &
+
+LOAD_TEST_SERVER_URL=http://127.0.0.1:3000 npx vitest run --project=load
+npx playwright test --config=playwright.scalability.config.ts
+```
+
+`LOAD_TEST_SERVER_URL` setzt die Basis-URL, `LOAD_TEST_CLIENT_COUNT` die
+Clientzahl (z. B. 10 für einen schnellen Lauf auf einem Laptop). Ohne laufenden
+Server schlagen diese beiden Tests mit „connection refused“ fehl; die übrigen
+Dateien des Projekts brauchen weder Server noch Docker.
+
 ## Verfügbarkeit von Beispielen
 
 Regressionstests für Beispiele simulieren ausgehende GitHub-Antworten
