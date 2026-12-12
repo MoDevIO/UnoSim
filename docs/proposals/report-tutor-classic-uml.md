@@ -48,7 +48,7 @@ Artefaktprüfung: Abrechnung/Identitätsbindung positiv gelesen; bei einer werfe
 ## Finale Abnahme
 
 Die gezielten Nachbesserungen sind unabhängig nachgeprüft. Die zwölf Qualitätsfälle
-sind in der [Testmatrix](../tutor-test-matrix.md#klassisches-uml-profil-2026-11-13)
+sind in der [Testmatrix](../tutor-test-matrix.md#classic-uml-profile-2026-11-13)
 zugeordnet. Die [unabhängige Gesamtprüfung und Nachprüfung](review-tutor-classic-uml-2026-11-13.md)
 hat zwei weitere P2-Befunde reproduziert und nach gemeinsamer Korrektur als
 behoben bestätigt: Standardargument-Aufrufe werden konservativ berücksichtigt,

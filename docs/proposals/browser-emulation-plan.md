@@ -67,7 +67,7 @@ nach dem Merge auf `main` (Abschnitt 9).
 1. Sketches verhalten sich wie auf dem echten Board: Datentypgrößen, Überläufe,
    `sizeof`, Gleitkommaausgabe, Timeout von `Serial.parseInt()`, Folge von
    `random()`, Rechengeschwindigkeit, Speichergrenzen. Die Tabelle
-   [Grenzen der Simulation](../USER_GUIDE.md#grenzen-der-simulation) schrumpft
+   [Grenzen der Simulation](../USER_GUIDE.md#limits-of-the-simulation) schrumpft
    auf die Modellannahmen aus Abschnitt 4.8. Wo das Ergebnis von undefiniertem
    Verhalten abhängt (Überlauf vorzeichenbehafteter Typen), gilt die Aussage
    für den Code der gepinnten Toolchain, nicht allgemein für C++.

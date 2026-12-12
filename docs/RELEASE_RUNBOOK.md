@@ -1,49 +1,49 @@
-# Release-Runbook
+# Release Runbook
 
 Status: current  
 Version: 1.1.0  
-Datum: 2026-10-24  
-Grundlage: aktuelle Repository-Gates, `TESTING_STANDARDS.md` und `INSTALL_SERVER.md`.
+Date: 2026-10-24  
+Basis: current repository gates, `TESTING_STANDARDS.md` and `INSTALL_SERVER.md`.
 
 ---
 
-## Zweck
+## Purpose
 
-Dieses Runbook definiert das verbindliche Release-Gate für UnoSim. Es stellt sicher, dass jedes Release reproduzierbar, sicher und qualitätsgesichert ausgeliefert wird.
-
----
-
-## Geltungsbereich
-
-- **Pflichtgates:** Müssen vor jedem Release erfolgreich durchlaufen werden.
-- **Opt-in-Gates:** Heavy-/Load-/Skalierungstests, die bei Bedarf oder vor Major-Releases ausgeführt werden.
-- **Security-Audit:** Verbindlicher Bestandteil jedes Release-Prozesses.
+This runbook defines the binding release gate for UnoSim. It ensures that every release is delivered reproducibly, securely and with quality assurance.
 
 ---
 
-## Voraussetzungen
+## Scope
 
-### Umgebungsvariablen
+- **Mandatory gates:** Must pass successfully before every release.
+- **Opt-in gates:** Heavy, load and scalability tests that are run on demand or before major releases.
+- **Security audit:** A binding part of every release process.
 
-| Variable | Zweck | Beispiel |
+---
+
+## Prerequisites
+
+### Environment Variables
+
+| Variable | Purpose | Example |
 | --- | --- | --- |
-| `SONAR_TOKEN` | SonarQube-Analyse | `sqp_...` |
-| `DOCKER_HOST` | Docker-Host (optional) | `unix:///Users/to/.docker/run/docker.sock` |
-| `DOCKER_SANDBOX_IMAGE` | Sandbox-Image (Host-Mock) | `unosim-sandbox:latest` |
-| `COMPILE_SANDBOX_IMAGE` | Compile-Sandbox-Image | `unosim-compile-sandbox:latest` |
-| `RUN_HEAVY_TESTS` | Heavy-Tests aktivieren | `1` oder `true` |
-| `REQUIRE_RELEASE_GATE` | Release-Gates einschließlich Docker/E2E/Sonar erzwingen | `1` |
+| `SONAR_TOKEN` | SonarQube analysis | `sqp_...` |
+| `DOCKER_HOST` | Docker host (optional) | `unix:///Users/to/.docker/run/docker.sock` |
+| `DOCKER_SANDBOX_IMAGE` | Sandbox image (host mock) | `unosim-sandbox:latest` |
+| `COMPILE_SANDBOX_IMAGE` | Compile sandbox image | `unosim-compile-sandbox:latest` |
+| `RUN_HEAVY_TESTS` | Enable heavy tests | `1` or `true` |
+| `REQUIRE_RELEASE_GATE` | Enforce release gates including Docker/E2E/Sonar | `1` |
 
-### Systemvoraussetzungen
+### System Requirements
 
-- Node.js: `24.20.0` (oder gemäß `.nvmrc`)
-- Docker: für einen vollständigen Release-Gate-Lauf erforderlich; beide
-  Sandbox-Images aus dem Release-Stand (`npm run build:sandbox` baut sie)
-- SonarQube: lokal (`http://localhost:9000`) oder remote
+- Node.js: `24.20.0` (or as specified in `.nvmrc`)
+- Docker: required for a complete release gate run; both
+  sandbox images from the release state (`npm run build:sandbox` builds them)
+- SonarQube: local (`http://localhost:9000`) or remote
 
 ---
 
-## Pflichtgates (vor jedem Release)
+## Mandatory Gates (Before Every Release)
 
 ### 1. Typecheck
 
@@ -51,141 +51,141 @@ Dieses Runbook definiert das verbindliche Release-Gate für UnoSim. Es stellt si
 npm run check
 ```
 
-**Erwartung:** Keine TypeScript-Fehler.  
-**Abbruch bei:** Typecheck-Fehlern.
+**Expectation:** No TypeScript errors.  
+**Abort on:** Typecheck errors.
 
 ---
 
-### 2. Unit-Tests
+### 2. Unit Tests
 
 ```bash
 npm run test:unit
 ```
 
-**Erwartung:** Alle Tests bestanden, keine Flakiness.  
-**Abbruch bei:** Fehlgeschlagenen Tests oder Timeout-Überschreitungen.
+**Expectation:** All tests pass, no flakiness.  
+**Abort on:** Failed tests or timeout overruns.
 
 ---
 
-### 3. Integrationstests
+### 3. Integration Tests
 
 ```bash
 npm run test:integration
 ```
 
-**Erwartung:** Toolchain-Integration funktioniert.  
-**Abbruch bei:** Fehlgeschlagenen Integrationstests.
+**Expectation:** Toolchain integration works.  
+**Abort on:** Failed integration tests.
 
 ---
 
-### 4. Docker-Tests
+### 4. Docker Tests
 
 ```bash
 npm run test:docker
 ```
 
-**Erwartung:** Sandbox-Isolation, Cleanup, Security-Contract, Vertrag der
-Compile-Sandbox (`tests/integration/compile-sandbox-contract.test.ts`: kein
-Netz, keine fremden Dateien, explizite Umgebung, Zeitlimit, REST-Compile des
-Docker-Profils mit Artefakt). Im normalen
-Entwicklerlauf kann dieser Gate bei fehlendem Docker übersprungen werden; im
-Release-Gate ist Docker zwingend.
-**Abbruch bei:** Fehlern oder Cleanup-Problemen im ausgeführten Gate.
+**Expectation:** Sandbox isolation, cleanup, security contract, contract of the
+compile sandbox (`tests/integration/compile-sandbox-contract.test.ts`: no
+network, no foreign files, explicit environment, time limit, REST compile of the
+Docker profile with artifact). In a normal
+developer run this gate can be skipped when Docker is missing; in the
+release gate Docker is mandatory.
+**Abort on:** Errors or cleanup problems in the executed gate.
 
 ---
 
-### 4a. Deployment-Tests
+### 4a. Deployment Tests
 
 ```bash
-npm run test:deployment            # Produktions-Image hinter Nginx, Pilot-Konfiguration der Browser-Emulation
-npm run test:deployment:installer  # Compose und .env des Ubuntu/VBox-Installers (Linux)
+npm run test:deployment            # Production image behind Nginx, pilot configuration of the browser emulation
+npm run test:deployment:installer  # Compose and .env of the Ubuntu/VBox installer (Linux)
 ```
 
-**Erwartung:** Beide Läufe bauen Server-, Sandbox- und Compile-Sandbox-Image
-aus dem Release-Stand (oder nutzen die Images der CI über
-`DEPLOYMENT_PREBUILT_*_IMAGE`). Der Gateway-Lauf prüft unter anderem:
-`/api/config` mit `browser` als Standard, einen Nano-Compile mit Artefakt aus
-der Compile-Sandbox, Simulationen im Host-Mock, keinen zurückgelassenen
-Sandbox- oder Compile-Container.
-**Abbruch bei:** Fehlern; der Installer-Lauf braucht das Host-Netzwerk eines
-Linux-Docker-Hosts (unter Docker Desktop erreicht das Nginx im Host-Netz den
-Port nicht), er läuft in der CI.
+**Expectation:** Both runs build the server, sandbox and compile sandbox images
+from the release state (or use the CI images through
+`DEPLOYMENT_PREBUILT_*_IMAGE`). The gateway run checks, among other things:
+`/api/config` with `browser` as the default, a Nano compile with an artifact from
+the compile sandbox, simulations in the host mock, and no leftover
+sandbox or compile container.
+**Abort on:** Errors; the installer run needs the host network of a
+Linux Docker host (under Docker Desktop the Nginx in the host network does not
+reach the port); it runs in CI.
 
 ---
 
-### 5. E2E-Tests
+### 5. E2E Tests
 
 ```bash
 npm run test:e2e
 ```
 
-**Erwartung:** Smoke-Tests und relevante Flows bestanden.  
-**Abbruch bei:** Kritischen E2E-Fehlern.
+**Expectation:** Smoke tests and relevant flows pass.  
+**Abort on:** Critical E2E failures.
 
 ---
 
-### 6. Produktionsbuild
+### 6. Production Build
 
 ```bash
 npm run build
 ```
 
-**Erwartung:** Build erfolgreich, Bundle-Budgets eingehalten.  
-**Abbruch bei:** Build-Fehlern oder Budget-Überschreitungen.
+**Expectation:** Build succeeds, bundle budgets are met.  
+**Abort on:** Build errors or budget overruns.
 
 ---
 
-### 7. SonarQube-Analyse
+### 7. SonarQube Analysis
 
 ```bash
 npm run sonar
 ```
 
-**Erwartung:** Quality Gate für Projekt `unosim` ist grün. Mit
-`REQUIRE_RELEASE_GATE=1` ist SonarQube einschließlich Quality-Gate-Abfrage
-verbindlich; ohne diese Variable ist der lokale Sonar-Schritt abhängig von der
-verfügbaren Sonar-Umgebung und nicht das vollständige Release-Gate.
-**Abbruch bei:** Rotem Quality Gate oder nicht akzeptierten kritischen Issues
-im Release-Gate.
+**Expectation:** The quality gate for project `unosim` is green. With
+`REQUIRE_RELEASE_GATE=1`, SonarQube including the quality gate query is
+mandatory; without this variable, the local Sonar step depends on the
+available Sonar environment and is not the complete release gate.
+**Abort on:** A red quality gate or unaccepted critical issues
+in the release gate.
 
 ---
 
-### 8. Security-Audit
+### 8. Security Audit
 
 ```bash
 npm audit --omit=dev
 ```
 
-**Erwartung:** Keine kritischen, nicht akzeptierten Security-Befunde.  
-**Abbruch bei:** Kritischen Vulnerabilities ohne Akzeptanz/Workaround.
+**Expectation:** No critical, unaccepted security findings.  
+**Abort on:** Critical vulnerabilities without acceptance/workaround.
 
-**Manuelle Prüfung:**
+**Manual check:**
 
-- Abhängigkeiten auf bekannte Sicherheitslücken prüfen (`npm audit`)
-- Dockerfile.sandbox auf Security-Best-Practices prüfen
-- Gateway-Konfiguration auf korrekte Secrets prüfen
+- Check dependencies for known vulnerabilities (`npm audit`)
+- Check Dockerfile.sandbox for security best practices
+- Check the gateway configuration for correct secrets
 
 ---
 
-### 9. Dokumentations-Check (falls Dokumentation geändert)
+### 9. Documentation Check (If Documentation Changed)
 
 ```bash
 npm run check:docs
 ```
 
-**Erwartung:** Alle Markdown-Links, `npm run`-Skripte, in Code-Spans genannten
-Dateien (Pfad in Backticks), Überschriften-Anker und Zeilenlinks (`#L12-L20`)
-existieren. Historische Dokumente (Archiv, Berichte, Pläne) und Namen erzeugter
-Ausgaben sind in `scripts/docs-references.mjs` mit Begründung ausgenommen; eine
-neue Ausnahme braucht dort eine Zeile mit Grund. Die Regeln selbst prüft
-`npm run test:docs`.  
-**Abbruch bei:** Dokumentationsfehlern.
+**Expectation:** All Markdown links, `npm run` scripts, files named in code spans
+(path in backticks), heading anchors and line links (`#L12-L20`)
+exist. Historical documents (archive, reports, plans) and names of generated
+outputs are exempted, with a reason, in `scripts/docs-references.mjs`; a
+new exception needs a line with a reason there. The rules themselves are checked
+by `npm run test:docs`.  
+**Abort on:** Documentation errors.
 
 ---
 
-## Opt-in-Gates (Heavy-/Load-/Skalierungstests)
+## Opt-In Gates (Heavy, Load and Scalability Tests)
 
-### Load-Tests (3.4)
+### Load Tests (3.4)
 
 ```bash
 npm run test:load:50
@@ -193,257 +193,257 @@ npm run test:load:100
 npm run test:load:200
 ```
 
-**Zweck:** Kapazitätsaussagen validieren.  
-**Empfohlen:** Vor Major-Releases oder bei Skalierungsänderungen.
+**Purpose:** Validate capacity statements.  
+**Recommended:** Before major releases or on scaling changes.
 
 ---
 
-### Heavy-Tests
+### Heavy Tests
 
 ```bash
 RUN_HEAVY_TESTS=1 ./run-tests.sh
 ```
 
-**Zweck:** Produktionsszenarien mit realer Docker-Last.  
-**Empfohlen:** Vor Major-Releases oder bei Sandbox-Änderungen.
+**Purpose:** Production scenarios with real Docker load.  
+**Recommended:** Before major releases or on sandbox changes.
 
 ---
 
-### Skalierungstests
+### Scalability Tests
 
 ```bash
 CLIENT_COUNT=40 npx playwright test --config=playwright.scalability.config.ts
 ```
 
-**Zweck:** Viele gleichzeitige Clients simulieren.  
-**Empfohlen:** Bei WebSocket-/Frontend-Änderungen.
+**Purpose:** Simulate many concurrent clients.  
+**Recommended:** On WebSocket/frontend changes.
 
 ---
 
-## Vollständige Pipeline
+## Complete Pipeline
 
-### Standard-Pipeline (Pflichtgates)
+### Standard Pipeline (Mandatory Gates)
 
 ```bash
 REQUIRE_RELEASE_GATE=1 ./run-tests.sh
 ```
 
-**Enthält:**
+**Contains:**
 
-1. Pre-Flight-Checks (Node, Docker, Cleanup)
-2. Static Analysis (`npm run check`)
-3. Dead-Code Check (knip, nicht-blockierend)
-4. Unit-Tests (`npm run test:unit`)
-5. Integrationstests (`npm run test:integration`)
-6. Docker-Tests (`npm run test:docker`)
-7. E2E-Tests (`npm run test:e2e`)
+1. Pre-flight checks (Node, Docker, cleanup)
+2. Static analysis (`npm run check`)
+3. Dead-code check (knip, non-blocking)
+4. Unit tests (`npm run test:unit`)
+5. Integration tests (`npm run test:integration`)
+6. Docker tests (`npm run test:docker`)
+7. E2E tests (`npm run test:e2e`)
 8. Build (`npm run build`)
-9. Bundle-Budget-Check
-10. Security-Audit und SonarQube-Quality-Gate
-11. Zusammenfassung
+9. Bundle budget check
+10. Security audit and SonarQube quality gate
+11. Summary
 
 ---
 
-### Vollständige Pipeline mit Heavy-Tests
+### Complete Pipeline With Heavy Tests
 
 ```bash
 RUN_HEAVY_TESTS=1 ./run-tests.sh
 ```
 
-**Enthält zusätzlich:**
+**Additionally contains:**
 
-- Heavy-Tests (Sandbox-Isolation, reale Docker-Last)
-- Ausführliche Cleanup-Prüfung
-
----
-
-## Abbruchkriterien
-
-Ein Release wird **nicht** freigegeben, wenn:
-
-1. **Ein Pflichtgate fehlschlägt:**
-   - Typecheck rot
-   - Unit-/Integration-/Docker-/E2E-Tests fehlschlagen
-   - Build fehlschlägt oder Budgets überschreitet
-   - SonarQube Quality Gate rot
-   - Security-Audit kritische, nicht akzeptierte Befunde meldet
-
-2. **Reproduzierbarkeit nicht gegeben:**
-   - Gates sind nicht lokal oder in CI reproduzierbar
-   - Erforderliche Secrets sind undokumentiert
-   - Docker-Sandbox-Image fehlt bei Docker-Gates
-
-3. **Sicherheit kompromittiert:**
-   - Sandbox-Isolation nicht nachweisbar
-   - Gateway-Konfiguration unsicher (fehlende Secrets, öffentliche Bindings)
-   - Penetrationstest-Befunde nicht akzeptiert
-
-4. **Cleanup-Probleme:**
-   - Container/Prozesse bleiben nach Tests zurück
-   - Ressourcen-Leaks in `./check-leaks.sh`
-
-5. **Dokumentation inkonsistent:**
-   - Geänderte Dokumentation besteht `npm run check:docs` nicht
-   - API-Dokumentation stimmt nicht mit Implementierung überein
+- Heavy tests (sandbox isolation, real Docker load)
+- Extended cleanup check
 
 ---
 
-## Artefakte
+## Abort Criteria
 
-Folgende Artefakte müssen pro Release vorhanden sein:
+A release is **not** approved if:
 
-| Artefakt | Ort | Zweck |
+1. **A mandatory gate fails:**
+   - Typecheck red
+   - Unit/integration/Docker/E2E tests fail
+   - Build fails or exceeds budgets
+   - SonarQube quality gate red
+   - Security audit reports critical, unaccepted findings
+
+2. **Reproducibility is not given:**
+   - Gates are not reproducible locally or in CI
+   - Required secrets are undocumented
+   - Docker sandbox image is missing for Docker gates
+
+3. **Security is compromised:**
+   - Sandbox isolation cannot be demonstrated
+   - Gateway configuration is insecure (missing secrets, public bindings)
+   - Penetration test findings are not accepted
+
+4. **Cleanup problems:**
+   - Containers/processes remain after tests
+   - Resource leaks in `./check-leaks.sh`
+
+5. **Documentation is inconsistent:**
+   - Changed documentation fails `npm run check:docs`
+   - API documentation does not match the implementation
+
+---
+
+## Artifacts
+
+The following artifacts must exist for every release:
+
+| Artifact | Location | Purpose |
 | --- | --- | --- |
-| Testergebnisse | `test-results/` | Reproduzierbarkeit |
-| Coverage-Bericht | `coverage/` | Testabdeckung |
-| SonarQube-Report | SonarQube-Projekt `unosim` | Quality Gate |
-| Build-Artefakte | `dist/` | Auslieferbares Paket |
-| Images | `unosim-server`, `unosim-sandbox`, `unosim-compile-sandbox` aus demselben Commit | Auslieferung im Docker-Profil |
-| Security-Audit | `npm audit`-Output | Sicherheitsstatus |
-| Release-Notes | `CHANGELOG.md` (falls vorhanden) | Änderungen dokumentieren |
+| Test results | `test-results/` | Reproducibility |
+| Coverage report | `coverage/` | Test coverage |
+| SonarQube report | SonarQube project `unosim` | Quality gate |
+| Build artifacts | `dist/` | Deliverable package |
+| Images | `unosim-server`, `unosim-sandbox`, `unosim-compile-sandbox` from the same commit | Delivery in the Docker profile |
+| Security audit | `npm audit` output | Security status |
+| Release notes | `CHANGELOG.md` (if present) | Document changes |
 
 ---
 
-## Verantwortlichkeiten
+## Responsibilities
 
-| Rolle | Verantwortung |
+| Role | Responsibility |
 | --- | --- |
-| **Release Manager** | Gate-Durchführung, Artefaktsammlung, Freigabeentscheidung |
-| **DevOps** | Infrastruktur (Docker, SonarQube, CI), Pipeline-Wartung |
-| **Security** | Security-Audit, Penetrationstests, Sandbox-Vertrag |
-| **Entwicklung** | Behebung von Gate-Fehlern, Testabdeckung |
+| **Release Manager** | Running the gates, collecting artifacts, approval decision |
+| **DevOps** | Infrastructure (Docker, SonarQube, CI), pipeline maintenance |
+| **Security** | Security audit, penetration tests, sandbox contract |
+| **Development** | Fixing gate failures, test coverage |
 
 ---
 
-## Release-Freigabe
+## Release Approval
 
-Ein Release gilt erst als freigegeben, wenn:
+A release counts as approved only when:
 
-1. Alle Pflichtgates grün sind
-2. Alle Artefakte vorliegen
-3. Security-Audit abgeschlossen und akzeptiert
-4. Release-Notes dokumentiert sind
-5. Release Manager die Freigabe explizit erteilt hat
+1. All mandatory gates are green
+2. All artifacts are present
+3. The security audit is completed and accepted
+4. Release notes are documented
+5. The Release Manager has given explicit approval
 
-**Freigabe-Command (Beispiel):**
+**Approval command (example):**
 
 ```bash
-# Nach erfolgreicher Pipeline:
-echo "Release vX.Y.Z freigegeben am $(date)" >> RELEASE_LOG.md
+# After a successful pipeline:
+echo "Release vX.Y.Z approved on $(date)" >> RELEASE_LOG.md
 git tag -a "vX.Y.Z" -m "Release vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
 ---
 
-## Vorabversionen und v2.0.0 (Browser-Emulation)
+## Pre-Releases and v2.0.0 (Browser Emulation)
 
-V2 entstand im Integrationsbranch `feature/browser-emulation`, der in `main` gemergt
-und gelöscht ist. Rollout und Rückfall sind in diesem Abschnitt und in
-[Rückfall der Laufzeit im Betrieb](#rückfall-der-laufzeit-im-betrieb) festgelegt.
-Bis zum Abschluss gilt:
+V2 was developed in the integration branch `feature/browser-emulation`, which has been merged into `main`
+and deleted. Rollout and fallback are defined in this section and in
+[Runtime Fallback in Operation](#runtime-fallback-in-operation).
+Until completion, the following applies:
 
-| Version | Branch | Voraussetzung | Einsatz |
+| Version | Branch | Prerequisite | Use |
 | --- | --- | --- | --- |
-| `v1.0.1` | Tag | – | letzter V1-Stand, nur noch für die Rückkehr im Notfall |
-| `v2.0.0-beta.N` | `main` | M1, Compile-Sandbox (P2.4), Deployment (P7.2), Pflichtgates | Alle Instanzen, Browser-Emulation Standard (`UNOSIM_DEFAULT_RUNTIME=browser`), „Legacy“ wählbar |
-| `v2.0.0-rc.N` | `main` | alle Abnahmekriterien unten, Funktionsstopp für neue Funktionen | letzte Erprobung im Unterricht, nur Fehlerbehebungen |
-| `v2.0.0` | Tag auf `main` | ein Release-Kandidat ohne neue Befunde über mindestens zwei Wochen Unterricht | Standardbetrieb |
+| `v1.0.1` | tag | – | last V1 state, only for returning in an emergency |
+| `v2.0.0-beta.N` | `main` | M1, compile sandbox (P2.4), deployment (P7.2), mandatory gates | All instances, browser emulation default (`UNOSIM_DEFAULT_RUNTIME=browser`), “Legacy” selectable |
+| `v2.0.0-rc.N` | `main` | all acceptance criteria below, feature freeze for new features | final trial in class, bug fixes only |
+| `v2.0.0` | tag on `main` | a release candidate without new findings over at least two weeks of classes | standard operation |
 
-**Ablauf einer Vorabversion** (Release Manager):
+**Procedure for a pre-release** (Release Manager):
 
-1. Auf `main` per PR `package.json`/`package-lock.json`
-   (`npm version <version> --no-git-tag-version`) und `CHANGELOG.md` auf die
-   Version setzen; der CHANGELOG nennt Verhaltensänderungen ausdrücklich.
-2. Pflichtgates auf dem Merge-Commit grün (CI und `./run-tests.sh`).
-3. Annotierten Tag auf diesen Commit setzen und pushen:
+1. On `main`, via PR, set `package.json`/`package-lock.json`
+   (`npm version <version> --no-git-tag-version`) and `CHANGELOG.md` to the
+   version; the CHANGELOG states behavior changes explicitly.
+2. Mandatory gates green on the merge commit (CI and `./run-tests.sh`).
+3. Set an annotated tag on this commit and push it:
    `git tag -a v2.0.0-beta.3 -m "UnoSim v2.0.0-beta.3" && git push origin v2.0.0-beta.3`.
-4. Images aus demselben Commit bauen (`unosim-server`, `unosim-sandbox`,
-   `unosim-compile-sandbox`) und alle Instanzen nach
-   [INSTALL_SERVER.md](INSTALL_SERVER.md) darauf aktualisieren, mit
+4. Build the images from the same commit (`unosim-server`, `unosim-sandbox`,
+   `unosim-compile-sandbox`) and update all instances to them according to
+   [INSTALL_SERVER.md](INSTALL_SERVER.md), with
    `UNOSIM_DEFAULT_RUNTIME=browser`.
-5. Befunde aus dem Unterricht als Issues; Behebungen als PRs gegen `main`.
+5. Findings from classes as issues; fixes as PRs against `main`.
 
-**Abnahmekriterien für `v2.0.0`:**
+**Acceptance criteria for `v2.0.0`:**
 
-- Korpus: alle 51 Beispiele mit Referenzen der Klasse `hardware`, Ausnahmen
-  ausgewiesen; Proben aller freigegebenen Boards grün.
-- Browserbedienung: E2E grün; alle Funktionen im Pilot bestätigt; Rückfall auf
-  „Legacy“ funktioniert.
-- Compile-Sandbox: Vertragstest (Docker-Gate) grün, Artefakt nur mit Sandbox,
-  Build-Identität getestet.
-- Leistung: Echtzeitfaktor auf den Referenzgeräten (P0.3), Compile-Latenz und
-  Kapazität auf dem Referenz-Host (P7.1) im Rahmen.
-- Release-Gates: alle Pflichtgates und die Opt-in-Gates vor Major-Releases.
-- ADR 0009 und 0010 sind angenommen; die Standardwerte des Docker-Profils
-  stehen auf `browser`.
+- Corpus: all 51 examples with references of the class `hardware`, exceptions
+  listed; probes of all released boards green.
+- Browser operation: E2E green; all functions confirmed in the pilot; fallback to
+  “Legacy” works.
+- Compile sandbox: contract test (Docker gate) green, artifact only with sandbox,
+  build identity tested.
+- Performance: real-time factor on the reference devices (P0.3), compile latency and
+  capacity on the reference host (P7.1) within bounds.
+- Release gates: all mandatory gates and the opt-in gates before major releases.
+- ADR 0009 and 0010 are accepted; the defaults of the Docker profile
+  are set to `browser`.
 
-Eine V1-Pflege gibt es nicht: Alle Instanzen laufen auf V2.
-
----
-
-## Notfallplan
-
-### Bei Gate-Fehlschlag
-
-1. **Fehler analysieren:** Logs in `run-tests_output.log` prüfen
-2. **Lokal reproduzieren:** Fehler auf Entwicklermaschine nachstellen
-3. **Beheben:** Fix implementieren und testen
-4. **Retest:** Nur betroffene Gates wiederholen
-5. **Dokumentieren:** Incident im Release-Log festhalten
-
-### Rückfall der Laufzeit im Betrieb
-
-Ohne neues Image, mit Neustart des Backends:
-
-1. `UNOSIM_DEFAULT_RUNTIME=host-mock` in `.env`: neue Läufe starten im
-   Host-Mock („Legacy“), die Emulation bleibt wählbar.
-2. `UNOSIM_RUNTIME_BACKENDS=host-mock` in `.env`: nur noch Host-Mock und Uno.
-3. Ganze Rückkehr auf das V1-Image (v1.0.1): ohne Änderung an `.env` und
-   `storage/` (siehe [INSTALL_SERVER.md, Update und Rollback](INSTALL_SERVER.md#update-und-rollback)).
-
-Rolle und Grenzen des Host-Mocks: [ARCHITECTURE.md, Host-Mock als
-Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene).
-
-Der Rückfall braucht keine Datenmigration: Der Server speichert keine Sketches;
-neu sind nur die localStorage-Schlüssel für Board und Laufzeit sowie neue
-Variablen und neue Cache-Schlüssel. Deshalb genügt das V1-Image ohne Änderung
-an `.env` und `storage/`; die Rückkehr wurde einmal ausdrücklich geprüft.
-
-#### Kriterien für den Abbau des Host-Mocks
-
-Der Host-Mock wird nur mit einer eigenen ADR abgebaut, und erst wenn ein
-Semester ohne Rückfall vergangen und der Korpus stabil grün ist. Der Abbau
-umfasst: Arduino-Mock, SketchFileBuilder und Prototyp-Platzierung, Runner-Pool,
-ExecutionManager mit Phasen, `Dockerfile.sandbox`, den Simulationsteil des
-WebSockets, die Timing- und Pause-Tests des Mocks und den Simulationsteil des
-Kapazitätsmodells.
-
-### Bei Security-Vulnerability
-
-1. **Severity prüfen:** `npm audit --audit-level=critical`
-2. **Workaround identifizieren:** Falls Patch nicht sofort verfügbar
-3. **Akzeptanz entscheiden:** Risiko vs. Betriebsnotwendigkeit
-4. **Patch planen:** Fix in nächstem Patch-Release
-5. **Dokumentieren:** Security-Incident reporten
+There is no V1 maintenance: all instances run on V2.
 
 ---
 
-## Historie
+## Emergency Plan
 
-| Version | Datum | Änderungen |
+### On Gate Failure
+
+1. **Analyze the error:** Check logs in `run-tests_output.log`
+2. **Reproduce locally:** Recreate the error on a developer machine
+3. **Fix:** Implement and test a fix
+4. **Retest:** Repeat only the affected gates
+5. **Document:** Record the incident in the release log
+
+### Runtime Fallback in Operation
+
+Without a new image, with a restart of the backend:
+
+1. `UNOSIM_DEFAULT_RUNTIME=host-mock` in `.env`: new runs start in the
+   host mock (“Legacy”), the emulation remains selectable.
+2. `UNOSIM_RUNTIME_BACKENDS=host-mock` in `.env`: only host mock and Uno remain.
+3. Complete return to the V1 image (v1.0.1): without changes to `.env` and
+   `storage/` (see [INSTALL_SERVER.md, Update and Rollback](INSTALL_SERVER.md#update-and-rollback)).
+
+Role and limits of the host mock: [ARCHITECTURE.md, Host mock as
+fallback](ARCHITECTURE.md#host-mock-as-fallback).
+
+The fallback needs no data migration: the server stores no sketches;
+the only new things are the localStorage keys for board and runtime as well as new
+variables and new cache keys. The V1 image therefore suffices without changes
+to `.env` and `storage/`; the return was explicitly verified once.
+
+#### Criteria for Removing the Host Mock
+
+The host mock is removed only with its own ADR, and only after a
+semester without fallback has passed and the corpus is stably green. The removal
+covers: Arduino mock, SketchFileBuilder and prototype placement, runner pool,
+ExecutionManager with phases, `Dockerfile.sandbox`, the simulation part of the
+WebSocket, the timing and pause tests of the mock and the simulation part of the
+capacity model.
+
+### On Security Vulnerability
+
+1. **Check severity:** `npm audit --audit-level=critical`
+2. **Identify a workaround:** If a patch is not immediately available
+3. **Decide on acceptance:** Risk versus operational necessity
+4. **Plan the patch:** Fix in the next patch release
+5. **Document:** Report the security incident
+
+---
+
+## History
+
+| Version | Date | Changes |
 | --- | --- | --- |
-| 1.0.0 | 2026-09-06 | Initiale normative Runbook-Version; der aktuelle Implementierungsstand ist in den verlinkten Architektur-, Security- und Skalierungsdokumenten beschrieben. |
-| 1.1.0 | 2026-10-24 | Vorabversionen aus dem Integrationsbranch, Abnahmekriterien für v2.0.0, V1-Pflege über `release/v1.x` (Plan Browser-Emulation, P7.3). |
-| 1.2.0 | 2026-12-05 | Der Integrationsbranch ist in `main` aufgegangen; Vorabversionen und `v2.0.0` werden auf `main` getaggt. |
-| 1.3.0 | 2026-12-07 | Alle Instanzen werden auf den V2-Stand aktualisiert; keine parallele V1-Instanz und keine V1-Pflege. |
+| 1.0.0 | 2026-09-06 | Initial normative runbook version; the current implementation state is described in the linked architecture, security and scaling documents. |
+| 1.1.0 | 2026-10-24 | Pre-releases from the integration branch, acceptance criteria for v2.0.0, V1 maintenance via `release/v1.x` (browser emulation plan, P7.3). |
+| 1.2.0 | 2026-12-05 | The integration branch has been merged into `main`; pre-releases and `v2.0.0` are tagged on `main`. |
+| 1.3.0 | 2026-12-07 | All instances are updated to the V2 state; no parallel V1 instance and no V1 maintenance. |
 
 ---
 
-## Referenzen
+## References
 
-- `docs/TESTING_STANDARDS.md` – Teststandards
-- `SECURITY.md` – Sicherheitskontrollen
-- `INSTALL_SERVER.md` – Serverinstallation und Administration
-- `package.json` – Scripts und Gates
-- `run-tests.sh` – Vollständige Pipeline
+- `docs/TESTING_STANDARDS.md` – test standards
+- `SECURITY.md` – security controls
+- `INSTALL_SERVER.md` – server installation and administration
+- `package.json` – scripts and gates
+- `run-tests.sh` – complete pipeline

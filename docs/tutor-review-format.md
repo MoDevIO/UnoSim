@@ -1,81 +1,81 @@
-# Tutor-Review: Exportformat und Prüfcheckliste
+# Tutor Review: Export Format and Review Checklist
 
-Der Tutor-Review ist der lokale Mitschnitt eines Tutor-Testlaufs ([LearningQuestions §12.7](../ssot/ssot_function_definition_LearningQuestions.md)). Bei aktivem Debug-Modus erfasst der Browser jede Tutor-Anfrage mit dem tatsächlich gesendeten Code und der ausgelieferten Antwort. Der Server ergänzt Modellentwurf und Entscheidungen, sofern seine Diagnose aktiviert ist. **Copy Tutor review** im Debug-Tab (Kategorie *Tutor*) kopiert einen Mitschnitt vollständig, unabhängig von Nachrichtenfilter und Debug-Puffer.
+The Tutor review is the local recording of a Tutor test run ([LearningQuestions §12.7](../ssot/ssot_function_definition_LearningQuestions.md)). While debug mode is active, the browser captures every Tutor request with the code actually sent and the response actually delivered. The server adds the model draft and decisions, provided its diagnostics are enabled. **Copy Tutor review** in the Debug tab (category *Tutor*) copies a recording completely, independent of the message filter and the debug buffer.
 
-Ein [Beispielexport](examples/tutor-review-example.txt) stammt aus einem kontrollierten Browserlauf mit neun Antworten und einem Codewechsel.
+An [example export](examples/tutor-review-example.txt) comes from a controlled browser run with nine responses and one code change.
 
-## Aufbau
+## Structure
 
-Der Export ist UTF-8-Text in fester Reihenfolge. Protokoll und Legende sind deutsch.
+The export is UTF-8 text in a fixed order. The log and legend are in German (the quoted section markers below are the literal export strings).
 
-1. **Kopf** (`=== UnoSim Tutor-Review · Format unosim-tutor-review v1 ===`): Mitschnitt-ID, Zeitraum, Aufnahmezustand, Vollständigkeit mit Gründen, Umfang, Größe in KiB, App-Revision, angezeigter Bewertungsdurchschnitt mit Anzahl und Bezugsfenster.
-2. **Protokoll** (`== Protokoll ==`): ein Abschnitt `[n]` je Schritt in lokaler Reihenfolge. Er enthält Kontextverweis (`K1`, `K2` …), beantwortete Frage, Antwort, Einstufung, Bewertung, Feedback, Folgefrage, Grafik, Modell, Prompt-Revision und die Serverangaben (Entwurf, Entscheidungen, Sketchfakten).
-3. **Codekontexte** (`== Codekontexte (so gesendet) ==`): jeder verschiedene gesendete Stand einmal, mit Board, Entry-Datei und Headern, ungekürzt.
-4. **Legende** (`== Legende ==`): Bewertungsrubrik und Schwierigkeitsbänder aus denselben Texten, die der Tutor verwendet, dazu die Bedeutung aller Codes.
-5. **JSON** (`== JSON ==`): derselbe Inhalt maschinenlesbar.
-6. **Abschlussmarkierung** `=== ENDE UnoSim Tutor-Review v1 · runId … ===`. Fehlt sie oder lässt sich das JSON nicht lesen, ist die Kopie abgeschnitten und unvollständig.
+1. **Header** (`=== UnoSim Tutor-Review · Format unosim-tutor-review v1 ===`): recording ID, time span, capture state, completeness with reasons, scope, size in KiB, app revision, displayed rating average with count and reference window.
+2. **Log** (`== Protokoll ==`): one section `[n]` per step in local order. It contains the context reference (`K1`, `K2` …), the question answered, the answer, classification, rating, feedback, follow-up question, graphic, model, prompt revision, and the server data (draft, decisions, sketch facts).
+3. **Code contexts** (`== Codekontexte (so gesendet) ==`): every distinct code state sent, once, with board, entry file, and headers, untruncated.
+4. **Legend** (`== Legende ==`): rating rubric and difficulty bands from the same texts the Tutor uses, plus the meaning of all codes.
+5. **JSON** (`== JSON ==`): the same content in machine-readable form.
+6. **End marker** `=== ENDE UnoSim Tutor-Review v1 · runId … ===`. If it is missing or the JSON cannot be read, the copy is truncated and incomplete.
 
-Jede Inhaltszeile im Protokoll und in den Codekontexten beginnt mit `| `, damit kein Inhalt eine Abschnittsüberschrift vortäuschen kann. Steuerzeichen erscheinen als `⟦U+XXXX⟧`; im JSON stehen sie unverändert, nach JSON-Regeln escaped. Ein im Text gefundener Zugangsschlüssel ist vor der Speicherung durch `[REDACTED-CREDENTIAL]` ersetzt, unabhängig von seiner Länge und auch in Kurskennungen; die Anzahl steht im Kopf. Ein kurzer Testschlüssel kann dabei auch ein gleichlautendes Wort verdecken. Bereinigt werden ausschließlich freie Inhalte: Fragen, Antworten, Rückmeldungen, Erklärungen, Code, Dateinamen und Headerinhalte, Grafiktexte, Musterantworten, Regeltexte, Modell- und Kurskennungen, Fehlercodes des Servers sowie dynamische Lernkennungen (`topicId`, `conceptId`, `questionId`, `indicatorId`, `strategyId`, `contentRevision`). Feste öffentliche Codes werden zuerst gegen ihre Aufzählung geprüft und dann unverändert übernommen, unbekannte Werte entfallen, ebenso Zähler außerhalb ihres Bereichs (Support-Zähler, Fokusbereiche), weil der Mitschnitt die Antwort vor der Prüfung gegen das Lernschema erfasst: `responseStyle`, `learnerInput`, `questionStatus`, `questionKind`, `strategySource`, `learningPhase`, Support-`outcome`, Fokus-`state`, Referenz-`status`/`reason`, `board`, Server-`kind`, `trigger`, `followUpSource`, `graphic`, `omitted` und Replay-`reason`. Stimmt ein Schlüssel zufällig mit einem solchen Code überein, steht dort weiterhin der Code: Er stammt aus der festen Aufzählung, nicht aus einem Inhaltsfeld, und verrät so wenig wie der öffentliche Marker. Das erlaubt nicht, Zugangsfelder, Header oder Rohantworten zu speichern. Die Bereinigung lässt vorhandene Marker unberührt; ein zweiter Durchlauf (Server, dann Browser) ändert deshalb nichts mehr. Wäre ein Schlüssel über den Rand eines Markers hinweg sichtbar, wird der ganze Text zu einem Marker. Bereinigte Texte werden nie gekürzt: Jede ersetzte Schreibweise hat mindestens ein Zeichen und wird zu einem Marker mit 21 Zeichen, also gilt in Servercollector, Transport, Store und Export dieselbe Feldgrenze von ursprünglicher Grenze mal 21. Lernkennungen sind im Export freier Text statt Slug.
+Every content line in the log and in the code contexts begins with `| `, so that no content can imitate a section heading. Control characters appear as `⟦U+XXXX⟧`; in the JSON they stand unchanged, escaped according to JSON rules. An access key found in the text is replaced by `[REDACTED-CREDENTIAL]` before storage, regardless of its length and also in course identifiers; the count is in the header. A short test key can thereby also hide an identical word. Only free content is sanitized: questions, answers, feedback, explanations, code, file names and header contents, graphic texts, sample answers, rule texts, model and course identifiers, server error codes, and dynamic learning identifiers (`topicId`, `conceptId`, `questionId`, `indicatorId`, `strategyId`, `contentRevision`). Fixed public codes are first checked against their enumeration and then taken over unchanged; unknown values are dropped, as are counters outside their range (support counters, focus areas), because the recording captures the response before it is checked against the learning schema: `responseStyle`, `learnerInput`, `questionStatus`, `questionKind`, `strategySource`, `learningPhase`, support `outcome`, focus `state`, reference `status`/`reason`, `board`, server `kind`, `trigger`, `followUpSource`, `graphic`, `omitted`, and replay `reason`. If a key happens to match such a code, the code still stands there: it comes from the fixed enumeration, not from a content field, and reveals as little as the public marker. This does not permit storing access fields, headers, or raw responses. Sanitizing leaves existing markers untouched; a second pass (server, then browser) therefore changes nothing. If a key would be visible across the edge of a marker, the whole text becomes one marker. Sanitized texts are never truncated: every replaced spelling has at least one character and becomes a marker of 21 characters, so the same field limit of original limit times 21 applies in the server collector, transport, store, and export. Learning identifiers are free text in the export instead of slugs.
 
-## JSON-Felder
+## JSON fields
 
-| Feld | Bedeutung |
+| Field | Meaning |
 | --- | --- |
-| `format`, `formatVersion`, `runId` | `unosim-tutor-review`, Version `1`, zufällige Mitschnitt-ID. |
+| `format`, `formatVersion`, `runId` | `unosim-tutor-review`, version `1`, random recording ID. |
 | `capture` | `status` (`recording`, `stopped`, `finished`), `complete`, `incompleteReasons`, `stoppedReason`, `sanitizedTexts`, `notCapturedActions`, `openSteps`, `requestAttempts`. |
-| `legend` | Regelstand des Clients `guidanceRevision` mit `ratingRubric` und `difficultyGuidance`; `confirmation` (`confirmed-by-server`: jeder Serverblock nannte dieselbe Revision mit denselben Texten; `differs-from-server`; `client-only`: kein Serverblock); `serverSets[]`: vom Server gemeldete abweichende Regelsätze mit `guidanceRevision` und ihren (bereinigten) Texten, höchstens 16; `missingServerSets[]`: Revisionen, deren Texte an dieser Grenze nicht mehr erfasst wurden (höchstens so viele wie Requests, also vollständig) (der Mitschnitt ist dann mit `capture-limit` unvollständig, der Schritt sagt „Regeltexte nicht erfasst“). Ein Schritt nennt seinen Regelsatz unter `server.guidanceRevision`; ohne Serverdaten sind seine Regeln unbekannt. |
-| `contexts[]` | `contextId`, `board`, `entryFile`, `code`, `headers[]` mit `name` und `content`: der Stand, den Requests tatsächlich gesendet haben. |
-| `importedHistory[]` | Wörtlich erhaltene mitgesendete Dialogeinträge mit `importId` und `reason`: `before-capture` (vor Beginn des Mitschnitts entstanden) oder `ambiguous` (mehrere erfasste Schritte enthalten genau diesen Turn, keiner steht eindeutig dafür). |
-| `steps[]` | Schritte in Reihenfolge, siehe unten. |
+| `legend` | Rule state of the client `guidanceRevision` with `ratingRubric` and `difficultyGuidance`; `confirmation` (`confirmed-by-server`: every server block named the same revision with the same texts; `differs-from-server`; `client-only`: no server block); `serverSets[]`: differing rule sets reported by the server with `guidanceRevision` and their (sanitized) texts, at most 16; `missingServerSets[]`: revisions whose texts were no longer captured at this boundary (at most as many as requests, so complete) (the recording is then incomplete with `capture-limit`, the step says "Regeltexte nicht erfasst"). A step names its rule set under `server.guidanceRevision`; without server data, its rules are unknown. |
+| `contexts[]` | `contextId`, `board`, `entryFile`, `code`, `headers[]` with `name` and `content`: the state that requests actually sent. |
+| `importedHistory[]` | Verbatim preserved dialog entries sent along, with `importId` and `reason`: `before-capture` (created before the recording began) or `ambiguous` (several captured steps contain exactly this turn, none stands for it unambiguously). |
+| `steps[]` | Steps in order, see below. |
 
-Ein Schritt hat `stepId`, `sequence`, `at` (Browserzeit), `kind`, `status` und optional:
+A step has `stepId`, `sequence`, `at` (browser time), `kind`, `status`, and optionally:
 
-- `kind`: `question` (neue Frage), `answer` (Antwort im Dialog), `support` (Lernhilfe: `request.action` = `clarify`, `hint`, `reveal`, `skip`), `models` (Modellliste), `held` (nächste Frage bis „Weiter“ zurückgehalten), `displayed` (nach „Weiter“ angezeigt), `reset` (neue Lernrunde oder Kontextwechsel), `rating-summary` (angezeigter Durchschnitt).
-- `status`: `open` (noch ohne Antwort), `completed`, `failed`, `aborted`, `recorded` (lokaler Schritt).
-- `traceId`, `requestId`, `attempt`, `relatesTo`: Eine Wiederholung derselben Aktion hat dieselbe `traceId`, `attempt` > 1 und `relatesTo` auf den ersten Versuch. Lokale Schritte verweisen mit `relatesTo` auf ihren Request.
-- `contextId`: der gesendete Codekontext.
-- `request`: `endpoint`, `action`, `askedQuestion` (die beantwortete Frage), `answer`, `difficulty`, `requestedModel`, `graphicsProfile` (optional `uml1-classic-v1`), `courseContent` (nur Kennungen), `continuesCourseSession`, `history[]`. Ein Historieneintrag verweist mit `{ stepId }` auf den einzigen abgeschlossenen Antwortschritt mit derselben Frage, Antwort, demselben Feedback und derselben Bewertung, in Reihenfolge der Historie; sonst mit `{ importId }` auf seinen wörtlichen Eintrag.
-- `response`: das Ausgelieferte, also `question` (bei `answer` die Folgefrage), `feedback`, `answerRating`, `responseStyle`, `learnerInput`, `questionStatus`, `topic`, `difficulty`, `mermaid`, `diagram` (Profil, Art, Beitrag, normalisierter Vorschlag als `proposalJson`, Rendererrevision), `graphicStatus` (`provided`/`unavailable`/`not-useful`), `model`, `explanation`, `reference` (nur eine gezeigte Musterantwort), `next` (nach einem Überspringen die nächste Frage mit `question`, `feedback`, `topic`, `difficulty`, `mermaid`, `graphicStatus`, `learning`, `focusProgress`), `completed`, `learning` (Themen-, Fragen- und Strategiekennungen, Kursrevision), `support` (Zähler ohne Handles), `focusProgress`.
-- `server`: `status` (`received`, `unavailable`, `invalid`, `disabled`), `promptRevision` (`id`, `templateDigest`), `guidanceRevision`, `dropped` (vom Server an seiner Grenze verworfene Einträge), `entries[]`. Ein Block über 128 KiB, mit falschem Schema oder fremder Trace-/Request-ID gilt als `invalid`:
-  - `draft`: normalisierter Modellentwurf je Versuch (Frage, Feedback, Bewertung, Antwortstil, Thema, Schwierigkeit, Mermaid). Überlange oder falsch typisierte Grafikfelder fehlen; die technischen Ereignisse nennen dann den Grund.
-  - `decision`: `trigger` mit `before` und `after`, gesetzt an der tatsächlichen Entscheidungsstelle.
-  - `outcome`: Ergebnisquelle (`provider`, `planner`, `application-fallback`), `retained`, `withoutProvider`, endgültige Frage, Grafik `kept`, `discarded` oder `none`.
-  - `classification`: Einstufung der Eingabe durch den Server.
-  - `facts`: die deterministischen Sketchfakten des Prompts als JSON-Text.
-  - `replay`: ein wiederholtes gespeichertes Ergebnis ohne neuen Modellaufruf.
-- `failure`: `httpStatus`, fester `code`.
-- `events[]`: die technischen Diagnoseereignisse dieses Requests (Modell, Dauer, Grafikstationen bis `renderer: rendered`).
+- `kind`: `question` (new question), `answer` (answer in the dialog), `support` (learning aid: `request.action` = `clarify`, `hint`, `reveal`, `skip`), `models` (model list), `held` (next question held back until "Weiter"), `displayed` (shown after "Weiter"), `reset` (new learning round or context change), `rating-summary` (displayed average).
+- `status`: `open` (not yet answered), `completed`, `failed`, `aborted`, `recorded` (local step).
+- `traceId`, `requestId`, `attempt`, `relatesTo`: A repetition of the same action has the same `traceId`, `attempt` > 1, and `relatesTo` pointing to the first attempt. Local steps point to their request with `relatesTo`.
+- `contextId`: the code context that was sent.
+- `request`: `endpoint`, `action`, `askedQuestion` (the question answered), `answer`, `difficulty`, `requestedModel`, `graphicsProfile` (optionally `uml1-classic-v1`), `courseContent` (identifiers only), `continuesCourseSession`, `history[]`. A history entry points with `{ stepId }` to the single completed answer step with the same question, answer, feedback, and rating, in history order; otherwise with `{ importId }` to its verbatim entry.
+- `response`: what was delivered, that is `question` (for `answer`, the follow-up question), `feedback`, `answerRating`, `responseStyle`, `learnerInput`, `questionStatus`, `topic`, `difficulty`, `mermaid`, `diagram` (profile, kind, contribution, normalized proposal as `proposalJson`, renderer revision), `graphicStatus` (`provided`/`unavailable`/`not-useful`), `model`, `explanation`, `reference` (only a shown sample answer), `next` (after a skip, the next question with `question`, `feedback`, `topic`, `difficulty`, `mermaid`, `graphicStatus`, `learning`, `focusProgress`), `completed`, `learning` (topic, question, and strategy identifiers, course revision), `support` (counters without handles), `focusProgress`.
+- `server`: `status` (`received`, `unavailable`, `invalid`, `disabled`), `promptRevision` (`id`, `templateDigest`), `guidanceRevision`, `dropped` (entries discarded by the server at its boundary), `entries[]`. A block over 128 KiB, with a wrong schema or a foreign trace/request ID counts as `invalid`:
+  - `draft`: normalized model draft per attempt (question, feedback, rating, response style, topic, difficulty, Mermaid). Overlong or wrongly typed graphic fields are missing; the technical events then name the reason.
+  - `decision`: `trigger` with `before` and `after`, set at the actual decision point.
+  - `outcome`: result source (`provider`, `planner`, `application-fallback`), `retained`, `withoutProvider`, final question, graphic `kept`, `discarded`, or `none`.
+  - `classification`: the server's classification of the input.
+  - `facts`: the deterministic sketch facts of the prompt as JSON text.
+  - `replay`: a repeated stored result without a new model call.
+- `failure`: `httpStatus`, fixed `code`.
+- `events[]`: the technical diagnostic events of this request (model, duration, graphic stations up to `renderer: rendered`).
 
-## Vollständigkeit und Grenzen
+## Completeness and limits
 
-Ein Mitschnitt ist für seinen erfassten Zeitraum vollständig oder nennt feste Gründe: `capture-started-late`, `capture-disabled`, `capture-limit` (auch für verlorene technische Ereignisse, nicht mehr erfasste Regelsätze und gesendete Dateien jenseits der Requestgrenzen, deren Kontext nicht aufgenommen wird), `server-review-unavailable`, `review-invalid`, `server-review-truncated` (Server hat Einträge verworfen oder Sketchfakten ausgelassen), `request-aborted`. Es gelten höchstens 3 Mitschnitte, 8 MiB Export je Mitschnitt und 24 MiB insgesamt, 100 Requests und 16 Kontextstände je Mitschnitt sowie 2 MiB je Kontext. Die Aufnahme rechnet jeden Inhalt mit einer oberen Schranke seiner gerenderten Größe (Markierungen, Zeilenpräfixe und JSON-Escapes eingeschlossen) und endet an einer Grenze sichtbar; danach nicht erfasste Aktionen werden gezählt. Ein Export über 8 MiB wird nie ausgegeben, auch nicht gekürzt; die Kopieraktion meldet dann einen Fehler. Nicht erfasst werden Zugangsschlüssel, Header, Handles, Idempotenzschlüssel, nicht gezeigte Musterlösungen, vollständige Prompts, Provider-Rohantworten und SVG.
+A recording is complete for its captured time span or names fixed reasons: `capture-started-late`, `capture-disabled`, `capture-limit` (also for lost technical events, rule sets no longer captured, and files sent beyond the request limits whose context is not recorded), `server-review-unavailable`, `review-invalid`, `server-review-truncated` (server discarded entries or omitted sketch facts), `request-aborted`. The limits are at most 3 recordings, 8 MiB of export per recording and 24 MiB in total, 100 requests and 16 context states per recording, and 2 MiB per context. The capture computes every content with an upper bound of its rendered size (markers, line prefixes, and JSON escapes included) and ends visibly at a limit; actions not captured afterwards are counted. An export over 8 MiB is never output, not even truncated; the copy action then reports an error. Not captured are access keys, headers, handles, idempotency keys, sample solutions not shown, complete prompts, raw provider responses, and SVG.
 
-Brechende Formatänderungen erhöhen `formatVersion`. Kompatible Ergänzungen fügen optionale Felder hinzu.
+Breaking format changes increase `formatVersion`. Compatible additions add optional fields.
 
-## Prüfcheckliste
+## Review checklist
 
-- **Fragebezug:** Ist jede Frage am damaligen Codekontext (`K…`) belegbar und eindeutig? Nennt sie die gemeinte Variable oder Stelle?
-- **Bewertung:** Passt `n/5` zur Rubrik und zur *beantworteten* Frage, nicht zur Folgefrage?
-- **Rückfragen:** Wurde eine Rückfrage oder ein Einwand als `answer` eingestuft und bewertet, obwohl `clarification` oder `help` zutreffend wäre?
-- **Wiederholung:** Kommt nach einer guten Bewertung dieselbe Frage erneut? Welche `decision` steht dabei?
-- **Fachliche Aussagen:** Stimmen Feedback und Fragen mit dem Code überein, etwa behauptete `Serial`-Ausgaben?
-- **Kontextwechsel:** Beziehen sich Schritte nach einer Codeänderung auf den neuen Kontext?
-- **Grafiken:** Passt eine gelieferte Grafik zur Frage? Warum wurde ein Entwurf verworfen (`decision`, `outcome: discarded`)? Hätte eine Grafik bei einer Ablauf- oder Zustandsfrage geholfen?
-- **Vollständigkeit:** Welche Lücken nennt der Kopf, und betreffen sie die geprüfte Stelle?
+- **Question reference:** Can every question be evidenced from the code context of that time (`K…`) and is it unambiguous? Does it name the variable or place meant?
+- **Rating:** Does `n/5` match the rubric and the *answered* question, not the follow-up question?
+- **Follow-up questions:** Was a clarifying question or an objection classified and rated as `answer`, although `clarification` or `help` would be correct?
+- **Repetition:** Does the same question come again after a good rating? Which `decision` is recorded for it?
+- **Factual statements:** Do feedback and questions match the code, for example claimed `Serial` outputs?
+- **Context change:** Do steps after a code change refer to the new context?
+- **Graphics:** Does a delivered graphic match the question? Why was a draft discarded (`decision`, `outcome: discarded`)? Would a graphic have helped with a flow or state question?
+- **Completeness:** Which gaps does the header name, and do they affect the place under review?
 
-## Klassisches UML-Profil
+## Classic UML profile
 
-Das ausgehandelte Profil `uml1-classic-v1` hält den geprüften Vorschlag samt
-Codeverweisen als JSON-Text fest, ebenso Art, konkreten Beitrag und die
-Rendererrevision. Das gilt auch für die nächste Frage nach Überspringen.
-Servereinträge `kind: uml` nennen Status, endgültige Frage,
-Promptrevision, Rendererrevision und festen Ablehnungsgrund. Ein akzeptiertes
-Profil bestätigt den technischen Vertrag und bekannte Belegregeln; es bestätigt
-keine allgemeine fachliche Qualität.
+The negotiated profile `uml1-classic-v1` records the checked proposal together
+with code references as JSON text, as well as the kind, concrete contribution,
+and the renderer revision. This also applies to the next question after a skip.
+Server entries `kind: uml` name the status, final question,
+prompt revision, renderer revision, and fixed rejection reason. An accepted
+profile confirms the technical contract and known evidence rules; it does not
+confirm general factual quality.
 
-SVG, Blob-URLs und private Artefakt-/Supportreferenzen werden nie aufgenommen.
-Freie UML-Texte durchlaufen dieselbe idempotente Credentialbereinigung wie alle
-anderen Inhalte. Die Vorschlagsgrenze ist 16 KiB vor Bereinigung; die erlaubte
-Feldlänge danach folgt unverändert aus dem Faktor 21. Die bestehenden 128-KiB-
-Serverblock- und 8-MiB-Exportgrenzen werden nicht angehoben. Zu große Blöcke oder
-verlorene Einträge markieren den Mitschnitt unvollständig.
+SVG, blob URLs, and private artifact/support references are never recorded.
+Free UML texts go through the same idempotent credential sanitizing as all
+other content. The proposal limit is 16 KiB before sanitizing; the permitted
+field length afterwards follows unchanged from the factor 21. The existing
+128 KiB server block and 8 MiB export limits are not raised. Blocks that are
+too large or lost entries mark the recording incomplete.

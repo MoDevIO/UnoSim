@@ -1,134 +1,133 @@
-# UnoSim – Offene Punkte, TODOs und Ideen (OPL)
+# UnoSim – Open Points, TODOs, and Ideas (OPL)
 
-> **Nicht normativ.** Die einzige Stelle für alles Offene: priorisierte
-> Reihenfolge, Aufgaben für Menschen, Entscheidungen, Ideen und Wartung.
-> Stand 2026-12-10. Erledigte Punkte werden aus
-> dieser Liste entfernt (Verlauf: `git log`, [CHANGELOG.md](../CHANGELOG.md),
+> **Non-normative.** The single place for everything open: prioritized
+> order, tasks for humans, decisions, ideas, and maintenance.
+> As of 2026-12-10. Completed items are removed from
+> this list (history: `git log`, [CHANGELOG.md](../CHANGELOG.md),
 > [REFACTORING_OPL.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/refactoring/REFACTORING_OPL.md)).
-> Die Tabellen ab „Produktentscheidungen“ wurden zuletzt am 2026-10-11
-> (Browser-Emulation und Refactoring-Analyse: 2026-10-24) im Detail geprüft;
-> die Auswahl und Reihenfolge oben ist vom 2026-12-05.
-> Normative Verträge bleiben ADRs und SSOTs.
+> The tables from "Product decisions" onward were last reviewed in detail on
+> 2026-10-11 (browser emulation and refactoring analysis: 2026-10-24);
+> the selection and order at the top are from 2026-12-05.
+> Normative contracts remain ADRs and SSOTs.
 
-Kein Punkt in den Tabellen unten ist mit Risiko „hoch“ bewertet. Die
-verifizierten Fehler des Audits vom 2026-12-10 stehen im Arbeitsplan
-`QA-2026-12` (Rang 1).
+No item in the tables below is rated with risk "high". The verified defects of
+the audit of 2026-12-10 are in the work plan `QA-2026-12` (rank 1).
 
-Statuswerte: `BLOCKED_DECISION` (wartet auf eine Entscheidung) · `DEFERRED`
-(bewusst zurückgestellt) · `OPEN` (entschieden, noch nicht umgesetzt) ·
-`HUMAN` (nur eine Person kann es tun, Anleitung verlinkt)
+Status values: `BLOCKED_DECISION` (waiting for a decision) · `DEFERRED`
+(deliberately postponed) · `OPEN` (decided, not yet implemented) ·
+`HUMAN` (only a person can do it, instructions linked)
 
-## Priorisierte Reihenfolge
+## Prioritized order
 
-Rang nach Wirkung und Blockadewirkung, nicht nach Aufwand. „Empfehlung“ ist ein
-Vorschlag, keine Entscheidung.
+Rank by impact and blocking effect, not by effort. "Recommendation" is a
+suggestion, not a decision.
 
-| Rang | ID | Was zu tun ist | Aufwand | Warum jetzt |
+| Rank | ID | What to do | Effort | Why now |
 |---|---|---|---|---|
-| 1 | QA-2026-12 | Rest des Arbeitsplans aus [QUALITY_AUDIT.md](QUALITY_AUDIT.md) (43 von 46 Aufgaben gemergt, `QA-46` ist der Abschluss): `QA-10` (Produktionsimage ohne root-Gruppe) übersprungen, weil `npm run test:deployment` lokal am Docker-Desktop-Socket scheitert, die CI muss entscheiden; `QA-20` (Dateinamen) wartet auf D-3; `QA-40` ohne Temp-Sweep und Docker-Flag-Liste je Unterbefehl, `QA-41` ohne Schritt 3 (explizites Modell ohne `listModels`); dazu die Entscheidungen D-1–D-7 und die Aufgaben für Menschen H-1–H-5 | ≈ 2 Tage ohne die Entscheidungen | Schließt die letzten Härtungen des Audits vom 2026-12-10 |
-| 2 | P7.3-PILOT | Nach dem Tag `v2.0.0-beta.3` alle Instanzen darauf aktualisieren (ältere lehnen die aktuellen Tutor-Inhalte ab), vorher die Kapazität auf dem Server messen ([human-tests.md, Teile 7 und 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0,5 Tage + Entscheidung über den Zeitpunkt | Schaltet das Semester-Fenster für `HOSTMOCK-REMOVAL` und alle `EMU-*`-Entscheidungen frei; Rückmeldungen aus dem Unterricht fehlen sonst |
-| 3 | HW-RECORD | Messungen mit Geräten: P0.3 auf dem schwächsten Schulgerät (Teil 1), 19 Uno-Fälle mit Messaufbau (Teil 2), P7.1 auf dem Referenz-Host (Teil 3), Nano/Mega/ATtiny85 mit ISP-Programmer (Teil 4), alle in [human-tests.md](proposals/human-tests.md) | je 0,5–2 Tage | Macht aus „derived“ „hardware“; kein Blocker für die Beta |
-| 4 | TUTOR-PROVIDER | Credential-Modell und Provider-Abstraktion festlegen ([Issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Entscheidung + mehrere Tage | Größter strategischer Hebel (Tutor außerhalb NRW), aber keine Dringlichkeit |
-| 5 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: nur zusammen mit fachlicher Arbeit in diesen Bereichen | Tage | Bewusst zurückgestellt, Fehler sind behoben |
-| 6 | IDEEN | [Ideen](#ideen) und `HOSTMOCK-REMOVAL`: erst nach Pilot-Rückmeldungen und `v2.0.0` | – | Neue Funktionen sollen auf Erfahrungen aus dem Unterricht aufbauen |
+| 1 | QA-2026-12 | Rest of the work plan from [QUALITY_AUDIT.md](QUALITY_AUDIT.md) (43 of 46 tasks merged, `QA-46` is the close-out): `QA-10` (production image without the root group) skipped because `npm run test:deployment` fails locally at the Docker Desktop socket, so CI has to decide; `QA-20` (file names) waits for D-3; `QA-40` without temp sweep and Docker flag list per subcommand, `QA-41` without step 3 (explicit model without `listModels`); plus the decisions D-1–D-7 and the tasks for humans H-1–H-5 | ≈ 2 days without the decisions | Closes the last hardening items of the audit of 2026-12-10 |
+| 2 | P7.3-PILOT | After the tag `v2.0.0-beta.3`, update all instances to it (older ones reject the current Tutor content), and measure the capacity on the server beforehand ([human-tests.md, parts 7 and 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0.5 days + decision on the timing | Unlocks the semester window for `HOSTMOCK-REMOVAL` and all `EMU-*` decisions; without it, feedback from teaching is missing |
+| 3 | HW-RECORD | Measurements with devices: P0.3 on the weakest school device (part 1), 19 Uno cases with a measurement setup (part 2), P7.1 on the reference host (part 3), Nano/Mega/ATtiny85 with an ISP programmer (part 4), all in [human-tests.md](proposals/human-tests.md) | 0.5–2 days each | Turns "derived" into "hardware"; not a blocker for the beta |
+| 4 | TUTOR-PROVIDER | Define the credential model and the provider abstraction ([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Decision + several days | Largest strategic lever (Tutor outside NRW), but no urgency |
+| 5 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: only together with functional work in these areas | Days | Deliberately postponed, defects are fixed |
+| 6 | IDEEN | [Ideas](#ideas) and `HOSTMOCK-REMOVAL`: only after pilot feedback and `v2.0.0` | – | New features should build on experience from teaching |
 
-Erledigt seit dem Audit vom 2026-11-30 und deshalb nicht mehr offen:
-`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `R10-HANDSHAKE` (#426), `D5` (#427), `T3` (#428), `D4` (#429), `D1` (#430), Parser-Muster von `PARSER-COST` (#425), `QA-PROXY`/`R10-PROXY` (#405),
-`QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs`-Override,
-`SimulationControls`, `sonar.sourceEncoding`, Tests für `error-boundary` und
-`safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), Zeitbudget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)). Puffer des Bundle-Budgets nach #400, gemessen am 2026-12-09: 693.517 von 745.000 Byte.
+Completed since the audit of 2026-11-30 and therefore no longer open:
+`QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `R10-HANDSHAKE` (#426), `D5` (#427), `T3` (#428), `D4` (#429), `D1` (#430), parser patterns of `PARSER-COST` (#425), `QA-PROXY`/`R10-PROXY` (#405),
+`QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs` override,
+`SimulationControls`, `sonar.sourceEncoding`, tests for `error-boundary` and
+`safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), time budget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)). Headroom of the bundle budget after #400, measured on 2026-12-09: 693,517 of 745,000 bytes.
 
-## Sicherheit und Verträge
+## Security and contracts
 
-Die Härtungen aus dem Audit vom 2026-12-10 stehen im Arbeitsplan `QA-2026-12` (u. a. `QA-06`, `QA-10`, `QA-28`, `QA-29`). Das Restrisiko des lokalen Profils (Compile ohne Sandbox, ADR 0010) steht in [SECURITY.md](SECURITY.md).
+The hardening items from the audit of 2026-12-10 are in the work plan `QA-2026-12` (including `QA-06`, `QA-10`, `QA-28`, `QA-29`). The residual risk of the local profile (compile without a sandbox, ADR 0010) is in [SECURITY.md](SECURITY.md).
 
-## Produktentscheidungen
+## Product decisions
 
-| ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
+| ID | Finding | Risk | Evidence | Status | Decision needed |
 |---|---|---|---|---|---|
-| HOSTMOCK-REMOVAL | Der Host-Mock bleibt nach ADR 0009 (E9) als Rückfallebene neben der Browser-Emulation; zwei Laufzeiten bedeuten doppelte Wartung (Runner-Pool, Laufzeit-Sandbox, WebSocket-Simulation, Mock-Tests). | gering | [ARCHITECTURE.md, Host-Mock als Rückfallebene](ARCHITECTURE.md#host-mock-als-rückfallebene) | DEFERRED | Nach `v2.0.0` und einem Semester ohne Rückfall: eigene ADR über den Abbau nach den dort festgeschriebenen Kriterien und Umfang |
+| HOSTMOCK-REMOVAL | Per ADR 0009 (E9), the host mock remains as a fallback alongside browser emulation; two runtimes mean double maintenance (runner pool, runtime sandbox, WebSocket simulation, mock tests). | low | [ARCHITECTURE.md, Host mock as fallback](ARCHITECTURE.md#host-mock-as-fallback) | DEFERRED | After `v2.0.0` and a semester without fallback: a dedicated ADR on the removal, following the criteria and scope laid down there |
 
-## Ideen
+## Ideas
 
-Alle Ideen sind `DEFERRED`: gesammelt, nicht beschlossen. Die letzte Spalte
-nennt, was vor einer Umsetzung zu klären ist. Die Reihenfolge innerhalb einer
-Gruppe ist keine Priorität.
+All ideas are `DEFERRED`: collected, not decided. The last column
+names what must be clarified before an implementation. The order within a
+group is not a priority.
 
-### Tutor und Lernen
+### Tutor and learning
 
-| ID | Idee | Beleg | Vor der Umsetzung zu klären |
+| ID | Idea | Evidence | To clarify before implementation |
 |---|---|---|---|
-| TUTOR-REPORT | Nach mehreren Tutor-Fragen können Lernende ein Zeugnis anfordern. | [LearningQuestions, Abschnitt 18](../ssot/ssot_function_definition_LearningQuestions.md#18-mvp-abgrenzung) | Rückmeldung oder Note? Benotung ist heute ausdrücklich nicht Teil des Tutors. Reichen die Bewertungen der laufenden Sitzung (dann ohne Datenbank)? |
-| TUTOR-UML | Weitere UML-Notation in den Diagrammen: Nebenläufigkeit und Swimlanes, Aggregation, Komposition und Multiplizitäten | [UML-Profil](../ssot/ssot_function_definition_TutorUmlProfile.md) | Braucht der Unterricht sie, und lassen sie sich aus dem Sketch belegen? |
-| TUTOR-CHALLENGE | Challenge-Modus mit kleinen Programmieraufgaben | – | Wer stellt die Aufgaben (Course Content oder KI), und wie wird die Lösung geprüft? |
-| TUTOR-TELEMETRY | Gezielte Fragen zu dem, was beim Lauf tatsächlich passiert (Pins, Ausgaben, Zeiten) | – | Welche Laufzeitdaten gehen an den KI-Dienst? |
-| TUTOR-COURSE | Lehrende geben Themen und Lernziele vor und konfigurieren den Tutor je Kurs. | [ADR 0006](adr/0006-unified-course-content-and-tutor-strategy.md) | Was soll über die heutigen Inhalte im Course Content hinaus einstellbar sein? |
-| TUTOR-PROVIDER | Der Tutor funktioniert nur mit KI:connect.nrw und persönlichen Keys; das beschränkt ihn praktisch auf Schulen und Hochschulen in NRW. Er soll auch anderswo nutzbar sein. | [config.ts:706-711](../server/config.ts#L706-L711), [tutor.routes.ts:152](../server/routes/tutor.routes.ts#L152), [Issue #243](https://github.com/MoDevIO/UnoSim/issues/243) | Credential-Modell (nur persönliche Keys oder auch Server-Key) und Provider-Abstraktion festlegen |
-| TUTOR-QUOTA | Zentrale KI-Kontingente für Einrichtungen | – | Hängt an `TUTOR-PROVIDER` (Server-Key) |
-| TUTOR-PLUGIN | Den Tutor wie ein Plugin vom Simulator trennen | – | Schnittstelle zwischen Simulator und Tutor; sinnvoll zusammen mit `TUTOR-PROVIDER` |
+| TUTOR-REPORT | After several Tutor questions, learners can request a report card. | [LearningQuestions, section 18](../ssot/ssot_function_definition_LearningQuestions.md#18-mvp-abgrenzung) | Feedback or grade? Grading is explicitly not part of the Tutor today. Are the ratings of the current session enough (then without a database)? |
+| TUTOR-UML | Further UML notation in the diagrams: concurrency and swimlanes, aggregation, composition, and multiplicities | [UML profile](../ssot/ssot_function_definition_TutorUmlProfile.md) | Does teaching need them, and can they be evidenced from the sketch? |
+| TUTOR-CHALLENGE | Challenge mode with small programming tasks | – | Who sets the tasks (Course Content or AI), and how is the solution checked? |
+| TUTOR-TELEMETRY | Targeted questions about what actually happens during the run (pins, outputs, timings) | – | Which runtime data goes to the AI service? |
+| TUTOR-COURSE | Instructors specify topics and learning objectives and configure the Tutor per course. | [ADR 0006](adr/0006-unified-course-content-and-tutor-strategy.md) | What should be configurable beyond today's content in Course Content? |
+| TUTOR-PROVIDER | The Tutor works only with KI:connect.nrw and personal keys; this practically restricts it to schools and universities in NRW. It should be usable elsewhere as well. | [config.ts:706-711](../server/config.ts#L706-L711), [tutor.routes.ts:152](../server/routes/tutor.routes.ts#L152), [issue #243](https://github.com/MoDevIO/UnoSim/issues/243) | Define the credential model (personal keys only, or also a server key) and the provider abstraction |
+| TUTOR-QUOTA | Central AI quotas for institutions | – | Depends on `TUTOR-PROVIDER` (server key) |
+| TUTOR-PLUGIN | Separate the Tutor from the simulator like a plugin | – | Interface between simulator and Tutor; makes sense together with `TUTOR-PROVIDER` |
 
-### Nutzungsdaten und Konten
+### Usage data and accounts
 
-Größere Erweiterung, die aufeinander aufbaut: erst `DATA-USAGE`, dann
-`DATA-LOGIN`, dann `DATA-PROGRESS`. UnoSim speichert heute für den Tutor weder
-Sketches noch Antworten dauerhaft
-([LearningQuestions](../ssot/ssot_function_definition_LearningQuestions.md)); jede dieser Ideen braucht deshalb eine eigene ADR
-und eine Datenschutzentscheidung.
+A larger extension that builds step by step: first `DATA-USAGE`, then
+`DATA-LOGIN`, then `DATA-PROGRESS`. For the Tutor, UnoSim today stores neither
+sketches nor answers permanently
+([LearningQuestions](../ssot/ssot_function_definition_LearningQuestions.md)); each of these ideas therefore needs its own ADR
+and a data protection decision.
 
-| ID | Idee | Beleg | Vor der Umsetzung zu klären |
+| ID | Idea | Evidence | To clarify before implementation |
 |---|---|---|---|
-| DATA-USAGE | Die Nutzung anonym in einer Datenbank speichern | [ADR 0007](adr/0007-mastery-driven-tutor-progression.md) (keine Kompetenzdatenbank) | Wozu werden die Daten gebraucht, was wird erfasst (Aktionen, Sketches, Antworten), wie lange, und wer darf sie sehen? |
-| DATA-LOGIN | Wer möchte, legt ein Login an und ordnet die eigenen Daten sich selbst zu. Ohne Login bleibt alles anonym. | [ADR 0008](adr/0008-optional-gateway-authentication.md) | Eigene Konten oder Anmeldung der Einrichtung; Einwilligung (auch von Minderjährigen), Auskunft und Löschen |
-| DATA-PROGRESS | Lernverlauf auswerten | [LearningQuestions, Abschnitt 18](../ssot/ssot_function_definition_LearningQuestions.md#18-mvp-abgrenzung) | Didaktikentscheidung: Wer sieht den Verlauf, und was folgt daraus? |
+| DATA-USAGE | Store usage anonymously in a database | [ADR 0007](adr/0007-mastery-driven-tutor-progression.md) (no competence database) | What is the data needed for, what is captured (actions, sketches, answers), for how long, and who may see it? |
+| DATA-LOGIN | Whoever wants to creates a login and assigns their own data to themselves. Without a login, everything stays anonymous. | [ADR 0008](adr/0008-optional-gateway-authentication.md) | Own accounts or login through the institution; consent (including of minors), access, and deletion |
+| DATA-PROGRESS | Evaluate the learning progress | [LearningQuestions, section 18](../ssot/ssot_function_definition_LearningQuestions.md#18-mvp-abgrenzung) | Didactic decision: who sees the progress, and what follows from it? |
 
-### Simulator und Hardware
+### Simulator and hardware
 
-| ID | Idee | Beleg | Vor der Umsetzung zu klären |
+| ID | Idea | Evidence | To clarify before implementation |
 |---|---|---|---|
-| EMU-PARTS | Bauteile anschließen, ohne zu verdrahten: ein Bauteil wählen (z. B. eine blaue LED) und seinen Anschlüssen Pins zuordnen. UnoSim zeichnet die Verbindungen dann selbst, ganz schwach. | ADR 0009 E2 (heute keine externen Bauteile) | Neue ADR; welche Bauteile zuerst; gilt es auch für den Host-Mock; wird die Zuordnung mit dem Sketch gespeichert? |
-| EMU-BOARDS | Weitere Boards (ATtiny84, Raspberry Pi Pico mit rp2040js) | [shared/boards.ts](../shared/boards.ts) | Bedarf aus dem Unterricht |
-| EMU-EEPROM | Den EEPROM-Inhalt über das Neuladen der Seite hinaus behalten (heute nur, solange der Worker des Tabs lebt) | [host.ts:39](../packages/avr-emulator/src/worker/host.ts#L39) | EEPROM im Browser speichern (localStorage je Board)? |
-| EMU-TIMEOUT | Längere oder unbegrenzte Läufe im Browser (heute 1–300 s wie im Host-Mock) | [messages.ts:14](../packages/avr-emulator/src/protocol/messages.ts#L14), ADR 0009 E8 | Mit welcher Bedienung? |
+| EMU-PARTS | Connect parts without wiring: choose a part (e.g. a blue LED) and assign pins to its terminals. UnoSim then draws the connections itself, very faintly. | ADR 0009 E2 (today no external parts) | New ADR; which parts first; does it also apply to the host mock; is the assignment stored with the sketch? |
+| EMU-BOARDS | More boards (ATtiny84, Raspberry Pi Pico with rp2040js) | [shared/boards.ts](../shared/boards.ts) | Demand from teaching |
+| EMU-EEPROM | Keep the EEPROM content beyond a page reload (today only as long as the tab's worker lives) | [host.ts:39](../packages/avr-emulator/src/worker/host.ts#L39) | Store the EEPROM in the browser (localStorage per board)? |
+| EMU-TIMEOUT | Longer or unlimited runs in the browser (today 1–300 s as in the host mock) | [messages.ts:14](../packages/avr-emulator/src/protocol/messages.ts#L14), ADR 0009 E8 | With what kind of control? |
 
-### Rückmeldungen zur Laufzeit
+### Runtime feedback
 
-| ID | Idee | Beleg | Vor der Umsetzung zu klären |
+| ID | Idea | Evidence | To clarify before implementation |
 |---|---|---|---|
-| EMU-LINES | Zeilennummern auch für Funde zur Laufzeit (heute nur aus der statischen Analyse) | [IoRegistry-SSOT, Zusammenführung](../ssot/ssot_function_definition_IoRegistry.md#zusammenführung-von-statik-und-laufzeit-beide-backends) | Lohnt der größere Build (ELF mit Debug-Zeilen)? |
-| EMU-PINTABLE | Ein `digitalWrite` ohne Pegeländerung auch zur Laufzeit dem Pin zuordnen (heute findet ihn nur die statische Analyse) | [io-usage.ts](../packages/avr-emulator/src/io/io-usage.ts), ADR 0009 E7 | Zuordnung über `lpm`-Zugriffe auf die Pin-Tabelle kurz vor dem PORT-Zugriff? |
+| EMU-LINES | Line numbers also for findings at runtime (today only from the static analysis) | [IoRegistry SSOT, merging](../ssot/ssot_function_definition_IoRegistry.md#zusammenführung-von-statik-und-laufzeit-beide-backends) | Is the larger build (ELF with debug lines) worth it? |
+| EMU-PINTABLE | Also assign a `digitalWrite` without a level change to its pin at runtime (today only the static analysis finds it) | [io-usage.ts](../packages/avr-emulator/src/io/io-usage.ts), ADR 0009 E7 | Assignment via `lpm` accesses to the pin table shortly before the PORT access? |
 
-### Bibliotheken und Projekte
+### Libraries and projects
 
-| ID | Idee | Beleg | Vor der Umsetzung zu klären |
+| ID | Idea | Evidence | To clarify before implementation |
 |---|---|---|---|
-| PROJ-PERSIST | Projekte speichern, importieren und exportieren, samt benötigter Bibliotheken | [Libraries-SSOT, 8.4](../ssot/ssot_function_definition_Libraries.md#84-spätere-erweiterung-persistente-und-übertragbare-projekte) (Anforderungen stehen schon fest) | Im Browser, als Datei oder mit Konto (`DATA-LOGIN`)? |
-| LIB-EDIT | Ausgewählte Bibliotheken wieder entfernen und ihre Version wechseln | [Libraries-SSOT](../ssot/ssot_function_definition_Libraries.md) | Wie sieht der Dialog aus? |
-| LIB-MANAGER | Freier Bibliotheksmanager mit Import aus GitHub und ZIP | [Libraries-SSOT](../ssot/ssot_function_definition_Libraries.md) (heute bewusst kuratierter Katalog) | Auflösung, Sicherheit und Betrieb fremder Bibliotheken |
+| PROJ-PERSIST | Save, import, and export projects, including the required libraries | [Libraries SSOT, 8.4](../ssot/ssot_function_definition_Libraries.md#84-spätere-erweiterung-persistente-und-übertragbare-projekte) (requirements are already fixed) | In the browser, as a file, or with an account (`DATA-LOGIN`)? |
+| LIB-EDIT | Remove selected libraries again and switch their version | [Libraries SSOT](../ssot/ssot_function_definition_Libraries.md) | What does the dialog look like? |
+| LIB-MANAGER | Free library manager with import from GitHub and ZIP | [Libraries SSOT](../ssot/ssot_function_definition_Libraries.md) (today a deliberately curated catalog) | Resolution, security, and operation of third-party libraries |
 
-## Wartung
+## Maintenance
 
-| ID | Befund | Risiko | Beleg | Status | Nötige Entscheidung |
+| ID | Finding | Risk | Evidence | Status | Decision needed |
 |---|---|---|---|---|---|
-| BUILD-IDENTITY-SERVICE | Route, Compiler und Worker halten eigene Cache-Regeln (Fingerprints, Locks, Aufräumen); HEX, Ausgabe und Build-Record werden einzeln und in zwei Ablagen veröffentlicht, ohne gemeinsamen Veröffentlichungszeitpunkt. Die Umgehung der Build-Identität durch den Route-Cache ist behoben (#349). | gering | Analyse 24.10.2026, Paket 3; [arduino-compiler.ts](../server/services/arduino-compiler.ts), [compile-worker.ts](../server/services/workers/compile-worker.ts) | DEFERRED | Umbau: ein Compiler-Service besitzt Identität, Gültigkeit und das Build-Ergebnis als Einheit (Diagnosen, Abbild, Metadaten), Route und Worker nur Transport und Scheduling; Migration bestehender Cache-Einträge ist Teil des Pakets |
-| SOURCE-CONTEXT | Teile der Oberfläche lesen das gewählte Board aus einem global veränderlichen Zustand (`lib/active-board.ts`), den die Seite beim Rendern schreibt; Projekt-Snapshot und Board werden nicht als gemeinsamer Kontext mit Quellstand weitergereicht. Die nachgewiesenen Fehler (Tutor ohne Board und Header, Registry nach Uno-Regel) sind behoben (#346, #347). | gering | Analyse 24.10.2026, Paket 2; [active-board.ts](../client/src/lib/active-board.ts) | DEFERRED | Verarbeitungskontext aus `SourceProject`, Board und Snapshot-Identität für Analyse, Compile, Tutor und UI-Helfer; Pins intern numerisch, Namen nur an den Grenzen |
-| PARSER-COST | Die Parser (`shared/parser-patterns.ts`, `io-registry-parser`, `code-parser`, Tutor-Sketch-Fakten) werten Quelltext bis 128 KiB mit regulären Ausdrücken im einzigen Serverprozess aus. Die bekannten quadratischen Fälle sind behoben, ein Lauf mit krummen Eingaben und Zeitgrenze steht in der Unit-Suite; bewiesen ist die Linearität nicht für jedes Muster. | gering | [tests/shared/parser-cost.test.ts](../tests/shared/parser-cost.test.ts) | DEFERRED | Auswertung langer Quelltexte langfristig im Worker statt im Hauptprozess |
-| AVR8JS-PATCHES | Das Paket korrigiert vier Fehler von avr8js 0.21.1 im eigenen Code (RXC beim Schreiben von UCSR0B, REFS2 und GIMSK/GIFR sowie Timer-1-PWM des ATtiny85); dazu kommt die eigene Konfiguration für den Mega 2560, die avr8js nicht mitbringt. Nicht selbst korrigiert sind falsche Statusflags einiger Rechenbefehle ([#186](https://github.com/wokwi/avr8js/issues/186), Korrektur in [PR #187](https://github.com/wokwi/avr8js/pull/187) offen); kompilierte Sketches lesen sie nach der Prüfung vom 2026-12-07 nicht, nur eigenes Lesen von `SREG` oder Inline-Assembler sähe sie. Ein Update von avr8js kann die Korrekturen brechen oder überflüssig machen; gemeldet am 2026-12-07 als [#191](https://github.com/wokwi/avr8js/issues/191), [#192](https://github.com/wokwi/avr8js/issues/192), [#193](https://github.com/wokwi/avr8js/issues/193), [#194](https://github.com/wokwi/avr8js/issues/194). | gering | [README des Pakets](../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences) | DEFERRED | Auf Antwort von avr8js warten; vor jedem Update die Korrekturen gegen die Tests prüfen |
-| EDITOR-INDENT | Betrifft nur die **Einrückung beim Tippen** (Enter, Einrückungsregeln von Monaco): Sie rückt `case`-Marken und ein `else` zu einem verschachtelten `if` ohne Klammern nicht wie erwartet ein (die klammerlose Anweisung selbst rückt sie richtig ein, siehe `editor-typing.spec.ts`); Monacos zeilenweise Regeln können diese Fälle nicht unterscheiden. **„Format Code“** ist eine eigene Funktion und rückt diese Fälle nach der Programmstruktur ein ([SSOT CodeFormatting](../ssot/ssot_function_definition_CodeFormatting.md)); wer beim Tippen falsch eingerückt hat, korrigiert es damit. | gering | [arduino-language-configuration.ts](../client/src/lib/editor/arduino-language-configuration.ts), [editor-typing.spec.ts](../e2e/editor-typing.spec.ts) | DEFERRED | Einrückung beim Tippen über einen eigenen `onEnter`-Handler an den Formatter anbinden, oder so lassen |
+| BUILD-IDENTITY-SERVICE | Route, compiler, and worker each hold their own cache rules (fingerprints, locks, cleanup); HEX, output, and build record are published individually and in two stores, without a common publication point in time. The bypass of the build identity by the route cache is fixed (#349). | low | Analysis 24.10.2026, package 3; [arduino-compiler.ts](../server/services/arduino-compiler.ts), [compile-worker.ts](../server/services/workers/compile-worker.ts) | DEFERRED | Restructuring: one compiler service owns identity, validity, and the build result as a unit (diagnostics, image, metadata), while route and worker only do transport and scheduling; migration of existing cache entries is part of the package |
+| SOURCE-CONTEXT | Parts of the UI read the selected board from a globally mutable state (`lib/active-board.ts`) that the page writes while rendering; the project snapshot and board are not passed on as a shared context with a source revision. The proven defects (Tutor without board and header, registry by Uno rule) are fixed (#346, #347). | low | Analysis 24.10.2026, package 2; [active-board.ts](../client/src/lib/active-board.ts) | DEFERRED | Processing context from `SourceProject`, board, and snapshot identity for analysis, compile, Tutor, and UI helpers; pins numeric internally, names only at the boundaries |
+| PARSER-COST | The parsers (`shared/parser-patterns.ts`, `io-registry-parser`, `code-parser`, Tutor sketch facts) evaluate source text up to 128 KiB with regular expressions in the single server process. The known quadratic cases are fixed, a run with crooked inputs and a time limit is in the unit suite; linearity is not proven for every pattern. | low | [tests/shared/parser-cost.test.ts](../tests/shared/parser-cost.test.ts) | DEFERRED | In the long term, evaluate long source texts in a worker instead of the main process |
+| AVR8JS-PATCHES | The package corrects four defects of avr8js 0.21.1 in its own code (RXC on writing UCSR0B, REFS2 and GIMSK/GIFR, and Timer-1 PWM of the ATtiny85); in addition there is its own configuration for the Mega 2560, which avr8js does not ship. Not corrected by us are wrong status flags of some arithmetic instructions ([#186](https://github.com/wokwi/avr8js/issues/186), fix in [PR #187](https://github.com/wokwi/avr8js/pull/187) still open); compiled sketches do not read them according to the check of 2026-12-07, only reading `SREG` yourself or inline assembler would see them. An update of avr8js can break or obsolete the corrections; reported on 2026-12-07 as [#191](https://github.com/wokwi/avr8js/issues/191), [#192](https://github.com/wokwi/avr8js/issues/192), [#193](https://github.com/wokwi/avr8js/issues/193), [#194](https://github.com/wokwi/avr8js/issues/194). | low | [package README](../packages/avr-emulator/README.md#avr8js-0211-corrections-and-known-differences) | DEFERRED | Wait for a response from avr8js; before every update, check the corrections against the tests |
+| EDITOR-INDENT | Concerns only the **indentation while typing** (Enter, Monaco's indentation rules): it does not indent `case` labels and an `else` to a nested `if` without braces as expected (it does indent the brace-less statement itself correctly, see `editor-typing.spec.ts`); Monaco's line-by-line rules cannot distinguish these cases. **"Format Code"** is a separate function and indents these cases by program structure ([SSOT CodeFormatting](../ssot/ssot_function_definition_CodeFormatting.md)); whoever indented wrongly while typing corrects it with that. | low | [arduino-language-configuration.ts](../client/src/lib/editor/arduino-language-configuration.ts), [editor-typing.spec.ts](../e2e/editor-typing.spec.ts) | DEFERRED | Connect the indentation while typing to the formatter through its own `onEnter` handler, or leave it as is |
 
-## Wo liegt was (bewusst nicht in diese Datei verschoben)
+## Where things live (deliberately not moved into this file)
 
-Diese Datei führt, was **offen** ist. Alles andere bleibt, wo es ist, weil es
-Beleg, Verfahren oder Vertrag ist und nicht Aufgabe:
+This file lists what is **open**. Everything else stays where it is, because it
+is evidence, procedure, or contract and not a task:
 
-| Dokument | Rolle | Warum getrennt |
+| Document | Role | Why separate |
 |---|---|---|
-| [proposals/human-tests.md](proposals/human-tests.md) | Schritt-für-Schritt-Anleitungen zu den `HUMAN`-Punkten | Verfahren mit Befehlen, zu lang für eine Liste; wird mit dem Browser-Emulationsplan gelöscht |
-| [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan und Verlauf der Browser-Emulation | Historie mit PR-Belegen; wird nach Abschluss gelöscht |
-| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Stichtagsbericht vom 2026-12-10 mit Arbeitsplan `QA-01`–`QA-46`, Entscheidungen D-1–D-7 und Aufgaben für Menschen H-1–H-5 | Aufgaben mit Anleitung und Prüfschritten, zu lang für diese Liste; der Stand steht in den PRs (`QA-xx` im Titel) |
-| [adr/](adr/), [../ssot/](../ssot/) | Entscheidungen und Verträge | Normativ |
-| GitHub-Issues (#243) | Diskussion zu einzelnen Punkten | Hier nur verlinkt |
+| [proposals/human-tests.md](proposals/human-tests.md) | Step-by-step instructions for the `HUMAN` items | Procedure with commands, too long for a list; deleted together with the browser emulation plan |
+| [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan and history of the browser emulation | History with PR evidence; deleted after completion |
+| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Snapshot report of 2026-12-10 with work plan `QA-01`–`QA-46`, decisions D-1–D-7, and tasks for humans H-1–H-5 | Tasks with instructions and verification steps, too long for this list; the status is in the PRs (`QA-xx` in the title) |
+| [adr/](adr/), [../ssot/](../ssot/) | Decisions and contracts | Normative |
+| GitHub issues (#243) | Discussion on individual items | Only linked here |
 
-**Ideen** gehören in den Abschnitt [Ideen](#ideen), in die passende Gruppe und
-mit der Frage, die ihre Umsetzung entscheidet. Andere Dokumente verweisen
-dorthin, statt eigene Ideenlisten zu führen. Kommt eine Idee auf die
-Prioritätenliste, bekommt sie einen Rang.
+**Ideas** belong in the section [Ideas](#ideas), in the matching group and
+with the question that decides their implementation. Other documents refer
+there instead of keeping their own idea lists. If an idea makes it onto the
+priority list, it gets a rank.

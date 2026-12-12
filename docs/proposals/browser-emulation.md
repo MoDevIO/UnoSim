@@ -17,7 +17,7 @@ UnoSim prüft einen Sketch mit `arduino-cli` für den Uno und führt ihn danach
 **nicht als Uno-Programm** aus, sondern übersetzt ihn mit g++ für den Server
 und linkt ihn gegen einen Arduino-Mock. Daraus folgen Abweichungen, die sich im
 Unterricht bemerkbar machen (vollständige Liste:
-[Grenzen der Simulation](../USER_GUIDE.md#grenzen-der-simulation)):
+[Grenzen der Simulation](../USER_GUIDE.md#limits-of-the-simulation)):
 
 - `int`/`unsigned int` haben 32 statt 16 Bit: `32767 + 1` ergibt 32768. Die
   Folie IT02 „Grenzen des Datentyps int“ ist damit nicht nachvollziehbar.

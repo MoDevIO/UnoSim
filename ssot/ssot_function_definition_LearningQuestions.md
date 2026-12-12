@@ -2097,7 +2097,7 @@ Nicht Teil des MVP:
 ## 19. Mögliche spätere Erweiterungen
 
 Nicht normativ. Ideen für den Tutor werden zentral geführt:
-[OPEN_POINTS, Ideen](../docs/OPEN_POINTS.md#ideen).
+[OPEN_POINTS, Ideen](../docs/OPEN_POINTS.md#ideas).
 
 ---
 
