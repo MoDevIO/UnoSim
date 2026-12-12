@@ -2340,7 +2340,7 @@ passendem Test-/Runtime-Nachweis belegt; ein grüner Mock-Test belegt keine LLM-
   `tutor-learning-support.test.tsx`, `e2e/tutor-learning.spec.ts` (kompletter
   Ablauf per Tastatur, schmale Ansicht mit XXL-Schrift).
   `client/src/hooks/use-tutor.ts` und Tutoransicht in
-  `client/src/components/simulator/ExperimentalWorkspace.tsx` erweitern.
+  `client/src/components/simulator/experimental-workspace.tsx` erweitern.
   Getrennte Aktionen, verständliche Schwellen, zugeordnetes Feedback und
   Lernhilfestatus anzeigen. Vorhandene UI-Sprachkonventionen, Tastaturbedienung,
   Fokus, Lade-/Fehlerzustände und schmale Ansichten beachten. Client-Tests und

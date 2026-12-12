@@ -2,7 +2,7 @@ import type { BoardId } from "@shared/boards";
 import type { LibraryRequirement } from "@shared/libraries";
 import { useCallback } from "react";
 import { useMutation, type UseMutationResult } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/query-client";
 import { Logger } from "@shared/logger";
 import type { IOPinRecord, OutputLine, ParserMessage } from "@shared/schema";
 import type { CompilationStatus, CompilationResultType } from "@/types/compilation.types";

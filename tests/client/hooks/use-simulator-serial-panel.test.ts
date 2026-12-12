@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, type Mock } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useSimulatorSerialPanel } from "@/hooks/useSimulatorSerialPanel";
+import { useSimulatorSerialPanel } from "@/hooks/use-simulator-serial-panel";
 import { getServerCapabilities } from "@/lib/server-capabilities";
 
 function createParams(overrides: Partial<Parameters<typeof useSimulatorSerialPanel>[0]> = {}) {

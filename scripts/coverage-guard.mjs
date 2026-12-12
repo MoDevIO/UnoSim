@@ -9,7 +9,7 @@ const coverageDir = path.join(rootDir, "coverage");
 const lcovPaths = [path.join(coverageDir, "lcov.info"), path.join(coverageDir, "emulator", "lcov.info")];
 const runStartPath = path.join(rootDir, ".coverage-run-start.json");
 const requiredSources = [
-  "client/src/components/simulator/ExperimentalWorkspace.tsx",
+  "client/src/components/simulator/experimental-workspace.tsx",
   "server/routes/tutor.routes.ts",
   "packages/avr-emulator/src/mcu/memory.ts",
 ];

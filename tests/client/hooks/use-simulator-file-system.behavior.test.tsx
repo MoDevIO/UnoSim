@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useSimulatorFileSystem } from "../../../client/src/hooks/useSimulatorFileSystem";
+import { useSimulatorFileSystem } from "../../../client/src/hooks/use-simulator-file-system";
 
 const downloadTabs = vi.fn();
 let mainFileSaved: ((name: string) => void) | undefined;

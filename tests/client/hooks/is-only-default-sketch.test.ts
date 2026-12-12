@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOnlyDefaultSketch } from "@/hooks/useFileSystem";
+import { isOnlyDefaultSketch } from "@/hooks/use-file-system";
 
 const start = { name: "sketch.ino", content: "void setup() {}\nvoid loop() {}\n" };
 

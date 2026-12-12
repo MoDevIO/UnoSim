@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { useTutor } from "@/hooks/use-tutor";
-import { TutorWorkspacePlaceholder } from "@/components/simulator/ExperimentalWorkspace";
+import { TutorWorkspacePlaceholder } from "@/components/simulator/experimental-workspace";
 import { handleSupportedDialog, openSupportSession } from "../../server/routes/tutor-support.routes";
 import { TutorSupportStore } from "../../server/services/tutor/learning-support-store";
 import { setActiveExternalExampleContext } from "@/lib/external-examples";

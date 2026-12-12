@@ -3,9 +3,9 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useCompileAndRun, type CompileAndRunParams } from "../../../client/src/hooks/use-compile-and-run";
-import { apiRequest } from "../../../client/src/lib/queryClient";
+import { apiRequest } from "../../../client/src/lib/query-client";
 
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
+vi.mock("@/lib/query-client", () => ({ apiRequest: vi.fn() }));
 
 function deferredResponse() {
   let resolve!: (response: Response) => void;

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { SerialMonitorView } from "@/components/simulator/SerialMonitorView";
+import { SerialMonitorView } from "@/components/simulator/serial-monitor-view";
 
 function renderView(props: { serialPort?: number; serialPortCount?: number; setSerialPort?: (port: number) => void }) {
   return render(

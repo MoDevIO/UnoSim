@@ -14,7 +14,7 @@ vi.mock("@/components/features/settings-dialog", () => ({
     open ? <div role="dialog" data-testid="settings-dialog" /> : null,
 }));
 
-import App from "../../client/src/App";
+import App from "../../client/src/app";
 
 describe("settings command parity", () => {
   it("opens from the menu event and remains open when the shortcut is repeated", async () => {

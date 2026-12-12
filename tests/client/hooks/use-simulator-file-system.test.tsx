@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useState } from "react";
 
-import { useSimulatorFileSystem } from "@/hooks/useSimulatorFileSystem";
+import { useSimulatorFileSystem } from "@/hooks/use-simulator-file-system";
 import { buildSourceProject } from "@/lib/source-project";
 import { buildCompileCommand } from "@/hooks/compile-command-builder";
 import { resolveSourceProject } from "@shared/source-project";

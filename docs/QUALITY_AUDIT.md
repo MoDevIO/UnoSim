@@ -457,7 +457,7 @@ Kleine Änderungen mit spürbarer Wirkung und geringem Risiko.
 #### QA-02 · Nachrichten-Queue der Seite abschalten
 
 - **Befund ✓:**
-  - `client/src/hooks/useArduinoSimulatorPage.tsx:231-238` ruft
+  - `client/src/hooks/use-arduino-simulator-page.tsx:231-238` ruft
     `useWebSocket()` mit dem Standard `receiveMessages = true` auf, nutzt aber
     nur Verbindungsstatus und Senden (`lastMessage: _lastMessage`).
   - Die Queue dieser Instanz leert niemand. Jede Nachricht wird angehängt und
@@ -531,7 +531,7 @@ Kleine Änderungen mit spürbarer Wirkung und geringem Risiko.
      `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />`. Beide
      leeren `favicon.ico` löschen.
   4. Am Wurzelelement des Tutor-Panels (`data-testid="tutor-panel"` in
-     `client/src/components/simulator/ExperimentalWorkspace.tsx:315`, dazu die
+     `client/src/components/simulator/experimental-workspace.tsx:315`, dazu die
      mobile Tutor-Ansicht, falls getrennt) `lang={language}` aus
      `useTutorLanguage()` (`client/src/lib/tutor-language.ts`) setzen.
 - **Tests:**
@@ -879,12 +879,12 @@ Aufräumen und Ordnung ohne fachliche Wirkung.
      `shared/compilation-result.ts`) und alle Importe umstellen.
   4. Deutsche Texte der englischen UI übersetzen:
      - Toast-Titel „Nur Quelltext heruntergeladen“
-       (`client/src/hooks/useArduinoSimulatorPage.tsx:478`): „Source files
+       (`client/src/hooks/use-arduino-simulator-page.tsx:478`): „Source files
        only“.
      - Aktionsnamen an `ensureBackendConnected(…)`
        (`client/src/hooks/use-simulation-controller.ts:322-338`,
        `client/src/hooks/use-compile-and-run.ts:386`,
-       `client/src/hooks/useSimulatorSerialPanel.ts:34`): „Start simulation“,
+       `client/src/hooks/use-simulator-serial-panel.ts:34`): „Start simulation“,
        „Stop simulation“, „Pause simulation“, „Resume simulation“, „Send
        serial input“. Heute entsteht daraus „Simulation starten failed
        because …“.
@@ -1139,7 +1139,7 @@ Aufräumen und Ordnung ohne fachliche Wirkung.
 #### QA-25 · Fehlergrenzen je Panel
 
 - **Befund:**
-  - ✓ Die einzige Fehlergrenze sitzt in `client/src/App.tsx:58`.
+  - ✓ Die einzige Fehlergrenze sitzt in `client/src/app.tsx:58`.
   - (R) Ohne eigene Grenze lazy geladen werden SettingsDialog,
     LibrariesDialog, CodeEditor, ArduinoBoard, DebugOutput, TutorStateHost und
     SerialPlotter.
@@ -1294,7 +1294,7 @@ Aufräumen und Ordnung ohne fachliche Wirkung.
 #### QA-31 · Pin-Polling nur bei Änderung
 
 - **Befund (R):**
-  - `client/src/hooks/usePinPollingEngine.ts:453-458` läuft mit
+  - `client/src/hooks/use-pin-polling-engine.ts:453-458` läuft mit
     `setInterval(pollOnce, 10)`, auch im Leerlauf.
   - Es gibt keinen Dirty-Check (`:438-449`).
   - Je Pin wird mehrfach `pinStates.find` aufgerufen, dazu `querySelector` in
@@ -1324,7 +1324,7 @@ Aufräumen und Ordnung ohne fachliche Wirkung.
   - `client/src/components/features/serial-monitor.tsx:261-277` und `:305-331`
     verarbeiten alle Zeilen.
   - Der Plotter parst bis zu 5.000 Zeilen für 200 Punkte.
-  - `client/src/hooks/useWebSocketHandler.ts:221-247` kopiert je Nachricht bis
+  - `client/src/hooks/use-websocket-handler.ts:221-247` kopiert je Nachricht bis
     zu 5.000 Zeilen.
   - Die Bedingung `typeof process` in `serial-monitor.tsx:38` ist im Bundle
     immer falsch.
@@ -1373,7 +1373,7 @@ Aufräumen und Ordnung ohne fachliche Wirkung.
 #### QA-34 · Einstellungen als typisierter Store
 
 - **Befund:**
-  - ✓ `settings-dialog.tsx` und `useSimulatorKeyboardShortcuts.ts` erzeugen
+  - ✓ `settings-dialog.tsx` und `use-simulator-keyboard-shortcuts.ts` erzeugen
     `CustomEvent("debugModeChange")`. Fünf Stellen hören auf `document`, der
     Store `client/src/hooks/use-debug-mode-store.ts:53` dagegen auf
     `globalThis`.
@@ -1455,9 +1455,9 @@ Aufräumen und Ordnung ohne fachliche Wirkung.
   - ✓ Der Monaco-Error-Suppressor (`client/src/lib/monaco-error-suppressor.ts:156-183`)
     serialisiert jede DOM-Einfügung und entfernt jedes Element, dessen Text
     „offsetNode“ enthält.
-  - (R) Tote Pfade: `client/src/hooks/useWebSocketHandler.ts:450-458` und
+  - (R) Tote Pfade: `client/src/hooks/use-websocket-handler.ts:450-458` und
     `:532-543`; `handleCompileAndStart: () => {}` in
-    `useArduinoSimulatorPage.tsx:390`; die Prop `batchStats` in
+    `use-arduino-simulator-page.tsx:390`; die Prop `batchStats` in
     `sim-cockpit.tsx`.
 - **Schritte:**
   1. `console.*` durch den Logger ersetzen.

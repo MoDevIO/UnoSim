@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { tutorResponseSchema, type TutorSupportState } from "@shared/tutor";
 import { checkTutorMermaid } from "@shared/tutor-mermaid-rules";
 import { MermaidPreview } from "@/components/simulator/tutor-mermaid-preview";
-import { TutorWorkspacePlaceholder } from "@/components/simulator/ExperimentalWorkspace";
+import { TutorWorkspacePlaceholder } from "@/components/simulator/experimental-workspace";
 import { renderMermaidDiagram } from "@/lib/tutor-mermaid";
 import { useTutor } from "@/hooks/use-tutor";
 

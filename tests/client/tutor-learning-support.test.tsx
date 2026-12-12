@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@te
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useTutor } from "@/hooks/use-tutor";
-import { TutorWorkspacePlaceholder } from "@/components/simulator/ExperimentalWorkspace";
+import { TutorWorkspacePlaceholder } from "@/components/simulator/experimental-workspace";
 import { TutorSettingsView } from "@/components/simulator/tutor-settings-view";
 import { setActiveExternalExampleContext } from "@/lib/external-examples";
 import type { TutorSupportState } from "@shared/tutor";

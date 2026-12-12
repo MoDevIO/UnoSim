@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { apiRequest, queryClient } from "../../client/src/lib/queryClient";
+import { apiRequest, queryClient } from "../../client/src/lib/query-client";
 
 describe("queryClient / apiRequest", () => {
   let fetchMock: ReturnType<typeof vi.fn>;

@@ -1,5 +1,5 @@
 /**
- * Tests for useWebSocketHandler.ts
+ * Tests for use-websocket-handler.ts
  *
  * Covers: message processing (serial_output, simulation_status, pin_state,
  * pin_state_batch, io_registry, compilation_status, compilation_error,
@@ -110,7 +110,7 @@ function createMockParams() {
 }
 
 import { getRuntimeHub } from "@/lib/runtime/runtime-hub";
-import { useWebSocketHandler } from "@/hooks/useWebSocketHandler";
+import { useWebSocketHandler } from "@/hooks/use-websocket-handler";
 import { emitOperationErrorEvent, emitSimulationStateEvent } from "@/hooks/use-external-api";
 
 describe("useWebSocketHandler", () => {
