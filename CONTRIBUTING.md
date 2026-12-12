@@ -11,6 +11,12 @@ Follow "Development setup" in the [README](README.md): Node.js 24.20.0, the
 Arduino CLI with the `arduino:avr` core, `npm ci`, then `npm run dev:full`.
 Docker is not needed for development.
 
+**Two TypeScript packages.** `npx tsc` is TypeScript 7 (`@typescript/native`, the native
+compiler). The package named `typescript` is an alias for TypeScript 6
+(`@typescript/typescript6`): TypeScript 7.0 has no programmatic API yet, and typescript-eslint,
+dependency-cruiser and similar tools import `typescript`. Move `typescript` to 7 when
+typescript-eslint supports it (planned for TypeScript 7.1).
+
 ## Branches and commits
 
 - Branch from `main`, one topic per branch, named `<type>/<short-topic>`, for
