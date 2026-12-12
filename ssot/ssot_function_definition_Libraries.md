@@ -518,7 +518,7 @@ einen definierten Lade-/Deep-Link-Mechanismus und getrennte Projektzustände
 benötigen und bleibt ebenfalls ein eigenes Feature.
 
 Ob und wann das Feature kommt, steht unter
-[OPEN_POINTS, Ideen](../docs/OPEN_POINTS.md#ideen) (`PROJ-PERSIST`).
+[OPEN_POINTS, Ideen](../docs/OPEN_POINTS.md#ideas) (`PROJ-PERSIST`).
 
 ## 9. Kompatibilität: Kompilierung und Simulation
 

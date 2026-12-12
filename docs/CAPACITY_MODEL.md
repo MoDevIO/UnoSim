@@ -15,7 +15,7 @@ it only, and all simulation measurements below are host-mock measurements.
 **Which runtime is the default.** The Docker profile offers only the host mock
 unless `.env` says otherwise. A pilot instance sets
 `UNOSIM_RUNTIME_BACKENDS=browser,host-mock` and `UNOSIM_DEFAULT_RUNTIME=browser`
-([INSTALL_SERVER.md](INSTALL_SERVER.md#browser-emulation-im-docker-profil-pilot)).
+([INSTALL_SERVER.md](INSTALL_SERVER.md#browser-emulation-in-the-docker-profile-pilot)).
 Local mode defaults to the browser emulation. The client takes the default from
 `GET /api/config`; a learner can switch to "Legacy" in the settings.
 

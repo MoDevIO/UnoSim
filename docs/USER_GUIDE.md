@@ -1,451 +1,448 @@
-# UnoSim benutzen
+# Using UnoSim
 
-Diese Anleitung richtet sich an Lernende und Lehrkräfte, die UnoSim im Browser
-verwenden. Installation und Betrieb beschreibt die
-[Dokumentationsübersicht](README.md). Die Oberfläche
-ist englisch; die Menünamen stehen hier deshalb in der Originalschreibweise.
+This guide is for learners and teachers who use UnoSim in the browser.
+Installation and operation are described in the
+[documentation overview](README.md). The interface is in English; menu names are
+therefore given here in their original spelling. The only exception is the
+Tutor, whose language you can switch in its settings (German or English); the
+Tutor labels quoted below are the English ones.
 
-## Überblick
+## Overview
 
-UnoSim simuliert einen Arduino Uno im Browser. Du schreibst einen Sketch,
-kompilierst ihn auf dem UnoSim-Server und siehst die Ausgabe im Serial Monitor
-und am Board. Du brauchst dafür keine Hardware und keine Installation.
+UnoSim simulates an Arduino Uno in the browser. You write a sketch, compile it
+on the UnoSim server and see the output in the Serial Monitor and on the board.
+You need no hardware and no installation.
 
-## Einen Sketch schreiben und starten
+## Writing and Running a Sketch
 
-1. Den Code im Editor schreiben. Weitere Dateien legst du mit **File → New File**
-   an; jede Datei erscheint als eigener Tab. **File → Format Code** (oder
-   `Ctrl+Shift+F`, auf dem Mac `⇧⌘F`) rückt den Sketch nach seiner Struktur ein:
-   Die Anweisung nach einem `if`, `else`, `for` oder `while` ohne geschweifte
-   Klammern steht eine Ebene tiefer, und jedes `else` steht bei dem `if`, zu dem
-   es gehört. Klammern fügt Format Code nicht hinzu; **Edit → Undo** stellt den
-   Text davor wieder her.
-2. Mit **Start** in der Kopfzeile kompilieren und die Simulation starten.
-   Fehler beim Kompilieren erscheinen im Output Panel unter dem Editor.
-3. Ausgaben von `Serial.print` erscheinen im **Serial Monitor**. Eingaben an den
-   Sketch schickst du über das Feld **Send to Arduino...**.
-4. Das **Board** zeigt den Zustand der Pins. Einen als `INPUT` genutzten Pin
-   schaltest du per Klick um; analoge Eingänge stellst du mit einem
-   Schieberegler ein.
-5. Mit **Pause** hältst du die Simulation an, um Pins in Ruhe zu prüfen oder zu
-   verändern; mit **Resume** läuft sie weiter. **Stop** beendet den Lauf.
+1. Write the code in the editor. You create further files with **File → New File**;
+   each file appears as its own tab. **File → Format Code** (or
+   `Ctrl+Shift+F`, on the Mac `⇧⌘F`) indents the sketch according to its
+   structure: the statement after an `if`, `else`, `for` or `while` without curly
+   braces is indented one level deeper, and every `else` lines up with the `if`
+   it belongs to. Format Code does not add braces; **Edit → Undo** restores the
+   text from before.
+2. Use **Start** in the header to compile and start the simulation.
+   Compile errors appear in the Output Panel below the editor.
+3. Output from `Serial.print` appears in the **Serial Monitor**. You send input
+   to the sketch through the **Send to Arduino...** field.
+4. The **Board** shows the state of the pins. You toggle a pin used as `INPUT`
+   with a click; you set analog inputs with a slider.
+5. **Pause** stops the simulation so that you can inspect or change pins at your
+   leisure; **Resume** lets it continue. **Stop** ends the run.
 
-Rot steht in der Oberfläche nur für Fehler, und jeder Fehler sagt auch in Worten,
-was schiefging. Löschen und Leeren (etwa **Delete File** oder der Papierkorb
-im Serial Monitor) sehen aus wie andere Aktionen; Löschen fragt weiter nach.
-Ein Pin auf HIGH leuchtet auf dem Board gelb, und die Marke TX eines seriellen
-Sendepins im I/O Registry ist violett – beides ist kein Fehler.
+In the interface, red is used only for errors, and every error also says in
+words what went wrong. Deleting and clearing (such as **Delete File** or the
+trash can in the Serial Monitor) look like other actions; deleting still asks for
+confirmation. A pin at HIGH lights up yellow on the board, and the TX mark of a
+serial transmit pin in the I/O Registry is purple – neither is an error.
 
-Ein Lauf endet automatisch nach seiner Laufzeit, die du unter
-**Tools → Timeout** zwischen 5 Sekunden und 5 Minuten wählst. Eine pausierte
-Simulation endet spätestens nach insgesamt 10 Minuten Pause.
+A run ends automatically after its run time, which you choose under
+**Tools → Timeout** between 5 seconds and 5 minutes. A paused simulation ends
+after 10 minutes of total pause time at the latest.
 
-## I/O Registry: Nutzung und Pin-Eigenschaften
+## I/O Registry: Usage and Pin Properties
 
-Im Output Panel unter dem Editor öffnest du **I/O Registry**. Ein Doppelklick
-auf diesen Tab vergrößert das Panel. Darunter stehen drei Ansichten:
+You open the **I/O Registry** in the Output Panel below the editor. Double-clicking
+this tab enlarges the panel. Below it are three views:
 
-- **Programmed Pins (n)** zeigt wie bisher die im Sketch und während des Laufs
-  erkannten Pins und ihre Operationen. Die Zahl zählt verwendete Pins.
-- **All Pins** zeigt dieselbe Nutzungstabelle für alle Signalpins des gewählten
-  Boards. Unbenutzte Pins haben leere Operationsfelder.
-- **Pin Infos** zeigt die Fähigkeiten des gewählten Boards unabhängig vom
-  Sketch: Digital In/Out, Analog In, PWM Out, Bus Connections, Ext. IRQ,
-  Pin Change und Timer. I²C, SPI/USI und Serial stehen mit ihrer Signalrolle in
-  einer gemeinsamen Spalte. Die Suche findet zum Beispiel `SDA`, `SPI`,
-  `PCINT` oder `A0`. Beim Scrollen bleiben Kopfzeile und Pin-Spalte sichtbar.
+- **Programmed Pins (n)** shows, as before, the pins detected in the sketch and
+  during the run and their operations. The number counts pins in use.
+- **All Pins** shows the same usage table for all signal pins of the selected
+  board. Unused pins have empty operation fields.
+- **Pin Infos** shows the capabilities of the selected board independently of the
+  sketch: Digital In/Out, Analog In, PWM Out, Bus Connections, Ext. IRQ,
+  Pin Change and Timer. I²C, SPI/USI and Serial appear with their signal role in
+  a common column. The search finds, for example, `SDA`, `SPI`,
+  `PCINT` or `A0`. When you scroll, the header row and the pin column stay visible.
 
-Der Auge-Button schaltet in den beiden Nutzungstabellen die Quellstellen ein.
-Dateiname, Zeile, vollständiger Pfad im Tooltip und der Sprung zur richtigen
-Datei bleiben erhalten. Alte Einträge mit einer Zeile ohne Dateipfad zeigen
-weiterhin etwa `L23`; dynamische Funde ohne statische Stelle heißen `runtime`.
-Der Zustand des Auge-Buttons bleibt beim Wechsel zwischen den drei Ansichten
-erhalten. **Pin Infos** hat keine Quellstellen, weil es Hardware beschreibt.
+The eye button switches the source locations on in the two usage tables.
+File name, line, full path in the tooltip and the jump to the right file are
+preserved. Old entries with a line but no file path still show, for example,
+`L23`; dynamic findings without a static location are called `runtime`.
+The state of the eye button is kept when you switch between the three views.
+**Pin Infos** has no source locations because it describes hardware.
 
-PWM verwendet **8 Bit**, also 256 Stufen von 0 bis 255. Analogeingänge liefern
-**10 Bit**, also 1024 Stufen von 0 bis 1023. Nano A6/A7 sind nur Analogeingänge.
-Ein Sternchen erklärt Einschränkungen im Tooltip: insbesondere ATtiny PB5 als
-reservierter RESET-Pin und einzelne Mega-Pins mit Pin-Change-Fähigkeit über
-Register, die der Arduino-Core nicht über seine Helfer anbietet. Beim ATtiny
-steht die Codeschreibweise unter dem Pin, etwa **PB4 — Code: 4 / A2**.
-Versorgungs-, Masse- und Steuerkontakte stehen als reine Referenz am Ende;
-sie sind keine zusätzlichen programmierbaren Pins und erhöhen die Zählung nicht.
+PWM uses **8 bits**, that is 256 steps from 0 to 255. Analog inputs deliver
+**10 bits**, that is 1024 steps from 0 to 1023. Nano A6/A7 are analog inputs
+only. An asterisk explains restrictions in the tooltip: in particular ATtiny PB5
+as the reserved RESET pin and individual Mega pins with pin-change capability
+through registers that the Arduino core does not offer through its helpers. On
+the ATtiny, the code notation is shown below the pin, for example
+**PB4 — Code: 4 / A2**.
+Supply, ground and control contacts are listed at the end as pure reference;
+they are not additional programmable pins and do not increase the count.
 
-Die Tabelle beschreibt Hardwarefähigkeiten, keine gleichzeitige Nutzbarkeit
-aller mehrfach belegten Funktionen. Beim ATtiny gelten die angezeigten
-USI/SPI-Rollen für den Master-Modus des gewählten Cores; ISP-Beschriftungen
-können davon abweichen. **I²C, SPI und USI werden derzeit nicht simuliert.**
-Die seriellen Peripherien werden im Browser-Modus nachgebildet; daraus folgt
-keine Unterstützung beliebiger angeschlossener Geräte. Das bloße Anzeigen
-einer Busfunktion verspricht deshalb keine Simulation eines Sensors.
+The table describes hardware capabilities, not the simultaneous usability of
+all multiply assigned functions. On the ATtiny, the USI/SPI roles shown apply
+to the master mode of the selected core; ISP labels may differ. **I²C, SPI and
+USI are currently not simulated.**
+The serial peripherals are reproduced in browser mode; this does not imply
+support for arbitrary connected devices. Merely displaying a bus function
+therefore does not promise a simulation of a sensor.
 
-## Arbeit sichern
+## Saving Your Work
 
-Der Server speichert keine Sketches. Sichere deine Dateien mit
-**File → Save All Files** und lade sie später mit **File → Load Files** wieder.
+The server does not store sketches. Save your files with
+**File → Save All Files** and load them again later with **File → Load Files**.
 
-## Beispiele laden
+## Loading Examples
 
-**Examples** in der Kopfzeile (oder `Cmd/Ctrl+E`) öffnet die Beispielsammlung.
-Ein Beispiel ersetzt den aktuellen Sketch und beginnt im Tutor einen neuen Dialog.
-Bearbeitest du den Sketch, während ein Beispiel noch lädt, bleibt deine Änderung
-erhalten und das Beispiel wird nicht übernommen. Nur die Sammlung anzusehen
-ändert nichts an Sketch und Tutor-Dialog.
+**Examples** in the header (or `Cmd/Ctrl+E`) opens the example collection.
+An example replaces the current sketch and starts a new dialog in the Tutor.
+If you edit the sketch while an example is still loading, your change is kept
+and the example is not applied. Merely viewing the collection changes nothing
+about the sketch and the Tutor dialog.
 
-Die allgemeinen eingebauten Beispiele und die der externen Sammlung sind für den
-**Uno** geschrieben. Ist ein anderes Board gewählt, fragt UnoSim vor dem Laden nach.
-Auf Nano und Mega 2560 laufen sie ebenfalls; auf dem ATtiny85 fehlen ihre Pins,
-und ihre 115200 Baud ergeben dort keine lesbare Ausgabe. Beispiele aus dem
-Bibliotheksdialog nennen ihre geprüften Boards dort selbst.
+The general built-in examples and those of the external collection are written
+for the **Uno**. If another board is selected, UnoSim asks before loading.
+They also run on Nano and Mega 2560; on the ATtiny85 their pins are missing, and
+their 115200 baud produce no readable output there. Examples from the library
+dialog name their verified boards there themselves.
 
-**Built-in** enthält die eingebauten Beispiele. Diese Liste wird unabhängig
-von **External** geladen und bleibt bedienbar, wenn die externe Quelle langsam
-oder nicht erreichbar ist. Eine Statusmeldung erklärt den Ausfall; **Retry**
-lädt nur die betroffene Liste neu. Ein erneuter Abruf verändert deinen Sketch
-erst, wenn du ein Beispiel auswählst. Beide Listen benötigen die Verbindung
-zum UnoSim-Server.
+**Built-in** contains the built-in examples. This list is loaded independently
+of **External** and remains usable when the external source is slow or
+unreachable. A status message explains the failure; **Retry** reloads only the
+affected list. Fetching again changes your sketch only when you select an
+example. Both lists require the connection to the UnoSim server.
 
-Lehrkräfte können für ihren Browser eine eigene Beispielsammlung wählen:
+Teachers can choose their own example collection for their browser:
 
-1. **File → Settings** öffnen, Abschnitt **External Examples**.
-2. Unter **Repository** ein öffentliches GitHub-Repository eintragen
-   (`owner/repository` oder die GitHub-URL), unter **Ref** einen Branch oder
-   Tag (Standard `main`).
-3. **Validate** prüft die Sammlung, **Apply** übernimmt sie.
-   **Reset to default** kehrt zur Sammlung des Servers zurück.
+1. Open **File → Settings**, section **External Examples**.
+2. Under **Repository**, enter a public GitHub repository
+   (`owner/repository` or the GitHub URL), and under **Ref** a branch or
+   tag (default `main`).
+3. **Validate** checks the collection, **Apply** adopts it.
+   **Reset to default** returns to the server's collection.
 
-Die Auswahl gilt nur für diesen Browser und ändert nichts an der Einstellung
-des Servers. Wie man eine eigene Sammlung samt Tutor-Inhalten aufbaut,
-beschreibt das
-[README von UnoSim-Examples](https://github.com/ttbombadil/UnoSim-Examples#course-content-and-tutor-authoring).
+The selection applies only to this browser and changes nothing about the
+server's setting. How to build your own collection including Tutor content is
+described in the
+[UnoSim-Examples README](https://github.com/ttbombadil/UnoSim-Examples#course-content-and-tutor-authoring).
 
-## Board wählen
+## Choosing a Board
 
-Unter **Tools → Board** wählst du das Board, für das UnoSim kompiliert und das
-es darstellt: **Arduino UNO**, **Arduino Nano**, **Arduino Mega 2560** oder
-**ATtiny85**. Die Wahl bleibt im Browser gespeichert; ein Wechsel stoppt einen
-laufenden Sketch. Nano, Mega und ATtiny85 tragen den Hinweis „preview“: Sie
-laufen in der Emulation, aber UnoSim hat ihre Ergebnisse noch nicht mit einem
-echten Board verglichen.
+Under **Tools → Board** you choose the board that UnoSim compiles for and
+displays: **Arduino UNO**, **Arduino Nano**, **Arduino Mega 2560** or
+**ATtiny85**. The choice is kept in the browser; switching stops a running
+sketch. Nano, Mega and ATtiny85 carry the note “preview”: they run in the
+emulation, but UnoSim has not yet compared their results with a real board.
 
-| Board | Pins | PWM (`analogWrite`) | Analogeingänge | Serielle Schnittstellen |
+| Board | Pins | PWM (`analogWrite`) | Analog inputs | Serial interfaces |
 |---|---|---|---|---|
-| Uno | 0 bis 13, A0 bis A5 | 3, 5, 6, 9, 10, 11 | A0 bis A5 | `Serial` |
-| Nano | wie der Uno, dazu A6 und A7 (nur analog) | wie der Uno | A0 bis A7 | `Serial` |
-| Mega 2560 | 0 bis 53, A0 bis A15 | 2 bis 13 und 44 bis 46 | A0 bis A15 | `Serial`, `Serial1`, `Serial2`, `Serial3` |
-| ATtiny85 | 0 bis 4 (PB0 bis PB4; PB5 ist RESET) | 0, 1, 4 | A0 bis A3 auf den Pins 5, 2, 4, 3 | `Serial` (in Software, auf 0 und 1) |
+| Uno | 0 to 13, A0 to A5 | 3, 5, 6, 9, 10, 11 | A0 to A5 | `Serial` |
+| Nano | like the Uno, plus A6 and A7 (analog only) | like the Uno | A0 to A7 | `Serial` |
+| Mega 2560 | 0 to 53, A0 to A15 | 2 to 13 and 44 to 46 | A0 to A15 | `Serial`, `Serial1`, `Serial2`, `Serial3` |
+| ATtiny85 | 0 to 4 (PB0 to PB4; PB5 is RESET) | 0, 1, 4 | A0 to A3 on pins 5, 2, 4, 3 | `Serial` (in software, on 0 and 1) |
 
-Beim **Mega 2560** gilt:
+On the **Mega 2560**:
 
-- Die Pinnummern sind die des Boards: `A0` ist Pin 54, `A15` ist Pin 69. Ein
-  Sketch, der die Pinnummer eines Analogeingangs ausgibt, zeigt hier 54 bis 69
-  statt 14 bis 19.
-- Der Mega hat vier serielle Schnittstellen. Der Serial Monitor zeigt eine
-  davon; oben wählst du **Serial**, **Serial1**, **Serial2** oder **Serial3**.
-  Das Eingabefeld sendet an die gezeigte Schnittstelle, „Clear“ leert sie. Der
-  Plotter zeigt immer `Serial`. Systemzeilen wie „Simulation stopped“ erscheinen
-  in jeder Schnittstelle.
-- Die externen Interrupts `INT0` bis `INT5` (Pins 21, 20, 19, 18, 2, 3) und die
-  Pin-Change-Interrupts gibt es; `attachInterrupt()` funktioniert wie am Board.
-- Speicher: 256 KB Flash, 8 KB SRAM, 4 KB EEPROM. Wer mehr als 64 KB
-  Programmdaten im Flash ablegt, liest sie mit den „far“-Funktionen
-  (`pgm_read_byte_far`), wie am Board. Liegen die Pin-Tabellen des Arduino-Cores
-  durch große Datenmengen oberhalb von 64 KB, findet der Core sie nicht mehr;
-  das passiert am echten Mega ebenso.
-- Die frühere Simulation auf dem Server (Legacy) gibt es nur für den Uno.
-- Beispiele, die für den Uno geschrieben sind, laufen auf dem Mega, solange sie
-  keine Pinnummer über 13 voraussetzen (`A0` bis `A5` heißen dort anders
-  nummeriert, siehe oben).
+- The pin numbers are those of the board: `A0` is pin 54, `A15` is pin 69. A
+  sketch that prints the pin number of an analog input shows 54 to 69 here
+  instead of 14 to 19.
+- The Mega has four serial interfaces. The Serial Monitor shows one of them; at
+  the top you choose **Serial**, **Serial1**, **Serial2** or **Serial3**.
+  The input field sends to the interface shown, “Clear” clears it. The plotter
+  always shows `Serial`. System lines such as “Simulation stopped” appear in
+  every interface.
+- The external interrupts `INT0` to `INT5` (pins 21, 20, 19, 18, 2, 3) and the
+  pin-change interrupts exist; `attachInterrupt()` works as on the board.
+- Memory: 256 KB flash, 8 KB SRAM, 4 KB EEPROM. If you store more than 64 KB of
+  program data in flash, read it with the “far” functions
+  (`pgm_read_byte_far`), as on the board. If large amounts of data push the
+  Arduino core's pin tables above 64 KB, the core can no longer find them; this
+  happens on a real Mega as well.
+- The former simulation on the server (Legacy) exists only for the Uno.
+- Examples written for the Uno run on the Mega as long as they do not assume a
+  pin number above 13 (`A0` to `A5` are numbered differently there, see above).
 
-Beim **ATtiny85** gilt (Arduino-Core ATTinyCore 1.5.2, 8 MHz intern):
+On the **ATtiny85** (Arduino core ATTinyCore 1.5.2, 8 MHz internal):
 
-- Die Pins 0 bis 5 sind PB0 bis PB5. `A1` ist ein zweiter Name für Pin 2, `A2`
-  für Pin 4, `A3` für Pin 3, `A0` für Pin 5; `analogRead(1)` liest wie
-  `analogRead(A1)`. Auf dem Board heißt der Pin deshalb „2 (A1)“. `LED_BUILTIN`
-  ist Pin 1.
-- PB5 ist der RESET-Pin und als Ein- oder Ausgang nicht nutzbar; UnoSim warnt,
-  wenn der Sketch ihn digital verwendet. `analogRead(A0)` funktioniert.
-- Es gibt keine serielle Schnittstelle in Hardware. `Serial` sendet in Software
-  auf Pin 0 (TX) und empfängt über den Analogkomparator auf Pin 1 (RX), mit
-  einem Format von 8N1. Daraus folgen Grenzen des Boards, die UnoSim nachbildet:
-  - **Halbduplex:** Während der Sketch sendet, empfängt er nichts. Lies
-    Eingaben zuerst (`Serial.parseInt()`) und antworte danach; ein Sketch, der
-    ständig ausgibt, verliert Eingaben.
-  - Wer Pin 0 oder Pin 1 anders benutzt (auch für `analogWrite`), stört
-    `Serial`; UnoSim warnt dann.
-  - Die Baudrate steht in keinem Register. UnoSim erkennt sie an der Ausgabe;
-    bis dahin gilt der Wert aus `Serial.begin()`. Verwende 9600: Bei 115200 Baud
-    ist die Ausgabe oft unlesbar.
-- Speicher: 8 KB Flash, 512 Byte SRAM, 512 Byte EEPROM.
-- Die Legacy-Simulation gibt es nicht; `Serial1` bis `Serial3` auch nicht.
+- Pins 0 to 5 are PB0 to PB5. `A1` is a second name for pin 2, `A2`
+  for pin 4, `A3` for pin 3, `A0` for pin 5; `analogRead(1)` reads like
+  `analogRead(A1)`. On the board the pin is therefore labeled “2 (A1)”.
+  `LED_BUILTIN` is pin 1.
+- PB5 is the RESET pin and cannot be used as an input or output; UnoSim warns
+  when the sketch uses it digitally. `analogRead(A0)` works.
+- There is no hardware serial interface. `Serial` transmits in software
+  on pin 0 (TX) and receives through the analog comparator on pin 1 (RX), in
+  8N1 format. This results in limits of the board that UnoSim reproduces:
+  - **Half duplex:** While the sketch is transmitting, it receives nothing. Read
+    input first (`Serial.parseInt()`) and respond afterwards; a sketch that
+    outputs continuously loses input.
+  - Anyone who uses pin 0 or pin 1 differently (also for `analogWrite`) disturbs
+    `Serial`; UnoSim then warns.
+  - The baud rate is in no register. UnoSim detects it from the output;
+    until then the value from `Serial.begin()` applies. Use 9600: at 115200 baud
+    the output is often unreadable.
+- Memory: 8 KB flash, 512 bytes SRAM, 512 bytes EEPROM.
+- There is no Legacy simulation; neither are `Serial1` to `Serial3`.
 
-## Der Tutor
+## The Tutor
 
-Der Tutor stellt Lernfragen zu deinem aktuellen Sketch und gibt Rückmeldung auf
-deine Antworten. Er schreibt keine fertige Lösung.
+The Tutor asks learning questions about your current sketch and gives feedback
+on your answers. It does not write a finished solution.
 
-### Tutor einschalten
+### Turning the Tutor On
 
-Der Tutor ist Teil des neuen Arbeitsbereichs, der noch als experimentell gilt:
+The Tutor is part of the new workspace, which is still considered experimental:
 
-1. **File → Settings** öffnen.
-2. Unter **Workspace & Interaction** die Option
-   **Experimental Workspace Layout** einschalten.
+1. Open **File → Settings**.
+2. Under **Workspace & Interaction**, turn on
+   **Experimental Workspace Layout**.
 
-Code, Simulation und Tutor erscheinen dann als eigene Spalten, die du einzeln
-ein- und ausblenden kannst.
+Code, simulation and Tutor then appear as separate columns that you can show and
+hide individually.
 
-### API-Key eintragen
+### Entering the API Key
 
-Der Tutor nutzt ein Sprachmodell über KI:connect.nrw und braucht dafür deinen
-**persönlichen KI:connect-API-Key**. Den Key bekommst du über deine Schule oder
-Hochschule. Ein anderer Anbieter oder ein anderer Zugang ist derzeit nicht
-möglich; ohne KI:connect-Key steht der Tutor nicht zur Verfügung. Für Fragen,
-Rückmeldungen und Hilfen wird dein aktueller Sketch an KI:connect.nrw
-übertragen. Die
-Unterstützung weiterer Anbieter ist in
-[Issue #243](https://github.com/MoDevIO/UnoSim/issues/243) geplant.
+The Tutor uses a language model through KI:connect.nrw and needs your
+**personal KI:connect API key** for it. You get the key through your school or
+university. Another provider or another access route is currently not possible;
+without a KI:connect key the Tutor is not available. For questions,
+feedback and help, your current sketch is transmitted to KI:connect.nrw.
+Support for further providers is planned in
+[issue #243](https://github.com/MoDevIO/UnoSim/issues/243).
 
-1. In der Tutor-Spalte (Absolventenhut-Symbol) auf **Tutor einrichten** klicken.
-   Später erreichst du dieselbe Ansicht über das Menü **⋯ → Einstellungen**.
-2. Den Key unter **API-Key** eintragen. Unter **Modell** kannst du ein Modell
-   wählen; **Automatisch** ist die Voreinstellung und nimmt nur ein Modell, das
-   der Betreiber dafür freigegeben hat. Ist keines verfügbar, meldet der Tutor
-   das und bietet **Modell wählen** an. Darunter steht nach der ersten Antwort,
-   welches Modell zuletzt geantwortet hat und ob **Automatisch** es gewählt hat.
-3. Optional die **Startschwierigkeit** setzen: 1 ist sehr leicht, 100 sehr schwer.
-   Der Tutor passt die Schwierigkeit danach selbst an; den aktuellen Wert zeigen
-   ebenfalls die Einstellungen.
-4. Mit **Übernehmen** zurück zum Tutor.
+1. In the Tutor column (graduation cap icon), click **Set up Tutor**.
+   Later you reach the same view through the menu **⋯ → Settings**.
+2. Enter the key under **API key**. Under **Model** you can choose a model;
+   **Automatic** is the default and uses only a model that the operator has
+   approved for it. If none is available, the Tutor reports this and offers
+   **Choose model**. Below it, after the first answer, it shows which model
+   answered last and whether **Automatic** chose it.
+3. Optionally set the **Starting difficulty**: 1 is very easy, 100 very hard.
+   The Tutor then adjusts the difficulty itself; the settings also show the
+   current value.
+4. Use **Apply** to return to the Tutor.
 
-Der Key bleibt nur in diesem Browser-Tab im Arbeitsspeicher. Nach einem
-Neuladen der Seite musst du ihn erneut eintragen. UnoSim speichert ihn nicht;
-mit **Key löschen** entfernst du ihn sofort.
+The key stays in memory in this browser tab only. After reloading the page you
+must enter it again. UnoSim does not store it; with **Clear key** you remove it
+immediately.
 
-### Mit dem Tutor arbeiten
+### Working with the Tutor
 
-1. Mit **Frage starten** eine Lernfrage anfordern. Der Tutor zeigt immer nur
-   die aktuelle Frage.
-2. Die Antwort direkt darunter in das Feld **Antwort oder Rückfrage …** schreiben
-   und mit **Senden** (oder Enter) abschicken.
-3. Die Rückmeldung erscheint unter der Frage, bei einer bewerteten Antwort mit
-   ihrer Verständnisbewertung (1–5 Sterne) direkt daneben. Ist die Frage damit
-   beantwortet, bleibt sie mit deiner Antwort und der Rückmeldung stehen, bis du
-   **Weiter zur nächsten Frage** wählst. Die Spalte zeigt dann den Anfang deiner
-   Antwort und der Rückmeldung mit den Sternen; Weiter steht als Leiste am
-   unteren Rand, hat den Fokus, und Enter genügt. Weiter schickt nichts ab und
-   zählt nichts. Ist die Antwort noch nicht ausreichend, bleibt dieselbe Frage
-   offen, und du kannst direkt weiter antworten, auch wenn du inzwischen den
-   Code geändert hast.
+1. Request a learning question with **Start question**. The Tutor always shows
+   only the current question.
+2. Write your answer directly below in the field **Answer or follow-up question …**
+   and send it with **Send** (or Enter).
+3. The feedback appears below the question; for a rated answer, its
+   understanding rating (1–5 stars) appears right next to it. Once the question
+   is thereby answered, it stays with your answer and the feedback until you
+   choose **Continue to next question**. The column then shows the beginning of
+   your answer and of the feedback with the stars; Continue appears as a bar at
+   the bottom edge, has focus, and Enter is enough. Continue sends nothing and
+   counts nothing. If the answer is not yet sufficient, the same question stays
+   open, and you can keep answering directly, even if you have changed the code
+   in the meantime.
 
-Das Fragezeichen-Symbol neben dem Antwortfeld öffnet die **Hilfe zur aktuellen
-Frage**. Das Öffnen selbst schickt nichts ab und zählt nichts. Keine Hilfe wird
-bewertet, keine zählt als Verständnisnachweis:
+The question mark icon next to the answer field opens the **Help with the current
+question**. Opening it sends nothing and counts nothing. No help is rated, and
+none counts as proof of understanding:
 
-- **Frage erklären**: Der Tutor erklärt, was gefragt ist, ohne die Antwort zu
-  nennen. Du kannst auch einfach eine Rückfrage wie „Was ist mit dem ersten
-  Durchlauf gemeint?“ eintippen.
-- **Hinweis geben**: ein kurzer inhaltlicher Hinweis. „Ich weiß nicht“ im
-  Antwortfeld bekommt ebenfalls einen Hinweis und zählt nicht als Antwort.
-- **Frage überspringen**: erscheint nach zwei Erklärungen der Frage; der Tutor
-  stellt dann eine andere Frage.
-- **Musterantwort ansehen**: erscheint nach drei eigenen Antworten auf dieselbe
-  Frage, aber nur, wenn die Lehrkraft eine geprüfte Musterantwort hinterlegt hat
-  und dein Programm noch genau das geprüfte ist: Nur der Anfangswert, den die
-  Frage selbst nennt (etwa `a = 200`), darf abweichen. Schon eine umformatierte
-  Zeile oder ein anderes Board zählt als Änderung.
+- **Explain question**: The Tutor explains what is being asked without
+  revealing the answer. You can also simply type a follow-up question such as
+  “What is meant by the first pass?”.
+- **Give hint**: a short hint about the content. “I don't know” in the answer
+  field also gets a hint and does not count as an answer.
+- **Skip question**: appears after two explanations of the question; the Tutor
+  then asks a different question.
+- **Show model answer**: appears after three answers of your own to the same
+  question, but only if the teacher has provided a reviewed model answer
+  and your program is still exactly the reviewed one: only the initial value that
+  the question itself names (such as `a = 200`) may differ. Even a reformatted
+  line or a different board counts as a change.
 
-Wird eine dieser Hilfen gerade freigeschaltet, weist ein kurzer Satz unter der
-Rückmeldung darauf hin. Unter **Wann gibt es weitere Hilfen?** steht, wie viele
-Antworten bzw. Erklärungen bis zur Freigabe noch fehlen und ob eine geprüfte
-Musterantwort vorliegt. Änderst du den Code, zählt die Frage von vorn.
+When one of these helps is just being unlocked, a short sentence below the
+feedback points it out. Under **When is more help available?** it says how many
+answers or explanations are still missing until it is unlocked and whether a
+reviewed model answer exists. If you change the code, the question counts from
+the start.
 
-Schlägt eine Anfrage fehl, bleibt dein Entwurf erhalten, und der Tutor bietet
-die passende Aktion an, etwa **Erneut versuchen** oder **Modell wählen**.
-**Erneut versuchen** schickt genau die fehlgeschlagene Anfrage noch einmal, mit
-demselben Code und derselben Antwort. Hast du seitdem Code oder Antwort
-geändert, entfällt diese Aktion; **Senden** schickt dann deine aktuelle Fassung.
+If a request fails, your draft is kept, and the Tutor offers the matching action,
+such as **Try again** or **Choose model**.
+**Try again** resends exactly the failed request, with the same code and the
+same answer. If you have changed code or answer since, this action is omitted;
+**Send** then sends your current version.
 
-**Verlauf** im Kopf der Tutor-Spalte zeigt frühere Fragen, deine Antworten, die
-Rückmeldungen mit ihren Sternen und den Durchschnitt. Erklärungen, Hinweise,
-übersprungene Fragen und Antworten nach der Musterantwort bleiben ohne Sterne.
-**Zurück zur Frage** führt zum aktuellen Schritt; dein Entwurf bleibt erhalten.
-**⋯ → Neue Lernrunde starten** beendet die aktuelle Frage, setzt Verlauf und
-Lernstand zurück und stellt eine erste neue Frage. Wenn du ein Beispiel oder
-eigene Dateien lädst, beginnt der Tutor ebenfalls neu; API-Key und Modell
-bleiben erhalten.
+**History** at the top of the Tutor column shows earlier questions, your answers,
+the feedback with its stars and the average. Explanations, hints, skipped
+questions and answers after the model answer remain without stars.
+**Back to question** leads to the current step; your draft is kept.
+**⋯ → Start new learning round** ends the current question, resets history and
+learning state and asks a first new question. When you load an example or your
+own files, the Tutor also starts over; API key and model are kept.
 
-Stammt dein Sketch aus einer Beispielsammlung mit Tutor-Inhalten, stellt der
-Tutor zuerst die Fragen der Lehrkraft. Im **Verlauf** steht, wer gerade fragt
-und wie viele Bereiche du verstanden hast:
+If your sketch comes from an example collection with Tutor content, the Tutor
+first asks the teacher's questions. The **History** shows who is currently asking
+and how many areas you have understood:
 
-- **Fokus der Lehrkraft**: Die Fragen der Lehrkraft laufen. Bei einer schwachen
-  Antwort bekommst du einen Hinweis, und die Frage bleibt offen.
-- **Fokus der Lehrkraft abgeschlossen**: Alle Bereiche sind verstanden, der
-  freie Tutor macht weiter.
-- **Fragen der Lehrkraft ausgeschöpft**: Die Fragen sind gestellt, aber nicht
-  jeder Bereich ist verstanden. Die offenen Bereiche werden genannt, und der
-  freie Tutor arbeitet weiter daran.
-- **Fokus der Lehrkraft pausiert**: Dein Sketch enthält den Code des Beispiels
-  nicht mehr. Der freie Tutor fragt dann zu deinem aktuellen Code.
+- **Teacher's focus**: The teacher's questions are in progress. If an answer is
+  weak, you get a hint, and the question stays open.
+- **Teacher's focus completed**: All areas are understood, and the
+  free Tutor continues.
+- **Teacher's questions used up**: The questions have been asked, but not every
+  area is understood. The open areas are named, and the free Tutor keeps working
+  on them.
+- **Teacher's focus paused**: Your sketch no longer contains the code of the
+  example. The free Tutor then asks about your current code.
 
-Experimentieren ist erwünscht: Eine Lehrkraftfrage entfällt nur, wenn der Code,
-nach dem sie fragt, nicht mehr im Sketch steht. Die Lehrkraftfragen sind fest.
-Die Schwierigkeit wirkt daher auf Rückmeldungen und auf die Fragen des freien
-Tutors.
+Experimenting is welcome: a teacher question is dropped only when the code it
+asks about is no longer in the sketch. The teacher's questions are fixed.
+The difficulty therefore affects feedback and the free Tutor's questions.
 
-Ohne Tutor-Inhalte – und auch, wenn GitHub gerade nicht erreichbar ist – arbeitet
-er als freier Tutor direkt mit deinem Sketch.
+Without Tutor content – and also when GitHub is currently unreachable – it
+works as a free Tutor directly with your sketch.
 
-### Fragen nach Aspekten des Sketches
+### Questions About Aspects of the Sketch
 
-In den **Einstellungen** des Tutors ist **Nach Aspekten des Sketches fragen**
-eingeschaltet. Der Tutor erkennt dann im Sketch Aspekte wie Variablen,
-Verzweigungen, Schleifen oder Funktionen und fragt gezielt danach. Findet er
-mehrere, kannst du über der Frage wählen, welchen Aspekt du vertiefen willst.
-Ausgeschaltet fragt der Tutor nach den Themen der Kursinhalte. Die Einstellung
-bleibt lokal gespeichert und gilt ab der nächsten Frage. Ohne Aspektdateien in
-den Kursinhalten ändert sie nichts.
+In the Tutor's **Settings**, **Ask by aspects of the sketch** is turned on. The
+Tutor then recognizes aspects in the sketch such as variables, branches, loops
+or functions and asks about them specifically. If it finds several, you can
+choose above the question which aspect you want to deepen.
+When turned off, the Tutor asks about the topics of the course content. The
+setting is stored locally and applies from the next question. Without aspect
+files in the course content, it changes nothing.
 
-### Grafiken zu Tutorfragen
+### Graphics for Tutor Questions
 
-Der Tutor entscheidet selbst, ob eine Grafik eine Frage verständlicher macht.
-Die Grafik gehört zur endgültigen Frage. Eine Folgegrafik erscheint zusammen mit
-der Folgefrage erst nach **Weiter**.
+The Tutor decides itself whether a graphic makes a question easier to
+understand. The graphic belongs to the final question. A follow-up graphic
+appears together with the follow-up question only after **Continue**.
 
-Bei einem Server mit klassischem UML-Profil werden Aktivitäts-, Klassen- oder
-Sequenzdiagramme verwendet. Aktionen, Klassen und Aufrufe müssen zum gesendeten
-Code passen. Die Grafik steht auf hellem Grund in ihrer natürlichen Größe;
-**UML-Grafik vergrößern** öffnet eine Ansicht mit Zoom und Scrollen. Mit Escape
-schließt du sie. Themewechsel und Vergrößern erzeugen keine neue Modellanfrage.
-Ältere Server behalten ihr bisheriges Mermaid-Format.
+On a server with the classic UML profile, activity, class or sequence diagrams
+are used. Actions, classes and calls must match the code that was sent. The
+graphic appears on a light background at its natural size;
+**Enlarge UML graphic** opens a view with zoom and scrolling. You close it with
+Escape. Switching the theme and enlarging do not create a new model request.
+Older servers keep their previous Mermaid format.
 
-Viele Fragen kommen ohne Grafik aus, etwa wenn eine Grafik nicht hilft, die
-Antwort verraten würde oder sich nicht eindeutig aus dem Code belegen lässt. Die
-Frage steht dann ohne Hinweis allein; den Grund zeigt der Debug-Mitschnitt. Die
-Codeprüfung unterstützt bewusst nur eindeutige Ausschnitte und keine vollständige
-C++-Semantik. Eine technisch akzeptierte Grafik ist deshalb weiter fachlich zu
-beurteilen. Lehnt der lokale Renderer eine bereits gelieferte Grafik ab, steht
-dort **Grafik konnte nicht dargestellt werden.**
+Many questions do without a graphic, for example when a graphic does not help,
+would give away the answer, or cannot be unambiguously derived from the code. The
+question then appears alone without a notice; the reason is shown by the debug
+recording. The code check deliberately supports only unambiguous excerpts and not
+full C++ semantics. A technically accepted graphic must therefore still be
+assessed for its content. If the local renderer rejects a graphic that has already
+been delivered, **The graphic could not be displayed.** appears there.
 
-### Tutor-Diagnose im Debug-Tab
+### Tutor Diagnostics in the Debug Tab
 
-Im Debug-Modus zeigt der Ausgabebereich unter **Debug** auch Tutor-Ereignisse.
-Die Kategorie **Tutor**, die Suche nach Anfrage-ID und die Filter für Schritt,
-Ergebnis und Grund helfen beim Nachvollziehen eines Testlaufs. **Details** öffnet
-die geprüften Metadaten; **Copy debug messages** kopiert alle zum Filter passenden
-gepufferten Einträge. Der angezeigte Umfang kann kleiner sein als der Kopierumfang.
+In debug mode, the output area under **Debug** also shows Tutor events.
+The category **Tutor**, the search by request ID and the filters for step,
+result and reason help to trace a test run. **Details** opens
+the verified metadata; **Copy debug messages** copies all buffered entries that
+match the filter. The scope displayed can be smaller than the scope copied.
 
-Die Meldungen unterscheiden unter anderem eine nicht gelieferte Grafik, eine
-Ablehnung, das Zurückhalten bis **Weiter** und die tatsächliche SVG-Darstellung.
-Für serverseitige Schritte muss der Betreiber die Tutor-Diagnose zusätzlich
-freigeben; andernfalls ist die Spur als unvollständig gekennzeichnet. Zugangsdaten,
-Dialogtexte, Sketches und Grafikquelltext werden nicht in diese Meldungen übernommen.
-Die Einträge bleiben im Arbeitsspeicher. Compile/Upload erhält Tutor-Einträge;
-**Clear debug messages** und ein Neuladen entfernen sie.
+The messages distinguish, among other things, a graphic that was not delivered, a
+rejection, withholding until **Continue** and the actual SVG rendering.
+For server-side steps the operator must additionally enable Tutor diagnostics;
+otherwise the trace is marked as incomplete. Credentials,
+dialog texts, sketches and graphic source text are not carried into these messages.
+The entries stay in memory. Compile/Upload keeps Tutor entries;
+**Clear debug messages** and a reload remove them.
 
-#### Tutor-Testlauf zur Prüfung kopieren
+#### Copying a Tutor Test Run for Review
 
-In der Kategorie **Tutor** zeigt der Debug-Tab zusätzlich den **Tutor review**:
-einen Mitschnitt deines Testlaufs mit gestellten Fragen, deinen Antworten,
-Feedback, Bewertungen und dem jeweils gesendeten Sketch einschließlich Headern
-und Board. Die Übersicht nennt Schritte, Kontextstände, Modelle, Grafiken und ob
-der Mitschnitt vollständig ist; jeder Schritt lässt sich als Text aufklappen.
+In the **Tutor** category, the Debug tab additionally shows the **Tutor review**:
+a recording of your test run with the questions asked, your answers,
+feedback, ratings and the sketch sent each time, including headers
+and board. The overview names steps, context states, models, graphics and whether
+the recording is complete; each step can be expanded as text.
 
-**Copy Tutor review** kopiert den gewählten Mitschnitt mit einem Klick vollständig,
-unabhängig von Filtern und vom Meldungspuffer. Daneben steht die Größe. Der Text
-beginnt mit einem lesbaren Protokoll, danach folgen Code, Legende und ein
-JSON-Teil; das [Exportformat](tutor-review-format.md) beschreibt ihn und enthält
-eine Prüfcheckliste. **Start new Tutor review** beginnt einen neuen Mitschnitt.
+**Copy Tutor review** copies the selected recording completely with one click,
+independent of filters and of the message buffer. The size is shown next to it.
+The text begins with a readable log, followed by code, legend and a
+JSON part; the [export format](tutor-review-format.md) describes it and contains
+a review checklist. **Start new Tutor review** begins a new recording.
 
-Der Mitschnitt enthält Gesprächsinhalte und Code. Er bleibt nur im Speicher
-dieses Browser-Tabs, bis du **Clear debug messages** wählst oder neu lädst; mit
-dem Kopieren gibst du ihn bewusst weiter. Dein API-Key wird vor dem Speichern
-auch aus Texten entfernt. Debug-Modus aus beendet die Aufnahme; erneutes
-Einschalten beginnt einen neuen Mitschnitt.
+The recording contains conversation content and code. It stays only in the memory
+of this browser tab until you choose **Clear debug messages** or reload; by
+copying it you deliberately pass it on. Your API key is also removed from texts
+before storing. Turning debug mode off ends the recording; turning it on again
+begins a new recording.
 
-## Einstellungen
+## Settings
 
-Unter **File → Settings** findest du außerdem:
+Under **File → Settings** you also find:
 
-- **UI Font Size**: Schriftgröße von Oberfläche und Editor (S bis XXL),
-- **Arduino Color**: Farbe des Boards,
-- **Pin Monitor**: Pin-Übersicht über dem Board,
-- **Toast Duration**: Anzeigedauer von Hinweisen.
+- **UI Font Size**: font size of interface and editor (S to XXL),
+- **Arduino Color**: color of the board,
+- **Pin Monitor**: pin overview above the board,
+- **Toast Duration**: display duration of notices.
 
-## Grenzen der Simulation
+## Limits of the Simulation
 
-UnoSim prüft jeden Sketch zuerst mit dem echten Arduino-Compiler für das
-gewählte Board (Standard: Uno). Was hier kompiliert, kompiliert also auch auf der
-Hardware. Danach läuft das fertige Programm in der **Emulation**: ein Nachbau
-des Mikrocontrollers (ATmega328P, beim Mega 2560 der ATmega2560, beim ATtiny85 der ATtiny85) im Browser,
-der den Maschinencode des Sketches ausführt, nicht ein Programm für den
-UnoSim-Server. Datentypen, Überläufe, `millis()` und `delay()` verhalten sich
-deshalb wie auf dem gewählten Board. Wer die frühere Art der Simulation braucht, wählt
-unter **File → Settings → Simulation engine** „Legacy“ (siehe unten). Das gibt es nur für den Uno; bei Nano, Mega 2560 und ATtiny85 ist die Einstellung sichtbar, aber fest auf „Emulation“ gesetzt und nennt den Grund.
+UnoSim first checks every sketch with the real Arduino compiler for the
+selected board (default: Uno). What compiles here therefore also compiles on the
+hardware. The finished program then runs in the **emulation**: a replica of the
+microcontroller (ATmega328P, on the Mega 2560 the ATmega2560, on the ATtiny85 the ATtiny85) in the browser,
+which executes the machine code of the sketch, not a program for the
+UnoSim server. Data types, overflows, `millis()` and `delay()` therefore behave
+as on the selected board. If you need the former kind of simulation, choose
+“Legacy” under **File → Settings → Simulation engine** (see below). This exists only for the Uno; for Nano, Mega 2560 and ATtiny85 the setting is visible but fixed to “Emulation” and states the reason.
 
-Die Emulation ist ein Modell. Sie weicht in diesen Punkten vom echten Board ab:
+The emulation is a model. It deviates from the real board in these points:
 
-| Thema | Modell in UnoSim |
+| Topic | Model in UnoSim |
 |---|---|
-| Offener Eingang (`INPUT`, nicht gesetzt) | liest LOW; am echten Board ist der Pegel undefiniert |
-| `INPUT_PULLUP` | liest HIGH, bis du den Pin auf LOW setzt |
-| Pegel, den du am Board setzt | gilt, bis der Sketch den Pin auf `OUTPUT` schaltet |
-| Analoger Eingang | Der Regler ist eine Spannung von 0 bis 5 V in 1024 Stufen; mit der Standardreferenz liefert `analogRead()` genau den Reglerwert. Am Pin `AREF` (`EXTERNAL`) liegen 5 V, weil dort am Board nichts angeschlossen ist |
-| PWM | UnoSim zeigt das Tastverhältnis (0 bis 255), keine Signalform |
-| Serial | Der Empfangspuffer hat 64 Byte wie am Uno (beim Mega je Schnittstelle, beim ATtiny85 32 Byte wie im Core); was der Sketch nicht abholt, geht verloren. Text, den du **vor** `Serial.begin()` sendest, geht verloren wie am echten Board; UnoSim meldet das im Serial Monitor mit einer eigenen Zeile. Gesendeter Text endet mit dem Zeilenende (Code 10), wie in der Arduino IDE mit „New Line“ |
-| Zeit | exakt in simulierter Zeit. Ist dein Gerät zu langsam, laufen Uhr und Simulation langsamer als die Wanduhr; die Kopfzeile zeigt dann einen Echtzeitfaktor unter 1. Der Timeout zählt Wanduhrzeit: Bei Faktor 0,5 endet ein 30-Sekunden-Lauf nach etwa 15 simulierten Sekunden |
-| Pause | hält auch `millis()` an |
-| Überlauf mit `int` und `long` | In C++ ist der Überlauf vorzeichenbehafteter Typen undefiniert. UnoSim zeigt, was der Code mit dem Compiler des Uno auf dem Board tut, z. B. `32767 + 1` ergibt −32768. Das ist keine allgemeine C++-Garantie: Mit Optimierung kann derselbe Quelltext anders laufen, auf dem echten Uno genauso |
-| EEPROM | bleibt im Browser-Tab je Board erhalten, solange du die Seite nicht neu lädst; ein neuer Tab beginnt gelöscht |
-| I²C, SPI, USI | Die Hardware-Pinbelegung steht in Pin Infos; die Busperipherien und angeschlossene Geräte werden derzeit nicht simuliert |
-| Speicher | Größen und Adressen wie am Board (2 KB SRAM, beim Mega 8 KB, beim ATtiny85 512 Byte). UnoSim meldet nur wenige Fälle, etwa einen Stack, der in die globalen Variablen oder den Heap hineinwächst, wenn die Prüfung ihn erfasst; ein Schreibzugriff über eine Arraygrenze fällt wie am echten Board nicht auf und zeigt sich nur in seinen Folgen |
-| `random()` | Die Zahlenfolge ist die des Uno (`randomSeed` und Startwert wie am Board) |
+| Open input (`INPUT`, not set) | reads LOW; on the real board the level is undefined |
+| `INPUT_PULLUP` | reads HIGH until you set the pin to LOW |
+| Level you set on the board | applies until the sketch switches the pin to `OUTPUT` |
+| Analog input | The slider is a voltage from 0 to 5 V in 1024 steps; with the default reference, `analogRead()` returns exactly the slider value. At pin `AREF` (`EXTERNAL`) there are 5 V, because nothing is connected there on the board |
+| PWM | UnoSim shows the duty cycle (0 to 255), not a waveform |
+| Serial | The receive buffer has 64 bytes as on the Uno (on the Mega per interface, on the ATtiny85 32 bytes as in the core); what the sketch does not pick up is lost. Text you send **before** `Serial.begin()` is lost as on the real board; UnoSim reports this in the Serial Monitor with a line of its own. Sent text ends with the line ending (code 10), as in the Arduino IDE with “New Line” |
+| Time | exact in simulated time. If your device is too slow, clock and simulation run slower than the wall clock; the header then shows a real-time factor below 1. The timeout counts wall-clock time: at factor 0.5, a 30-second run ends after about 15 simulated seconds |
+| Pause | also stops `millis()` |
+| Overflow with `int` and `long` | In C++, overflow of signed types is undefined. UnoSim shows what the code does with the Uno's compiler on the board, e.g. `32767 + 1` gives −32768. This is not a general C++ guarantee: with optimization the same source text can behave differently, on a real Uno just the same |
+| EEPROM | is kept in the browser tab per board as long as you do not reload the page; a new tab starts cleared |
+| I²C, SPI, USI | The hardware pin assignment is in Pin Infos; the bus peripherals and connected devices are currently not simulated |
+| Memory | Sizes and addresses as on the board (2 KB SRAM, on the Mega 8 KB, on the ATtiny85 512 bytes). UnoSim reports only a few cases, such as a stack growing into the global variables or the heap, when the check catches it; a write across an array boundary goes unnoticed as on the real board and shows only in its consequences |
+| `random()` | The number sequence is that of the Uno (`randomSeed` and start value as on the board) |
 
-Was das für deine Programme bedeutet:
+What this means for your programs:
 
-- Programme, die von Wertebereichen oder Rechenzeit abhängen, verhalten sich in
-  der Emulation wie auf dem Uno. Prüfe sie bei Timing auf dem Mikrosekundenbereich
-  trotzdem auf einem echten Board: Die Zeit stimmt in der Emulation, aber
-  Bauteile, Leitungen und Störungen gibt es nicht.
-- Unverbundene Eingänge zeigen im Board eine zufällige Spannung; in UnoSim
-  liest ein offener Eingang immer LOW. Schalte Eingänge mit `INPUT_PULLUP`
-  oder einem Widerstand, damit sich dein Programm auf dem Board gleich verhält.
-- Die Emulation läuft im Browser. Reißt die Verbindung zum Server ab, läuft ein
-  gestarteter Lauf weiter; Kompilieren, Beispiele und der Tutor brauchen den
-  Server.
+- Programs that depend on value ranges or computing time behave in the
+  emulation as on the Uno. Still check them on a real board when timing is in the
+  microsecond range: the time is right in the emulation, but
+  components, wiring and interference do not exist.
+- Unconnected inputs show a random voltage on the board; in UnoSim
+  an open input always reads LOW. Wire inputs with `INPUT_PULLUP`
+  or a resistor so that your program behaves the same on the board.
+- The emulation runs in the browser. If the connection to the server drops, a
+  started run continues; compiling, examples and the Tutor need the
+  server.
 
-Gesendeter Text im Serial Monitor endet mit dem Zeilenende, das du dort wählst:
-„Newline“ (Code 10, Voreinstellung), „Carriage return“ (Code 13), „Both NL & CR“
-(13 und 10) oder „No line ending“.
+Text sent in the Serial Monitor ends with the line ending you choose there:
+“Newline” (code 10, default), “Carriage return” (code 13), “Both NL & CR”
+(13 and 10) or “No line ending”.
 
-### Legacy: Simulation auf dem Server
+### Legacy: Simulation on the Server
 
-Wählst du „Legacy“ oder bietet der Server die Emulation nicht an, läuft der
-Sketch als Programm für den UnoSim-Server. Dann gelten die früheren
-Abweichungen:
+If you choose “Legacy” or the server does not offer the emulation, the
+sketch runs as a program for the UnoSim server. The earlier
+deviations then apply:
 
-| Thema | Arduino Uno | UnoSim (Legacy) |
+| Topic | Arduino Uno | UnoSim (Legacy) |
 |---|---|---|
-| Größe von `int` und `unsigned int` | 16 Bit: `int` reicht von −32768 bis 32767 | 32 Bit: `32767 + 1` ergibt 32768 statt −32768 |
-| Größe von `long` | 32 Bit | 64 Bit |
-| Größe von `double` | 32 Bit, gleich `float` | 64 Bit, rechnet genauer |
-| `sizeof` | z. B. `sizeof(int)` = 2 | zeigt die Größen des Servers, z. B. 4 |
-| `Serial.print` einer Kommazahl ohne Stellenangabe | `2.50` (immer 2 Nachkommastellen) | `2.5` |
-| `Serial.parseInt()` ohne Eingabe | wartet 1 Sekunde, liefert dann 0 | liefert sofort 0 |
-| Geschwindigkeit | 16 MHz | anders: Wie oft `loop()` pro Sekunde läuft, weicht ab. `millis()` und `delay()` stimmen. |
-| Arbeitsspeicher | 2 KB | praktisch unbegrenzt: Ein großes Array kann hier laufen und auf dem Uno abstürzen |
-| `random()` | feste Zahlenfolge des Uno | andere Zahlenfolge |
+| Size of `int` and `unsigned int` | 16 bits: `int` ranges from −32768 to 32767 | 32 bits: `32767 + 1` gives 32768 instead of −32768 |
+| Size of `long` | 32 bits | 64 bits |
+| Size of `double` | 32 bits, same as `float` | 64 bits, calculates more precisely |
+| `sizeof` | e.g. `sizeof(int)` = 2 | shows the sizes of the server, e.g. 4 |
+| `Serial.print` of a decimal number without a digit count | `2.50` (always 2 decimal places) | `2.5` |
+| `Serial.parseInt()` without input | waits 1 second, then returns 0 | returns 0 immediately |
+| Speed | 16 MHz | different: how often `loop()` runs per second deviates. `millis()` and `delay()` are correct. |
+| Memory | 2 KB | practically unlimited: a large array can run here and crash on the Uno |
+| `random()` | fixed number sequence of the Uno | different number sequence |
 
-Überläufe beobachtest du in Legacy zuverlässig nur mit `byte` (0 bis 255), und
-Kommazahlen gibst du mit Stellenzahl aus, z. B. `Serial.println(wert, 2)`.
+In Legacy you can observe overflows reliably only with `byte` (0 to 255), and
+you print decimal numbers with a digit count, e.g. `Serial.println(value, 2)`.
 
-## Wenn etwas nicht klappt
+## When Something Does Not Work
 
-| Meldung oder Verhalten | Ursache und Lösung |
+| Message or behavior | Cause and solution |
 |---|---|
-| **Server connection required** | Der Browser erreicht den UnoSim-Server nicht. Verbindung prüfen und die Seite neu laden. |
-| **Waiting for compile slot** oder **Waiting for simulation slot** | Viele Nutzer kompilieren oder simulieren gleichzeitig; UnoSim startet deinen Lauf, sobald ein Platz frei ist. |
-| **Enter your personal Tutor API key first.** | Es ist noch kein Key eingetragen, oder die Seite wurde neu geladen. |
-| **The Tutor access was rejected.** | Der Key ist ungültig oder abgelaufen. |
-| Fehler im Output Panel nach **Start** | Der Sketch kompiliert nicht. Die Zeilenangabe in der Meldung zeigt auf die Fehlerstelle. |
+| **Server connection required** | The browser cannot reach the UnoSim server. Check the connection and reload the page. |
+| **Waiting for compile slot** or **Waiting for simulation slot** | Many users are compiling or simulating at the same time; UnoSim starts your run as soon as a slot is free. |
+| **Enter your personal Tutor API key first.** | No key has been entered yet, or the page was reloaded. |
+| **The Tutor access was rejected.** | The key is invalid or expired. |
+| Error in the Output Panel after **Start** | The sketch does not compile. The line number in the message points to the error location. |

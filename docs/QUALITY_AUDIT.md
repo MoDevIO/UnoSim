@@ -286,7 +286,7 @@ Bericht nach 5.7.
 - Die UI ist Englisch. Nur der Tutor ist zweisprachig (DE/EN) über die
   Tutor-Strings.
 - Commits, PR-Texte und Code-Kommentare sind Englisch.
-- Doku in der Sprache der jeweiligen Datei (bis D-1 entschieden ist).
+- Doku ist Englisch, die SSOTs sind Deutsch (D-1); `docs/proposals/`, `evals/`, der Projektbericht und `QUALITY_AUDIT.md` sind ausgenommen.
 
 **Technische Hinweise:**
 - HTTP- und WebSocket-Tests, die einen Server starten, binden an `127.0.0.1`
@@ -1630,7 +1630,15 @@ setzt eine Session die zugehörige Aufgabe um.
   `ssot/` außer den ADRs. Englisch für README, CHANGELOG, CONTRIBUTING, ADRs,
   Paket-README, Code und Commits. Gemischte Dateien sofort angleichen (ADR
   0005, TESTING_STANDARDS), den Rest bei der nächsten inhaltlichen Änderung.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Die SSOTs in `ssot/` sind Deutsch, alles andere
+  ist Englisch (Abweichung von der Empfehlung: auch `docs/` ist Englisch).
+  Ausgenommen sind `docs/proposals/`, `evals/`, `docs/PROJEKTBERICHT*.md`
+  (wird später gelöscht) und dieses Arbeitsdokument. Umsetzung: die gelesenen
+  Dokumente in `docs/` (Installation, Benutzerhandbuch, Architektur,
+  Release-Runbook, OPEN_POINTS, README, Tutor-Format und -Matrix, ADR 0005)
+  ins Englische, die drei englischen SSOTs (CourseContent,
+  TutorQualityEvaluation, TutorQualityGates) ins Deutsche; alle übrigen
+  Dateien folgen der Regel bei der nächsten inhaltlichen Änderung.
 
 **D-2 · Entwurf des Sketches im Browser sichern.**
 - **Lage:** Nach einem Absturz oder einer neuen Version ist der Code weg

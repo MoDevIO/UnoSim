@@ -54,7 +54,10 @@ translate).
 
 The user interface is English. Only the Tutor is bilingual (German and English)
 through its string tables. Code comments, commit messages and pull request texts
-are English. Documentation keeps the language of its file.
+are English. Documentation is English as well, with one exception: the SSOTs
+in `ssot/` are German. Historical material is exempt and keeps its language:
+`docs/proposals/`, `evals/` and the German project report in `docs/`. A file
+is written in one language only.
 
 ## Pull requests
 

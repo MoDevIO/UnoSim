@@ -1,141 +1,139 @@
-# Docker-Installation und Betrieb
+# Docker Installation and Operation
 
-Docker ist das einzige unterstützte Deployment-Profil. Der UnoSim-Server läuft
-in einem Container und jede Simulation in einer kurzlebigen Docker-Sandbox.
-Der Backend-Port muss hinter einem vertrauenswürdigen Gateway liegen. Dieses
-Gateway ist verpflichtend; eine Anmeldung einzelner Personen davor ist eine
-Option. Es gibt keinen unterstützten produktiven Betrieb ohne Gateway und
-keinen host-nativen Simulations-Fallback.
+Docker is the only supported deployment profile. The UnoSim server runs in a
+container and every simulation runs in a short-lived Docker sandbox. The
+backend port must sit behind a trusted gateway. This gateway is mandatory;
+signing in individual users in front of it is optional. There is no supported
+production operation without a gateway and no host-native simulation fallback.
 
-## Voraussetzungen
+## Prerequisites
 
-- Linux-Docker-Host oder Docker Desktop
-- Docker Engine mit Compose Plugin
-- Reverse Proxy mit TLS und UnoSim-Gateway-Headern; Benutzeranmeldung ist
+- Linux Docker host or Docker Desktop
+- Docker Engine with the Compose plugin
+- Reverse proxy with TLS and the UnoSim gateway headers; user sign-in is
   optional
-- Sandbox-, Compile-Sandbox- und Server-Image aus demselben geprüften Source-Stand
+- Sandbox, compile sandbox and server images built from the same reviewed
+  source state
 
-## Images und Compose
+## Images and Compose
 
 ```bash
 docker build -f Dockerfile.sandbox -t unosim-sandbox:latest .
 docker build -f Dockerfile.compile-sandbox -t unosim-compile-sandbox:latest .
 docker build -t unosim-server:latest .
 
-# Einmalig vor dem ersten Start: Laufzeitverzeichnisse für den Container-User.
+# Once before the first start: runtime directories for the container user.
 sudo ./scripts/prepare-runtime-dirs.sh
 
 export DOCKER_GID="$(stat -c '%g' /var/run/docker.sock)"
-export UNOSIM_GATEWAY_SECRET="<mindestens-32-zufaellige-Zeichen>"
-export UNOSIM_TRUSTED_PROXY="<gateway-ip-oder-cidr>"
+export UNOSIM_GATEWAY_SECRET="<at-least-32-random-characters>"
+export UNOSIM_TRUSTED_PROXY="<gateway-ip-or-cidr>"
 export UNOSIM_ALLOWED_WS_ORIGINS="https://classroom.example.edu"
 
 docker compose up --build
 ```
 
-Der Backend-Container läuft als unprivilegierter Benutzer `node` (UID/GID
-1000), nicht als Benutzer des Hosts. Die drei eingebundenen Verzeichnisse
-`server/arduino-cache`, `temp` und `storage` müssen ihm gehören.
-`scripts/prepare-runtime-dirs.sh` legt sie an und übergibt sie an UID/GID 1000
-(Modus `0750`, kein `chmod 777`, Backend nicht als root). Ohne diesen Schritt
-legt Docker fehlende Verzeichnisse als `root:root` an, und jeder Compile endet
-mit `EACCES` und `POST /api/compile 500`. Das Skript ist idempotent, repariert
-auch bereits root-eigene Inhalte und verlangt `sudo`; der Ubuntu/VBox-Installer
-ruft es selbst auf. Die UID des Host-Benutzers spielt keine Rolle.
+The backend container runs as the unprivileged user `node` (UID/GID 1000), not
+as a host user. The three mounted directories `server/arduino-cache`, `temp`
+and `storage` must be owned by it. `scripts/prepare-runtime-dirs.sh` creates
+them and hands them over to UID/GID 1000 (mode `0750`, no `chmod 777`, backend
+not as root). Without this step Docker creates missing directories as
+`root:root`, and every compile ends with `EACCES` and `POST /api/compile 500`.
+The script is idempotent, also repairs contents that are already root-owned,
+and requires `sudo`; the Ubuntu/VBox installer calls it itself. The UID of the
+host user does not matter.
 
-Danach kann der Host-Benutzer diese Verzeichnisse nicht mehr lesen. Deshalb
-stehen `server/arduino-cache`, `temp` und `storage` in der `.dockerignore`: Sie
-sind Laufzeitzustand, gehören nicht in ein Image und dürfen den Build-Kontext
-nicht erreichen. Sonst scheitert `docker compose up --build` mit
-`permission denied`, sobald ein Dockerfile-Schritt wie `COPY . …` sie einsammelt.
+Afterwards the host user can no longer read these directories. That is why
+`server/arduino-cache`, `temp` and `storage` are listed in `.dockerignore`:
+they are runtime state, do not belong in an image and must not reach the build
+context. Otherwise `docker compose up --build` fails with
+`permission denied` as soon as a Dockerfile step such as `COPY . …` picks them
+up.
 
-`docker-compose.yml` setzt `NODE_ENV=production` und
-`UNOSIM_SERVER_MODE=docker`. Das Profil aktiviert die Prüfung der erforderlichen
-Gateway-Identität und Docker-Simulation automatisch. Der Server prüft
-Docker-Daemon, Sandbox-Image und Runner-Pool vor der Readiness-Freigabe.
+`docker-compose.yml` sets `NODE_ENV=production` and
+`UNOSIM_SERVER_MODE=docker`. This profile automatically enables the check of
+the required gateway identity and Docker simulation. The server checks the
+Docker daemon, the sandbox image and the runner pool before it reports
+readiness.
 
-Das Backend ist danach nur unter `127.0.0.1:3000` erreichbar und erwartet die
-Gateway-Header. Ein direkter Aufruf ohne Gateway wird mit `401` oder `403`
-abgelehnt; das ist gewollt. Zum Prüfen dienen `/api/health` und
-`/api/readiness` (siehe unten). Nutzer erreichen UnoSim ausschließlich über den
-Reverse Proxy.
+The backend is then reachable only at `127.0.0.1:3000` and expects the gateway
+headers. A direct request without the gateway is rejected with `401` or `403`;
+this is intended. Use `/api/health` and `/api/readiness` to check it (see
+below). Users reach UnoSim exclusively through the reverse proxy.
 
-Für einen schnellen, durchgetesteten Aufbau auf einer einzelnen Ubuntu-VM
-installiert [INSTALL_UBUNTU_VBOX.md](INSTALL_UBUNTU_VBOX.md) Docker, Nginx und
-TLS per Skript.
+For a quick, tested setup on a single Ubuntu VM,
+[INSTALL_UBUNTU_VBOX.md](INSTALL_UBUNTU_VBOX.md) installs Docker, Nginx and
+TLS by script.
 
-Die vollständige Kapazitäts- und Timeout-Semantik steht in
-[`CAPACITY_MODEL.md`](CAPACITY_MODEL.md). Die dortigen
-Validierungsprofile sind Testprofile und keine automatischen
-Produktionsvorgaben.
+The complete capacity and timeout semantics are in
+[`CAPACITY_MODEL.md`](CAPACITY_MODEL.md). The validation profiles described
+there are test profiles and not automatic production defaults.
 
-## Tutor-UML-Laufzeit
+## Tutor UML Runtime
 
-Der Server-Imagebuild provisioniert die gleiche SHA-256-geprüfte PlantUML-MIT-
-Distribution, Temurin-JRE und DejaVu-Schriftfamilie wie die lokale Installation.
-Ein Smokecheck rendert alle drei Diagrammarten, davon zwei parallel. Der
-Ubuntu/VBox-Installer verwendet dieses Dockerfile und benötigt keinen getrennten
-Java-Installationsschritt. Zur Laufzeit gibt es keinen Download und keinen
-öffentlichen Renderdienst. Fehlende/beschädigte Abhängigkeiten deaktivieren die
-Grafikbereitstellung; der Tutortext bleibt nutzbar.
+The server image build provisions the same SHA-256-verified PlantUML MIT
+distribution, Temurin JRE and DejaVu font family as the local installation.
+A smoke check renders all three diagram types, two of them in parallel. The
+Ubuntu/VBox installer uses this Dockerfile and needs no separate Java
+installation step. At runtime there is no download and no public render
+service. Missing or damaged dependencies disable the graphics provisioning; the
+tutor text remains usable.
 
-Der Renderer hat 256 MiB Java-Heap je Prozess, höchstens zwei aktive Prozesse und
-acht Wartende, ein Zeitlimit von zehn Sekunden und begrenzte Bildausgabe. Dies
-ist keine harte Grenze für den gesamten Prozessbaum-RAM. Der Renderer startet
-mit festen Argumenten, headless, ohne geerbte Zugangsdaten und mit Prozessgruppe
-und Kill/Wait bei Abbruch.
+The renderer has 256 MiB of Java heap per process, at most two active processes
+and eight waiting requests, a time limit of ten seconds and limited image
+output. This is not a hard limit for the RAM of the whole process tree. The
+renderer starts with fixed arguments, headless, without inherited credentials
+and with a process group and kill/wait on abort.
 
-Versionen und Lizenzen (festgelegt in `scripts/tutor-uml-runtime.lock.json`):
-PlantUML-MIT-Distribution 1.2026.10 (MIT), Smetana im gepinnten JAR als Layout,
-Eclipse Temurin JRE 21.0.13+9 (OpenJDK GPLv2 mit Classpath-Ausnahme) und
-DejaVu Sans 2.37. Der Provisionierer prüft vor dem Veröffentlichen die
-SHA-256-Werte; die Laufzeit prüft JAR-Hash, Java-Version, Plattformkennung und
-die vollständige Schriftfamilie.
+Versions and licenses (fixed in `scripts/tutor-uml-runtime.lock.json`):
+PlantUML MIT distribution 1.2026.10 (MIT), Smetana in the pinned JAR as the
+layout engine, Eclipse Temurin JRE 21.0.13+9 (OpenJDK GPLv2 with Classpath
+Exception) and DejaVu Sans 2.37. Before publishing, the provisioner checks the
+SHA-256 values; the runtime checks the JAR hash, Java version, platform
+identifier and the complete font family.
 
-## Gateway-Vertrag
+## Gateway Contract
 
-Das Gateway muss:
+The gateway must:
 
-1. TLS terminieren,
-2. eingehende `X-UnoSim-*`-Header entfernen und die vertrauenswürdigen Werte
-   selbst setzen,
-3. `X-UnoSim-Gateway-Secret`, `X-UnoSim-Subject` und `X-UnoSim-Roles` für HTTP
-   und WebSocket setzen,
-4. den Backend-Port gegen direkten Clientzugriff abschirmen,
-5. HTTP- und WebSocket-Traffic mit derselben Identität weiterleiten.
+1. terminate TLS,
+2. remove incoming `X-UnoSim-*` headers and set the trusted values itself,
+3. set `X-UnoSim-Gateway-Secret`, `X-UnoSim-Subject` and `X-UnoSim-Roles` for
+   HTTP and WebSocket,
+4. shield the backend port from direct client access,
+5. forward HTTP and WebSocket traffic with the same identity.
 
-Das Gateway kann Personen anmelden und den Subject aus ihrem Konto ableiten.
-Für ein privates Netz kann es ohne Benutzeranmeldung arbeiten und den Subject
-aus der direkt beobachteten Client-IP bilden, beispielsweise mit Nginx als
-`ip-$remote_addr`. Verwende dafür nicht den vom Client gesendeten
-`X-Forwarded-For`-Wert. Dies ist keine Authentifizierung: Alle erreichbaren
-Clients erhalten Zugriff. Clients, die über dieselbe NAT-, VPN- oder Proxy-IP
-ankommen, teilen ihre UnoSim-Identität und damit deren Limits.
+The gateway can sign users in and derive the subject from their account. For a
+private network it can work without user sign-in and form the subject from the
+directly observed client IP, for example with Nginx as `ip-$remote_addr`. Do
+not use the `X-Forwarded-For` value sent by the client for this. This is not
+authentication: all reachable clients get access. Clients that arrive through
+the same NAT, VPN or proxy IP share their UnoSim identity and therefore its
+limits.
 
-`UNOSIM_TRUSTED_PROXY` konfiguriert Express' Proxy-Trust-Verhalten. Die aktuelle
-Autorisierung vergleicht die tatsächliche Gegenstellen-IP nicht mit diesem
-Wert. Deshalb muss die Netzwerktopologie den Backend-Port abschirmen. Compose
-bindet ihn standardmäßig an `127.0.0.1:3000`.
+`UNOSIM_TRUSTED_PROXY` configures Express' proxy-trust behavior. The current
+authorization does not compare the actual peer IP with this value. The network
+topology must therefore shield the backend port. Compose binds it to
+`127.0.0.1:3000` by default.
 
-Trusted Proxy ist die Adresse, die das Backend als Gegenstelle sieht. Ein
-Gateway auf demselben Host, das den veröffentlichten Port `127.0.0.1:3000`
-nutzt, erscheint dort als Gateway des Compose-Netzes, nicht als `127.0.0.1`.
-`docker-compose.yml` legt dieses Netz deshalb fest
-(`UNOSIM_DOCKER_SUBNET`, Standard `172.31.253.0/24`; `UNOSIM_DOCKER_GATEWAY`,
-Standard `172.31.253.1`); für diese Topologie gilt
-`UNOSIM_TRUSTED_PROXY=172.31.253.1/32`.
+The trusted proxy is the address the backend sees as its peer. A gateway on the
+same host that uses the published port `127.0.0.1:3000` appears there as the
+gateway of the Compose network, not as `127.0.0.1`. `docker-compose.yml`
+therefore fixes this network (`UNOSIM_DOCKER_SUBNET`, default `172.31.253.0/24`;
+`UNOSIM_DOCKER_GATEWAY`, default `172.31.253.1`); for this topology
+`UNOSIM_TRUSTED_PROXY=172.31.253.1/32` applies.
 
-`UNOSIM_ALLOWED_WS_ORIGINS` akzeptiert exakte Browser-Origin-Werte aus Schema,
-Host und Port. Der Standard-HTTPS-Port 443 wird ohne Port geschrieben;
-alternative Ports müssen explizit eingetragen werden, zum Beispiel
-`https://unosim.vbox` und `https://unosim.vbox:8443`. Wildcards oder bloße
-Hostname-Suffixe sind keine Origin-Allowlist.
+`UNOSIM_ALLOWED_WS_ORIGINS` accepts exact browser origin values made of scheme,
+host and port. The default HTTPS port 443 is written without a port;
+alternative ports must be entered explicitly, for example
+`https://unosim.vbox` and `https://unosim.vbox:8443`. Wildcards or bare
+hostname suffixes are not an origin allowlist.
 
-### Beispiel: Nginx ohne Benutzeranmeldung
+### Example: Nginx Without User Sign-In
 
-Diese Konfiguration entspricht der des Ubuntu/VBox-Installers. Sie leitet
-HTTP und WebSocket an das Backend weiter und vergibt die Identität anhand der
-Client-IP. `unosim.example.edu` und die Zertifikatspfade sind anzupassen.
+This configuration matches that of the Ubuntu/VBox installer. It forwards HTTP
+and WebSocket to the backend and assigns the identity based on the client IP.
+Adjust `unosim.example.edu` and the certificate paths.
 
 ```nginx
 map $http_upgrade $connection_upgrade {
@@ -159,7 +157,7 @@ server {
         proxy_set_header X-Forwarded-Proto https;
         proxy_set_header X-Real-IP $remote_addr;
 
-        # Secret in einer Datei mit Rechten 0600 halten, nicht im Site-File:
+        # Keep the secret in a file with mode 0600, not in the site file:
         # proxy_set_header X-UnoSim-Gateway-Secret "<UNOSIM_GATEWAY_SECRET>";
         include /etc/nginx/snippets/unosim-gateway-secret.conf;
         proxy_set_header X-UnoSim-Subject "ip-$remote_addr";
@@ -172,166 +170,163 @@ server {
 }
 ```
 
-`proxy_set_header` überschreibt gleichnamige Header des Clients. Läuft Nginx auf
-demselben Host wie Compose, gilt `UNOSIM_TRUSTED_PROXY=172.31.253.1/32`, und
-`UNOSIM_ALLOWED_WS_ORIGINS` ist `https://unosim.example.edu`. Mit
-Benutzeranmeldung setzt das Gateway `X-UnoSim-Subject` stattdessen aus dem
-angemeldeten Konto; ein Beispiel mit HTTP Basic Auth steht in
-[INSTALL_UBUNTU_VBOX.md](INSTALL_UBUNTU_VBOX.md#optional-anmeldung-am-gateway).
+`proxy_set_header` overwrites client headers of the same name. If Nginx runs on
+the same host as Compose, `UNOSIM_TRUSTED_PROXY=172.31.253.1/32` applies, and
+`UNOSIM_ALLOWED_WS_ORIGINS` is `https://unosim.example.edu`. With user sign-in
+the gateway instead sets `X-UnoSim-Subject` from the signed-in account; an
+example with HTTP Basic Auth is in
+[INSTALL_UBUNTU_VBOX.md](INSTALL_UBUNTU_VBOX.md#optional-sign-in-at-the-gateway).
 
-Der ursprüngliche Vertrag steht in
+The original contract is in
 [`adr/0001-authentication-and-gateway-contract.md`](adr/0001-authentication-and-gateway-contract.md);
-die aktuelle Entscheidung zur optionalen Benutzeranmeldung steht in
+the current decision on optional user sign-in is in
 [`adr/0008-optional-gateway-authentication.md`](adr/0008-optional-gateway-authentication.md).
 
-## Docker-Sandbox-Vertrag
+## Docker Sandbox Contract
 
-- Ein kurzlebiger Container pro aktiver Simulation.
-- Read-only Root-Filesystem, Capability-Drop, `no-new-privileges`, PID-, CPU-
-  und Memory-Limits.
-- Kein host-nativer Fallback bei Docker- oder Imagefehlern.
-- Der Docker-Socket ist nur für den UnoSim-Server verfügbar.
-- Temporäre Build-Pfade werden unter `UNOSIM_SHARED_TEMP_DIR` am identischen
-  Host- und Containerpfad gemountet.
-- Jeder Compile entfernt sein Build-Verzeichnis danach selbst; das HEX bleibt
-  in den Caches unter `storage/`. Der Server entfernt minütlich, was älter als
-  5 Minuten ist: Sketch-Verzeichnisse beendeter Läufe (`unosim-temp/*.cleanup`)
-  und liegengebliebene Compile-Build-Verzeichnisse
+- One short-lived container per active simulation.
+- Read-only root filesystem, capability drop, `no-new-privileges`, PID, CPU and
+  memory limits.
+- No host-native fallback on Docker or image errors.
+- The Docker socket is available only to the UnoSim server.
+- Temporary build paths are mounted under `UNOSIM_SHARED_TEMP_DIR` at the
+  identical host and container path.
+- Each compile removes its build directory itself afterwards; the HEX stays in
+  the caches under `storage/`. Every minute the server removes whatever is older
+  than 5 minutes: sketch directories of finished runs (`unosim-temp/*.cleanup`)
+  and leftover compile build directories
   (`unosim-worker-build/worker_*/build-output/*`).
-- Jeder Sandbox-Container trägt das Label `unosim.owner`: mit
-  `UNOSIM_INSTANCE_ID` den Wert `instance.<id>` (Compose setzt
-  `unosim-server`), sonst `<host>:<pid>`. Beim Start und am Ende eines
-  geordneten Shutdowns entfernt der Server die Container dieses Owners, auch
-  nach Absturz oder Redeploy mit neuem Backend-Container. Gleichzeitig laufende
-  Backends auf demselben Docker-Host brauchen verschiedene IDs.
-- Jede laufende Sandbox endet spätestens nach `SANDBOX_MAX_LIFETIME_SECONDS`
-  (Standard 7200 s Wanduhrzeit), auch wenn das Backend nicht mehr läuft.
-  `docker pause` friert auch diesen Timer ein; pausierte Läufe begrenzt
-  deshalb das Backend: Ein Lauf darf insgesamt höchstens
-  `SIMULATION_MAX_PAUSED_SECONDS` (Standard 600 s, stets kleiner als die harte
-  Lebensdauer) pausiert sein, danach wird er beendet und gibt Runner, Admission
-  und Container frei.
+- Every sandbox container carries the label `unosim.owner`: with
+  `UNOSIM_INSTANCE_ID` the value `instance.<id>` (Compose sets
+  `unosim-server`), otherwise `<host>:<pid>`. At startup and at the end of an
+  orderly shutdown the server removes the containers of this owner, even after a
+  crash or a redeploy with a new backend container. Backends running at the same
+  time on the same Docker host need different IDs.
+- Every running sandbox ends after `SANDBOX_MAX_LIFETIME_SECONDS` at the latest
+  (default 7200 s wall-clock time), even if the backend is no longer running.
+  `docker pause` also freezes this timer; the backend therefore limits paused
+  runs: a run may be paused for at most `SIMULATION_MAX_PAUSED_SECONDS` in total
+  (default 600 s, always smaller than the hard lifetime), after which it is
+  terminated and releases runner, admission and container.
 
-Auf macOS muss der Projektpfad in Docker Desktop für File Sharing freigegeben
-sein.
+On macOS the project path must be enabled for file sharing in Docker Desktop.
 
-## Compile-Sandbox
+## Compile Sandbox
 
-- Jeder Compile (`POST /api/compile` und Worker-Pool) läuft in einem eigenen,
-  kurzlebigen Container von `COMPILE_SANDBOX_IMAGE`
-  (`unosim-compile-sandbox:latest`, gebaut aus `Dockerfile.compile-sandbox`).
-  Das Server-Image enthält keinen Compiler.
-- Fehlt das Image, startet das Backend im Docker-Profil nicht; die Meldung
-  nennt den Build-Befehl.
-- Grenzen je Container: `COMPILE_SANDBOX_MEMORY_MB` (512),
+- Every compile (`POST /api/compile` and worker pool) runs in its own
+  short-lived container of `COMPILE_SANDBOX_IMAGE`
+  (`unosim-compile-sandbox:latest`, built from `Dockerfile.compile-sandbox`).
+  The server image contains no compiler.
+- If the image is missing, the backend does not start in the Docker profile; the
+  message names the build command.
+- Limits per container: `COMPILE_SANDBOX_MEMORY_MB` (512),
   `COMPILE_SANDBOX_CPU_LIMIT` (1), `COMPILE_SANDBOX_PIDS_LIMIT` (128), 256 MiB
-  tmpfs, 60 s Zeitlimit. Wie viele Compile-Container gleichzeitig laufen,
-  begrenzt der Worker-Pool (`WORKER_COUNT`, höchstens 8), im Fallback ohne
-  Pool `COMPILE_MAX_CONCURRENT`. Dazu kommen kurze Toolchain-Abfragen für die
-  Build-Identität (drei Container je Worker, höchstens alle 5 Minuten).
-- Der Sketch liegt unter `UNOSIM_SHARED_TEMP_DIR` und wird read-only
-  eingehängt. Der Container hat kein Netz und keinen Docker-Socket und schreibt
-  nichts auf den Host.
-- Compile-Container heißen `unosim-compile-<uuid>` und tragen dasselbe
-  `unosim.owner`-Label wie die Simulations-Sandboxes; die Aufräumroutine beim
-  Start erfasst sie. `./check-leaks.sh` meldet Compile-Container, die gestoppt
-  sind oder seit Minuten laufen (`--cleanup` entfernt sie).
+  tmpfs, 60 s time limit. How many compile containers run at the same time is
+  limited by the worker pool (`WORKER_COUNT`, at most 8), in the fallback without
+  a pool by `COMPILE_MAX_CONCURRENT`. In addition there are short toolchain
+  queries for the build identity (three containers per worker, at most every
+  5 minutes).
+- The sketch lives under `UNOSIM_SHARED_TEMP_DIR` and is mounted read-only. The
+  container has no network and no Docker socket and writes nothing to the host.
+- Compile containers are named `unosim-compile-<uuid>` and carry the same
+  `unosim.owner` label as the simulation sandboxes; the cleanup routine at
+  startup covers them. `./check-leaks.sh` reports compile containers that are
+  stopped or have been running for minutes (`--cleanup` removes them).
 
-Einzelheiten zur Isolation: [SECURITY.md](SECURITY.md), Abschnitt „Compile
-boundary“.
+Details on isolation: [SECURITY.md](SECURITY.md), section “Compile
+boundary”.
 
-## Browser-Emulation im Docker-Profil (Pilot)
+## Browser Emulation in the Docker Profile (Pilot)
 
-Ohne weitere Einstellung bietet das Docker-Profil nur den Host-Mock und den
-Uno an. Für eine Pilot-Instanz mit Emulation im Browser als Standard in `.env`
-setzen und das Backend neu erstellen (`docker compose up -d`):
+Without further configuration the Docker profile offers only the host mock and
+the Uno. For a pilot instance with emulation in the browser as the default, set
+the following in `.env` and recreate the backend (`docker compose up -d`):
 
 ```text
 UNOSIM_RUNTIME_BACKENDS=browser,host-mock
 UNOSIM_DEFAULT_RUNTIME=browser
 ```
 
-Dann bietet der Server zusätzlich Nano, Mega 2560 und ATtiny85 an (Status `preview`),
-und `POST /api/compile` liefert das Flash-Abbild (`artifact`) aus der
-Compile-Sandbox; der Sketch läuft im Browser des Nutzers und belastet den
-Server nicht. „Legacy“ (Host-Mock) bleibt für den Uno wählbar.
-`UNOSIM_BOARDS` und `UNOSIM_DEFAULT_BOARD` schränken die Boards ein bzw. legen
-das Standard-Board fest; leere Einträge gelten als nicht gesetzt.
+The server then additionally offers Nano, Mega 2560 and ATtiny85 (status
+`preview`), and `POST /api/compile` returns the flash image (`artifact`) from
+the compile sandbox; the sketch runs in the user's browser and does not load
+the server. “Legacy” (host mock) remains selectable for the Uno.
+`UNOSIM_BOARDS` and `UNOSIM_DEFAULT_BOARD` restrict the boards or set the
+default board; empty entries count as unset.
 
-Zurück zum Host-Mock ohne neues Image: `UNOSIM_DEFAULT_RUNTIME=host-mock`
-(Emulation bleibt wählbar) oder `UNOSIM_RUNTIME_BACKENDS=host-mock` (nur
-Host-Mock und Uno), dann `docker compose up -d`.
+Back to the host mock without a new image: `UNOSIM_DEFAULT_RUNTIME=host-mock`
+(emulation remains selectable) or `UNOSIM_RUNTIME_BACKENDS=host-mock` (only host
+mock and Uno), then `docker compose up -d`.
 
-## Relevante Runtime-Variablen
+## Relevant Runtime Variables
 
-### Pflichtwerte
+### Required Values
 
-Diese Werte hängen von der Installation und dem vorgeschalteten Gateway ab:
+These values depend on the installation and the gateway in front of it:
 
-| Variable | Zweck |
+| Variable | Purpose |
 |---|---|
-| `DOCKER_GID` | numerische Gruppe des Docker-Sockets |
-| `UNOSIM_GATEWAY_SECRET` | gemeinsames Gateway-Secret, mindestens 32 Zeichen |
-| `UNOSIM_TRUSTED_PROXY` | IP oder CIDR für Express-Proxy-Trust; keine Quell-IP-ACL |
-| `UNOSIM_ALLOWED_WS_ORIGINS` | exakte Browser-Origin-Allowlist |
+| `DOCKER_GID` | numeric group of the Docker socket |
+| `UNOSIM_GATEWAY_SECRET` | shared gateway secret, at least 32 characters |
+| `UNOSIM_TRUSTED_PROXY` | IP or CIDR for Express proxy trust; not a source-IP ACL |
+| `UNOSIM_ALLOWED_WS_ORIGINS` | exact browser origin allowlist |
 
-`docker-compose.yml` setzt `NODE_ENV=production`,
-`UNOSIM_SERVER_MODE=docker`, `DOCKER_HOST`, das Sandbox-Image und den
-gemeinsamen Temp-Pfad bereits passend für den Docker-Betrieb.
+`docker-compose.yml` already sets `NODE_ENV=production`,
+`UNOSIM_SERVER_MODE=docker`, `DOCKER_HOST`, the sandbox image and the shared
+temp path appropriately for Docker operation.
 
-### Optionale Kapazitätswerte
+### Optional Capacity Values
 
-Die Compose-Datei enthält sinnvolle Standardwerte. Eine normale Installation
-muss diese Werte nicht ändern. Für größere Installationen können sie über
-`.env` angepasst werden.
+The Compose file contains sensible defaults. A normal installation does not
+need to change these values. For larger installations they can be adjusted via
+`.env`.
 
-| Variable | Zweck |
+| Variable | Purpose |
 |---|---|
-| `WORKER_COUNT` | Anzahl paralleler Compile-Worker für `/api/compile`; höchstens 8 werden gestartet (ein höherer Wert wird beim Start als Warnung gemeldet) |
-| `UNOSIM_RUNTIME_BACKENDS` | angebotene Laufzeiten: `host-mock` (Standard im Docker-Profil) und `browser` (Emulation im Browser, Flash-Abbild aus der Compile-Sandbox); ohne `host-mock` startet kein Sandbox-Runner-Pool |
-| `COMPILE_SANDBOX_IMAGE` | Image der Compile-Sandbox, Standard `unosim-compile-sandbox:latest`; jeder Compile läuft in einem eigenen Container. Fehlt das Image, startet das Backend nicht |
-| `COMPILE_SANDBOX_MEMORY_MB`, `COMPILE_SANDBOX_CPU_LIMIT`, `COMPILE_SANDBOX_PIDS_LIMIT` | Grenzen je Compile-Container; Standard `512`, `1`, `128` (Spike P0.2) |
-| `UNOSIM_DEFAULT_RUNTIME`, `UNOSIM_BOARDS`, `UNOSIM_DEFAULT_BOARD` | Vorauswahl der Laufzeit, angebotene Boards und Standard-Board (`uno`); siehe [INSTALL_LOCAL](INSTALL_LOCAL.md) |
-| `COMPILE_MAX_CONCURRENT` | Obergrenze gleichzeitiger Compiles im Hauptprozess (lokaler Modus und Fallback bei ausgefallenem Worker-Pool) |
-| `SIMULATION_MAX_CONCURRENT` | maximale Zahl gleichzeitig aktiver Simulationen; Standard in Compose `200` |
-| `SANDBOX_START_MAX_CONCURRENT` | maximale Zahl paralleler Docker-Sandbox-Starts; Standard `8` |
-| `SANDBOX_START_SLOT_TIMEOUT_MS` | maximale Wartezeit eines zugelassenen Starts auf einen Sandbox-Startplatz; Standard `30000` ms |
-| `DOCKER_CONTROL_TIMEOUT_MS` | Timeout für kurze Docker-Verfügbarkeits- und Steuerbefehle wie `docker info`; Standard `2000` ms |
-| `SIMULATION_ADMISSION_MAX` | maximale Zahl zugelassener aktiver und wartender Anforderungen |
-| `SIMULATION_QUEUE_TIMEOUT_MS` | Wartezeit einer zugelassenen Anforderung auf eine Simulationskapazität; Standard `60000` ms (Anwendungsstandard) |
-| `SANDBOX_MEMORY_MB` | Memory-Limit pro Sandbox |
-| `SANDBOX_CPU_LIMIT` | CPU-Limit pro Sandbox |
-| `UNOSIM_GITHUB_TOKEN` | optionaler Read-only-Token nur für `api.github.com` (Ref-Auflösung der Kursinhalte); ohne Token gilt das GitHub-Limit von 60 Abfragen pro Stunde und Server-IP |
-| `UNOSIM_LOG_MAX_SIZE`, `UNOSIM_LOG_MAX_FILE` | Rotation des Backend-Logs (Docker `json-file`); Standard `10m` je Datei und `5` Dateien |
-| `SIMULATION_MAX_PAUSED_SECONDS` | maximale Gesamtpausenzeit eines Simulationslaufs; danach wird er beendet und gibt seine Kapazität frei; Standard `600`, muss kleiner als `SANDBOX_MAX_LIFETIME_SECONDS` sein |
-| `WS_HEARTBEAT_INTERVAL_MS` | Ping-Intervall der WebSocket-Verbindungen; eine Verbindung ohne Antwort auf den vorherigen Ping wird getrennt und gibt ihre Simulation frei; Standard `30000` ms |
-| `LOG_LEVEL` | Detailgrad des Backend-Logs: `NONE`, `ERROR`, `WARN`, `INFO` oder `DEBUG`; Standard `INFO` (im Test `WARN`). `DEBUG` gibt Debug-Zeilen sofort aus, auch in Produktion; Verbindungsauf- und -abbau erscheinen nur dort |
-| `WS_MAX_CONNECTIONS_PER_SUBJECT`, `WS_MAX_CONNECTIONS`, `WS_CONNECT_RATE_PER_MINUTE` | Grenzen für WebSocket-Verbindungen: offene Verbindungen je Subjekt (Standard `8`, 1–1000), offene Verbindungen insgesamt (Standard `1000`, 1–100000) und neue Verbindungen je Subjekt und Minute (Standard `30`, 1–10000). Eine Verbindung über der Grenze wird mit HTTP 429 abgelehnt. Das Subjekt kommt vom Gateway (`X-UnoSim-Subject`); im Referenz-Gateway ist es die Client-Adresse, hinter einem gemeinsamen NAT teilen sich Lernende also ein Subjekt |
-| `SIMULATOR_ALLOWED_PARENT_ORIGINS` | Seiten, die UnoSim in einem iframe einbetten dürfen (CSP `frame-ancestors`), kommagetrennt; Standard in Produktion `'self'`, d. h. nur die eigene Origin. Eine gesetzte Liste ersetzt den Standard, `'self'` muss dann mit aufgeführt werden, z. B. `'self',https://moodle.example`; siehe [EXTERNAL_API](EXTERNAL_API.md) |
+| `WORKER_COUNT` | number of parallel compile workers for `/api/compile`; at most 8 are started (a higher value is reported as a warning at startup) |
+| `UNOSIM_RUNTIME_BACKENDS` | offered runtimes: `host-mock` (default in the Docker profile) and `browser` (emulation in the browser, flash image from the compile sandbox); without `host-mock` no sandbox runner pool starts |
+| `COMPILE_SANDBOX_IMAGE` | image of the compile sandbox, default `unosim-compile-sandbox:latest`; every compile runs in its own container. If the image is missing, the backend does not start |
+| `COMPILE_SANDBOX_MEMORY_MB`, `COMPILE_SANDBOX_CPU_LIMIT`, `COMPILE_SANDBOX_PIDS_LIMIT` | limits per compile container; default `512`, `1`, `128` (spike P0.2) |
+| `UNOSIM_DEFAULT_RUNTIME`, `UNOSIM_BOARDS`, `UNOSIM_DEFAULT_BOARD` | preselected runtime, offered boards and default board (`uno`); see [INSTALL_LOCAL](INSTALL_LOCAL.md) |
+| `COMPILE_MAX_CONCURRENT` | upper limit of concurrent compiles in the main process (local mode and fallback when the worker pool has failed) |
+| `SIMULATION_MAX_CONCURRENT` | maximum number of simultaneously active simulations; default in Compose `200` |
+| `SANDBOX_START_MAX_CONCURRENT` | maximum number of parallel Docker sandbox starts; default `8` |
+| `SANDBOX_START_SLOT_TIMEOUT_MS` | maximum time an admitted start waits for a sandbox start slot; default `30000` ms |
+| `DOCKER_CONTROL_TIMEOUT_MS` | timeout for short Docker availability and control commands such as `docker info`; default `2000` ms |
+| `SIMULATION_ADMISSION_MAX` | maximum number of admitted active and waiting requests |
+| `SIMULATION_QUEUE_TIMEOUT_MS` | time an admitted request waits for simulation capacity; default `60000` ms (application default) |
+| `SANDBOX_MEMORY_MB` | memory limit per sandbox |
+| `SANDBOX_CPU_LIMIT` | CPU limit per sandbox |
+| `UNOSIM_GITHUB_TOKEN` | optional read-only token for `api.github.com` only (ref resolution of the course content); without a token the GitHub limit of 60 requests per hour and server IP applies |
+| `UNOSIM_LOG_MAX_SIZE`, `UNOSIM_LOG_MAX_FILE` | rotation of the backend log (Docker `json-file`); default `10m` per file and `5` files |
+| `SIMULATION_MAX_PAUSED_SECONDS` | maximum total pause time of a simulation run; after that it is terminated and releases its capacity; default `600`, must be smaller than `SANDBOX_MAX_LIFETIME_SECONDS` |
+| `WS_HEARTBEAT_INTERVAL_MS` | ping interval of the WebSocket connections; a connection that does not answer the previous ping is disconnected and releases its simulation; default `30000` ms |
+| `LOG_LEVEL` | detail level of the backend log: `NONE`, `ERROR`, `WARN`, `INFO` or `DEBUG`; default `INFO` (`WARN` in tests). `DEBUG` prints debug lines immediately, also in production; connection setup and teardown appear only there |
+| `WS_MAX_CONNECTIONS_PER_SUBJECT`, `WS_MAX_CONNECTIONS`, `WS_CONNECT_RATE_PER_MINUTE` | limits for WebSocket connections: open connections per subject (default `8`, 1–1000), open connections in total (default `1000`, 1–100000) and new connections per subject and minute (default `30`, 1–10000). A connection over the limit is rejected with HTTP 429. The subject comes from the gateway (`X-UnoSim-Subject`); in the reference gateway it is the client address, so behind a shared NAT learners share one subject |
+| `SIMULATOR_ALLOWED_PARENT_ORIGINS` | pages that may embed UnoSim in an iframe (CSP `frame-ancestors`), comma-separated; default in production `'self'`, i.e. only its own origin. A list that is set replaces the default, so `'self'` must then be included, e.g. `'self',https://moodle.example`; see [EXTERNAL_API](EXTERNAL_API.md) |
 
-Wie viele Simulationen gleichzeitig laufen, begrenzen zwei Werte gemeinsam:
+Two values together limit how many simulations run at the same time:
 
-- `SIMULATION_MAX_CONCURRENT` begrenzt die gleichzeitig laufenden Simulationen
-  auf dem Server. Die Anwendung setzt standardmäßig `5`; `docker-compose.yml`
-  verwendet `200`, sofern `.env` keinen Wert setzt.
-- `SIMULATION_ADMISSION_MAX` begrenzt laufende **und** wartende Simulationen
-  zusammen. Der Standard ist `25`.
+- `SIMULATION_MAX_CONCURRENT` limits the simulations running at the same time
+  on the server. The application defaults to `5`; `docker-compose.yml` uses
+  `200` unless `.env` sets a value.
+- `SIMULATION_ADMISSION_MAX` limits running **and** waiting simulations
+  together. The default is `25`.
 
-Es gilt der kleinere der beiden Werte. Mit der Compose-Datei laufen ohne
-weitere Einstellung also höchstens 25 Simulationen gleichzeitig. Der
-Ubuntu/VBox-Installer setzt `SIMULATION_ADMISSION_MAX=40`; dieser Wert ist auf
-der Referenz-VM (8 vCPU, 11 GiB RAM, kein Swap) für Klassen mit etwa 30
-Lernenden gemessen (siehe [CAPACITY_MODEL.md](CAPACITY_MODEL.md)). Auf anderer
-Hardware vor einer Übernahme neu messen.
+The smaller of the two values applies. With the Compose file and no further
+configuration, at most 25 simulations therefore run at the same time. The
+Ubuntu/VBox installer sets `SIMULATION_ADMISSION_MAX=40`; this value was
+measured on the reference VM (8 vCPU, 11 GiB RAM, no swap) for classes of about
+30 learners (see [CAPACITY_MODEL.md](CAPACITY_MODEL.md)). On other hardware,
+measure again before adopting it.
 
-Ist der Compile-Worker-Pool ausgelastet (500 wartende Compiles oder 30 s
-Wartezeit), antwortet `/api/compile` mit `503` und `SYSTEM_BUSY`.
+If the compile worker pool is saturated (500 waiting compiles or 30 s of
+waiting time), `/api/compile` responds with `503` and `SYSTEM_BUSY`.
 
-Für größere Installationen sollte vor einer manuellen Erhöhung der
-Kapazitätswerte die Host-Kalibrierung ausgeführt werden. Sie läuft direkt auf
-dem Host im Repository-Checkout und startet ein eigenes Test-Backend aus dem
-Quellcode; dieses liefert den gebauten Client aus `dist/public` aus. Das
-Server-Image `unosim-server` wird dafür nicht benötigt.
+For larger installations, run the host calibration before manually raising the
+capacity values. It runs directly on the host in the repository checkout and
+starts its own test backend from the source code; this serves the built client
+from `dist/public`. The server image `unosim-server` is not needed for it.
 
 ```bash
 npm ci
@@ -340,147 +335,143 @@ npm run build:sandbox
 npm run capacity:calibrate -- --expected-users 200
 ```
 
-`npm run build:sandbox` baut dieselben beiden Images wie die Befehle
-`docker build -f Dockerfile.sandbox …` und
-`docker build -f Dockerfile.compile-sandbox …` oben; das Test-Backend im
-Docker-Profil braucht beide. Fehlt der
-gebaute Client (`dist/public/index.html`), bricht die Kalibrierung vor allen
-Docker- und Lastmessungen mit dem Hinweis ab, `npm run build` auszuführen. Sie
-baut die Anwendung nicht selbst.
+`npm run build:sandbox` builds the same two images as the commands
+`docker build -f Dockerfile.sandbox …` and
+`docker build -f Dockerfile.compile-sandbox …` above; the test backend in the
+Docker profile needs both. If the built client (`dist/public/index.html`) is
+missing, the calibration aborts before any Docker and load measurements with
+the hint to run `npm run build`. It does not build the application itself.
 
-Die Ergebnisse sind host-spezifisch und hängen unter anderem von Docker,
-Sandbox-CPU-/Memory-Limits und dem tatsächlichen Workload ab. `capacity.env`
-ist nur ein Review-Vorschlag; fehlende Werte müssen geprüft und ausdrücklich
-aufgelöst werden. Die Kalibrierung ändert keine Produktionskonfiguration
-automatisch.
+The results are host-specific and depend, among other things, on Docker, the
+sandbox CPU and memory limits and the actual workload. `capacity.env` is only a
+proposal for review; missing values must be checked and explicitly resolved.
+The calibration does not change any production configuration automatically.
 
-Übernommene `capacity.env`-Werte wirken erst, wenn sie in `.env` stehen und
-`docker compose up -d` den Backend-Container neu erzeugt hat; Compose reicht
-alle sieben Variablen der Datei an das Backend durch. Danach zeigt
-`/api/status` unter `capacity` die tatsächlich wirksamen Werte, z. B.
-`queue.timeoutMs`. Die technische Referenz mit Messphasen, Timeout-Grenzen und
-Akzeptanzkriterien steht in
+Adopted `capacity.env` values take effect only once they are in `.env` and
+`docker compose up -d` has recreated the backend container; Compose passes all
+seven variables of the file through to the backend. Afterwards `/api/status`
+shows the values actually in effect under `capacity`, e.g.
+`queue.timeoutMs`. The technical reference with measurement phases, timeout
+limits and acceptance criteria is in
 [`CAPACITY_MODEL.md`](CAPACITY_MODEL.md).
 
-### Kursinhalte und Tutor
+### Course Content and Tutor
 
-| Variable | Standard (Compose) | Zweck |
+| Variable | Default (Compose) | Purpose |
 |---|---|---|
-| `UNOSIM_EXAMPLES_SOURCE` | `ttbombadil/unosim-examples` | öffentliches GitHub-Repository mit Beispielen und Tutor-Inhalten; leer = nur eingebaute Beispiele |
-| `UNOSIM_EXAMPLES_REF` | `main` | Branch, Tag oder Commit; der Server löst ihn zu einem Commit auf |
-| `UNOSIM_EXAMPLES_ALLOWED_HOSTS` | `api.github.com,raw.githubusercontent.com` | erlaubte Ziele für ausgehende Abrufe |
-| `UNOSIM_EXAMPLES_REFRESH_MS` | `300000` | Abstand zwischen zwei Prüfungen auf einen neuen Stand |
-| `UNOSIM_GITHUB_TOKEN` | leer | siehe oben |
-| `UNOSIM_LLM_BASE_URL` | `https://chat.kiconnect.nrw/api/v1` | OpenAI-kompatibler Endpunkt für den Tutor |
-| `UNOSIM_LLM_TIMEOUT_MS` | `30000` | maximale Dauer eines Tutor-Aufrufs |
-| `UNOSIM_TUTOR_DIAGNOSTICS_ENABLED` | `false` in Produktion/Tests, `true` in Entwicklung | erlaubt begrenzte Tutor-Metadaten im Debug-Tab; zusätzlich muss der Nutzer den Debug-Modus aktivieren; keine Rohdialoge oder Zugangsdaten |
-| `UNOSIM_TUTOR_AUTO_MODELS` | `openai-gpt5.5` | exakte Modell-IDs, die **Automatic** verwenden darf, in dieser Reihenfolge; leer = **Automatic** aus, nur manuelle Wahl |
-| `TUTOR_RATE_LIMIT_MAX_REQUESTS` | `20` | Tutor-Anfragen pro Identität und Fenster |
-| `TUTOR_RATE_LIMIT_WINDOW_MS` | `60000` | Fenster für das Tutor-Limit |
-| `TUTOR_SESSION_TTL_MS` | `3600000` | Leerlaufzeit, nach der eine Tutor-Sitzung abläuft; jede Nutzung verlängert sie |
-| `TUTOR_SESSION_MAX_AGE_MS` | `28800000` | absolute Obergrenze der Lebensdauer einer Tutor-Sitzung, auch bei laufender Nutzung; nicht kleiner als `TUTOR_SESSION_TTL_MS` |
-| `TUTOR_SESSION_MAX_PER_SUBJECT` | `5` | gleichzeitige Tutor-Sitzungen pro Identität |
+| `UNOSIM_EXAMPLES_SOURCE` | `ttbombadil/unosim-examples` | public GitHub repository with examples and tutor content; empty = built-in examples only |
+| `UNOSIM_EXAMPLES_REF` | `main` | branch, tag or commit; the server resolves it to a commit |
+| `UNOSIM_EXAMPLES_ALLOWED_HOSTS` | `api.github.com,raw.githubusercontent.com` | allowed targets for outbound requests |
+| `UNOSIM_EXAMPLES_REFRESH_MS` | `300000` | interval between two checks for a new revision |
+| `UNOSIM_GITHUB_TOKEN` | empty | see above |
+| `UNOSIM_LLM_BASE_URL` | `https://chat.kiconnect.nrw/api/v1` | OpenAI-compatible endpoint for the tutor |
+| `UNOSIM_LLM_TIMEOUT_MS` | `30000` | maximum duration of a tutor call |
+| `UNOSIM_TUTOR_DIAGNOSTICS_ENABLED` | `false` in production/tests, `true` in development | allows limited tutor metadata in the Debug tab; the user must additionally enable debug mode; no raw dialogs or credentials |
+| `UNOSIM_TUTOR_AUTO_MODELS` | `openai-gpt5.5` | exact model IDs that **Automatic** may use, in this order; empty = **Automatic** off, manual choice only |
+| `TUTOR_RATE_LIMIT_MAX_REQUESTS` | `20` | tutor requests per identity and window |
+| `TUTOR_RATE_LIMIT_WINDOW_MS` | `60000` | window for the tutor limit |
+| `TUTOR_SESSION_TTL_MS` | `3600000` | idle time after which a tutor session expires; every use extends it |
+| `TUTOR_SESSION_MAX_AGE_MS` | `28800000` | absolute upper limit of a tutor session's lifetime, even with ongoing use; not smaller than `TUTOR_SESSION_TTL_MS` |
+| `TUTOR_SESSION_MAX_PER_SUBJECT` | `5` | concurrent tutor sessions per identity |
 
-Für **Automatic** nimmt der Server das erste Modell aus
-`UNOSIM_TUTOR_AUTO_MODELS`, das KI:connect gerade anbietet, und nur Modelle
-aus dieser Liste: Fehlen alle, fällt **Automatic** nicht auf ein anderes Modell
-zurück, sondern meldet, dass ein Modell manuell zu wählen ist. Eine manuelle
-Modellwahl der Person hat Vorrang. Ein Embedding-, Reranking- oder
-Sprachmodell in der Liste oder ein ungültiger Eintrag verhindert den Start.
+For **Automatic**, the server takes the first model from
+`UNOSIM_TUTOR_AUTO_MODELS` that KI:connect currently offers, and only models
+from this list: if all are missing, **Automatic** does not fall back to another
+model but reports that a model must be chosen manually. A manual model choice
+by the person takes precedence. An embedding, reranking or speech model in the
+list, or an invalid entry, prevents startup.
 
-Nehmen Sie ein Modell nur auf, wenn es den fachlichen Live-Vergleich besteht
-(LearningQuestions TUT-07). Im Vergleich vom 07.11.2026 mit festen Modellen
-(ein IT06.4-Verlauf, je 3 Stichproben) bestand nur `openai-gpt5.5`:
-vollständig, auch Fragen mit eigener Annahme roh richtig bewertet, im Median
-5,6 s je Antwort. `openai-gpt5.4-mini` (1,5 s) und
-`mistralai-mistral-small-4-119b-2603` (1,0 s) bewerteten solche Fragen roh
-falsch; richtig bewertet wurde nur dank einer hinterlegten Musterantwort.
-`openai-gpt-oss-120b` brach öfter ab. Der Nachweis gilt für diesen Fall, nicht
-für die ganze Breite des Kurses.
+Add a model only if it passes the subject-matter live comparison
+(LearningQuestions TUT-07). In the comparison of 2026-11-07 with fixed models
+(one IT06.4 dialog, 3 samples each), only `openai-gpt5.5` passed: complete,
+questions with the learner's own assumption also rated correctly in the raw
+output, median 5.6 s per answer. `openai-gpt5.4-mini` (1.5 s) and
+`mistralai-mistral-small-4-119b-2603` (1.0 s) rated such questions incorrectly
+in the raw output; they were rated correctly only thanks to a stored model
+answer. `openai-gpt-oss-120b` aborted more often. The evidence applies to this
+case, not to the full breadth of the course.
 
-Der Tutor sendet die Temperatur 0,2; `openai-gpt5.5` akzeptiert nur 1 und
-erhält über ein festes Modellprofil im Server diesen Wert, auch wenn
-**Automatic** es wählt.
+The tutor sends the temperature 0.2; `openai-gpt5.5` accepts only 1 and gets
+this value through a fixed model profile in the server, even when **Automatic**
+selects it.
 
-Der Tutor unterstützt derzeit nur KI:connect.nrw. Er braucht serverseitig
-keinen Schlüssel: Jede Person trägt ihren persönlichen KI:connect-Key im
-Browser ein (siehe [USER_GUIDE.md](USER_GUIDE.md#der-tutor)). Ein
-serverseitiger Schlüssel oder ein anderer Anbieter ist nicht vorgesehen;
-`UNOSIM_LLM_BASE_URL` auf einen anderen OpenAI-kompatiblen Endpunkt zu setzen
-ist weder getestet noch unterstützt. Die Verallgemeinerung ist
-[Issue #243](https://github.com/MoDevIO/UnoSim/issues/243). Ist GitHub nicht erreichbar,
-antwortet der Tutor ohne Kursinhalt als freier Tutor.
+The tutor currently supports only KI:connect.nrw. It needs no key on the server
+side: each person enters their personal KI:connect key in the browser (see
+[USER_GUIDE.md](USER_GUIDE.md#the-tutor)). A server-side key or another
+provider is not planned; setting `UNOSIM_LLM_BASE_URL` to a different
+OpenAI-compatible endpoint is neither tested nor supported. The generalization
+is [issue #243](https://github.com/MoDevIO/UnoSim/issues/243). If GitHub is not
+reachable, the tutor answers as a free tutor without course content.
 
-Frühere Topologie- und Kompatibilitätsschalter werden beim Start abgelehnt:
-`UNOSIM_SIMULATION_MODE`, `UNOSIM_TRUST_MODE`, `FORCE_DOCKER` und
+Former topology and compatibility switches are rejected at startup:
+`UNOSIM_SIMULATION_MODE`, `UNOSIM_TRUST_MODE`, `FORCE_DOCKER` and
 `UNOSIM_ALLOW_INSECURE_PRODUCTION_LOCAL`.
 
-## Weitere Konfigurationsvariablen
+## Further Configuration Variables
 
-Alle Werte stammen aus `server/config.ts` und `server/runtime-settings.ts`; ein Wert
-außerhalb des Bereichs verhindert den Start. Der Test `tests/scripts/config-docs.test.mjs`
-(`npm run test:docs`) stellt sicher, dass jede dort gelesene Variable in dieser Anleitung steht.
+All values come from `server/config.ts` and `server/runtime-settings.ts`; a
+value outside its range prevents startup. The test `tests/scripts/config-docs.test.mjs`
+(`npm run test:docs`) ensures that every variable read there appears in this guide.
 
-### Prozess und Pfade
+### Process and Paths
 
-| Variable | Standard | Zweck |
+| Variable | Default | Purpose |
 |---|---|---|
-| `NODE_ENV` | `development` | `development`, `production` oder `test`; Compose setzt `production` |
-| `PORT` | `3000` | Port des Backends (1–65535) |
-| `UNOSIM_LISTEN_HOST` | Loopback im lokalen Profil | Adresse, an die das Backend bindet; im lokalen Profil nur numerische Loopback-Adressen |
-| `UNOSIM_UNSAFE_ALLOW_EXTERNAL_LOCAL_BIND` | `false` | erlaubt im lokalen Profil externe Clients; nicht für Betrieb gedacht (siehe [SECURITY](SECURITY.md)) |
-| `DOCKER_SANDBOX_IMAGE` | `unosim-sandbox:latest` | Image der Simulations-Sandbox |
-| `ARDUINO_CACHE_DIR` | `server/arduino-cache` | Cache der Arduino-Toolchain |
-| `BUILD_CACHE_DIR` | `storage/cache` | Cache der Build-Artefakte |
-| `BUILD_CACHE_MAX_BYTES` | 2 GiB | Obergrenze des Build-Caches (Byte, ab 1) |
-| `UNOSIM_LIBRARIES_DIR` | `storage/libraries` | Pakete der Projektbibliotheken für lokale Compiles |
-| `SANDBOX_POOL_IDLE_TIMEOUT_MS` | `120000` | Leerlaufzeit, nach der ein Sandbox-Runner beendet wird (1–86400000) |
+| `NODE_ENV` | `development` | `development`, `production` or `test`; Compose sets `production` |
+| `PORT` | `3000` | backend port (1–65535) |
+| `UNOSIM_LISTEN_HOST` | loopback in the local profile | address the backend binds to; in the local profile only numeric loopback addresses |
+| `UNOSIM_UNSAFE_ALLOW_EXTERNAL_LOCAL_BIND` | `false` | allows external clients in the local profile; not intended for operation (see [SECURITY](SECURITY.md)) |
+| `DOCKER_SANDBOX_IMAGE` | `unosim-sandbox:latest` | image of the simulation sandbox |
+| `ARDUINO_CACHE_DIR` | `server/arduino-cache` | cache of the Arduino toolchain |
+| `BUILD_CACHE_DIR` | `storage/cache` | cache of the build artifacts |
+| `BUILD_CACHE_MAX_BYTES` | 2 GiB | upper limit of the build cache (bytes, from 1) |
+| `UNOSIM_LIBRARIES_DIR` | `storage/libraries` | packages of the project libraries for local compiles |
+| `SANDBOX_POOL_IDLE_TIMEOUT_MS` | `120000` | idle time after which a sandbox runner is terminated (1–86400000) |
 
-### Rate-Limits je Identität
+### Rate Limits per Identity
 
-| Variable | Standard | Bereich | Zweck |
+| Variable | Default | Range | Purpose |
 |---|---|---|---|
-| `COMPILE_RATE_LIMIT_WINDOW_MS` | `60000` | 1–86400000 | Fenster für Compile-Anfragen |
-| `COMPILE_RATE_LIMIT_MAX_REQUESTS` | `10` | 1–10000 | Compile-Anfragen je Identität und Fenster |
-| `COMPILE_RATE_LIMIT_BLOCK_DURATION_MS` | `10000` | 1–86400000 | Sperrdauer nach Überschreitung |
-| `SIMULATION_START_RATE_LIMIT_WINDOW_MS` | `2000` | 1–86400000 | Fenster für Simulationsstarts |
-| `SIMULATION_START_RATE_LIMIT_MAX_REQUESTS` | `1` | 1–10000 | Starts je Identität und Fenster |
-| `SIMULATION_START_RATE_LIMIT_BLOCK_DURATION_MS` | `5000` | 1–86400000 | Sperrdauer nach Überschreitung |
-| `TUTOR_RATE_LIMIT_BLOCK_DURATION_MS` | `30000` | 1000–86400000 | Sperrdauer nach Überschreitung des Tutor-Limits |
+| `COMPILE_RATE_LIMIT_WINDOW_MS` | `60000` | 1–86400000 | window for compile requests |
+| `COMPILE_RATE_LIMIT_MAX_REQUESTS` | `10` | 1–10000 | compile requests per identity and window |
+| `COMPILE_RATE_LIMIT_BLOCK_DURATION_MS` | `10000` | 1–86400000 | block duration after the limit is exceeded |
+| `SIMULATION_START_RATE_LIMIT_WINDOW_MS` | `2000` | 1–86400000 | window for simulation starts |
+| `SIMULATION_START_RATE_LIMIT_MAX_REQUESTS` | `1` | 1–10000 | starts per identity and window |
+| `SIMULATION_START_RATE_LIMIT_BLOCK_DURATION_MS` | `5000` | 1–86400000 | block duration after the limit is exceeded |
+| `TUTOR_RATE_LIMIT_BLOCK_DURATION_MS` | `30000` | 1000–86400000 | block duration after the tutor limit is exceeded |
 
-### Tutor-Sitzungen
+### Tutor Sessions
 
-| Variable | Standard | Bereich | Zweck |
+| Variable | Default | Range | Purpose |
 |---|---|---|---|
-| `TUTOR_SESSION_MAX_SESSIONS` | `1000` | 10–10000 | gleichzeitige Tutor-Sitzungen insgesamt |
-| `TUTOR_SESSION_MAX_PINNED_CONTENT_BYTES` | 64 MiB | 1–512 MiB | Speicher für die festgehaltenen Kursinhalte aller Sitzungen; mindestens `UNOSIM_EXAMPLES_MAX_TOTAL_BYTES` |
+| `TUTOR_SESSION_MAX_SESSIONS` | `1000` | 10–10000 | concurrent tutor sessions in total |
+| `TUTOR_SESSION_MAX_PINNED_CONTENT_BYTES` | 64 MiB | 1–512 MiB | memory for the pinned course content of all sessions; at least `UNOSIM_EXAMPLES_MAX_TOTAL_BYTES` |
 
-### Grenzen für Beispiele und Kursinhalte
+### Limits for Examples and Course Content
 
-Diese Werte begrenzen, was der Server von der Beispiel-Quelle lädt und wie oft.
+These values limit what the server loads from the example source and how often.
 
-| Variable | Standard | Bereich | Zweck |
+| Variable | Default | Range | Purpose |
 |---|---|---|---|
-| `UNOSIM_EXAMPLES_TIMEOUT_MS` | `5000` | 100–120000 | Zeitlimit je Abruf |
-| `UNOSIM_EXAMPLES_REFRESH_RETRY_MS` | `30000` | 1000 bis `UNOSIM_EXAMPLES_REFRESH_MS` | Abstand eines erneuten Versuchs nach einem Fehler |
-| `UNOSIM_EXAMPLES_MAX_FILES` | `100` | 1–10000 | Dateien je Beispielstand |
-| `UNOSIM_EXAMPLES_MAX_FILE_BYTES` | 128 KiB | 1–10 MiB | Größe einer Datei |
-| `UNOSIM_EXAMPLES_MAX_TOTAL_BYTES` | 1 MiB | 1–100 MiB | Gesamtgröße eines Beispielstands |
-| `UNOSIM_EXAMPLES_MAX_SOURCES` | `32` | 1–256 | gleichzeitig bekannte Quellen |
-| `UNOSIM_EXAMPLES_MAX_CONCURRENT_LOADS` | `4` | 1–16 | gleichzeitige Ladevorgänge |
-| `UNOSIM_EXAMPLES_MAX_LOAD_QUEUE` | `32` | 0–128 | wartende Ladevorgänge |
-| `UNOSIM_EXAMPLES_GLOBAL_LOAD_STARTS_PER_MINUTE` | `20` | 1–120 | neue Ladevorgänge je Minute, serverweit |
-| `UNOSIM_EXAMPLES_MAX_FILE_FETCH_CONCURRENCY` | `8` | 1–16 | parallele Dateiabrufe je Ladevorgang |
-| `UNOSIM_EXAMPLES_MAX_OUTBOUND_FETCHES` | `16` | 1–64 | ausgehende Abrufe insgesamt |
-| `UNOSIM_EXAMPLES_SNAPSHOT_CACHE_MAX_ENTRIES` | `64` | 1–512 | Einträge des Snapshot-Caches |
-| `UNOSIM_EXAMPLES_SNAPSHOT_CACHE_MAX_BYTES` | 64 MiB | 1–512 MiB | Größe des Snapshot-Caches |
-| `UNOSIM_EXAMPLES_VALIDATE_RATE_LIMIT_MAX_REQUESTS` | `5` | 1–30 | Prüfanfragen je Identität und Fenster |
-| `UNOSIM_EXAMPLES_OVERRIDE_RATE_LIMIT_MAX_REQUESTS` | `60` | 10–600 | Anfragen einer abweichenden Quelle je Identität und Fenster |
+| `UNOSIM_EXAMPLES_TIMEOUT_MS` | `5000` | 100–120000 | time limit per request |
+| `UNOSIM_EXAMPLES_REFRESH_RETRY_MS` | `30000` | 1000 to `UNOSIM_EXAMPLES_REFRESH_MS` | interval of a retry after an error |
+| `UNOSIM_EXAMPLES_MAX_FILES` | `100` | 1–10000 | files per example revision |
+| `UNOSIM_EXAMPLES_MAX_FILE_BYTES` | 128 KiB | 1–10 MiB | size of one file |
+| `UNOSIM_EXAMPLES_MAX_TOTAL_BYTES` | 1 MiB | 1–100 MiB | total size of an example revision |
+| `UNOSIM_EXAMPLES_MAX_SOURCES` | `32` | 1–256 | sources known at the same time |
+| `UNOSIM_EXAMPLES_MAX_CONCURRENT_LOADS` | `4` | 1–16 | concurrent load operations |
+| `UNOSIM_EXAMPLES_MAX_LOAD_QUEUE` | `32` | 0–128 | waiting load operations |
+| `UNOSIM_EXAMPLES_GLOBAL_LOAD_STARTS_PER_MINUTE` | `20` | 1–120 | new load operations per minute, server-wide |
+| `UNOSIM_EXAMPLES_MAX_FILE_FETCH_CONCURRENCY` | `8` | 1–16 | parallel file requests per load operation |
+| `UNOSIM_EXAMPLES_MAX_OUTBOUND_FETCHES` | `16` | 1–64 | outbound requests in total |
+| `UNOSIM_EXAMPLES_SNAPSHOT_CACHE_MAX_ENTRIES` | `64` | 1–512 | entries of the snapshot cache |
+| `UNOSIM_EXAMPLES_SNAPSHOT_CACHE_MAX_BYTES` | 64 MiB | 1–512 MiB | size of the snapshot cache |
+| `UNOSIM_EXAMPLES_VALIDATE_RATE_LIMIT_MAX_REQUESTS` | `5` | 1–30 | validation requests per identity and window |
+| `UNOSIM_EXAMPLES_OVERRIDE_RATE_LIMIT_MAX_REQUESTS` | `60` | 10–600 | requests of a different source per identity and window |
 
-## Testprofil ohne Gateway
+## Test Profile Without Gateway
 
-Für automatisierte Docker-Integrationstests darf ausschließlich diese
-Kombination verwendet werden:
+For automated Docker integration tests, only this combination may be used:
 
 ```bash
 NODE_ENV=test \
@@ -489,131 +480,130 @@ UNOSIM_DOCKER_TEST_BYPASS_GATEWAY=1 \
 npm run test:docker
 ```
 
-Der Bypass ist außerhalb von `NODE_ENV=test` und außerhalb des Docker-Profils
-ungültig. Er ersetzt im isolierten Testprofil die Gateway-Identität und erlaubt
-dort den persönlichen Tutor-Key auch über die interne HTTP-Verbindung; die
-Simulationen bleiben echte Docker-Sandboxen. Er ist kein Deploymentmodus.
+The bypass is invalid outside `NODE_ENV=test` and outside the Docker profile.
+In the isolated test profile it replaces the gateway identity and also allows
+the personal tutor key over the internal HTTP connection there; the simulations
+remain real Docker sandboxes. It is not a deployment mode.
 
-## Health, Readiness und Status
+## Health, Readiness and Status
 
-- `/api/health`: HTTP-Prozess erreichbar
-- `/api/readiness`: alle angebotenen Laufzeiten bereit; mit `host-mock` heißt
-  das: Docker-Runner-Pool initialisiert und Sandbox verfügbar. Die
-  Compile-Sandbox prüft das Backend schon beim Start.
-- `/api/status`: Runner, Compile-Slots, Worker, WebSockets, Admission und
-  Prozessmetriken; im Docker-Profil nur mit gültiger Gateway-Identität
+- `/api/health`: HTTP process reachable
+- `/api/readiness`: all offered runtimes ready; with `host-mock` this means:
+  Docker runner pool initialized and sandbox available. The backend already
+  checks the compile sandbox at startup.
+- `/api/status`: runners, compile slots, workers, WebSockets, admission and
+  process metrics; in the Docker profile only with a valid gateway identity
 
-Eine Instanz darf erst nach erfolgreicher Readiness Traffic erhalten.
+An instance may receive traffic only after a successful readiness check.
 
-## Datenschutz und Datenflüsse
+## Privacy and Data Flows
 
-Dieser Abschnitt beschreibt, welche Daten UnoSim verarbeitet und wohin sie
-gehen. Er ersetzt keine datenschutzrechtliche Bewertung. Ob die Einrichtung den
-Tutor und KI:connect.nrw freigibt, entscheidet der Betreiber (siehe
+This section describes which data UnoSim processes and where it goes. It does
+not replace a data protection assessment. Whether the institution approves the
+tutor and KI:connect.nrw is the operator's decision (see
 [SSOT LearningQuestions](../ssot/ssot_function_definition_LearningQuestions.md)).
 
-**Tutor und KI:connect.nrw.** Für Fragen, Rückmeldungen und Hilfen sendet der
-Browser den aktuellen Sketch und, je nach Aktion, den bisherigen Dialog sowie die
-Antwort oder Nachfrage an den UnoSim-Server, der sie an den Anbieter weiterreicht. Das Ziel ist
-`UNOSIM_LLM_BASE_URL`, Standard `https://chat.kiconnect.nrw/api/v1`. Der
-persönliche API-Key liegt im Browser nur im Arbeitsspeicher der Seite (nicht im
-`localStorage`), geht mit jeder Tutor-Anfrage im Anfragekörper an den Server und
-wird dort als `Authorization: Bearer` an den Anbieter weitergegeben. Der Server
-legt ihn in keinem Speicher ab. Die Oberfläche weist die Lernenden darauf hin,
-dass der Sketch an den Anbieter übertragen wird.
+**Tutor and KI:connect.nrw.** For questions, feedback and hints, the browser
+sends the current sketch and, depending on the action, the dialog so far as well
+as the answer or follow-up question to the UnoSim server, which forwards them to
+the provider. The target is
+`UNOSIM_LLM_BASE_URL`, default `https://chat.kiconnect.nrw/api/v1`. In the
+browser the personal API key is held only in the page's working memory (not in
+`localStorage`), goes to the server in the request body with every tutor
+request, and is passed on there to the provider as `Authorization: Bearer`. The
+server stores it nowhere. The interface tells learners that the sketch is
+transmitted to the provider.
 
-**Was der Server hält.**
+**What the server holds.**
 
-- Nur im Arbeitsspeicher, bis zum Neustart oder zum Ablauf:
-  - der zuletzt kompilierte Sketch je Subject (höchstens 1000 Subjects);
-  - das Compile-Ergebnis für 5 Minuten (Ergebnis-Cache);
-  - die Tutor-Sitzungen: Lernstand, gestellte Frage und bisherige Nachfragen.
-    Eine Sitzung läuft ohne Nutzung nach `TUTOR_SESSION_TTL_MS` ab (Standard
-    eine Stunde) und spätestens nach `TUTOR_SESSION_MAX_AGE_MS` (Standard acht
-    Stunden).
-- Auf der Platte (`storage/`): kompilierte Abbilder und die Compiler-Ausgabe zu
-  einem Sketch, benannt nach dem Sketch-Hash. Die Compiler-Ausgabe kann
-  Meldungen enthalten, die Quelltextzeilen nennen. Der Quelltext liegt nur
-  während eines Compiles in einem temporären Verzeichnis und wird danach
-  gelöscht.
-- UnoSim speichert keine Sketches, Tutor-Antworten oder Konten dauerhaft.
+- In memory only, until restart or expiry:
+  - the last compiled sketch per subject (at most 1000 subjects);
+  - the compile result for 5 minutes (result cache);
+  - the tutor sessions: learning state, question asked and follow-up questions
+    so far. A session expires after `TUTOR_SESSION_TTL_MS` without use (default
+    one hour) and after `TUTOR_SESSION_MAX_AGE_MS` at the latest (default eight
+    hours).
+- On disk (`storage/`): compiled images and the compiler output for a sketch,
+  named after the sketch hash. The compiler output can contain messages that
+  name source lines. The source text lives in a temporary directory only during
+  a compile and is deleted afterwards.
+- UnoSim does not permanently store sketches, tutor answers or accounts.
 
-**Logs.** Das Backend-Log enthält je API-Aufruf eine Zeile mit Methode, Pfad,
-Status und Dauer, aber weder Anfragekörper noch Header. Verbindungen der
-Simulation nennen den Subject-Bezeichner. Im Referenz-Gateway dieser Anleitung
-ist das `ip-` plus die Client-Adresse; dann stehen IP-Adressen im Log. Läufe
-werden nur mit Länge und gekürztem SHA-256 des Sketches protokolliert (auf Stufe
-`DEBUG`). Der Logger maskiert zusätzlich Zugangsdaten, E-Mail-Adressen und
-Telefonnummern. Aufbewahrung und Rotation siehe `UNOSIM_LOG_MAX_SIZE` und
+**Logs.** The backend log contains one line per API call with method, path,
+status and duration, but neither request body nor headers. Simulation
+connections name the subject identifier. In the reference gateway of this guide
+that is `ip-` plus the client address; IP addresses are then in the log. Runs
+are logged only with the length and a shortened SHA-256 of the sketch (at level
+`DEBUG`). The logger additionally masks credentials, email addresses and phone
+numbers. For retention and rotation see `UNOSIM_LOG_MAX_SIZE` and
 `UNOSIM_LOG_MAX_FILE`.
 
-**Beispiele von GitHub.** Der Server, nicht der Browser, lädt Beispiele und
-Tutor-Inhalte von `UNOSIM_EXAMPLES_SOURCE` (Standard in Compose
-`ttbombadil/unosim-examples`) über `api.github.com` und
-`raw.githubusercontent.com`. GitHub sieht daher die Adresse des Servers, nicht
-die der Lernenden. Mit `UNOSIM_EXAMPLES_SOURCE=` und `UNOSIM_EXAMPLES_REF=` (beide
-leer) bleiben nur die eingebauten Beispiele.
+**Examples from GitHub.** The server, not the browser, loads examples and tutor
+content from `UNOSIM_EXAMPLES_SOURCE` (default in Compose
+`ttbombadil/unosim-examples`) via `api.github.com` and
+`raw.githubusercontent.com`. GitHub therefore sees the address of the server,
+not that of the learners. With `UNOSIM_EXAMPLES_SOURCE=` and `UNOSIM_EXAMPLES_REF=` (both
+empty) only the built-in examples remain.
 
-**Browser-Speicher.** Der Browser hält im `localStorage` nur Einstellungen:
+**Browser storage.** The browser keeps only settings in `localStorage`:
 `unoBoardColor`, `unoDebugMode`, `unoExperimentalWorkspaceColumns`,
 `unoExperimentalWorkspaceLayout`, `unoExternalExamplesSelection`, `unoFontScale`,
 `unoPinMonitorVisible`, `unoSelectedBoard`, `unoSerialLineEnding`,
 `unoShowCompileOutput`, `unoSimulationEngine`, `unoToastDuration`,
-`unoTutorAspectPlanning`, `unoTutorConfiguredDifficulty` und `unoTutorLanguage`.
-Sketches, Tutor-Antworten und der API-Key stehen nicht darunter.
+`unoTutorAspectPlanning`, `unoTutorConfiguredDifficulty` and `unoTutorLanguage`.
+Sketches, tutor answers and the API key are not among them.
 
-**Cookies.** Im lokalen Profil setzt der Server das Cookie
-`unosim_local_session` (signiert, `HttpOnly`, `SameSite=Strict`, 24 Stunden). Im
-Docker-Profil setzt das Backend selbst keine Cookies; die Identität kommt vom
-Gateway, und ein Gateway kann eigene Cookies setzen.
+**Cookies.** In the local profile the server sets the cookie
+`unosim_local_session` (signed, `HttpOnly`, `SameSite=Strict`, 24 hours). In the
+Docker profile the backend itself sets no cookies; the identity comes from the
+gateway, and a gateway can set its own cookies.
 
-## Datensicherung
+## Backup
 
-UnoSim speichert keine Nutzerdaten auf dem Server: Sketches existieren nur im Browser
-und werden dort über **File → Save All Files** gesichert, Tutor-Sitzungen
-liegen im Arbeitsspeicher des Backends. `storage/`, `temp/` und
-`server/arduino-cache/` enthalten nur Caches und Zwischenstände, die nach einem
-Verlust neu entstehen.
+UnoSim stores no user data on the server: sketches exist only in the browser
+and are saved there via **File → Save All Files**; tutor sessions live in the
+backend's memory. `storage/`, `temp/` and `server/arduino-cache/` contain only
+caches and intermediate state that is rebuilt after a loss.
 
-Zu sichern sind:
+Back up:
 
-- die `.env` bzw. die Umgebungswerte, vor allem `UNOSIM_GATEWAY_SECRET`
-  (vertraulich ablegen),
-- die Gateway-Konfiguration samt TLS-Zertifikat und -Schlüssel,
-- der eingesetzte Source-Stand (Commit oder Image-Tag) für ein Rollback.
+- the `.env` or the environment values, above all `UNOSIM_GATEWAY_SECRET`
+  (store confidentially),
+- the gateway configuration including the TLS certificate and key,
+- the deployed source state (commit or image tag) for a rollback.
 
-## Update und Rollback
+## Update and Rollback
 
-1. Images aus dem vorgesehenen Commit bauen und taggen.
-2. `npm run test:docker` und die Release-Gates ausführen.
-3. Neue Instanz starten und Health/Readiness prüfen.
-4. Gateway-Traffic umschalten.
-5. Bei Fehlern auf das vorherige unveränderte Image-Tag zurückrollen.
+1. Build and tag images from the intended commit.
+2. Run `npm run test:docker` and the release gates.
+3. Start a new instance and check health/readiness.
+4. Switch gateway traffic.
+5. On errors, roll back to the previous unchanged image tag.
 
-Ein Rollback von V2 auf das V1-Image (v1.0.1) braucht keine Änderung an
-`.env` oder `storage/`: V1 ignoriert die neuen Variablen und die neuen
-Cache-Dateien (`*.artifact.json`); umgekehrt baut V2 Einträge ohne diese
-Datei neu (geprüft am 23.10.2026). Nach dem Rollback laufen alle Sketches im
-Host-Mock, Nano, Mega 2560 und ATtiny85 sind nicht mehr wählbar.
+A rollback from V2 to the V1 image (v1.0.1) needs no change to `.env` or
+`storage/`: V1 ignores the new variables and the new cache files
+(`*.artifact.json`); conversely, V2 rebuilds entries without this file (checked
+on 2026-10-23). After the rollback all sketches run in the host mock; Nano, Mega
+2560 and ATtiny85 are no longer selectable.
 
-Die vollständigen Gates stehen in [`RELEASE_RUNBOOK.md`](RELEASE_RUNBOOK.md).
+The complete gates are in [`RELEASE_RUNBOOK.md`](RELEASE_RUNBOOK.md).
 
-### Diagnose: Beispiele und GitHub-Commit-Auflösung
+### Diagnostics: Examples and GitHub Commit Resolution
 
-Die Ref-Auflösung fordert mit `Accept: application/vnd.github.sha` nur den
-Commit-SHA an (eigenes Antwortlimit: 256 Bytes). Große Commit-Diffs beeinflussen
-diesen Abruf nicht. `UNOSIM_EXAMPLES_MAX_MANIFEST_BYTES` begrenzt das eigentliche
-Manifest, standardmäßig auf 262.144 Bytes. Eine nur wegen großer Commit-Antworten
-gesetzte Erhöhung dieser Einstellung kann nach diesem Update entfernt werden;
-eine für tatsächlich größere Manifeste benötigte Einstellung bleibt bestehen.
-Konfigurationsänderungen erfordern einen Serverneustart bzw. die Neuerzeugung
-des Backend-Containers. Bei Quellfehlern die sichere `resolve-ref`-Diagnose im
-Backend-Log und die Erreichbarkeit von GitHub prüfen.
+Ref resolution requests only the commit SHA, using
+`Accept: application/vnd.github.sha` (its own response limit: 256 bytes). Large
+commit diffs do not affect this request. `UNOSIM_EXAMPLES_MAX_MANIFEST_BYTES`
+limits the actual manifest, by default to 262,144 bytes. An increase of this
+setting made only because of large commit responses can be removed after this
+update; a setting needed for genuinely larger manifests stays in place.
+Configuration changes require a server restart or recreating the backend
+container. For source errors, check the safe `resolve-ref` diagnostics in the
+backend log and the reachability of GitHub.
 
-Der Diagnoseabruf `GET /api/examples/builtin/catalog` muss bei erreichbarem
-Backend auch dann erfolgreich sein, wenn `/api/examples` wegen der externen
-Quelle fehlschlägt. Er liest `public/examples` und akzeptiert keine Query-Parameter.
-Das Menü lädt beide Gruppen getrennt und bietet bei Fehlern **Retry** an.
-Das Hinzufügen eines Beispiel-Repositories zum IDE-Workspace stellt die Quelle
-des laufenden Servers nicht um; maßgeblich bleiben Serverkonfiguration und
-validierter Browser-Override.
+The diagnostic request `GET /api/examples/builtin/catalog` must succeed whenever
+the backend is reachable, even if `/api/examples` fails because of the external
+source. It reads `public/examples` and accepts no query parameters.
+The menu loads both groups separately and offers **Retry** on errors.
+Adding an example repository to the IDE workspace does not switch the source of
+the running server; the server configuration and the validated browser override
+remain authoritative.

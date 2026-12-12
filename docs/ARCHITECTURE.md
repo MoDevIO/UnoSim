@@ -1,186 +1,186 @@
-# UnoSim Architekturübersicht
+# UnoSim Architecture Overview
 
 Status: current  
-Zielrolle: architecture-overview
+Target role: architecture-overview
 
-Diese Datei beschreibt die grundlegende Architektur von UnoSim mit Fokus auf Datenflüsse und Verantwortlichkeiten.
+This file describes the basic architecture of UnoSim with a focus on data flows and responsibilities.
 
-## Governance-Grenzen
+## Governance boundaries
 
-- Dieses Dokument ist der aktuelle Architekturüberblick. Es beschreibt Komponenten, Datenflüsse, State Ownership und Betriebsmodell bewusst zusammenfassend.
-- Verbindliche Detailentscheidungen bleiben in den ADRs: ursprünglicher
-  Gateway-Vertrag in `adr/0001-authentication-and-gateway-contract.md` und
-  optionale Benutzeranmeldung in
+- This document is the current architecture overview. It deliberately describes components, data flows, state ownership, and the operating model in summary form.
+- Binding detailed decisions remain in the ADRs: the original
+  gateway contract in `adr/0001-authentication-and-gateway-contract.md` and
+  optional user login in
   `adr/0008-optional-gateway-authentication.md`, UnifiedScrollArea in
-  `adr/0002-unified-scroll-area.md`, Skalierung/HA in
-  `adr/0003-scalability-and-ha-model.md`, die historische
-  Tutor-Pilotentscheidung in `adr/0004-repository-based-tutor-curriculum.md`,
-  die dynamische Examples-Auswahl in
-  `adr/0005-browser-scoped-external-examples.md` und der aktuelle
-  Course-Content-/Tutor-Vertrag in
+  `adr/0002-unified-scroll-area.md`, scalability/HA in
+  `adr/0003-scalability-and-ha-model.md`, the historical
+  Tutor pilot decision in `adr/0004-repository-based-tutor-curriculum.md`,
+  the dynamic Examples selection in
+  `adr/0005-browser-scoped-external-examples.md`, and the current
+  Course Content/Tutor contract in
   `adr/0006-unified-course-content-and-tutor-strategy.md`.
-- Die mastery-driven didaktische Phasenentscheidung ist in `adr/0007-mastery-driven-tutor-progression.md` normativ ergänzt.
-- Die Browser-Emulation ist in `adr/0009-browser-emulation-runtime.md`
-  (Browser-Emulation als Laufzeit, Host-Mock als Rückfallebene) und
-  `adr/0010-compile-sandbox-and-flash-artifact.md` (Compile-Sandbox,
-  Flash-Abbild, Build-Identität) normativ festgelegt; beide sind angenommen.
-- Externe iframe-API-Verträge liegen in `EXTERNAL_API.md`; Feature-Details liegen in den thematischen SSOT-Dateien unter `../ssot/`.
-- Versionsverträge: REST `1.1.0` (`1.0.0` weiterhin akzeptiert; `Accept-Version`/`X-UnoSim-API-Version`), WebSocket `1.0.0` (`handshake.protocolVersion`, nur für Verbindungen mit `testRunId`) und iframe `postMessage` `1.5.0`; inkompatible Änderungen benötigen eine neue Major-Version und Migration.
-- Neben normativer Dokumentation enthält der Tree als historisch oder nicht
-  normativ gekennzeichnete Analysen, Pläne und Berichte (Kennzeichnung im
-  Dokumentkopf). Sie beschreiben einen Stand oder eine Entscheidungsgrundlage,
-  keinen Vertrag; maßgeblich bleiben dieses Dokument, die ADRs und die SSOTs.
+- The mastery-driven didactic phase decision is normatively supplemented in `adr/0007-mastery-driven-tutor-progression.md`.
+- Browser emulation is normatively laid down in `adr/0009-browser-emulation-runtime.md`
+  (browser emulation as the runtime, host mock as the fallback) and
+  `adr/0010-compile-sandbox-and-flash-artifact.md` (compile sandbox,
+  flash image, build identity); both are accepted.
+- External iframe API contracts are in `EXTERNAL_API.md`; feature details are in the topical SSOT files under `../ssot/`.
+- Version contracts: REST `1.1.0` (`1.0.0` still accepted; `Accept-Version`/`X-UnoSim-API-Version`), WebSocket `1.0.0` (`handshake.protocolVersion`, only for connections with `testRunId`), and iframe `postMessage` `1.5.0`; incompatible changes require a new major version and migration.
+- Besides normative documentation, the tree contains analyses, plans, and reports
+  marked as historical or non-normative (marking in the
+  document header). They describe a state or a basis for decisions,
+  not a contract; this document, the ADRs, and the SSOTs remain authoritative.
 
-## 📊 Datenfluss-Diagramm
+## 📊 Data flow diagram
 
 ```mermaid
 graph TD
     A[Client/Browser] -->|REST /api/compile| B[UnoSim Server]
-    B --> C[Arduino Compiler<br/>Docker: Compile-Sandbox]
-    C -->|Artefakt: Flash-Abbild| A
-    A -->|Artefakt, Befehle| W[Emulator im Web Worker<br/>@unosim/avr-emulator]
-    W -->|Serial, Pins, Status| A
-    A -.->|WebSocket, nur Host-Mock| B
+    B --> C[Arduino Compiler<br/>Docker: Compile Sandbox]
+    C -->|Artifact: flash image| A
+    A -->|Artifact, commands| W[Emulator in Web Worker<br/>@unosim/avr-emulator]
+    W -->|Serial, pins, status| A
+    A -.->|WebSocket, host mock only| B
     B -.->|Docker API| D[Sandbox Runner Pool]
-    C -.->|Hex-Datei| D
+    C -.->|HEX file| D
     D -.->|Serial Output| B
 ```
 
-Durchgezogen der Standardweg (Browser-Emulation), gestrichelt der Host-Mock
-als Rückfallebene (nur Uno).
+Solid lines show the standard path (browser emulation), dashed lines the host mock
+as the fallback (Uno only).
 
-## 🏗️ Architekturkomponenten
+## 🏗️ Architecture components
 
-### 1. Client (Frontend)
-- **Verantwortung:** UI-Interaktion, WebSocket-Kommunikation, State-Management
-- **Technologie:** React 18, TypeScript, Vite, TailwindCSS
-- **Hauptkomponenten:**
-  - `ArduinoSimulatorPage` – schlanker Seiteneinstieg; die Komposition liegt in `useArduinoSimulatorPage`
-  - `useCompileAndRun` – Orchestrator für Compile→Start und State-Komposition
-  - `useSimulatorExternalControl` – Externe Steuerung, Reconnect-Queue und Status-Events
-  - `use-compile-controller.ts` – Compile-Mutation, Parser-/Registry-Updates und Compile-State
-  - `use-simulation-controller.ts` – Simulation-Mutationen, WebSocket-Kommandos und Lifecycle
-  - `use-ui-feedback-adapter.ts` – Toasts, Debug-Meldungen, Glitch- und Pin-Konflikt-Feedback
-  - `useArduinoSimulatorPage` – Composition Root für ViewModels
-  - `lib/runtime/` – Laufzeit-Schnittstelle `SimulationRuntime` mit den
-    Umsetzungen `BrowserRuntime` (Worker, Überwachung, Übersetzung in die
-    Nachrichten des WebSocket-Handlers) und `HostMockRuntime` (WebSocket),
-    `RuntimeHub` (Browser-Backend und aktive Laufzeit eines Tabs),
-    `run-commands.ts` (Befehle an die Laufzeit des aktuellen Laufs),
-    `run-state.ts` (angezeigter Zustand, Besitzer ist der
-    Simulations-Controller), Auswahlregeln
-    (`runtime-selection.ts`, `board-selection.ts`, `runtime-config.ts`) und
-    die Worker-Datei `emulator.worker.ts` (eigener Chunk, lädt erst beim
-    ersten Browser-Start)
-  - `lib/active-board.ts`, `lib/board-view.ts` – gewähltes Board und seine
-    Ansicht (Grafiken je Board)
+### 1. Client (frontend)
+- **Responsibility:** UI interaction, WebSocket communication, state management
+- **Technology:** React 18, TypeScript, Vite, TailwindCSS
+- **Main components:**
+  - `ArduinoSimulatorPage` – slim page entry point; the composition lives in `useArduinoSimulatorPage`
+  - `useCompileAndRun` – orchestrator for compile→start and state composition
+  - `useSimulatorExternalControl` – external control, reconnect queue, and status events
+  - `use-compile-controller.ts` – compile mutation, parser/registry updates, and compile state
+  - `use-simulation-controller.ts` – simulation mutations, WebSocket commands, and lifecycle
+  - `use-ui-feedback-adapter.ts` – toasts, debug messages, glitch and pin-conflict feedback
+  - `useArduinoSimulatorPage` – composition root for view models
+  - `lib/runtime/` – runtime interface `SimulationRuntime` with the
+    implementations `BrowserRuntime` (worker, monitoring, translation into the
+    messages of the WebSocket handler) and `HostMockRuntime` (WebSocket),
+    `RuntimeHub` (browser backend and active runtime of a tab),
+    `run-commands.ts` (commands to the runtime of the current run),
+    `run-state.ts` (displayed state, owned by the
+    simulation controller), selection rules
+    (`runtime-selection.ts`, `board-selection.ts`, `runtime-config.ts`), and
+    the worker file `emulator.worker.ts` (own chunk, loads only on the
+    first browser start)
+  - `lib/active-board.ts`, `lib/board-view.ts` – selected board and its
+    view (graphics per board)
 
-### 2. Emulationskern (`packages/avr-emulator`)
-- **Verantwortung:** führt das Flash-Abbild eines kompilierten Sketches als
-  AVR-Maschinencode aus; importiert nichts aus UnoSim
-- **Technologie:** avr8js (exakt gepinnt, einzige Laufzeitabhängigkeit),
-  TypeScript, privates Workspace-Paket `@unosim/avr-emulator`
-- **Einstiege:** `.` (Emulator, Headless-Lauf), `./boards` (Pinbelegung ohne
-  avr8js, auch im Server und in `shared/`), `./image` (HEX/ELF, Artefakt),
-  `./protocol` (Worker-Protokoll ohne avr8js), `./worker` (Worker-Host)
-- **Hauptkomponenten:** MCU-Profile (`mcu/`: ATmega328P, ATmega2560,
-  ATtiny85 mit den Korrekturen an avr8js), Board-Hardware (`boards/`),
-  Peripherie-Beobachtung (`io/`: Pins, PWM, ADC, serielle Ports samt
-  Software-UART, Laufzeitfunde der I/O-Registry, Diagnosen), Zeitsteuerung
-  (`runtime/`), Worker-Host mit Laufkennung und Heartbeat (`worker/`).
-  Einzelheiten: [README des Pakets](../packages/avr-emulator/README.md),
-  [SimulationRuntime-SSOT](../ssot/ssot_function_definition_SimulationRuntime.md)
+### 2. Emulation core (`packages/avr-emulator`)
+- **Responsibility:** executes the flash image of a compiled sketch as
+  AVR machine code; imports nothing from UnoSim
+- **Technology:** avr8js (pinned exactly, the only runtime dependency),
+  TypeScript, private workspace package `@unosim/avr-emulator`
+- **Entry points:** `.` (emulator, headless run), `./boards` (pin mapping without
+  avr8js, also in the server and in `shared/`), `./image` (HEX/ELF, artifact),
+  `./protocol` (worker protocol without avr8js), `./worker` (worker host)
+- **Main components:** MCU profiles (`mcu/`: ATmega328P, ATmega2560,
+  ATtiny85 with the corrections to avr8js), board hardware (`boards/`),
+  peripheral observation (`io/`: pins, PWM, ADC, serial ports including
+  software UART, runtime findings of the I/O registry, diagnostics), timing
+  (`runtime/`), worker host with run identifier and heartbeat (`worker/`).
+  Details: [package README](../packages/avr-emulator/README.md),
+  [SimulationRuntime SSOT](../ssot/ssot_function_definition_SimulationRuntime.md)
 
-### 3. Board-Katalog (`shared/boards.ts`)
-- **Verantwortung:** Produktsicht der Boards: Name, FQBN, Core, angebotene
-  Laufzeiten, Freigabestatus (`planned`, `preview`, `available`); die
-  Hardware (Pins, MCU, Takt) kommt aus dem Emulationskern
-- **Nutzer:** Compile-Route (FQBN-Allowlist), `GET /api/config`, Parser je
-  Board (`shared/parsers/pin-context.ts`, `shared/board-pins.ts`), Tutor-Kontext,
-  Client (Tools → Board). Vertrag: [Boards-SSOT](../ssot/ssot_function_definition_Boards.md)
+### 3. Board catalog (`shared/boards.ts`)
+- **Responsibility:** product view of the boards: name, FQBN, core, offered
+  runtimes, release status (`planned`, `preview`, `available`); the
+  hardware (pins, MCU, clock) comes from the emulation core
+- **Users:** compile route (FQBN allowlist), `GET /api/config`, parser per
+  board (`shared/parsers/pin-context.ts`, `shared/board-pins.ts`), Tutor context,
+  client (Tools → Board). Contract: [Boards SSOT](../ssot/ssot_function_definition_Boards.md)
 
-### 4. UnoSim Server (Backend)
-- **Verantwortung:** WebSocket-Server, REST-API, Compilation-Queue, Sandbox-Management
-- **Technologie:** Node.js/Express, TypeScript, WebSocket (ws)
-- **Hauptkomponenten:**
-  - `routes/status.routes.ts` – Status- und Metriken-Endpunkte
-  - `routes/simulation.ws.ts` – WebSocket-Registration und Komposition der Simulations-Handler
-  - `routes/simulation/ws-message-router.ts` – Dekodierung, Validierung und Dispatch eingehender WebSocket-Nachrichten
-  - `routes/simulation/ws-session-manager.ts` – Client-Session-State, Runner-Release und Worker-Total-Broadcasts
-  - `routes/simulation/ws-output-buffer.ts` – Serial-Output-Batching und WebSocket-Sende-Helper
-  - `services/compiler-with-fallback.ts` – Compilation mit Fallback-Mechanismus
-  - `services/sandbox-runner-pool.ts` – Pool für Docker-Sandboxen
-  - `services/sandbox-runner.ts` – Einzelne Sandbox-Instanz
+### 4. UnoSim server (backend)
+- **Responsibility:** WebSocket server, REST API, compilation queue, sandbox management
+- **Technology:** Node.js/Express, TypeScript, WebSocket (ws)
+- **Main components:**
+  - `routes/status.routes.ts` – status and metrics endpoints
+  - `routes/simulation.ws.ts` – WebSocket registration and composition of the simulation handlers
+  - `routes/simulation/ws-message-router.ts` – decoding, validation, and dispatch of incoming WebSocket messages
+  - `routes/simulation/ws-session-manager.ts` – client session state, runner release, and worker total broadcasts
+  - `routes/simulation/ws-output-buffer.ts` – serial output batching and WebSocket send helpers
+  - `services/compiler-with-fallback.ts` – compilation with a fallback mechanism
+  - `services/sandbox-runner-pool.ts` – pool for Docker sandboxes
+  - `services/sandbox-runner.ts` – single sandbox instance
 
-### 5. Arduino Compiler
-- **Verantwortung:** Sketch-Kompilierung, Header-Verarbeitung, Cache-Management
-- **Technologie:** arduino-cli, im Docker-Profil in der Compile-Sandbox, lokal im Backend
-- **Hauptkomponenten:**
-  - `services/arduino-compiler.ts` – Haupt-Compiler-Logik
-  - `services/compiler-with-fallback.ts` – Fallback-Mechanismus für Compilation
-  - Cache: ein In-Memory-Ergebniscache der Route (ohne HEX) und ein
-    Festplatten-Cache für HEX und Compiler-Ausgabe. Beide sind über die
-    Sketch-Identität aus Code, Headern, Entry-File und FQBN adressiert;
-    Worker-Pool und direkter Compiler teilen dieselben Einträge. Über die
-    Gültigkeit entscheidet der Compiler: Er prüft seine Einträge gegen die
-    vollständige Build-Identität (ADR 0010, E15), und der Ergebniscache der
-    Route trägt dessen Build-Umgebung (`buildEnvironmentId`: Toolchain,
-    Bibliotheken, Build-Optionen, Artefaktformat) im Schlüssel. Die
-    Toolchain-Abfrage gilt fünf Minuten; gleichzeitige Aufrufer teilen eine
-    laufende Abfrage.
-  - Wo `arduino-cli` läuft, wählt `services/compiler/toolchain.ts` je Profil:
-    lokal im Backend (`compiler/cli-runner.ts`), im Docker-Profil je Compile
-    in einem Container des Images `unosim-compile-sandbox`
-    (`compiler/sandboxed-cli-runner.ts`, `Dockerfile.compile-sandbox`; ohne
-    Netz, Sketch read-only, Ergebnis gerahmt über stdout). Compile und
-    Toolchain-Abfragen der Build-Identität gehen über denselben Weg. Beide Wege
-    teilen die Auswertung der CLI-Ausgabe (`interpretCliRun`). Includes
-    außerhalb des eingereichten Projekts (absolut, `..`, berechnet) werden vor
-    dem Compile abgewiesen; das HEX verlässt den Server nicht, das Artefakt
-    (Flash-Abbild) geht an den anfragenden Browser. Siehe [SECURITY.md](SECURITY.md).
-  - Kapazität: Im Docker-Betrieb begrenzt der Worker-Pool (höchstens 8 Worker,
-    höchstens 500 wartende Compiles, 30 s Wartezeit) und antwortet bei
-    Erschöpfung mit `503 SYSTEM_BUSY`; abgestürzte Worker werden mit Backoff neu
-    gestartet. Lokal und als Fallback bei ausgefallenem Pool begrenzt der
-    Gatekeeper (`COMPILE_MAX_CONCURRENT`).
+### 5. Arduino compiler
+- **Responsibility:** sketch compilation, header processing, cache management
+- **Technology:** arduino-cli, in the compile sandbox in the Docker profile, locally in the backend
+- **Main components:**
+  - `services/arduino-compiler.ts` – main compiler logic
+  - `services/compiler-with-fallback.ts` – fallback mechanism for compilation
+  - Cache: an in-memory result cache of the route (without HEX) and a
+    disk cache for HEX and compiler output. Both are addressed by the
+    sketch identity made of code, headers, entry file, and FQBN;
+    the worker pool and the direct compiler share the same entries. The
+    compiler decides on validity: it checks its entries against the
+    full build identity (ADR 0010, E15), and the result cache of the
+    route carries its build environment (`buildEnvironmentId`: toolchain,
+    libraries, build options, artifact format) in the key. The
+    toolchain query is valid for five minutes; concurrent callers share one
+    running query.
+  - Where `arduino-cli` runs is chosen per profile by `services/compiler/toolchain.ts`:
+    locally in the backend (`compiler/cli-runner.ts`), in the Docker profile per compile
+    in a container of the image `unosim-compile-sandbox`
+    (`compiler/sandboxed-cli-runner.ts`, `Dockerfile.compile-sandbox`; no
+    network, sketch read-only, result framed via stdout). Compile and
+    toolchain queries of the build identity take the same path. Both paths
+    share the evaluation of the CLI output (`interpretCliRun`). Includes
+    outside the submitted project (absolute, `..`, computed) are rejected before
+    the compile; the HEX does not leave the server, the artifact
+    (flash image) goes to the requesting browser. See [SECURITY.md](SECURITY.md).
+  - Capacity: In Docker operation, the worker pool is limited (at most 8 workers,
+    at most 500 waiting compiles, 30 s wait time) and answers with
+    `503 SYSTEM_BUSY` when exhausted; crashed workers are restarted with
+    backoff. Locally and as a fallback when the pool has failed, the
+    gatekeeper (`COMPILE_MAX_CONCURRENT`) applies the limit.
 
-### 6. Sandbox Runner Pool (nur Host-Mock)
-- **Verantwortung:** Verwaltung von Runner-Leases und Docker-Containern für die Sketch-Ausführung des Host-Mocks
-- **Technologie:** Docker-API und pro Ausführung kurzlebige Sandbox-Container. Node.js Worker Threads gehören zum Compiler Worker Pool, nicht zum Runner-Pool.
-- **Hauptmerkmale:**
-  - **Runner-Pool:** Vorgehaltene Runner-Objekte; Sandbox-Container werden pro Ausführung gestartet und anschließend bereinigt.
-  - **Wiederverwendung:** Jeder Lauf trägt eine Generation und ein Abbruchsignal. Ein gestoppter Lauf, der noch auf einen Start-Slot wartet, startet nicht mehr und berührt den Folgelauf auf demselben Runner nicht; Ereignisse eines ersetzten Kindprozesses werden verworfen. Den Reset vor der Wiederverwendung besitzt der Runner (`resetForReuse`).
-  - **Verwaiste Container:** Jeder Sandbox-Container trägt das Label `unosim.owner` – `instance.<UNOSIM_INSTANCE_ID>` (Compose: `unosim-server`) oder ohne ID `<host>:<pid>`. Beim Start und am Ende eines geordneten Shutdowns entfernt das Backend die Container dieses Owners, auch nach Absturz oder Redeploy; Container anderer Owner bleiben unberührt.
-  - **Shutdown:** Runner werden parallel (höchstens 8) und je Runner höchstens 6 s lang gestoppt, danach entfernt ein Label-Sweep Reste; Compose gibt dem Backend 15 s vor SIGKILL.
-  - **Harte Lebensdauer:** `timeout --signal=KILL` beendet jede laufende Sandbox nach `SANDBOX_MAX_LIFETIME_SECONDS` (Standard 7200 s Wanduhrzeit), unabhängig vom Backend. `docker pause` friert diesen Timer ein; pausierte Läufe beendet deshalb das Backend nach insgesamt `SIMULATION_MAX_PAUSED_SECONDS` (Standard 600 s) Pausenzeit und gibt Runner, Admission und Container frei. Einen Inaktivitäts-Timeout für laufende Simulationen gibt es bewusst nicht: Ein Lauf hält seinen Slot höchstens bis zum Lauf-Timeout (Standard 60 s, Client-Maximum 300 s), und ein Sketch ohne Eingaben ist legitim aktiv.
-  - **Isolation:** Jeder Sketch läuft in eigenem Container
-  - **Ressourcenkontrolle:** CPU/Memory/PID-Limits pro Container
+### 6. Sandbox runner pool (host mock only)
+- **Responsibility:** management of runner leases and Docker containers for the sketch execution of the host mock
+- **Technology:** Docker API and short-lived sandbox containers per execution. Node.js worker threads belong to the compiler worker pool, not to the runner pool.
+- **Main features:**
+  - **Runner pool:** Pre-held runner objects; sandbox containers are started per execution and cleaned up afterwards.
+  - **Reuse:** Every run carries a generation and an abort signal. A stopped run that is still waiting for a start slot no longer starts and does not touch the following run on the same runner; events of a replaced child process are discarded. The runner owns the reset before reuse (`resetForReuse`).
+  - **Orphaned containers:** Every sandbox container carries the label `unosim.owner` – `instance.<UNOSIM_INSTANCE_ID>` (Compose: `unosim-server`) or, without an ID, `<host>:<pid>`. At startup and at the end of an orderly shutdown, the backend removes the containers of this owner, even after a crash or redeploy; containers of other owners stay untouched.
+  - **Shutdown:** Runners are stopped in parallel (at most 8) and for at most 6 s each, after which a label sweep removes leftovers; Compose gives the backend 15 s before SIGKILL.
+  - **Hard lifetime:** `timeout --signal=KILL` ends every running sandbox after `SANDBOX_MAX_LIFETIME_SECONDS` (default 7200 s wall-clock time), independent of the backend. `docker pause` freezes this timer; paused runs are therefore ended by the backend after a total of `SIMULATION_MAX_PAUSED_SECONDS` (default 600 s) of pause time, which releases runner, admission, and container. There is deliberately no inactivity timeout for running simulations: a run holds its slot at most until the run timeout (default 60 s, client maximum 300 s), and a sketch without inputs is legitimately active.
+  - **Isolation:** Every sketch runs in its own container
+  - **Resource control:** CPU/memory/PID limits per container
 
-### 7. Execution pipeline (nur Host-Mock)
-- **Verantwortung:** Sandbox-Lifecycle, Compile-Gatekeeping, Stream-Verarbeitung
-- **Technologie:** TypeScript, Dependency-Injection via Context-Objekte
-- **Extrahierte Phasen:**
-  - `server/services/sandbox/execution-phases/prepare-phase.ts` – Compilation mit Gatekeeper
-  - Weitere Phasen kapseln Cleanup, Timeout, Stream und Start
+### 7. Execution pipeline (host mock only)
+- **Responsibility:** sandbox lifecycle, compile gatekeeping, stream processing
+- **Technology:** TypeScript, dependency injection via context objects
+- **Extracted phases:**
+  - `server/services/sandbox/execution-phases/prepare-phase.ts` – compilation with gatekeeper
+  - Further phases encapsulate cleanup, timeout, stream, and start
 
-### 8. Parser-Module
-- **Verantwortung:** Arduino C++ Code-Analyse, I/O-Registry, Hardware-Kompatibilität
-- **Technologie:** TypeScript, funktionale Parser-Kombinatoren
-- **Extrahierte Module:**
-  - `shared/parsers/hardware-compatibility-parser.ts` – Pin-Konflikte, Pull-Up/Pull-Down Erkennung
-  - `shared/parsers/pin-conflicts-parser.ts` – Pin-Mehrfachverwendung, Konfliktdetektion
-  - `shared/parsers/structure-parser.ts` – Setup/Loop-Struktur, Funktionsdefinitionen
-  - `shared/parsers/performance-parser.ts` – Timing-kritische Muster, delay()-Erkennung
-  - `shared/parsers/serial-configuration-parser.ts` – Baud-Rate, Serial-Konfiguration
+### 8. Parser modules
+- **Responsibility:** Arduino C++ code analysis, I/O registry, hardware compatibility
+- **Technology:** TypeScript, functional parser combinators
+- **Extracted modules:**
+  - `shared/parsers/hardware-compatibility-parser.ts` – pin conflicts, pull-up/pull-down detection
+  - `shared/parsers/pin-conflicts-parser.ts` – multiple use of pins, conflict detection
+  - `shared/parsers/structure-parser.ts` – setup/loop structure, function definitions
+  - `shared/parsers/performance-parser.ts` – timing-critical patterns, delay() detection
+  - `shared/parsers/serial-configuration-parser.ts` – baud rate, serial configuration
 
-### Statische I/O-Analyse
+### Static I/O analysis
 
-Die statische Pin-/I/O-Analyse wird zentral durch `analyzeStaticIO(code)` in
-`shared/io-registry-parser.ts` erzeugt. `CodeParser.parseAll()` erzeugt dieses
-Ergebnis einmal und übergibt es an die Hardware- und Konfliktparser; die
-Registry der Seite entsteht projektweit über `parseStaticIORegistryProject()`.
-Nicht eindeutig statisch auflösbare Fälle bleiben konservativ ungelöst und
-können weiterhin nur durch die Runtime-Erkennung sichtbar werden.
+The static pin/I/O analysis is produced centrally by `analyzeStaticIO(code)` in
+`shared/io-registry-parser.ts`. `CodeParser.parseAll()` produces this
+result once and passes it to the hardware and conflict parsers; the
+registry of the page is built project-wide via `parseStaticIORegistryProject()`.
+Cases that cannot be resolved statically with certainty stay conservatively unresolved and
+can still become visible only through runtime detection.
 
 ### Unified Course Content
 
@@ -308,247 +308,247 @@ The detailed source contract remains in
 [ssot_function_definition_ExternalExamples.md](../ssot/ssot_function_definition_ExternalExamples.md)
 and [adr/0005-browser-scoped-external-examples.md](adr/0005-browser-scoped-external-examples.md).
 
-## 🔄 Datenflüsse im Detail
+## 🔄 Data flows in detail
 
-### Compile-Flow
-1. Client sendet Code an Server via REST (`/api/compile`)
-2. Server leitet an Compiler weiter (mit Fallback-Mechanismus)
-3. Compiler kompiliert Code zu Artefakten/Diagnosen (mit Cache); im
-   Docker-Profil läuft `arduino-cli` in der Compile-Sandbox
-4. REST-Compile liefert das Compile-Ergebnis an den Client zurück, bei Erfolg
-   mit dem Feld `artifact` (Flash-Abbild, Board, SHA-256, Symbole,
-   `buildId`); das HEX verlässt den Server nicht
+### Compile flow
+1. The client sends code to the server via REST (`/api/compile`)
+2. The server forwards it to the compiler (with a fallback mechanism)
+3. The compiler compiles the code into artifacts/diagnostics (with cache); in the
+   Docker profile, `arduino-cli` runs in the compile sandbox
+4. REST compile returns the compile result to the client, on success
+   with the field `artifact` (flash image, board, SHA-256, symbols,
+   `buildId`); the HEX does not leave the server
 
-Der Host-Mock nutzt denselben Compilerpfad in der Prepare-Phase, startet den
-Runner aber über den WebSocket-Simulationsfluss.
+The host mock uses the same compiler path in the prepare phase but starts the
+runner via the WebSocket simulation flow.
 
-### Simulation-Flow (Browser-Emulation, Standard)
-1. Client kompiliert (Compile-Flow) und hält das Artefakt des letzten Builds
-2. `RuntimeHub` wählt die Laufzeit (Nutzerwahl → Server-Standard → erste
-   nutzbare) und lädt beim ersten Browser-Start den Worker
-3. `BrowserRuntime` sendet `load` mit dem Flash-Abbild, nach `ready` `start`;
-   jeder Befehl trägt eine Laufkennung (`runId`), Ereignisse anderer Läufe
-   werden verworfen
-4. Der Worker emuliert in Echtzeit und sendet gebündelt Serial-, Pin-,
-   Status- und Laufzeitereignisse sowie etwa alle 500 ms einen Heartbeat
-5. `BrowserRuntime` übersetzt sie in die Nachrichten des WebSocket-Handlers;
-   die UI wertet beide Laufzeiten gleich aus
-6. Pause, Reset, serielle Eingabe und Pinwerte gehen als Befehle an den
-   Worker; der Lauf übersteht einen Verbindungsverlust zum Server
+### Simulation flow (browser emulation, standard)
+1. The client compiles (compile flow) and holds the artifact of the last build
+2. `RuntimeHub` selects the runtime (user choice → server default → first
+   usable) and loads the worker on the first browser start
+3. `BrowserRuntime` sends `load` with the flash image, after `ready` `start`;
+   every command carries a run identifier (`runId`), events of other runs
+   are discarded
+4. The worker emulates in real time and sends serial, pin,
+   status, and runtime events in bundles, plus a heartbeat about every 500 ms
+5. `BrowserRuntime` translates them into the messages of the WebSocket handler;
+   the UI evaluates both runtimes the same way
+6. Pause, reset, serial input, and pin values go as commands to the
+   worker; the run survives a loss of the connection to the server
 
-### Simulation-Flow (Host-Mock, Rückfallebene)
-1. Client sendet `start_simulation` via WebSocket
-2. Server validiert Session und acquired Runner aus Pool
-3. ExecutionManager startet Prepare-Phase (Compilation mit Gatekeeper)
-4. Bei Erfolg: Runner führt Sketch aus und streamt Serial Output
-5. Client empfängt Serial Output und aktualisiert UI
-6. Bei `pause_simulation` oder `stop_simulation`: Runner wird gestoppt/returned
+### Simulation flow (host mock, fallback)
+1. The client sends `start_simulation` via WebSocket
+2. The server validates the session and acquires a runner from the pool
+3. ExecutionManager starts the prepare phase (compilation with gatekeeper)
+4. On success: the runner executes the sketch and streams serial output
+5. The client receives serial output and updates the UI
+6. On `pause_simulation` or `stop_simulation`: the runner is stopped/returned
 
-### Status-Flow
-1. Client fragt `/api/status` ab; einfache Health-Probes nutzen `/api/health`, Compose-Readiness nutzt `/api/readiness`
-2. Server aggregiert Metriken von:
-   - Sandbox Runner Pool (verfügbare/genutzte Runner)
-   - Compile-Kapazität (Worker-Pool im Docker-Betrieb, sonst Gatekeeper) und Sandbox-Start-Slots
-   - Server-Konfiguration (zentral in `server/config.ts`)
-3. Client zeigt Status in Header an
+### Status flow
+1. The client queries `/api/status`; simple health probes use `/api/health`, Compose readiness uses `/api/readiness`
+2. The server aggregates metrics from:
+   - Sandbox runner pool (available/used runners)
+   - Compile capacity (worker pool in Docker operation, otherwise gatekeeper) and sandbox start slots
+   - Server configuration (central in `server/config.ts`)
+3. The client shows the status in the header
 
-## 📌 Verantwortlichkeiten (State Ownership)
+## 📌 Responsibilities (state ownership)
 
-| Komponente | Verantwortung |
+| Component | Responsibility |
 |-----------|---------------|
-| `ArduinoSimulatorPage` | UI-State und ViewModel-Komposition |
-| `useCompileAndRun` | Props-Merging, State-Komposition und Compile→Start-Orchestrierung |
-| `use-compile-controller.ts` | Compile-Mutation, Compile-State, Parser-Messages und I/O-Registry |
-| `use-simulation-controller.ts` | Simulation-State, Start/Stop/Pause/Resume und WebSocket-Sendelogik |
-| `use-ui-feedback-adapter.ts` | UI-Seiteneffekte für Toasts, Debug-Ausgaben und Konfliktwarnungen |
-| `useArduinoSimulatorPage` | Composition Root für Hook-Wiring, State-Derivation und UI-Seiten-Effekte |
-| `useSimulatorExternalControl` | Externe API, Reconnect-Queue und Simulation-/Server-Status-Events |
-| `simulation.ws.ts` | WebSocket-Registration, Handler-Komposition und Simulations-Orchestrierung |
-| `ws-message-router.ts` | Raw-Message-Konvertierung, Protokollvalidierung und Handler-Dispatch |
-| `ws-session-manager.ts` | Client-Session-State, Runner-Cleanup und Worker-Total-Broadcasts |
-| `ws-output-buffer.ts` | Serial-Output-Batching und sichere WebSocket-Ausgabe |
-| `sandbox-runner-pool.ts` | Runner-Lebenszyklus und Pool-Management |
-| `arduino-compiler.ts` | Compilation und Cache-Logik |
-| `RuntimeHub` | aktive Laufzeit eines Tabs, Wechsel nur im Leerlauf, Zustellung der Browser-Ereignisse |
-| `BrowserRuntime` | Worker-Lebenszyklus, Laufkennung, Fristen und Heartbeat-Überwachung |
-| `WorkerHost` (Paket) | Maschine im Worker, Zeitsteuerung, Bestätigungen, EEPROM je Board über Läufe |
-| `shared/boards.ts` | Board-Katalog, angebotene Boards, FQBN-Allowlist |
-| `lib/active-board.ts` | gewähltes Board für Pin-Store, Registry-Tabelle und Sketch-Analyse |
-| Browser Settings | optionale, nur lokal persistierte Course-Content-Auswahl für Examples und Tutor |
-| Course Content API | Ermittlung von Default oder request-scoped Browser-Override, immutable Revision und capability-scoped Status |
-| `ExamplesRepository` / Course snapshot | gemeinsamer Repository-/Ref-Source-Cache, immutable Revision-Snapshots, Examples-Kernvalidierung, optionaler Tutor-Bundle-Status und atomare LKG-Aktivierung |
-| Tutor planning path | `EffectiveTutorStrategy`, fact-grounded topic selection, deterministic planning und Built-in-Fallback |
+| `ArduinoSimulatorPage` | UI state and view-model composition |
+| `useCompileAndRun` | Props merging, state composition, and compile→start orchestration |
+| `use-compile-controller.ts` | Compile mutation, compile state, parser messages, and I/O registry |
+| `use-simulation-controller.ts` | Simulation state, start/stop/pause/resume, and WebSocket send logic |
+| `use-ui-feedback-adapter.ts` | UI side effects for toasts, debug output, and conflict warnings |
+| `useArduinoSimulatorPage` | Composition root for hook wiring, state derivation, and UI page effects |
+| `useSimulatorExternalControl` | External API, reconnect queue, and simulation/server status events |
+| `simulation.ws.ts` | WebSocket registration, handler composition, and simulation orchestration |
+| `ws-message-router.ts` | Raw message conversion, protocol validation, and handler dispatch |
+| `ws-session-manager.ts` | Client session state, runner cleanup, and worker total broadcasts |
+| `ws-output-buffer.ts` | Serial output batching and safe WebSocket output |
+| `sandbox-runner-pool.ts` | Runner lifecycle and pool management |
+| `arduino-compiler.ts` | Compilation and cache logic |
+| `RuntimeHub` | active runtime of a tab, switching only when idle, delivery of the browser events |
+| `BrowserRuntime` | worker lifecycle, run identifier, deadlines, and heartbeat monitoring |
+| `WorkerHost` (package) | machine in the worker, timing, acknowledgements, EEPROM per board across runs |
+| `shared/boards.ts` | board catalog, offered boards, FQBN allowlist |
+| `lib/active-board.ts` | selected board for pin store, registry table, and sketch analysis |
+| Browser Settings | optional, locally persisted-only Course Content selection for Examples and Tutor |
+| Course Content API | determination of default or request-scoped browser override, immutable revision, and capability-scoped status |
+| `ExamplesRepository` / Course snapshot | shared repository/ref source cache, immutable revision snapshots, Examples core validation, optional Tutor bundle status, and atomic LKG activation |
+| Tutor planning path | `EffectiveTutorStrategy`, fact-grounded topic selection, deterministic planning, and built-in fallback |
 
-`ArduinoSimulatorPageState` wird für die Page-Übergabe in sieben fachliche
-ViewModels gegliedert:
+`ArduinoSimulatorPageState` is divided into seven domain
+view models for the page handover:
 
-| ViewModel | Inhalt |
+| ViewModel | Content |
 |-----------|--------|
-| `compile` | Compile-Status, Compile-Aktionen und Compiler-Panel-Zustand |
-| `simulation` | Start/Stop/Pause/Resume, Simulation-Status und Timeout |
-| `serial` | Serial-Ausgabe, Eingabe, View-Modus und Aktivitätsanzeigen |
-| `pins` | Pin-Zustände, Pin-Monitor und Analog-/Digital-Steuerung |
-| `files` | Tabs, Dateiaktionen, Editorbefehle und Datei-Input |
-| `connection` | Backend-/WebSocket-Status, Worker- und Telemetriedaten |
-| `layout` | Responsive Layout, Slots, Panel-Refs und globale UI-Aktionen |
+| `compile` | Compile status, compile actions, and compiler panel state |
+| `simulation` | Start/stop/pause/resume, simulation status, and timeout |
+| `serial` | Serial output, input, view mode, and activity indicators |
+| `pins` | Pin states, pin monitor, and analog/digital control |
+| `files` | Tabs, file actions, editor commands, and file input |
+| `connection` | Backend/WebSocket status, worker and telemetry data |
+| `layout` | Responsive layout, slots, panel refs, and global UI actions |
 
-## 🔒 Sicherheits- und Betriebsmodell
+## 🔒 Security and operating model
 
-Der Gateway-Vertrag ist in ADR 0001
-(`adr/0001-authentication-and-gateway-contract.md`) festgehalten; ADR 0008
-(`adr/0008-optional-gateway-authentication.md`) präzisiert, dass
-Benutzeranmeldung optional ist. Die folgenden Punkte sind eine
-Architektur-Zusammenfassung und ersetzen die ADRs nicht.
+The gateway contract is laid down in ADR 0001
+(`adr/0001-authentication-and-gateway-contract.md`); ADR 0008
+(`adr/0008-optional-gateway-authentication.md`) clarifies that
+user login is optional. The following points are an
+architecture summary and do not replace the ADRs.
 
-### Browser-Laufzeit
-- **Ausführung beim Nutzer:** Ein Browser-Lauf führt AVR-Maschinencode in
-  avr8js in einem Web Worker aus. Der Sketch-Code wird interpretiert, nicht
-  als JavaScript ausgeführt, und hat keinen Zugriff auf DOM, Netz oder
-  Speicher der Seite. Er belastet nur den Tab des Nutzers, keine
-  Server-Ressourcen.
-- **Grenzen:** Fristen und Heartbeat im Hauptthread, Laufzeitgrenze 1–300 s
-  ohne Pausen, begrenzte serielle Puffer, Prüfung des Artefakts beim Laden
-  (Board, Größe, SHA-256). Einzelheiten: [SECURITY.md](SECURITY.md)
+### Browser runtime
+- **Execution on the user's side:** A browser run executes AVR machine code in
+  avr8js in a web worker. The sketch code is interpreted, not executed
+  as JavaScript, and has no access to the DOM, network, or
+  storage of the page. It loads only the user's tab, not server
+  resources.
+- **Limits:** Deadlines and heartbeat in the main thread, run-time limit 1–300 s
+  excluding pauses, bounded serial buffers, check of the artifact on load
+  (board, size, SHA-256). Details: [SECURITY.md](SECURITY.md)
 
-### Sandbox-Sicherheit (Host-Mock und Compile)
-- **Isolation:** Jeder Host-Mock-Lauf und im Docker-Profil jeder Compile läuft in eigenem Docker-Container
-- **Ressourcenlimits:** CPU, Memory, PID-Limits pro Container
-- **Dateisystem:** Read-only Root-Dateisystem; read-only `/sandbox`-Bind-Mount für Sketch und Build-Quellen; beschreibbares `/sandbox-work`-tmpfs für Binary und relative Laufzeitdateien, begrenzt auf 64 MiB und 4096 Inodes; beschreibbares, auf 64 MiB begrenztes `noexec`-`/tmp`-tmpfs
-- **Timeouts:** Laufzeit pro Simulation standardmäßig 60 Sekunden, je Start 1–300 Sekunden
+### Sandbox security (host mock and compile)
+- **Isolation:** Every host mock run and, in the Docker profile, every compile runs in its own Docker container
+- **Resource limits:** CPU, memory, PID limits per container
+- **File system:** Read-only root file system; read-only `/sandbox` bind mount for the sketch and build sources; writable `/sandbox-work` tmpfs for the binary and relative runtime files, limited to 64 MiB and 4096 inodes; writable `noexec` `/tmp` tmpfs limited to 64 MiB
+- **Timeouts:** Run time per simulation 60 seconds by default, 1–300 seconds per start
 
-### WebSocket-Sicherheit
-- **Gateway-Identität:** Docker-Modus verlangt gültige `X-UnoSim-*`-Header;
-  das Gateway darf eine Benutzeranmeldung verlangen oder den Subject aus der
-  Client-IP ableiten (ADR 0008)
-- **Origin-Check:** Im Gateway-Modus nur exakt erlaubte Origins; lokal zusätzlich derselbe Host. Der Check ersetzt keine Gateway-Identität.
-- **Rate-Limiting:** Simulationsstarts pro Identität; alle Nachrichten einer Verbindung über einen Token-Bucket (500/s, Burst 1000, Überschuss wird verworfen); höchstens 1 MiB ausstehende Sketch-Eingabe
-- **Ein Lebenszyklus pro Verbindung:** Eine WebSocket-Verbindung hält höchstens eine wartende, laufende oder pausierte Simulation. Ein weiterer Start wird mit `SIMULATION_ALREADY_ACTIVE` abgelehnt; ein Start direkt nach Stop wartet, bis Runner und Reservierung des vorigen Laufs freigegeben sind. Mehrere Verbindungen derselben Identität bleiben bis zum Limit pro Identität parallel möglich.
-- **Heartbeat:** Ping alle 30 Sekunden (`WS_HEARTBEAT_INTERVAL_MS`); eine Verbindung ohne Pong wird getrennt und gibt Runner und Reservierung frei
-- **Isolation:** Der Kompatibilitäts-Fallback für `start_simulation` ohne `code` nutzt nur den zuletzt kompilierten Code derselben Identität
+### WebSocket security
+- **Gateway identity:** Docker mode requires valid `X-UnoSim-*` headers;
+  the gateway may require user login or derive the subject from the
+  client IP (ADR 0008)
+- **Origin check:** In gateway mode only exactly allowed origins; locally additionally the same host. The check does not replace a gateway identity.
+- **Rate limiting:** Simulation starts per identity; all messages of a connection through a token bucket (500/s, burst 1000, excess is discarded); at most 1 MiB of pending sketch input
+- **One lifecycle per connection:** A WebSocket connection holds at most one waiting, running, or paused simulation. A further start is rejected with `SIMULATION_ALREADY_ACTIVE`; a start directly after stop waits until the runner and reservation of the previous run are released. Multiple connections of the same identity stay possible in parallel up to the per-identity limit.
+- **Heartbeat:** Ping every 30 seconds (`WS_HEARTBEAT_INTERVAL_MS`); a connection without pong is disconnected and releases runner and reservation
+- **Isolation:** The compatibility fallback for `start_simulation` without `code` uses only the most recently compiled code of the same identity
 
-### Runtime-Profile
+### Runtime profiles
 
-- **Lokale Entwicklung (`UNOSIM_SERVER_MODE=local`):** Backend und
-  Kompilierung laufen auf der Entwicklungsmaschine; Sketches laufen
-  standardmäßig im Emulator im Browser, der Host-Mock als Rückfall als
-  nativer Prozess. Eine lokale Session identifiziert den einzelnen
-  vertrauenswürdigen Entwickler. Docker wird nicht verwendet.
-- **Docker (`UNOSIM_SERVER_MODE=docker`):** Backend läuft im Container, jeder
-  Compile in einer kurzlebigen Compile-Sandbox und jede Simulation des
-  Host-Mocks in einer kurzlebigen Docker-Sandbox; Browser-Läufe brauchen keine
-  Server-Sandbox. Ein vertrauenswürdiges Gateway ist verpflichtend;
-  Benutzeranmeldung ist optional. Dockerfehler führen nicht zu lokaler
-  Ausführung.
-- **Docker-Testprofil:** Nur `NODE_ENV=test` darf mit
-  `UNOSIM_DOCKER_TEST_BYPASS_GATEWAY=1` die externe Gateway-Identität
-  ersetzen. Sandbox-Ausführung und Docker-Readiness bleiben aktiv.
+- **Local development (`UNOSIM_SERVER_MODE=local`):** Backend and
+  compilation run on the development machine; sketches run
+  by default in the emulator in the browser, the host mock as a fallback as a
+  native process. A local session identifies the single
+  trusted developer. Docker is not used.
+- **Docker (`UNOSIM_SERVER_MODE=docker`):** The backend runs in the container, every
+  compile in a short-lived compile sandbox, and every simulation of the
+  host mock in a short-lived Docker sandbox; browser runs need no
+  server sandbox. A trusted gateway is mandatory;
+  user login is optional. Docker errors do not lead to local
+  execution.
+- **Docker test profile:** Only `NODE_ENV=test` may replace the external
+  gateway identity with `UNOSIM_DOCKER_TEST_BYPASS_GATEWAY=1`.
+  Sandbox execution and Docker readiness stay active.
 
-### Host-Mock als Rückfallebene
+### Host mock as fallback
 
-Seit [ADR 0009](adr/0009-browser-emulation-runtime.md) (E9) ist die Emulation
-im Browser die Laufzeit; der Host-Mock (Sketch als nativer Prozess gegen
-einen Arduino-Mock, Steuerung über den WebSocket) bleibt bis zu einer eigenen
-Entscheidung als Rückfallebene erhalten, nur für den Uno.
+Since [ADR 0009](adr/0009-browser-emulation-runtime.md) (E9), emulation
+in the browser is the runtime; the host mock (sketch as a native process against
+an Arduino mock, controlled via the WebSocket) remains as a fallback until a
+separate decision, for the Uno only.
 
-**Rückfall im Betrieb** (ohne Datenmigration; der Server speichert keine
-Sketches):
+**Fallback in operation** (without data migration; the server stores no
+sketches):
 
-| Wer | Weg | Wirkung |
+| Who | Path | Effect |
 |---|---|---|
-| Betreiber | `UNOSIM_DEFAULT_RUNTIME=host-mock`, Neustart | neue Läufe starten im Host-Mock, „Emulation“ bleibt wählbar |
-| Betreiber | `browser` aus `UNOSIM_RUNTIME_BACKENDS` entfernen, Neustart | nur noch Host-Mock; Boards ohne Host-Mock (Nano, Mega 2560, ATtiny85) werden nicht mehr angeboten |
-| Nutzer | **File → Settings → Simulation engine → Legacy** | gilt ab dem nächsten Start, nur für den Uno |
-| Betreiber | V1-Image (v1.0.1) wieder ausrollen | ganze Rückkehr ohne Änderung an `.env` und `storage/`; zurück auf V2 ebenso |
+| Operator | `UNOSIM_DEFAULT_RUNTIME=host-mock`, restart | new runs start in the host mock, "Emulation" remains selectable |
+| Operator | remove `browser` from `UNOSIM_RUNTIME_BACKENDS`, restart | host mock only; boards without a host mock (Nano, Mega 2560, ATtiny85) are no longer offered |
+| User | **File → Settings → Simulation engine → Legacy** | applies from the next start, for the Uno only |
+| Operator | redeploy the V1 image (v1.0.1) | complete return without changes to `.env` and `storage/`; back to V2 likewise |
 
-**Kriterien für den Abbau.** Der Host-Mock wird frühestens nach `v2.0.0`
-entfernt, und nur mit einer eigenen ADR, wenn beide Bedingungen gelten:
+**Criteria for the removal.** The host mock is removed no earlier than after `v2.0.0`,
+and only with a separate ADR, when both conditions hold:
 
-1. Ein Semester Unterricht auf dem Release ohne Rückfall: Kein Betreiber hat
-   `UNOSIM_DEFAULT_RUNTIME=host-mock` gesetzt oder `browser` abgeschaltet, um
-   einen Fehler der Emulation zu umgehen, und kein offener Befund verlangt
-   „Legacy“ als Ausweg.
-2. Der Referenzkorpus (`tests/fixtures/runtime-corpus/`) ist über dieses
-   Semester stabil grün, Ausnahmen der Klasse `hardware` sind ausgewiesen und
-   nicht gewachsen.
+1. One semester of teaching on the release without fallback: No operator has
+   set `UNOSIM_DEFAULT_RUNTIME=host-mock` or turned off `browser` to work around
+   an emulation defect, and no open finding requires
+   "Legacy" as a way out.
+2. The reference corpus (`tests/fixtures/runtime-corpus/`) is stably green over this
+   semester, exceptions of class `hardware` are listed and
+   have not grown.
 
-Die ADR prüft außerdem, ob Einbettungen oder Werkzeuge den Simulationsteil
-des WebSockets `1.0.0` direkt nutzen; die iframe-API hängt nicht daran.
+The ADR also checks whether embeddings or tools use the simulation part
+of the WebSocket `1.0.0` directly; the iframe API does not depend on it.
 
-**Umfang des Abbaus**, damit die spätere ADR ihn nicht neu ermitteln muss:
+**Scope of the removal**, so that the later ADR does not have to determine it again:
 
-| Bereich | Bestandteile |
+| Area | Parts |
 |---|---|
-| Laufzeit im Server | `server/services/arduino-mock.ts`, `sketch-file-builder.ts`, `sketch-prototypes.ts`, `local-compiler.ts` (g++ im lokalen Profil) |
-| Sandbox | `sandbox-runner-pool.ts`, `sandbox-runner.ts`, `sandbox/` (`execution-manager.ts`, `execution-phases/`, Stream- und Textbegrenzung), `simulation-admission-controller.ts`, Start-Semaphore, `Dockerfile.sandbox`, Variablen `SIMULATION_*` und `SANDBOX_*` |
-| Verträge | Simulationsnachrichten des WebSockets (`start_simulation`, Pin- und Serial-Ereignisse des Servers) |
-| Client | `client/src/lib/runtime/host-mock-runtime.ts`, Einstellung „Simulation engine“, Legacy-Abschnitt im Benutzerhandbuch |
-| Tests | Timing- und Pausetests des Mocks (`tests/server/pause-resume-*.test.ts`, `timing-delay.test.ts`, `tests/integration/paused-run-budget.test.ts`), Docker-Gate-Teil der Laufzeit-Sandbox |
-| Betrieb | Simulationsteil des [Kapazitätsmodells](CAPACITY_MODEL.md), Pausenbudget, Laufzeit-Sandbox in Installer und Deployment-Tests |
+| Runtime in the server | `server/services/arduino-mock.ts`, `sketch-file-builder.ts`, `sketch-prototypes.ts`, `local-compiler.ts` (g++ in the local profile) |
+| Sandbox | `sandbox-runner-pool.ts`, `sandbox-runner.ts`, `sandbox/` (`execution-manager.ts`, `execution-phases/`, stream and text limiting), `simulation-admission-controller.ts`, start semaphore, `Dockerfile.sandbox`, variables `SIMULATION_*` and `SANDBOX_*` |
+| Contracts | Simulation messages of the WebSocket (`start_simulation`, pin and serial events of the server) |
+| Client | `client/src/lib/runtime/host-mock-runtime.ts`, setting "Simulation engine", Legacy section in the user manual |
+| Tests | Timing and pause tests of the mock (`tests/server/pause-resume-*.test.ts`, `timing-delay.test.ts`, `tests/integration/paused-run-budget.test.ts`), Docker gate part of the runtime sandbox |
+| Operation | Simulation part of the [capacity model](CAPACITY_MODEL.md), pause budget, runtime sandbox in installer and deployment tests |
 
-Bleiben: Compile-Sandbox, Compile-Worker-Pool, Gateway, iframe-API, Parser
-und statische I/O-Registry. Der offene Punkt steht in
+Staying: compile sandbox, compile worker pool, gateway, iframe API, parser,
+and static I/O registry. The open point is in
 [OPEN_POINTS.md](OPEN_POINTS.md) (HOSTMOCK-REMOVAL).
 
-### Zentrale Konfiguration
-- **Zentrale Konfiguration:** `server/config.ts` als Single Source of Truth
-- **Environment-Variablen:** Validierte Parser mit Type-Safety
-- **Course Content:** Config bleibt Source of Truth für Default-Repository,
-  Default-Ref und Refresh-TTL. Eine Browserpräferenz ist nur ein
-  request-scoped Override für beide optionalen Fähigkeiten und keine zweite
-  serverweite Konfiguration. Obsolete separate Tutor-Source-Variablen werden
-  als Startup-Tombstones abgelehnt.
-- **Status:** `server/config.ts` leitet Ausführung und
-  Gateway-Identitätsprüfung aus dem Runtime-Profil ab. Frühere unabhängige
-  Mode- und Compatibility-Schalter
-  werden abgelehnt. Aktuelle Anforderungen stehen in `INSTALL_SERVER.md` und
+### Central configuration
+- **Central configuration:** `server/config.ts` as the single source of truth
+- **Environment variables:** Validated parsers with type safety
+- **Course Content:** Config remains the source of truth for the default repository,
+  default ref, and refresh TTL. A browser preference is only a
+  request-scoped override for both optional capabilities and not a second
+  server-wide configuration. Obsolete separate Tutor source variables are rejected
+  as startup tombstones.
+- **Status:** `server/config.ts` derives execution and
+  gateway identity checking from the runtime profile. Former independent
+  mode and compatibility switches
+  are rejected. Current requirements are in `INSTALL_SERVER.md` and
   `SECURITY.md`.
 
-## 📊 Metriken und Observability
+## 📊 Metrics and observability
 
-Der UnoSim Server sammelt folgende Metriken:
+The UnoSim server collects the following metrics:
 
-- **Sandbox Runner:** Verfügbare, genutzte, maximale Runner
-- **Compile Slots:** Aktive, queued, maximale Compilations
-- **WebSocket Sessions:** Verbundene, verbindende Clients
-- **Serial Output:** Bytes pro Sekunde, Drop-Rate
-- **Pin States:** Änderungen pro Sekunde, Batch-Größen
+- **Sandbox runner:** Available, used, maximum runners
+- **Compile slots:** Active, queued, maximum compilations
+- **WebSocket sessions:** Connected, connecting clients
+- **Serial output:** Bytes per second, drop rate
+- **Pin states:** Changes per second, batch sizes
 
-Diese Metriken sind über `/api/status` und WebSocket-Events verfügbar. `/api/health` prüft nur die HTTP-Erreichbarkeit; `/api/readiness` meldet bereit, wenn alle angebotenen Backends bereit sind (Host-Mock: Sandbox-Pool; Browser-Emulation braucht serverseitig nur den Compiler). `/api/status` nennt die Backends.
+These metrics are available via `/api/status` and WebSocket events. `/api/health` checks only HTTP reachability; `/api/readiness` reports ready when all offered backends are ready (host mock: sandbox pool; browser emulation needs only the compiler on the server side). `/api/status` names the backends.
 
-Browser-Läufe messen im Worker: Echtzeitfaktor, Pinwechsel und Zeichen je
-Sekunde, verworfene Zeichen (Telemetrie etwa einmal je Sekunde). Diese Werte
-bleiben im Browser (Debug-Leiste), der Server sieht sie nicht.
+Browser runs measure in the worker: real-time factor, pin changes and characters per
+second, discarded characters (telemetry about once per second). These values
+stay in the browser (debug bar); the server does not see them.
 
-## 🔄 Versionierung und API-Kontrakte
+## 🔄 Versioning and API contracts
 
-- **REST API:** Versionierung über `apiVersion`, den Response-Header
-  `X-UnoSim-API-Version` und den optionalen Request-Header `Accept-Version`; die
-  aktuellen Routen bleiben beispielsweise `/api/status`.
-- **WebSocket:** Versionierung über Handshake-Nachrichten
-- **Worker-Protokoll:** intern, versioniert im Paket (`protocolVersion` in
-  `ready`); Client und Worker kommen immer aus demselben Build
-- **Deprecation:** Legacy-Felder und API-Endpunkte werden mit `@deprecated` markiert und nach 2 Major-Releases entfernt
+- **REST API:** Versioning via `apiVersion`, the response header
+  `X-UnoSim-API-Version`, and the optional request header `Accept-Version`; the
+  current routes remain, for example, `/api/status`.
+- **WebSocket:** Versioning via handshake messages
+- **Worker protocol:** internal, versioned in the package (`protocolVersion` in
+  `ready`); client and worker always come from the same build
+- **Deprecation:** Legacy fields and API endpoints are marked with `@deprecated` and removed after 2 major releases
 
 ---
 
-**Siehe auch:**
-- [`adr/0001-authentication-and-gateway-contract.md`](adr/0001-authentication-and-gateway-contract.md) – ursprünglicher Gateway-Vertrag
-- [`adr/0008-optional-gateway-authentication.md`](adr/0008-optional-gateway-authentication.md) – Benutzeranmeldung am Gateway ist optional
-- [`adr/0004-repository-based-tutor-curriculum.md`](adr/0004-repository-based-tutor-curriculum.md) – historische, durch ADR 0006 supersedierte Tutor-Pilotentscheidung
-- [`adr/0005-browser-scoped-external-examples.md`](adr/0005-browser-scoped-external-examples.md) – Zielarchitektur für dynamische External Examples
-- [`adr/0006-unified-course-content-and-tutor-strategy.md`](adr/0006-unified-course-content-and-tutor-strategy.md) – aktueller einheitlicher Course-Content-/Tutor-Vertrag
-- [`../ssot/ssot_function_definition_CourseContent.md`](../ssot/ssot_function_definition_CourseContent.md) – Normativer Course-Content-Vertrag
-- [`../ssot/ssot_function_definition_ExternalExamples.md`](../ssot/ssot_function_definition_ExternalExamples.md) – Fachlicher Examples-Vertrag
-- [CAPACITY_HISTORICAL_PHASE_3_4.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/CAPACITY_HISTORICAL_PHASE_3_4.md) – historische Kapazitätsmessung (Git-Historie); aktuelle Werte in [`CAPACITY_MODEL.md`](CAPACITY_MODEL.md)
-- [`TESTING_STANDARDS.md`](TESTING_STANDARDS.md) – Teststrategie und -konventionen
+**See also:**
+- [`adr/0001-authentication-and-gateway-contract.md`](adr/0001-authentication-and-gateway-contract.md) – original gateway contract
+- [`adr/0008-optional-gateway-authentication.md`](adr/0008-optional-gateway-authentication.md) – user login at the gateway is optional
+- [`adr/0004-repository-based-tutor-curriculum.md`](adr/0004-repository-based-tutor-curriculum.md) – historical Tutor pilot decision superseded by ADR 0006
+- [`adr/0005-browser-scoped-external-examples.md`](adr/0005-browser-scoped-external-examples.md) – target architecture for dynamic External Examples
+- [`adr/0006-unified-course-content-and-tutor-strategy.md`](adr/0006-unified-course-content-and-tutor-strategy.md) – current unified Course Content/Tutor contract
+- [`../ssot/ssot_function_definition_CourseContent.md`](../ssot/ssot_function_definition_CourseContent.md) – normative Course Content contract
+- [`../ssot/ssot_function_definition_ExternalExamples.md`](../ssot/ssot_function_definition_ExternalExamples.md) – domain Examples contract
+- [CAPACITY_HISTORICAL_PHASE_3_4.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/CAPACITY_HISTORICAL_PHASE_3_4.md) – historical capacity measurement (Git history); current values in [`CAPACITY_MODEL.md`](CAPACITY_MODEL.md)
+- [`TESTING_STANDARDS.md`](TESTING_STANDARDS.md) – test strategy and conventions
 
-### Unabhängige Katalogwege für Beispiele
+### Independent catalog paths for examples
 
-Das Beispiele-Menü lädt parallel `/api/examples/builtin/catalog` (lokale
-Dateien aus `public/examples`, BuiltInProvider) und `/api/examples` (bisheriger
-gemeinsamer Katalog mit externer Source-Auflösung). Es übernimmt aus dem zweiten
-Ergebnis nur externe Einträge. Jede Gruppe hat eigene Lade-, Fehler- und
-Retry-Zustände; lokale Beispiele warten nicht auf GitHub. Die lokale Antwort
-verändert weder die externe Auswahl noch den Tutor-Kontext. Externe
-Ref-Auflösung verwendet die begrenzte SHA-Repräsentation von GitHub, nicht
-die vollständige Commit-Antwort.
+The examples menu loads `/api/examples/builtin/catalog` (local
+files from `public/examples`, BuiltInProvider) and `/api/examples` (the existing
+shared catalog with external source resolution) in parallel. From the second
+result it takes only external entries. Each group has its own loading, error, and
+retry states; local examples do not wait for GitHub. The local response
+changes neither the external selection nor the Tutor context. External
+ref resolution uses the bounded SHA representation of GitHub, not
+the full commit response.

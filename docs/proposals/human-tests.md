@@ -284,13 +284,13 @@ Erledigt: README und Manifest von `UnoSim-Examples` nennen das Feld `board`.
 ## Teil 7 – Vorabversion `v2.0.0-beta.3`
 
 Ablauf und Abnahmekriterien stehen im
-[Release-Runbook](../RELEASE_RUNBOOK.md#vorabversionen-und-v200-browser-emulation).
+[Release-Runbook](../RELEASE_RUNBOOK.md#pre-releases-and-v200-browser-emulation).
 Version, CHANGELOG und Tag `v2.0.0-beta.3` sind erledigt. Ein Mensch
 entscheidet und erledigt:
 
 1. **Wann:** Zeitpunkt des Rollouts (Semesterplanung).
 2. **Rollout:** Images aus dem Tag bauen und alle Instanzen nach
-   [INSTALL_SERVER.md, Pilot](../INSTALL_SERVER.md#browser-emulation-im-docker-profil-pilot)
+   [INSTALL_SERVER.md, Pilot](../INSTALL_SERVER.md#browser-emulation-in-the-docker-profile-pilot)
    darauf aktualisieren, mit `UNOSIM_DEFAULT_RUNTIME=browser`. Vor dem
    Unterricht: Teil 3 (Kapazität) auf dem Server. Ohne `UNOSIM_EXAMPLES_REF`
    folgen die Instanzen `main` von UnoSim-Examples, dessen Tutor-Inhalte ein
