@@ -1649,7 +1649,10 @@ setzt eine Session die zugehörige Aufgabe um.
   - `sessionStorage` (überlebt den Reload, nicht das Schließen des Tabs);
   - `localStorage` mit sichtbarem „Verwerfen“.
 - **Empfehlung:** `sessionStorage`.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) `sessionStorage`, wie empfohlen. Umsetzung ist
+  noch nicht beauftragt: Entwurf des Sketches (Dateien, Board) beim Ändern
+  sichern, beim Start wiederherstellen mit Hinweis und „Verwerfen“; den
+  Datenfluss in der Datenschutz-Doku (INSTALL_SERVER) nennen.
 
 **D-3 · Dateinamen-Konvention im Client.**
 - **Lage:** Die Doku verlangt camelCase für Hooks, die Mehrheit ist
