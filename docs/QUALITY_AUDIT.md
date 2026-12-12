@@ -1649,14 +1649,18 @@ setzt eine Session die zugehörige Aufgabe um.
   - `sessionStorage` (überlebt den Reload, nicht das Schließen des Tabs);
   - `localStorage` mit sichtbarem „Verwerfen“.
 - **Empfehlung:** `sessionStorage`.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) `sessionStorage`, wie empfohlen. Umsetzung ist
+  noch nicht beauftragt: Entwurf des Sketches (Dateien, Board) beim Ändern
+  sichern, beim Start wiederherstellen mit Hinweis und „Verwerfen“; den
+  Datenfluss in der Datenschutz-Doku (INSTALL_SERVER) nennen.
 
 **D-3 · Dateinamen-Konvention im Client.**
 - **Lage:** Die Doku verlangt camelCase für Hooks, die Mehrheit ist
   kebab-case.
 - **Empfehlung:** Dateien kebab-case (160 von 181 Dateien), Bezeichner
   camelCase. Daraus wird QA-20.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Dateien kebab-case, Bezeichner camelCase bzw.
+  PascalCase, wie empfohlen. QA-20 ist damit freigegeben.
 
 **D-4 · Produktname in der UI.**
 - **Lage:** Der Header zeigt „Arduino UNO Simulator“
@@ -1664,7 +1668,10 @@ setzt eine Session die zugehörige Aufgabe um.
   ATtiny85 unterstützt werden und das Produkt UnoSim heißt. „Arduino“ ist eine
   Marke; die Nutzung im Produktnamen markenrechtlich prüfen.
 - **Empfehlung:** „UnoSim“ im Header und im Seitentitel.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) „UnoSim“ im Header und im Seitentitel, wie
+  empfohlen. Umsetzung noch nicht beauftragt (zwei Strings, dazu Tests und
+  E2E-Specs, die den Header-Text prüfen). Die markenrechtliche Prüfung von
+  „Arduino“ als Plattformbezeichnung in Doku und Meldungen bleibt offen.
 
 **D-5 · Last- und Skalierungstests regelmäßig ausführen.**
 - **Lage:** Das Projekt `load` (5 Dateien) und `playwright.scalability.config.ts`
@@ -1672,7 +1679,14 @@ setzt eine Session die zugehörige Aufgabe um.
 - **Optionen:** ein geplanter CI-Lauf (`schedule`), oder nur vor Releases laut
   [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) (wie heute).
 - **Empfehlung:** wöchentlich geplant.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Zunächst wöchentlich; die Frequenz muss
+  einstellbar sein, später ist vielleicht monatlich besser. Umsetzung (noch
+  nicht beauftragt): ein Workflow mit `schedule` (wöchentlich) und
+  `workflow_dispatch`. Der Cron-Ausdruck kann keine Variable lesen; deshalb
+  bestimmt eine Repository-Variable (z. B. `LOAD_TESTS_EVERY_N_WEEKS`, Standard
+  1), in jeder wievielten Kalenderwoche der Lauf wirklich startet. Keine
+  harten Messwert-Schwellen (die Runner-Hardware schwankt); der Lauf wird rot,
+  wenn ein Test nicht mehr läuft.
 
 **D-6 · Major-Updates.**
 - **Kandidaten:** React 19, Express 5, Vitest 5, TypeScript 7, recharts 3,
@@ -1680,13 +1694,19 @@ setzt eine Session die zugehörige Aufgabe um.
   eslint-plugin-unicorn 80, esbuild 0.28, @types/react 19.
 - **Empfehlung:** nach dem Pilot (`P7.3-PILOT`), je Update ein Branch, in der
   Reihenfolge Vitest → TypeScript → Express → React.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Alle Kandidaten, je Update ein Branch und PR mit
+  vollem Gate-Lauf, und zwar jetzt statt nach dem Pilot: Es laufen keine
+  produktiven Instanzen, nur Testinstanzen. Reihenfolge: Vitest → TypeScript →
+  Express → React (mit `@types/react`), dann recharts, lucide-react,
+  react-resizable-panels, jsdom, eslint-plugin-unicorn, esbuild. Umsetzung noch
+  nicht beauftragt.
 
 **D-7 · Tag `v2.0.0-beta.1`.**
 - **Lage:** Der CHANGELOG führt die Version (2026-10-24), ein Tag fehlt.
 - **Optionen:** den Tag auf den Release-Commit nachtragen, oder im CHANGELOG
   vermerken, dass beta.1 nur auf dem Integrationsbranch existierte.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-12) Im CHANGELOG vermerkt (Eintrag `v2.0.0-beta.1`),
+  kein Tag: beta.1 wurde nie veröffentlicht.
 
 ## 8. Aufgaben für Menschen
 
