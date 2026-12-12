@@ -58,6 +58,10 @@ interface FileSystemOperations {
   setIsModified: Dispatch<SetStateAction<boolean>>;
   /** Initialize default sketch when available */
   initializeDefaultSketch: (sketches: Sketch[] | undefined) => void;
+  /** Set while the files come from a restored draft: the start sketch must not overwrite the editor. */
+  draftRestoredRef: React.MutableRefObject<boolean>;
+  /** Replaces all files by the start sketch (an empty workspace while it is not loaded yet). */
+  resetToDefaultSketch: () => void;
 }
 
 /**
@@ -108,6 +112,7 @@ export function useFileSystem(params: UseFileSystemParams): UseFileSystemResult 
     setCode(nextCode);
   }, [setCode]);
   const [isModified, setIsModified] = useState(false);
+  const draftRestoredRef = useRef(false);
 
   // Get sketch tabs management
   const { tabs, setTabs, activeTabId, setActiveTabId } = useSketchTabs();
@@ -141,13 +146,29 @@ export function useFileSystem(params: UseFileSystemParams): UseFileSystemResult 
           ];
         });
 
-        if (!codeRef.current && defaultSketch.content) {
+        if (!draftRestoredRef.current && !codeRef.current && defaultSketch.content) {
           setCodeWithRef(defaultSketch.content);
         }
       }
     },
     [currentSketch, setActiveTabId, setTabs, setCodeWithRef],
   );
+
+  const resetToDefaultSketch = useCallback(() => {
+    draftRestoredRef.current = false;
+    if (!currentSketch) {
+      // The start sketch is not loaded yet: it fills the empty workspace as soon as it arrives.
+      setTabs([]);
+      setActiveTabId(null);
+      setCodeWithRef("");
+    } else {
+      const tabId = `tab-${Date.now()}-${generateUuidV4().slice(0, 7)}`;
+      setTabs([{ id: tabId, name: currentSketch.name, path: currentSketch.name, content: currentSketch.content }]);
+      setActiveTabId(tabId);
+      setCodeWithRef(currentSketch.content);
+    }
+    setIsModified(false);
+  }, [currentSketch, setActiveTabId, setTabs, setCodeWithRef]);
 
   // Initialize on sketch load
   useEffect(() => {
@@ -168,6 +189,8 @@ export function useFileSystem(params: UseFileSystemParams): UseFileSystemResult 
     codeRef,
     setIsModified,
     initializeDefaultSketch,
+    draftRestoredRef,
+    resetToDefaultSketch,
     // Sketch tabs integration
     tabs,
     activeTabId,

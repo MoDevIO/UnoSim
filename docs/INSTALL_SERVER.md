@@ -553,6 +553,15 @@ empty) only the built-in examples remain.
 `unoTutorAspectPlanning`, `unoTutorConfiguredDifficulty` and `unoTutorLanguage`.
 Sketches, tutor answers and the API key are not among them.
 
+The one exception to "no sketches in the browser" is the draft of the open
+sketch. It lives in the tab's `sessionStorage` under `unoSketchDraft`: the names
+and contents of all open files and which file is active (not the board, which is
+the setting `unoSelectedBoard`). It is written half a second after the files
+change, up to 512 KiB, and offered again with a "Discard" action after a reload
+or a crash of the tab. `sessionStorage` belongs to one tab: the draft vanishes
+when the tab is closed, so nothing stays on a shared computer. It is never sent
+to the server.
+
 **Cookies.** In the local profile the server sets the cookie
 `unosim_local_session` (signed, `HttpOnly`, `SameSite=Strict`, 24 hours). In the
 Docker profile the backend itself sets no cookies; the identity comes from the
