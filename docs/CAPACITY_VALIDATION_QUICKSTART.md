@@ -5,8 +5,8 @@ profile values are validation inputs and must not be copied into production.
 
 > **Browser emulation:** Simulation slots, sandbox starts and active
 > simulations here concern the host mock ("Legacy"). A run in the browser
-> emulation uses no server resource after its compile; with it, the compile
-> limits the server. See
+> emulation uses no simulation slot or sandbox after its compile, only the
+> page's WebSocket; with it, the compile limits the server. See
 > [CAPACITY_MODEL.md, Compile capacity](CAPACITY_MODEL.md#compile-capacity-browser-emulation).
 
 ## Prepare the host
@@ -19,8 +19,7 @@ docker info
 docker image inspect unosim-sandbox:latest
 ```
 
-Check that the working tree is on `feature/capacity-validation` at the commit
-being measured, and record host CPU, memory, and available storage outside the
+Check that the working tree is at the commit being measured, and record host CPU, memory, and available storage outside the
 repository's generated results directory.
 
 ## Run the historical baseline first
