@@ -15,7 +15,10 @@ Docker is not needed for development.
 compiler). The package named `typescript` is an alias for TypeScript 6
 (`@typescript/typescript6`): TypeScript 7.0 has no programmatic API yet, and typescript-eslint,
 dependency-cruiser and similar tools import `typescript`. Move `typescript` to 7 when
-typescript-eslint supports it (planned for TypeScript 7.1).
+typescript-eslint supports it (planned for TypeScript 7.1). Until then `npm ls` ends with
+`ELSPROBLEMS`: typescript-eslint names `@typescript/native` as an optional peer for its
+experimental tsgo backend and asks for 7.1 or later. Nothing loads that backend unless it is
+switched on, so lint is not affected.
 
 ## Branches and commits
 
