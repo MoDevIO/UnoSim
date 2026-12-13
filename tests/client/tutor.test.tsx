@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTutor } from "@/hooks/use-tutor";
 import { getServerCapabilities } from "@/lib/server-capabilities";
@@ -12,6 +12,8 @@ describe("useTutor", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     localStorage.clear();
+    // Unmount before the store changes: a mounted hook would update outside act.
+    cleanup();
     setActiveExternalExampleContext(null);
     vi.restoreAllMocks();
   });

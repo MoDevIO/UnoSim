@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useTutor } from "@/hooks/use-tutor";
@@ -31,6 +31,8 @@ function support(overrides: Partial<TutorSupportState> = {}): TutorSupportState 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 afterEach(() => {
+  // Unmount before the store changes: a mounted hook would update outside act.
+  cleanup();
   setActiveExternalExampleContext(null);
   vi.restoreAllMocks();
 });
