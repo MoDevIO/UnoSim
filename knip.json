@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreBinaries": ["sonar-scanner", "arduino-cli"],
+  "ignoreBinaries": ["sonar-scanner", "arduino-cli", "dot"],
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
