@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { SandboxRunner } from "../../server/services/sandbox-runner";
 import { SandboxRunnerPool } from "../../server/services/sandbox-runner-pool";
-import { ProcessExecutor } from "../../server/services/process-executor";
+import { dockerInspect } from "../utils/docker-inspect";
 import {
   extractPlainText,
   runSketchWithOutput,
@@ -40,7 +40,6 @@ maybeDescribe("Docker sandbox security contract", () => {
     const pool = new SandboxRunnerPool({ minRunners: 1, maxRunners: 1 });
     await pool.initialize();
     const runner = await pool.acquireRunner();
-    const executor = new ProcessExecutor();
     try {
       expect(await runner.runSketch({
         code: "void setup() {} void loop() { delay(100); }", timeoutSec: 10,
@@ -49,12 +48,12 @@ maybeDescribe("Docker sandbox security contract", () => {
       const name = await waitForContainerName(runner);
       expect(runner.pause()).toBe(true);
       expect(await within(runner.controlResult, 10_000, "the confirmed docker pause")).toBe(true);
-      const paused = await executor.execute("docker", ["inspect", name], { timeout: 5000 });
+      const paused = await dockerInspect(name);
       expect(paused.code).toBe(0);
       expect(JSON.parse(paused.stdout ?? "[]")[0].State.Paused).toBe(true);
       expect(runner.resume()).toBe(true);
       expect(await within(runner.controlResult, 10_000, "the confirmed docker unpause")).toBe(true);
-      const resumed = await executor.execute("docker", ["inspect", name], { timeout: 5000 });
+      const resumed = await dockerInspect(name);
       expect(resumed.code).toBe(0);
       expect(JSON.parse(resumed.stdout ?? "[]")[0].State.Paused).toBe(false);
       await runner.stop();
@@ -89,9 +88,8 @@ maybeDescribe("Docker sandbox security contract", () => {
 
     try {
       const containerName = await waitForContainerName(runner);
-      const executor = new ProcessExecutor();
       const inspect = await waitFor(async () => {
-        const result = await executor.execute("docker", ["inspect", containerName], { timeout: 5_000, stdio: "pipe" });
+        const result = await dockerInspect(containerName);
         return result.code === 0 ? result : undefined;
       }, 10_000, "docker inspect of the running sandbox");
       const details = JSON.parse(inspect.stdout ?? "[]")[0];
@@ -142,7 +140,7 @@ maybeDescribe("Docker sandbox security contract", () => {
       await waitFor(() => !runner.isRunning, 5_000, "the runner to leave the running state");
       await runner.stop();
       expect(runner.hasPendingContainerCleanup).toBe(false);
-      const inspect = await new ProcessExecutor().execute("docker", ["inspect", name], { timeout: 5_000, stdio: "pipe" });
+      const inspect = await dockerInspect(name);
       expect(inspect.code, "the timed-out container is removed").not.toBe(0);
     } finally {
       await runner.stop();
@@ -205,10 +203,7 @@ void loop() { delay(100); }
       expect(existsSync(join(sketchDir!, "unosim-source-write-test"))).toBe(false);
       expect(existsSync(join(sketchDir!, "scratch-limit-test.bin"))).toBe(false);
 
-      const inspect = await new ProcessExecutor().execute("docker", ["inspect", containerName], {
-        timeout: 5_000,
-        stdio: "pipe",
-      });
+      const inspect = await dockerInspect(containerName);
       expect(inspect.code).toBe(0);
       const details = JSON.parse(inspect.stdout ?? "[]")[0];
       const sourceMount = details.Mounts.find((mount: { Destination: string }) => mount.Destination === "/sandbox");

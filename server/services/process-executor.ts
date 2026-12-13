@@ -57,44 +57,93 @@ interface ExecutionResult {
 }
 
 /**
- * Whitelist of allowed commands to prevent arbitrary execution
+ * The commands the backend may start. They run without a shell (`spawn`), so an argument cannot inject
+ * another command; the rules below restrict what each command may do.
  */
-const ALLOWED_COMMANDS: Record<string, { allowedArgs?: RegExp[] }> = {
-  "docker": {
-    // Docker command whitelist: allow specific flags and arguments
-    allowedArgs: [
-      /^--version$/,
-      /^--no-color$/,
-      /^info$/,
-      /^image$/,
-      /^inspect$/,
-      /^run$/,
-      /^pause$/,
-      /^unpause$/,
-      /^[a-z0-9:./-]+$/i, // Image names, paths, config values
-      /^label=unosim\.owner=[A-Za-z0-9._-]+:\d+$/, // Orphaned sandbox sweep filter
-    ],
-  },
-  "arduino-cli": {
-    // Arduino CLI whitelisting
-    allowedArgs: [
-      /^compile$/,
-      /^--fqbn$/,
-      /^--build-path$/,
-      /^[a-zA-Z0-9._\-/]+$/, // Paths and valid arg values
-    ],
-  },
-  "g++": {
-    // g++ is less restricted but still validated
-    allowedArgs: [
-      /^-[a-z]+$/i, // Flags like -o, -pthread
-      /^[a-zA-Z0-9._\-/]+$/, // Paths and filenames
-    ],
-  },
-  "echo": {
-    // echo for testing - allow any args
+const ALLOWED_COMMANDS: ReadonlySet<string> = new Set(["docker", "arduino-cli", "g++", "echo"]);
+
+/** A flag of a Docker subcommand: a switch, or the pattern of the value that follows it. */
+type DockerFlag = "switch" | RegExp;
+
+interface DockerSubcommand {
+  readonly flags: Readonly<Record<string, DockerFlag>>;
+  /** Patterns of the positional arguments, in order; all are required. */
+  readonly positionals: readonly RegExp[];
+  /** `docker run`: everything after the image is the container's own command. */
+  readonly commandAfterImage?: true;
+}
+
+const CONTAINER = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+/** `[registry[:port]/]name[/name…][:tag][@sha256:digest]` */
+const IMAGE = /^[a-z0-9][a-z0-9._-]*(:\d+)?(\/[a-z0-9._-]+)*(:[A-Za-z0-9._-]+)?(@sha256:[a-f0-9]{64})?$/;
+/** Value of the owner label, e.g. `instance.<UNOSIM_INSTANCE_ID>` or `<host>:<pid>` (`sandboxOwner()`). */
+const OWNER = "[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}";
+
+/**
+ * Every Docker call the backend makes through this executor, with its exact flags (the simulation's
+ * own `docker run` starts through the process controller). Anything else is refused.
+ */
+const DOCKER_SUBCOMMANDS: Readonly<Record<string, DockerSubcommand>> = {
+  "--version": { flags: {}, positionals: [] },
+  info: { flags: {}, positionals: [] },
+  "image inspect": { flags: {}, positionals: [IMAGE] },
+  pause: { flags: {}, positionals: [CONTAINER] },
+  unpause: { flags: {}, positionals: [CONTAINER] },
+  rm: { flags: { "-f": "switch" }, positionals: [CONTAINER] },
+  ps: { flags: { "-aq": "switch", "--filter": new RegExp(String.raw`^label=unosim\.owner=${OWNER}$`) }, positionals: [] },
+  "container ls": { flags: { "--all": "switch", "--quiet": "switch", "--filter": /^name=[A-Za-z0-9_.-]+$/ }, positionals: [] },
+  // The compile container (DockerCommandBuilder.buildCompileSandboxCommand).
+  run: {
+    flags: {
+      "--rm": "switch",
+      "--read-only": "switch",
+      "--name": CONTAINER,
+      "--label": new RegExp(String.raw`^unosim\.(owner=${OWNER}|capacity-test-run-id=[A-Za-z0-9_-]+)$`),
+      "--network": /^none$/,
+      "--memory": /^\d+m$/,
+      "--memory-swap": /^\d+m$/,
+      "--cpus": /^\d+(\.\d+)?$/,
+      "--pids-limit": /^\d+$/,
+      "--user": /^\d+(:\d+)?$/,
+      "--security-opt": /^no-new-privileges$/,
+      "--cap-drop": /^ALL$/,
+      "--tmpfs": /^\/tmp:rw,nosuid,nodev,noexec,mode=1777,size=\d+m$/,
+      "-v": /^[^:]+:[^:]+:ro$/,
+      "--env": /^(HOME|PATH)=[A-Za-z0-9/:._-]+$/,
+    },
+    positionals: [IMAGE],
+    commandAfterImage: true,
   },
 };
+
+/** Refuses a Docker call that is not in `DOCKER_SUBCOMMANDS` exactly: subcommand, flags, values and arguments. */
+function requireListedDockerCall(args: readonly string[]): void {
+  const twoWords = (args[0] === "image" || args[0] === "container") && args.length > 1;
+  const name = twoWords ? `${args[0]} ${args[1]}` : (args[0] ?? "");
+  const subcommand = DOCKER_SUBCOMMANDS[name];
+  if (!subcommand) throw new Error(`Docker call not allowed: ${name || "(none)"}`);
+  let positional = 0;
+  for (let index = twoWords ? 2 : 1; index < args.length; index++) {
+    const arg = args[index];
+    if (arg.startsWith("-")) {
+      const flag = subcommand.flags[arg];
+      if (flag === undefined) throw new Error(`Docker ${name}: flag not allowed: ${arg}`);
+      if (flag === "switch") continue;
+      const value = args[++index];
+      if (value === undefined || !flag.test(value)) throw new Error(`Docker ${name} ${arg}: value not allowed: ${value ?? "(none)"}`);
+      continue;
+    }
+    if (!subcommand.positionals[positional]?.test(arg)) throw new Error(`Docker ${name}: argument not allowed: ${arg}`);
+    positional++;
+    if (subcommand.commandAfterImage && positional === subcommand.positionals.length) return;
+  }
+  if (positional < subcommand.positionals.length) throw new Error(`Docker ${name}: argument missing`);
+}
+
+/** `echo` only checks that a process can be started (the mocked compile in tests). */
+function requireEchoProbe(args: readonly string[]): void {
+  if (args.length > 1 || (args.length === 1 && args[0] !== "test")) throw new Error("echo is allowed only as `echo` or `echo test`");
+}
 
 /** `arduino-cli compile --fqbn <x>`: x must be the FQBN of a board in the catalog (plan P2.2). */
 function requireCatalogFqbn(args: string[]): void {
@@ -128,45 +177,18 @@ function requireIsolatedCompileContainer(args: string[]): void {
   if (!isolated) throw new Error("Compile sandbox container is not isolated");
 }
 
-/**
- * Validate that command is in whitelist and arguments don't contain shell metacharacters
- */
+/** Refuses a command that is not allowed, or allowed arguments it may not take. */
 function validateCommand(command: string, args: string[]): void {
-  // Command must be in whitelist
-  if (!ALLOWED_COMMANDS[command]) {
+  if (!ALLOWED_COMMANDS.has(command)) {
     throw new Error(`Command not whitelisted: ${command}`);
   }
-
-  const allowedRegexps = ALLOWED_COMMANDS[command].allowedArgs;
-  if (!allowedRegexps) {
-    // No restriction for this command
-    return;
+  if (command === "docker") {
+    // First the isolation of the compile container, so its refusal names what is missing.
+    requireIsolatedCompileContainer(args);
+    requireListedDockerCall(args);
   }
-
-  // Check each argument against patterns
-  for (const arg of args) {
-    let isAllowed = false;
-    for (const pattern of allowedRegexps) {
-      if (pattern.test(arg)) {
-        isAllowed = true;
-        break;
-      }
-    }
-    if (!isAllowed) {
-      // Reject suspicious arguments
-      if (/[;&|`$(){}]/.test(arg)) {
-        throw new Error(`Argument contains shell metacharacters: ${arg}`);
-      }
-    }
-  }
-
-  requireCommandRules(command, args);
-}
-
-/** Rules beyond the argument patterns for the toolchain commands. */
-function requireCommandRules(command: string, args: string[]): void {
+  if (command === "echo") requireEchoProbe(args);
   if (command === "arduino-cli") requireCatalogFqbn(args);
-  if (command === "docker") requireIsolatedCompileContainer(args);
   if (command === "arduino-cli" || command === "docker") requireKnownBuildProperties(args);
 }
 
