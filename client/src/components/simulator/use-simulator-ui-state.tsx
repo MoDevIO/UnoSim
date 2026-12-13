@@ -33,8 +33,8 @@ interface UseSimulatorUIStateParams {
   handleTabAdd: () => void;
   handleTabClose: (tabId: string) => void;
   handleTabRename: (tabId: string, newName: string) => void;
-  loadFilesTriggerRef: React.MutableRefObject<(() => void) | null>;
-  renameTriggerRef: React.MutableRefObject<(() => void) | null>;
+  loadFilesTriggerRef: React.RefObject<(() => void) | null>;
+  renameTriggerRef: React.RefObject<(() => void) | null>;
   handleFilesLoaded: (files: Array<{ name: string; path?: string; content: string }>, replaceAll: boolean) => void;
   handleLoadExample: (files: Array<{ name: string; path?: string; content: string }>, title: string) => void;
   downloadAllFiles: () => void;
@@ -50,7 +50,7 @@ interface UseSimulatorUIStateParams {
   editorRef: React.RefObject<{
     getValue: () => string;
     insertSuggestionSmartly?: (suggestion: string, line?: number) => void;
-  }>;
+  } | null>;
   capabilities: ServerCapabilities;
 
   parserMessages: ParserMessage[];
@@ -105,7 +105,7 @@ interface UseSimulatorUIStateParams {
   setDebugMessageFilter: (value: string) => void;
   debugViewMode: "table" | "tiles";
   setDebugViewMode: (mode: "table" | "tiles") => void;
-  debugMessagesContainerRef: React.RefObject<HTMLDivElement>;
+  debugMessagesContainerRef: React.RefObject<HTMLDivElement | null>;
   addDebugMessage: (
     sender: DebugSender,
     type: string,

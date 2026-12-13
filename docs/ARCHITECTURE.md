@@ -53,7 +53,7 @@ as the fallback (Uno only).
 
 ### 1. Client (frontend)
 - **Responsibility:** UI interaction, WebSocket communication, state management
-- **Technology:** React 18, TypeScript, Vite, TailwindCSS
+- **Technology:** React 19, TypeScript, Vite, TailwindCSS
 - **Main components:**
   - `ArduinoSimulatorPage` – slim page entry point; the composition lives in `useArduinoSimulatorPage`
   - `useCompileAndRun` – orchestrator for compile→start and state composition

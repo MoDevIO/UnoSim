@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import type { LibraryRequirement } from "@shared/libraries";
 import { type UseMutationResult } from "@tanstack/react-query";
 import { Logger } from "@shared/logger";
@@ -86,7 +86,7 @@ export type CompileAndRunParams = {
   sendMessageImmediate?: (message: IncomingArduinoMessage) => boolean;
   /** Logs a serial or pin command the browser runtime took. */
   logBrowserCommand?: BrowserCommandLog;
-  serialEventQueueRef: MutableRefObject<Array<{ payload: IncomingArduinoMessage; receivedAt: number }>>;
+  serialEventQueueRef: RefObject<Array<{ payload: IncomingArduinoMessage; receivedAt: number }>>;
   pendingPinConflicts: number[];
   setPendingPinConflicts: SetState<number[]>;
   isModified?: boolean; // duplicated with compile side
@@ -101,7 +101,7 @@ export type CompileAndRunParams = {
   startBlockReason?: () => string | undefined;
   /** The host mock can take over when the browser emulation has no image to run. */
   hostMockUsable?: boolean;
-  startSimulationRef?: MutableRefObject<(() => void) | null>;
+  startSimulationRef?: RefObject<(() => void) | null>;
 };
 
 type CompileSourceParams = Pick<
@@ -191,7 +191,7 @@ interface UseCompileAndRunResult {
 
   /* compatibility helpers */
   startSimulation: () => void;
-  startSimulationRef: MutableRefObject<(() => void) | null>;
+  startSimulationRef: RefObject<(() => void) | null>;
   suppressAutoStopOnce: () => void;
   /** Call before replacing the workspace or externally loading code. */
   invalidatePendingStart: () => void;

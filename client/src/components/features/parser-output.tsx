@@ -45,7 +45,7 @@ function getPinId(record: IOPinRecord, boardId: BoardId): number | undefined {
 }
 
 // Module-level pure helpers — fix S6481 (no re-creation on render)
-function getSeverityIcon(severity: SeverityLevel): JSX.Element {
+function getSeverityIcon(severity: SeverityLevel): React.JSX.Element {
   switch (severity) {
     case 1:
       return <Info className={`w-4 h-4 ${getStatusTextClass(getSeverityStatus(severity))}`} />;
@@ -72,7 +72,7 @@ function getSeverityColor(severity: SeverityLevel): string {
 }
 
 /** Serial directions come from the selected board, including the ATtiny software UART. */
-function getRxTxBadge(pin: number | undefined, boardId: BoardId): JSX.Element | null {
+function getRxTxBadge(pin: number | undefined, boardId: BoardId): React.JSX.Element | null {
   const serial = boardHardware(boardId).serialPorts.find(port => port.rxPin === pin || port.txPin === pin);
   if (!serial) return null;
   const direction = serial.rxPin === pin ? "RX" : "TX";
@@ -81,7 +81,7 @@ function getRxTxBadge(pin: number | undefined, boardId: BoardId): JSX.Element | 
 }
 
 /** PWM marking follows the explicit board, just like the reference table. */
-function getPwmTilde(pin: number | undefined, boardId: BoardId): JSX.Element | null {
+function getPwmTilde(pin: number | undefined, boardId: BoardId): React.JSX.Element | null {
   return pin !== undefined && findBoardPin(boardId, pin)?.pwm
     ? <span className={DATA_MARK_CLASS.pwm}>~</span>
     : null;
@@ -120,7 +120,7 @@ function isPinProgrammed(record: IOPinRecord): boolean {
 function getLocationButton(
   target: SourceNavigationTarget,
   onGoToLine?: (target: SourceNavigationTarget) => void,
-): JSX.Element {
+): React.JSX.Element {
   const label = formatSourceNavigationTarget(target);
   const sourceLocation = isSourceLocation(target)
     ? {
@@ -201,7 +201,7 @@ function renderPinModeCell(
   showDetail: boolean,
   ops: Array<{ operation: string }>,
   onGoToLine?: (target: SourceNavigationTarget) => void,
-): JSX.Element {
+): React.JSX.Element {
   if (pmModes.length > 0) {
     return (
       <div className="space-y-0.5 text-center">
@@ -217,7 +217,7 @@ function renderPinModeCell(
                 record.pinModeModes ? record.pinModeModes[index] === mode : true,
               )
             : [];
-          let sourceDetails: JSX.Element | null = null;
+          let sourceDetails: React.JSX.Element | null = null;
           if (modeLocations.length > 0) {
             sourceDetails = (
               <div className="text-ui-xs space-x-1">
@@ -317,7 +317,7 @@ interface ParserMessagesListProps {
   readonly messagesByCategory: ParserMessagesByCategory;
   readonly onGoToLine?: (target: SourceNavigationTarget) => void;
   readonly onInsertSuggestion?: (suggestion: string, line?: number) => void;
-  readonly messagesContainerRef?: React.RefObject<HTMLDivElement>;
+  readonly messagesContainerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 function ParserMessagesList({
@@ -425,7 +425,7 @@ function renderRegistryOperationCell({
   legacyOperations,
   detailView,
   onGoToLine,
-}: RegistryOperationCellProps): JSX.Element {
+}: RegistryOperationCellProps): React.JSX.Element {
   const hasNew = (lines?.length ?? 0) > 0 || (locations?.length ?? 0) > 0;
   const isUsed = hasNew || legacyOperations.length > 0;
   if (!isUsed) return <span className="text-gray-400">—</span>;
@@ -655,7 +655,7 @@ interface ParserOutputProps {
   readonly onInsertSuggestion?: (suggestion: string, line?: number) => void;
   readonly hideHeader?: boolean;
   readonly defaultTab?: "messages" | "registry";
-  readonly messagesContainerRef?: React.RefObject<HTMLDivElement>;
+  readonly messagesContainerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export function ParserOutput({

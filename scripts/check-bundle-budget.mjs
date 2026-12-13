@@ -12,12 +12,13 @@ const sizes = await Promise.all(
 );
 const total = sizes.reduce((sum, file) => sum + file.bytes, 0);
 const largest = Math.max(...sizes.map((file) => file.bytes), 0);
-// Initial limit: Vite 8/Rolldown places react-dom (~129 kB) in the index chunk. The limit applies to the
-// whole initial load path (every chunk the entry loads statically), not to the index chunk alone: splitting
-// shared code into further initial chunks must not hide bytes from the budget. The client validates the
-// WebSocket messages with zod/mini (#400), which keeps the path at about 694 kB. The limit is a ratchet with
-// about 3 % headroom over the measured size; lower it when the path shrinks.
-const limits = { total: 6_000_000, largest: 4_500_000, initial: 715_000 };
+// Initial limit: Vite 8/Rolldown places react-dom in the index chunk (React 19: ~203 kB, React 18 was
+// ~129 kB). The limit applies to the whole initial load path (every chunk the entry loads statically), not
+// to the index chunk alone: splitting shared code into further initial chunks must not hide bytes from the
+// budget. The client validates the WebSocket messages with zod/mini (#400). React 19 (D-6) grew the path
+// from 698 kB to 789 kB (246 kB gzip). The limit is a ratchet with about 3 % headroom over the measured
+// size; lower it when the path shrinks.
+const limits = { total: 6_000_000, largest: 4_500_000, initial: 813_000 };
 const initial = sizes
   .filter((file) => file.name.startsWith("index-"))
   .reduce((sum, file) => sum + file.bytes, 0);

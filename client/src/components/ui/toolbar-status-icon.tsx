@@ -13,9 +13,9 @@ interface ToolbarStatusIconProps {
 /** Non-interactive status indicator sized and aligned like a toolbar icon button. */
 export function ToolbarStatusIcon({ icon, label, status, className }: ToolbarStatusIconProps) {
   const iconColorClass = getStatusTextClass(status);
-  const statusIcon = React.isValidElement(icon)
+  const statusIcon = React.isValidElement<{ className?: string }>(icon)
     ? React.cloneElement(icon, {
-        className: cn((icon.props as { className?: string }).className, iconColorClass),
+        className: cn(icon.props.className, iconColorClass),
       })
     : icon;
 

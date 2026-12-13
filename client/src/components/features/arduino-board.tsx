@@ -625,14 +625,14 @@ interface AnalogDialogPortalProps {
         placement: "above" | "below";
       }
     | null;
-  readonly overlayRef: React.RefObject<HTMLElement> | null;
+  readonly overlayRef: React.RefObject<HTMLElement | null> | null;
   readonly onClose: () => void;
   readonly onConfirm: (pin: number, value: number) => void;
   readonly controlsDisabled: boolean;
 }
 
 function getAnalogDialogCoordinates(
-  overlayRef: React.RefObject<HTMLElement> | null,
+  overlayRef: React.RefObject<HTMLElement | null> | null,
   dialog: {
     open: true;
     pin: number;

@@ -26,7 +26,7 @@ const EMPTY_METRICS: ScrollMetrics = {
 
 function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
   if (typeof ref === "function") ref(value);
-  else if (ref) (ref as React.MutableRefObject<T | null>).current = value;
+  else if (ref) (ref as React.RefObject<T | null>).current = value;
 }
 
 function readMetrics(viewport: HTMLDivElement): ScrollMetrics {

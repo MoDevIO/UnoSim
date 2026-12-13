@@ -69,11 +69,11 @@ export type SimulationControllerParams = {
   sendMessageImmediate?: (message: IncomingArduinoMessage) => boolean;
   resetPinUI: (opts?: { keepDetected?: boolean }) => void;
   clearOutputs: () => void;
-  serialEventQueueRef: React.MutableRefObject<
+  serialEventQueueRef: React.RefObject<
     Array<{ payload: IncomingArduinoMessage; receivedAt: number }>
   >;
   pendingPinConflicts: number[];
-  startSimulationRef?: React.MutableRefObject<(() => void) | null>;
+  startSimulationRef?: React.RefObject<(() => void) | null>;
   uiFeedback: Pick<
     UseUiFeedbackAdapterResult,
     | "logStopSimulation"
@@ -125,7 +125,7 @@ export type SimulationControllerResult = {
   canResetWithoutCompile: () => boolean;
   /** CPU reset of the running browser emulation; false if there is none. */
   resetWithoutCompile: () => boolean;
-  startSimulationRef: React.MutableRefObject<(() => void) | null>;
+  startSimulationRef: React.RefObject<(() => void) | null>;
   suppressAutoStopOnce: () => void;
 };
 
