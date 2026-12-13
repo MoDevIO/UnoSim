@@ -115,6 +115,16 @@ Some tests run on shared CI runners where system load, CPU scheduling, and conta
 
 > ✅ If you adjust timing tests, keep the ±250ms window in mind and ensure CI builds remain stable.
 
+### React `act()` gate (client tests)
+
+`tests/setup.ts` fails a client test when React reports an update outside `act()` ("An update to X inside a test was not wrapped in act(...)"). Such an update makes a test depend on the order of its asynchronous work. The error text quotes the first line of each report. What usually fixes it:
+
+- Unmount (`cleanup()`) before a test resets a store that mounted components subscribe to.
+- Let work that starts on mount (requests, observers, timers) end inside `await act(async () => …)`, or unmount at the end of a test that does not need it.
+- Do not call `act()` from an event handler that can run while React flushes an effect: a nested `act()` ends the surrounding act scope early. Wrap the code that emits the event instead.
+
+`tests/client/act-gate.test.tsx` shows what the gate records. Run the client tests with `--sequence.shuffle` to find order dependence.
+
 ### Unit-suite wall-clock budget
 
 The local application pass (`test:unit:app`) warns at **75 seconds** and fails
