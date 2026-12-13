@@ -164,8 +164,20 @@ export async function waitFor(
 
 type ComposeRunner = (args: string[], timeoutMs?: number) => Promise<CommandResult>;
 
-/** Prints what a failed gateway wait needs: container states, the gateway's own log and the listening sockets. */
-export async function printGatewayDiagnostics(label: string, compose: ComposeRunner, service: string): Promise<void> {
+/** The listening TCP sockets on the ports of the gateway topology, with their process where `ss` may show it. */
+export async function listeningGatewaySockets(): Promise<string> {
+  // Without root `ss` leaves the process column empty; a CI runner has passwordless sudo.
+  let sockets = await runCommand("sudo", ["-n", "ss", "-ltnp"], { timeoutMs: 10_000 }).catch(() => undefined);
+  if (!sockets || sockets.code !== 0) sockets = await runCommand("ss", ["-ltnp"], { timeoutMs: 10_000 });
+  return sockets.stdout.split("\n").filter((line, index) => index === 0 || /:(443|8443|3000)\s/.test(line)).join("\n");
+}
+
+/**
+ * Prints what a failed gateway wait needs: container states, the gateway's own log, the listening sockets on its
+ * ports (with `before`, the same list taken before the stack started, to tell a holder that was there from one
+ * that arrived), published Docker ports and the docker-proxy and nginx processes of the host.
+ */
+export async function printGatewayDiagnostics(label: string, compose: ComposeRunner, service: string, before?: string): Promise<void> {
   const section = async (title: string, collect: () => Promise<string>): Promise<void> => {
     try {
       console.error(`[${label}] ${title}:\n${await collect()}`);
@@ -178,10 +190,10 @@ export async function printGatewayDiagnostics(label: string, compose: ComposeRun
     const logs = await compose(["logs", "--no-color", "--tail", "200", service], 30_000);
     return `${logs.stdout}${logs.stderr}`.trim() || "(empty)";
   });
-  await section("listening sockets on 443, 8443 and 3000", async () => {
-    const sockets = await runCommand("ss", ["-ltnp"], { timeoutMs: 10_000 });
-    return sockets.stdout.split("\n").filter((line, index) => index === 0 || /:(443|8443|3000)\s/.test(line)).join("\n");
-  });
+  if (before !== undefined) await section("listening sockets on 443, 8443 and 3000 before the stack started", async () => before);
+  await section("listening sockets on 443, 8443 and 3000", listeningGatewaySockets);
+  await section("published Docker ports", async () => (await runCommand("docker", ["ps", "-a", "--format", "{{.Names}}\t{{.Status}}\t{{.Ports}}"], { timeoutMs: 20_000 })).stdout);
+  await section("docker-proxy and nginx processes", async () => (await runCommand("ps", ["-eo", "pid,etimes,args"], { timeoutMs: 10_000 })).stdout.split("\n").filter((line, index) => index === 0 || /docker-proxy|nginx/.test(line)).join("\n"));
 }
 
 /**

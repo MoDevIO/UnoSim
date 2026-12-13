@@ -24,6 +24,7 @@ import {
   waitFor,
   waitForGatewayReadiness,
   printGatewayDiagnostics,
+  listeningGatewaySockets,
 } from "./deployment-support";
 
 /**
@@ -355,6 +356,7 @@ async function main(): Promise<void> {
   let images: Awaited<ReturnType<typeof prepareImages>> | undefined;
   let composeEnv: Env = {};
   let stackStarted = false;
+  let socketsBefore: string | undefined;
   const sockets: WebSocket[] = [];
   let cleanupError: Error | undefined;
 
@@ -366,6 +368,7 @@ async function main(): Promise<void> {
 
   try {
     for (const port of [3000, 443, gatewayPort]) await assertPortFree(port);
+    socketsBefore = await listeningGatewaySockets().catch(() => undefined);
     images = await prepareImages(runId);
 
     const { installerEnv, ca } = await renderInstallerProject(projectDir, nginxDir, tlsDir, images.server);
@@ -417,7 +420,7 @@ async function main(): Promise<void> {
   } catch (error) {
     if (stackStarted) {
       await printBackendLogTail(backendContainer);
-      await printGatewayDiagnostics("installer-deployment", compose, gatewayService);
+      await printGatewayDiagnostics("installer-deployment", compose, gatewayService, socketsBefore);
     }
     throw error;
   } finally {
