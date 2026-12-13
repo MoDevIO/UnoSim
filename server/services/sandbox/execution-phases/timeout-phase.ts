@@ -1,9 +1,6 @@
 // execution-phases/timeout-phase.ts
-// Verantwortlichkeit: Timeout nach Start der Ausführung
-// - Timeout planen
-// - Laufende Ausführung abbrechen
-// - Timeout-Notification ausgeben
-// - Optionalen Docker-Container aufräumen
+// The timeout of a started run: schedules it, ends the running execution,
+// reports the timeout and removes the run's Docker container, if any.
 
 import type { Logger } from "@shared/logger";
 import type { ProcessExecution } from "../../process-execution-port";
@@ -23,16 +20,12 @@ export interface TimeoutDependencies {
   logger: Logger;
 }
 
-/**
- * Bricht die laufende Ausführung ab.
- */
+/** Ends the running execution. */
 export function abortExecution(state: ExecutionState, signal: NodeJS.Signals = "SIGKILL"): void {
   state.processController.kill(signal);
 }
 
-/**
- * Behandelt einen abgelaufenen Execution-Timeout.
- */
+/** Handles an expired execution timeout. */
 export function handleExecutionTimeout(
   executionTimeout: number | undefined,
   state: ExecutionState,
@@ -45,9 +38,7 @@ export function handleExecutionTimeout(
   void cleanupExecutionContainer(state, deps);
 }
 
-/**
- * Plant den Execution-Timeout über den TimeoutManager.
- */
+/** Schedules the execution timeout with the TimeoutManager. */
 export function scheduleExecutionTimeout(
   timeoutManager: TimeoutScheduler,
   executionTimeout: number | undefined,

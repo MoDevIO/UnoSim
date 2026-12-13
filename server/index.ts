@@ -159,13 +159,13 @@ let cleanupTimer: NodeJS.Timeout | null = null;
     const status = err.status || err.statusCode || 500;
     const isProduction = config.serverMode === "docker";
 
-    // In Production: keine Details leaken
+    // Production answers a 500 without details.
     const message =
       isProduction && status === 500
         ? "Internal Server Error"
         : err.message || "Internal Server Error";
 
-    // Logging für Debugging (Server-seitig)
+    // Server errors are logged on the server, without the message text.
     if (status >= 500) {
       console.error(`[ERROR] ${status} (` + safeErrorLogMetadata(error) + ")" + safeStackSuffix(error));
     }
