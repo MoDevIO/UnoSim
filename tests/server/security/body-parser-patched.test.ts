@@ -6,9 +6,10 @@ import { gzipSync, deflateSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 
 /**
- * GHSA-27r3-jxmh-p828 (CVE-2026-111181): body-parser before 1.20.9 left the decompression stream of a
- * compressed request piped without an error listener, so trailing bytes after the compressed frame could
- * end the process with an uncaught exception. The patched version is what the lockfile must keep.
+ * GHSA-27r3-jxmh-p828 (CVE-2026-111181): body-parser before 1.20.9, and 2.x before 2.4.0, left the
+ * decompression stream of a compressed request piped without an error listener, so trailing bytes after the
+ * compressed frame could end the process with an uncaught exception. Express 5 uses body-parser 2; the
+ * patched version is what the lockfile must keep.
  */
 // The body-parser express itself uses (hoisted or nested, whichever the install chose).
 const fromExpress = createRequire(createRequire(import.meta.url).resolve("express"));
@@ -20,9 +21,9 @@ let server: http.Server | undefined;
 afterEach(() => new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve())));
 
 describe("body-parser (request decompression)", () => {
-  it("is the patched 1.20.9 or later", () => {
-    expect(major).toBe(1);
-    expect(minor * 1000 + patch).toBeGreaterThanOrEqual(20 * 1000 + 9);
+  it("is the patched 2.4.0 or later", () => {
+    expect(major).toBe(2);
+    expect(minor * 1000 + patch).toBeGreaterThanOrEqual(4 * 1000);
   });
 
   it.each([

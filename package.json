@@ -10,10 +10,6 @@
     "packages/*"
   ],
   "overrides": {
-    "express": {
-      "path-to-regexp": "0.1.13",
-      "qs": "6.16.2"
-    },
     "lodash": "4.18.1",
     "postcss-selector-parser": "6.1.6",
     "shell-quote": "1.12.0",
@@ -102,7 +98,7 @@
     "@tanstack/react-query": "^5.60.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "express": "^4.22.2",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.0",
     "helmet": "^8.1.0",
     "lucide-react": "^0.453.0",
@@ -130,7 +126,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
-    "@types/express": "4.17.21",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
