@@ -128,7 +128,7 @@ Entscheidung.
 | LC-04 (`e2e/tutor-mocked-lifecycle.spec.ts:392`) war am 2026-12-13 auf `main` flaky: Ein Route-Callback leitete per `page.request.post` weiter, als der Test schon endete. Drei weitere Tutor-Specs haben dasselbe Muster ✓ | QA-48 |
 | Mit React 19 (#499) schreiben die Client-Tests 582 `act()`-Warnungen in 12 Dateien (React 18: 1); die Tests sind grün, die Aktualisierungen außerhalb von `act` machen sie aber reihenfolgeabhängig ✓ | QA-51 |
 | `tests/server/services/compile-build-path-cleanup.test.ts` scheiterte im pre-push mehrfach, wenn parallel andere Testläufe liefen; allein ist er grün. Der Wanduhr-Kostentest `tests/shared/parser-cost.test.ts` ist ein weiterer Kandidat (R) | QA-52 |
-| 23 deutsche Testtitel in `tests/server/services/serial-output-batcher.test.ts` (14) und `tests/client/serial-monitor-baudrate-rendering.test.tsx` (9) ✓ | QA-47 |
+| 43 deutsche Testtitel und `describe`-Namen in `tests/server/services/serial-output-batcher.test.ts` (24) und `tests/client/serial-monitor-baudrate-rendering.test.tsx` (19), dazu deutsche Kommentare in beiden ✓ | QA-47 |
 | Das Schließen der Ausgabe und das Zeichnen des Plotters hatten keinen E2E-Test; beide kommen mit #502 (`e2e/output-panel-layout.spec.ts`) und #500 (`e2e/serial-plotter.spec.ts`) ✓ | – (PRs) |
 | Stark: alle Vitest-Dateien in einem Projekt, kein `.only`, Fake-Timer in 57 Dateien, E2E fast nur über `data-testid` (253) und `getByRole` (197) | – |
 
@@ -449,8 +449,10 @@ Je Teil ein Commit.
     `client/src/hooks/use-ui-feedback-adapter.ts:131-133`,
     `client/src/main.tsx:1`. Kommentare, die deutsche Eingaben von Lernenden
     zitieren (Tutor), bleiben.
-  - **Testtitel:** 23 in `tests/server/services/serial-output-batcher.test.ts`
-    (14) und `tests/client/serial-monitor-baudrate-rendering.test.tsx` (9).
+  - **Testtitel:** 43 Titel und `describe`-Namen in
+    `tests/server/services/serial-output-batcher.test.ts` (24) und
+    `tests/client/serial-monitor-baudrate-rendering.test.tsx` (19), dazu die
+    deutschen Kommentare beider Dateien.
 - **Schritte:**
   1. UI: „Show code“, „Show simulation“, „Show Tutor“, „Restore default
      layout“.
