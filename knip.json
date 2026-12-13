@@ -28,6 +28,7 @@
         "scripts/build-bundles.mjs!",
         "scripts/check-bundle-budget.mjs!",
         "scripts/check-docs.mjs!",
+        "scripts/dependency-graphs.mjs!",
         "scripts/check-node-version.mjs!",
         "scripts/check-raw-hex.cjs!",
         "scripts/provision-libraries.mjs!",
