@@ -2,16 +2,16 @@
 
 > **Non-normative.** The single place for everything open: prioritized
 > order, tasks for humans, decisions, ideas, and maintenance.
-> As of 2026-12-10. Completed items are removed from
+> As of 2026-12-13. Completed items are removed from
 > this list (history: `git log`, [CHANGELOG.md](../CHANGELOG.md),
 > [REFACTORING_OPL.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/refactoring/REFACTORING_OPL.md)).
 > The tables from "Product decisions" onward were last reviewed in detail on
 > 2026-10-11 (browser emulation and refactoring analysis: 2026-10-24);
-> the selection and order at the top are from 2026-12-05.
+> the selection and order at the top are from 2026-12-13.
 > Normative contracts remain ADRs and SSOTs.
 
-No item in the tables below is rated with risk "high". The verified defects of
-the audit of 2026-12-10 are in the work plan `QA-2026-12` (rank 1).
+No item in the tables below is rated with risk "high". The findings of the
+second audit round (2026-12-13) are in the work plan `QA-2026-12b` (rank 1).
 
 Status values: `BLOCKED_DECISION` (waiting for a decision) · `DEFERRED`
 (deliberately postponed) · `OPEN` (decided, not yet implemented) ·
@@ -24,22 +24,24 @@ suggestion, not a decision.
 
 | Rank | ID | What to do | Effort | Why now |
 |---|---|---|---|---|
-| 1 | QA-2026-12 | Rest of the work plan from [QUALITY_AUDIT.md](QUALITY_AUDIT.md) (44 of 46 tasks merged, `QA-46` is the close-out): `QA-20` (file names) waits for D-3; `QA-40` without temp sweep and Docker flag list per subcommand, `QA-41` without step 3 (explicit model without `listModels`); plus the decisions D-1–D-7 and the tasks for humans H-1–H-5 | ≈ 1.5 days without the decisions | Closes the last hardening items of the audit of 2026-12-10 |
+| 1 | QA-2026-12b | Work plan of the second round in [QUALITY_AUDIT.md](QUALITY_AUDIT.md): `QA-47`–`QA-55`, the decisions D-8–D-10 and the tasks for humans H-1–H-5; first of all merging the open pull requests #498–#506 (H-1) and enabling private vulnerability reporting (H-2) | ≈ 3 days without the decisions | Restores the E2E stability check, opens the documented channel for security reports and clears the backlog of dependency updates |
 | 2 | P7.3-PILOT | After the tag `v2.0.0-beta.3`, update all instances to it (older ones reject the current Tutor content), and measure the capacity on the server beforehand ([human-tests.md, parts 7 and 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0.5 days + decision on the timing | Unlocks the semester window for `HOSTMOCK-REMOVAL` and all `EMU-*` decisions; without it, feedback from teaching is missing |
 | 3 | HW-RECORD | Measurements with devices: P0.3 on the weakest school device (part 1), 19 Uno cases with a measurement setup (part 2), P7.1 on the reference host (part 3), Nano/Mega/ATtiny85 with an ISP programmer (part 4), all in [human-tests.md](proposals/human-tests.md) | 0.5–2 days each | Turns "derived" into "hardware"; not a blocker for the beta |
 | 4 | TUTOR-PROVIDER | Define the credential model and the provider abstraction ([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Decision + several days | Largest strategic lever (Tutor outside NRW), but no urgency |
 | 5 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: only together with functional work in these areas | Days | Deliberately postponed, defects are fixed |
 | 6 | IDEEN | [Ideas](#ideas) and `HOSTMOCK-REMOVAL`: only after pilot feedback and `v2.0.0` | – | New features should build on experience from teaching |
 
+Completed since the audit of 2026-12-10: all 46 tasks of `QA-2026-12` (#442–#492) and the decisions D-1–D-7; open from it is only the rest of `QA-40` (#506). `QA-41` step 3 is not needed (see the audit, 1.1). Bundle budget on 2026-12-13: 697,684 of 715,000 bytes on the initial load path (React 19 in #499: 789,030 of 813,000).
+
 Completed since the audit of 2026-11-30 and therefore no longer open:
 `QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `R10-HANDSHAKE` (#426), `D5` (#427), `T3` (#428), `D4` (#429), `D1` (#430), parser patterns of `PARSER-COST` (#425), `QA-PROXY`/`R10-PROXY` (#405),
 `QA-ESLINT` (#401, #404), `QA-SONAR-EXCL` (#402), `QA-BUNDLE` (#400), `qs` override,
 `SimulationControls`, `sonar.sourceEncoding`, tests for `error-boundary` and
-`safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), time budget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)). Headroom of the bundle budget after #400, measured on 2026-12-09: 693,517 of 745,000 bytes.
+`safe-error-log-metadata`, `P0.1-ADR`/`S1-ASM` (#431), `A2-DEAD` (#432), time budget `CI-376` ([#376](https://github.com/MoDevIO/UnoSim/issues/376)).
 
 ## Security and contracts
 
-The hardening items from the audit of 2026-12-10 are in the work plan `QA-2026-12` (including `QA-06`, `QA-10`, `QA-28`, `QA-29`). The residual risk of the local profile (compile without a sandbox, ADR 0010) is in [SECURITY.md](SECURITY.md).
+The hardening items of the audit of 2026-12-10 are merged (`QA-06`, `QA-10`, `QA-28`, `QA-29`); the Docker flag list per call is in #506. The documented channel for vulnerability reports waits for private vulnerability reporting to be enabled (audit D-10, H-2). The residual risk of the local profile (compile without a sandbox, ADR 0010) is in [SECURITY.md](SECURITY.md).
 
 ## Product decisions
 
@@ -123,7 +125,7 @@ is evidence, procedure, or contract and not a task:
 |---|---|---|
 | [proposals/human-tests.md](proposals/human-tests.md) | Step-by-step instructions for the `HUMAN` items | Procedure with commands, too long for a list; deleted together with the browser emulation plan |
 | [proposals/browser-emulation-plan.md](proposals/browser-emulation-plan.md), [-status.md](proposals/browser-emulation-status.md) | Plan and history of the browser emulation | History with PR evidence; deleted after completion |
-| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Snapshot report of 2026-12-10 with work plan `QA-01`–`QA-46`, decisions D-1–D-7, and tasks for humans H-1–H-5 | Tasks with instructions and verification steps, too long for this list; the status is in the PRs (`QA-xx` in the title) |
+| [QUALITY_AUDIT.md](QUALITY_AUDIT.md) | Snapshot report of 2026-12-13 (second round) with work plan `QA-47`–`QA-55`, decisions D-8–D-10, and tasks for humans H-1–H-5; the first round (`QA-01`–`QA-46`, D-1–D-7) is in the Git history | Tasks with instructions and verification steps, too long for this list; the status is in the PRs (`QA-xx` in the title) |
 | [adr/](adr/), [../ssot/](../ssot/) | Decisions and contracts | Normative |
 | GitHub issues (#243) | Discussion on individual items | Only linked here |
 

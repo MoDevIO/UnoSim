@@ -1,6 +1,6 @@
 // Measures the project history for docs/PROJEKTBERICHT.md and draws its chart.
 //
-//   node scripts/project-history.mjs --end ebc1cc337 --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
+//   node scripts/project-history.mjs --end 738d6f0f2 --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
 //
 // Every value comes from the Git snapshot of a measuring day, never from the working tree. A snapshot is
 // the newest commit (committer date) at or before 23:59:59 UTC of that day among the ancestors of --end.
@@ -29,6 +29,7 @@ const DAYS = [
   "2026-05-12", "2026-05-26", "2026-06-30", "2026-08-01", "2026-09-01", "2026-09-02", "2026-09-06",
   "2026-09-13", "2026-09-20", "2026-09-30", "2026-10-09", "2026-10-18", "2026-10-19", "2026-10-23",
   "2026-10-31", "2026-11-07", "2026-11-14", "2026-11-21", "2026-11-30", "2026-12-01", "2026-12-02",
+  "2026-12-05", "2026-12-07", "2026-12-10", "2026-12-11", "2026-12-12",
 ];
 
 const PRODUCTION_FILE = /^(client\/src|server|shared|packages\/avr-emulator\/src)\/.*\.tsx?$/;

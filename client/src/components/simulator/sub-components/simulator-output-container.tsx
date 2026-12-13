@@ -1,5 +1,5 @@
 import React from "react";
-import type { ImperativePanelHandle } from "react-resizable-panels";
+import type { ResizablePanelHandle } from "@/types/resizable-panel";
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -11,7 +11,7 @@ interface SimulatorOutputContainerProps {
   readonly boardSlot: React.ReactNode;
   readonly className?: string;
   readonly style?: React.CSSProperties;
-  readonly panelRef?: React.Ref<ImperativePanelHandle>;
+  readonly panelRef?: React.Ref<ResizablePanelHandle>;
   readonly defaultSize?: number;
   readonly minSize?: number;
   readonly serialPanelClassName?: string;

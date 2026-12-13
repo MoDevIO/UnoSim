@@ -39,7 +39,7 @@ describe("temp artifact sweep", () => {
       await mkdir(sketchDir, { recursive: true });
       await writeFile(join(sketchDir, "sketch.cpp"), "int main(){}");
       // What a finished run leaves behind: the directory renamed for deferred removal.
-      expect(helper.attemptCleanupDir(sketchDir)).toBe(true);
+      helper.releaseDir(sketchDir);
       await ageAll(`${sketchDir}.cleanup`, TEMP_ARTIFACT_MAX_AGE_MS + 1_000);
     }
     const fresh = join(sandboxTempDir(), "fresh.cleanup");
@@ -84,6 +84,40 @@ describe("temp artifact sweep", () => {
 
     expect(await sweepTempArtifacts({ legacyTempDir: legacy })).toBe(2);
     expect(await readdir(legacy)).toEqual(["keep.json"]);
+  });
+
+  it("removes entries without the cleanup suffix once they outlive every run, in both temp directories", async () => {
+    const orphanMaxAgeMs = 2 * 60 * 60 * 1000;
+    const legacy = join(base, "legacy");
+    // A run directory of a backend that ended without renaming it, and one of a run still going.
+    const orphanRun = join(sandboxTempDir(), "crashed-run");
+    const runningRun = join(sandboxTempDir(), "running-run");
+    const orphanTestRun = join(legacy, "test-run-1");
+    const debugLog = join(legacy, "telemetry-debug.jsonl");
+    for (const dir of [orphanRun, runningRun, orphanTestRun]) await mkdir(dir, { recursive: true });
+    await writeFile(join(orphanRun, "io-registry-1.pending.json"), "{}");
+    await writeFile(debugLog, "{}\n");
+    await ageAll(orphanRun, orphanMaxAgeMs + 1_000);
+    await ageAll(orphanTestRun, orphanMaxAgeMs + 1_000);
+    await ageAll(runningRun, orphanMaxAgeMs - 60_000);
+    await ageAll(debugLog, TEMP_ARTIFACT_MAX_AGE_MS + 1_000);
+
+    expect(await sweepTempArtifacts({ legacyTempDir: legacy, orphanMaxAgeMs })).toBe(2);
+    expect(await readdir(sandboxTempDir())).toEqual(["running-run"]);
+    expect(await readdir(legacy)).toEqual(["telemetry-debug.jsonl"]);
+  });
+
+  it("treats an entry as orphaned after the longest possible sandbox lifetime when no age is given", async () => {
+    const hour = 60 * 60 * 1000;
+    const dayOld = join(sandboxTempDir(), "day-old");
+    const older = join(sandboxTempDir(), "older");
+    await mkdir(dayOld, { recursive: true });
+    await mkdir(older);
+    await ageAll(dayOld, 23 * hour);
+    await ageAll(older, 25 * hour);
+
+    expect(await sweepTempArtifacts({ legacyTempDir: join(base, "legacy") })).toBe(1);
+    expect(await readdir(sandboxTempDir())).toEqual(["day-old"]);
   });
 
   it("tolerates missing directories", async () => {

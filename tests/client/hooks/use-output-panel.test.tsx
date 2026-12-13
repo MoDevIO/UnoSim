@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vite
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useOutputPanel } from "../../../client/src/hooks/use-output-panel";
 import type { ParserMessage } from "../../../shared/schema";
-import type { ImperativePanelHandle } from "react-resizable-panels";
+import type { ResizablePanelHandle } from "@/types/resizable-panel";
 import { writeSetting } from "@/lib/settings-store";
 import { UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 
 // Tests only need a few methods of the panel handle; the hook calls nothing else.
-const asPanelHandle = (handle: Partial<ImperativePanelHandle>) => handle as ImperativePanelHandle;
+const asPanelHandle = (handle: Partial<ResizablePanelHandle>) => handle as ResizablePanelHandle;
 
 const createLocalStorageMock = () => {
   let store: Record<string, string> = {};

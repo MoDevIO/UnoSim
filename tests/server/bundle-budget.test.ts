@@ -59,14 +59,14 @@ describe("bundle budget initial load path", () => {
   });
 
   it("still enforces the index size limit", () => {
-    const result = runBudget({ "index-a1.js": "x".repeat(813_001), ...WORKER }, { "index.html": { file: "assets/index-a1.js" } });
+    const result = runBudget({ "index-a1.js": "x".repeat(848_001), ...WORKER }, { "index.html": { file: "assets/index-a1.js" } });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Bundle budget exceeded");
   });
 
   it("counts the whole initial load path against the limit, not only the index chunk", () => {
     const result = runBudget(
-      { "index-a1.js": `import './shared-c3.js';${"x".repeat(410_000)}`, "shared-c3.js": "y".repeat(410_000), ...WORKER },
+      { "index-a1.js": `import './shared-c3.js';${"x".repeat(430_000)}`, "shared-c3.js": "y".repeat(430_000), ...WORKER },
       {
         "index.html": { file: "assets/index-a1.js", isEntry: true, imports: ["shared.js"] },
         "shared.js": { file: "assets/shared-c3.js" },

@@ -1,7 +1,7 @@
 /**
- * Unit-Tests für SerialOutputBatcher
- * 
- * Testet das Baudrate-basierte Rate-Limiting für serielle Ausgaben analog zum PinStateBatcher.
+ * Unit tests for SerialOutputBatcher
+ *
+ * Tests the baud-rate-based rate limiting of serial output, like the PinStateBatcher.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -25,8 +25,8 @@ describe("SerialOutputBatcher", () => {
     vi.restoreAllMocks();
   });
 
-  describe("Grundfunktionalität", () => {
-    it("T01: Kleiner Chunk wird im nächsten Tick vollständig gesendet", () => {
+  describe("basics", () => {
+    it("T01: a small chunk is sent completely on the next tick", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -44,7 +44,7 @@ describe("SerialOutputBatcher", () => {
       expect(chunks[0]).toBe("Hello World\n");
     });
 
-    it("T02: Mehrere kleine Chunks werden zu einem Tick-Chunk zusammengefasst", () => {
+    it("T02: several small chunks are combined into one tick chunk", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -64,7 +64,7 @@ describe("SerialOutputBatcher", () => {
       expect(chunks[0]).toBe("Chunk 1\nChunk 2\nChunk 3\n");
     });
 
-    it("T03: Buffer wird bei stop() vollständig geflusht (ohne Limit)", () => {
+    it("T03: stop() flushes the whole buffer (no limit)", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -73,11 +73,11 @@ describe("SerialOutputBatcher", () => {
 
       batcher.start();
 
-      // Erzeuge mehr Daten als das Budget erlaubt (> 576 Bytes)
+      // Produce more data than the budget allows (> 576 bytes)
       const largeData = "X".repeat(2000) + "\n";
       batcher.enqueue(largeData);
 
-      // stop() sollte alles flushen ohne Drop
+      // stop() flushes everything without a drop
       batcher.stop();
 
       expect(chunks).toHaveLength(1);
@@ -85,7 +85,7 @@ describe("SerialOutputBatcher", () => {
       expect(chunks[0]).toHaveLength(2001);
     });
 
-    it("T04: Pause stoppt Timer, Resume startet Timer neu", () => {
+    it("T04: pause stops the timer, resume restarts it", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -99,16 +99,16 @@ describe("SerialOutputBatcher", () => {
       expect(chunks).toHaveLength(0);
 
       batcher.pause();
-      vi.advanceTimersByTime(50); // Tick sollte nicht gefeuert werden
+      vi.advanceTimersByTime(50); // the tick must not fire yet
       expect(chunks).toHaveLength(0);
 
       batcher.resume();
-      vi.advanceTimersByTime(50); // Jetzt sollte Tick feuern
+      vi.advanceTimersByTime(50); // now the tick fires
       expect(chunks).toHaveLength(1);
       expect(chunks[0]).toBe("Data 1\n");
     });
 
-    it("T05: Nach destroy() werden keine Callbacks mehr aufgerufen", () => {
+    it("T05: no callback runs after destroy()", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -121,12 +121,12 @@ describe("SerialOutputBatcher", () => {
 
       vi.advanceTimersByTime(100);
 
-      expect(chunks).toHaveLength(0); // Kein Callback nach destroy
+      expect(chunks).toHaveLength(0); // no callback after destroy
     });
   });
 
-  describe("Baudrate-Limiting", () => {
-    it("T06: Bei 115200 Baud werden 576 Bytes pro Tick ohne Drop gesendet", () => {
+  describe("baud rate limiting", () => {
+    it("T06: at 115200 baud, 576 bytes per tick are sent without a drop", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -135,7 +135,7 @@ describe("SerialOutputBatcher", () => {
 
       batcher.start();
 
-      // Exakt 576 Bytes (Budget-Grenze bei 115200 Baud, 50ms Tick)
+      // Exactly 576 bytes (the budget at 115200 baud and a 50 ms tick)
       const data = "X".repeat(576);
       batcher.enqueue(data);
 
@@ -150,7 +150,7 @@ describe("SerialOutputBatcher", () => {
     // delivered over multiple ticks.  The original assertions about dropped
     // bytes no longer apply, so we now verify that all data makes it through
     // in order and that telemetry reports zero drops.
-    it("T07: Bei 115200 Baud werden 2000 Bytes in mehreren Ticks vollständig gesendet (kein Drop)", () => {
+    it("T07: at 115200 baud, 2000 bytes are sent completely over several ticks (no drop)", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -175,7 +175,7 @@ describe("SerialOutputBatcher", () => {
       expect(telemetry.intended).toBe(total.length);
     });
 
-    it("T08: Bei 9600 Baud wird ein grosses Paket korrekt gepuffert und komplett gesendet", () => {
+    it("T08: at 9600 baud, a large packet is buffered and sent completely", () => {
       // tiny burst window to force multiple ticks even at moderate baud
       batcher = new SerialOutputBatcher({
         baudrate: 9600,
@@ -206,7 +206,7 @@ describe("SerialOutputBatcher", () => {
       expect(telemetry.intended).toBe(200);
     });
 
-    it("T09: Telemetrie meldet keine Drops und erfasst alle Bytes", () => {
+    it("T09: telemetry reports no drops and counts every byte", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -265,19 +265,19 @@ describe("SerialOutputBatcher", () => {
       expect(chunk).not.toContain("verworfen");
     });
 
-    // ─── Zusätzliche Backpressure-Szenarien ──────────────────────────────
-    it("T11: Bei 300 Baud wird niemals als overloaded betrachtet", () => {
+    // ─── More backpressure scenarios ──────────────────────────────
+    it("T11: 300 baud never counts as overloaded", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 300,
         tickIntervalMs: 50,
         onChunk,
       });
-      // künstlich genügend Daten im Puffer platzieren
+      // put enough data into the buffer
       (batcher as any).pendingData = "X".repeat(5000);
       expect(batcher.isOverloaded()).toBe(false);
     });
 
-    it("T12: Unter 4800 Baud erhöht sich das Backpressure-Limit auf 1024 Bytes", () => {
+    it("T12: below 4800 baud the backpressure limit rises to 1024 bytes", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 1200,
         tickIntervalMs: 50,
@@ -293,8 +293,8 @@ describe("SerialOutputBatcher", () => {
     });
   });
 
-  describe("Burst-Toleranz", () => {
-    it("T11: Erstes Tick nach Start erlaubt Burst-Budget (3×)", () => {
+  describe("burst tolerance", () => {
+    it("T11: the first tick after the start allows the burst budget (3×)", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -303,19 +303,19 @@ describe("SerialOutputBatcher", () => {
 
       batcher.start();
 
-      // 1728 Bytes = 3× Budget (burst factor 3)
+      // 1728 bytes = 3× the budget (burst factor 3)
       const data = "X".repeat(1728);
       batcher.enqueue(data);
 
       vi.advanceTimersByTime(50);
 
-      // Sollte ohne Drop durchgehen
+      // Goes through without a drop
       expect(chunks).toHaveLength(1);
       expect(chunks[0]).toBe(data);
       expect(chunks[0]).not.toContain("verworfen");
     });
 
-    it("T12: Nach 3 leeren Ticks wird Budget auf Burst-Maximum aufgefüllt", () => {
+    it("T12: after 3 empty ticks the budget refills to the burst maximum", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -324,18 +324,18 @@ describe("SerialOutputBatcher", () => {
 
       batcher.start();
 
-      // Verbrauche Burst-Budget
+      // Use up the burst budget
       const largeBurst = "A".repeat(1728);
       batcher.enqueue(largeBurst);
       vi.advanceTimersByTime(50);
       chunks = [];
 
-      // 3 leere Ticks
+      // 3 empty ticks
       vi.advanceTimersByTime(50);
       vi.advanceTimersByTime(50);
       vi.advanceTimersByTime(50);
 
-      // Budget sollte wieder auf Burst aufgefüllt sein
+      // The budget is back at the burst maximum
       const newBurst = "B".repeat(1728);
       batcher.enqueue(newBurst);
       vi.advanceTimersByTime(50);
@@ -373,7 +373,7 @@ describe("SerialOutputBatcher", () => {
     });
   });
 
-  describe("Telemetrie", () => {
+  describe("telemetry", () => {
     it("T14: Telemetry reflects full delivery with no drops", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
@@ -395,7 +395,7 @@ describe("SerialOutputBatcher", () => {
       expect(telemetry.chunks).toBeGreaterThanOrEqual(2);
     });
 
-    it("T15: Zähler werden nach Reset auf 0 zurückgesetzt", () => {
+    it("T15: reset sets the counters to 0", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -417,7 +417,7 @@ describe("SerialOutputBatcher", () => {
       expect(telemetry2.chunks).toBe(0);
     });
 
-    it("T16: serialBytesTotal akkumuliert über mehrere Resets hinweg", () => {
+    it("T16: serialBytesTotal accumulates across resets", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -441,7 +441,7 @@ describe("SerialOutputBatcher", () => {
   });
 
   describe("Newline-Awareness", () => {
-    it("T17: Schnitt auf Newline-Grenze funktioniert und keine Drops entstehen", () => {
+    it("T17: cutting at a newline works without drops", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -470,7 +470,7 @@ describe("SerialOutputBatcher", () => {
       chunks.forEach(c => expect(c).not.toContain("verworfen"));
     });
 
-    it("T18: Schnitt auf Byte-Grenze liefert korrekte Länge und keine Drops", () => {
+    it("T18: cutting at a byte boundary gives the right length without drops", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -493,8 +493,8 @@ describe("SerialOutputBatcher", () => {
     });
   });
 
-  describe("Baudrate-Änderung", () => {
-    it("T19: setBaudrate() ändert das Verhalten ohne Drops", () => {
+  describe("baud rate change", () => {
+    it("T19: setBaudrate() changes the behaviour without drops", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 115200,
         tickIntervalMs: 50,
@@ -519,7 +519,7 @@ describe("SerialOutputBatcher", () => {
     });
   });
 
-  describe("Extreme Baudraten", () => {
+  describe("extreme baud rates", () => {
     it("T20: Baud=1 drains slowly but does not drop any bytes", () => {
       batcher = new SerialOutputBatcher({
         baudrate: 1,

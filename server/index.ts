@@ -20,7 +20,7 @@ import {
   getStartupConfigurationEntries,
 } from "./startup-access";
 import { apiRateLimitKey, shouldSkipApiRateLimit } from "./rate-limit-policy";
-import { sweepTempArtifacts } from "./services/temp-artifact-sweep";
+import { sweepTempArtifacts, TEMP_ARTIFACT_MAX_AGE_MS } from "./services/temp-artifact-sweep";
 import {
   safeErrorLogMetadata,
   safeErrorStackFrames,
@@ -33,13 +33,15 @@ function parseAllowedFrameAncestors(): string[] {
 }
 
 // Cleanup service: removes abandoned run and compile artifacts (> 5 minutes old)
-// from the shared temp directory that sandbox runs and compile workers use.
+// from the shared temp directory that sandbox runs and compile workers use, and
+// entries no run can still use (older than the sandbox lifetime).
 function startCleanupService(): NodeJS.Timeout {
   const CLEANUP_INTERVAL_MS = 60 * 1000; // Check every minute
   const legacyTempDir = path.join(process.cwd(), "temp");
+  const orphanMaxAgeMs = config.sandbox.maxLifetimeSeconds * 1000 + TEMP_ARTIFACT_MAX_AGE_MS;
 
   return setInterval(async () => {
-    const deletedCount = await sweepTempArtifacts({ legacyTempDir });
+    const deletedCount = await sweepTempArtifacts({ legacyTempDir, orphanMaxAgeMs });
     if (deletedCount > 0) {
       console.log(`[Cleanup] Deleted ${deletedCount} old temp items`);
     }
@@ -159,13 +161,13 @@ let cleanupTimer: NodeJS.Timeout | null = null;
     const status = err.status || err.statusCode || 500;
     const isProduction = config.serverMode === "docker";
 
-    // In Production: keine Details leaken
+    // Production answers a 500 without details.
     const message =
       isProduction && status === 500
         ? "Internal Server Error"
         : err.message || "Internal Server Error";
 
-    // Logging für Debugging (Server-seitig)
+    // Server errors are logged on the server, without the message text.
     if (status >= 500) {
       console.error(`[ERROR] ${status} (` + safeErrorLogMetadata(error) + ")" + safeStackSuffix(error));
     }

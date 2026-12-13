@@ -6,32 +6,22 @@ import { DockerCommandBuilder } from "../../docker-command-builder";
 import { config } from "../../../config";
 import { SANDBOX_OWNER_LABEL, sandboxOwner } from "../orphan-sweep";
 
-/**
- * Typ für die State-Transition-Funktion
- */
+/** Moves the execution to a new simulation state; false when the transition is not allowed. */
 export type TransitionToFn = (state: ExecutionState, newState: SimulationState) => boolean;
 
-/**
- * Context für die Local-Start-Phase
- * Enthält nur die minimal benötigten Abhängigkeiten für Process-Spawn
- */
+/** What the local start needs: only the process controller and the state transition. */
 export interface LocalStartContext {
   processController: IProcessController;
   transitionTo: TransitionToFn;
 }
 
-/**
- * Context für die Docker-Start-Phase
- * Enthält nur die minimal benötigten Abhängigkeiten für Docker-Spawn
- */
+/** What the Docker start needs: only the process controller and the state transition. */
 export interface DockerStartContext {
   processController: IProcessController;
   transitionTo: TransitionToFn;
 }
 
-/**
- * Parameter für Docker-Start
- */
+/** The run's sketch directory, container name and extra labels. */
 export interface DockerStartParams {
   sketchDir: string;
   containerName: string;
@@ -39,17 +29,9 @@ export interface DockerStartParams {
 }
 
 /**
- * Local-Start-Phase: Startet den lokalen Simulationsprozess
- * 
- * Verantwortlichkeit:
- * - Process-Spawn
- * - processStartTime setzen
- * - State-Transition zu RUNNING
- * 
- * NICHT enthalten:
- * - Kompilierung (Prepare-Phase)
- * - Event-Handler (Stream-Phase)
- * - Cleanup-Logik (Cleanup-Phase)
+ * Starts the local simulation process, records its start time and moves the
+ * execution to RUNNING. Compiling (prepare phase), the event handlers (stream
+ * phase) and the cleanup (cleanup phase) are not part of it.
  */
 export async function runLocalStart(
   exeFile: string,
@@ -58,32 +40,18 @@ export async function runLocalStart(
 ): Promise<void> {
   const { processController, transitionTo } = context;
 
-  // Process-Spawn
   state.processController.clearListeners();
   await processController.spawn(exeFile);
-  
-  // Startzeit setzen
   state.processStartTime = Date.now();
-  
-  // State-Transition zu RUNNING
   transitionTo(state, "running");
 }
 
 /**
- * Docker-Start-Phase: Startet den Docker-Container für Compile + Run
- * 
- * Verantwortlichkeit:
- * - Docker-Command-Build
- * - Docker-Spawn
- * - processStartTime setzen
- *
- * Der Docker-Prozess kompiliert zunächst noch. Die RUNNING-Transition erfolgt
- * erst beim [[RUNTIME_START]]-Marker in DockerManager.
- * 
- * NICHT enthalten:
- * - Semaphore-Acquire (Gatekeeper-Phase)
- * - setupDockerHandlers (Stream-Phase)
- * - onClose-Cleanup (Cleanup-Phase)
+ * Builds the Docker command, starts the container that compiles and runs the
+ * sketch, and records the start time. The container compiles first: the
+ * execution moves to RUNNING only at the [[RUNTIME_START]] marker, in
+ * DockerManager. Acquiring the start slot (gatekeeper), the stream handlers
+ * (stream phase) and the cleanup on close (cleanup phase) are not part of it.
  */
 export async function runDockerStart(
   params: DockerStartParams,
@@ -95,7 +63,6 @@ export async function runDockerStart(
     ? `${getuid()}:${getgid()}`
     : undefined;
 
-  // Docker-Command bauen
   const dockerArgs = DockerCommandBuilder.buildSecureRunCommand({
     sketchDir: params.sketchDir,
     user,
@@ -108,12 +75,8 @@ export async function runDockerStart(
     labels: [`${SANDBOX_OWNER_LABEL}=${sandboxOwner()}`, ...(params.labels ?? [])],
   });
 
-  // Process-Spawn
   state.processController.clearListeners();
   await processController.spawn("docker", dockerArgs);
-  
-  // Startzeit setzen
   state.processStartTime = Date.now();
-  
   return dockerArgs;
 }

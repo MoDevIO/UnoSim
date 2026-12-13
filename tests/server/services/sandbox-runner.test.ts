@@ -840,7 +840,7 @@ describe("SandboxRunner", () => {
         await compileGate;
       });
 
-      const attemptCleanupDir = vi.spyOn(filesystemHelper, "attemptCleanupDir");
+      const releaseDir = vi.spyOn(filesystemHelper, "releaseDir");
       const runPromise = runner.runSketch({
         code: "void setup(){} void loop(){}",
         onOutput: vi.fn(),
@@ -860,15 +860,15 @@ describe("SandboxRunner", () => {
         await runner.stop();
 
         expect((runner as any).executionState.pendingCleanup).toBe(true);
-        expect(attemptCleanupDir).not.toHaveBeenCalledWith(activeDir);
+        expect(releaseDir).not.toHaveBeenCalledWith(activeDir);
         expect(fileBuilder.getCreatedSketchDirs()).toContain(activeDir);
-        expect(attemptCleanupDir).toHaveBeenCalledWith(staleDir);
+        expect(releaseDir).toHaveBeenCalledWith(staleDir);
         expect(fileBuilder.getCreatedSketchDirs()).not.toContain(staleDir);
 
         settleCompile();
         await expect(runPromise).resolves.toBe(false);
 
-        expect(attemptCleanupDir.mock.calls.filter(([dir]) => dir === activeDir)).toHaveLength(1);
+        expect(releaseDir.mock.calls.filter(([dir]) => dir === activeDir)).toHaveLength(1);
         expect(vi.mocked(renameSync).mock.calls.filter(([dir]) => dir === activeDir)).toHaveLength(1);
         expect(fileBuilder.getCreatedSketchDirs()).not.toContain(activeDir);
       } finally {
@@ -891,14 +891,14 @@ describe("SandboxRunner", () => {
       state.isCompiling = false;
       runner["state"] = "running";
 
-      const attemptCleanupDir = vi.spyOn(filesystemHelper, "attemptCleanupDir");
+      const releaseDir = vi.spyOn(filesystemHelper, "releaseDir");
 
       await runner.stop();
 
       expect(state.isCompiling).toBe(false);
       expect((runner as any).localCompiler.isBusy).toBe(false);
-      expect(attemptCleanupDir).toHaveBeenCalledWith(currentDir);
-      expect(attemptCleanupDir).toHaveBeenCalledWith(staleDir);
+      expect(releaseDir).toHaveBeenCalledWith(currentDir);
+      expect(releaseDir).toHaveBeenCalledWith(staleDir);
       expect(fileBuilder.getCreatedSketchDirs()).toEqual([]);
     });
 

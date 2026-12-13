@@ -1,31 +1,16 @@
 /**
- * Policy-Konformes Zentrales Logging-System
- * 
- * Design-Entscheidungen:
- * 1. RING BUFFER für DEBUG-Logs (max. 200 Zeilen):
- *    - Hält Debug-Kontext im Speicher ohne Performance-Impact
- *    - Wird nur bei Prozess-Fehler oder fehlgeschlagenem Test geleert
- *    - Im Erfolgsfall bleibt Konsole sauber (hohe SNR)
- * 
- * 2. LOG-LEVELS mit Policy-Default (CI: WARN):
- *    - NONE: Keine Logs (für Tests, die absolut sauber sein müssen)
- *    - ERROR: Nur kritische Fehler
- *    - WARN: Warnings + Errors (CI Standard)
- *    - INFO: Allgemeine Informationen
- *    - DEBUG: Detaillierte Traceability (gepuffert)
- * 
- * 3. KONTEXT-KAPSELUNG:
- *    - Jede Logger-Instanz erfordert einen eindeutigen Kontexts-String
- *    - Ermöglicht volle Traceability und Fehlersuche (Policy-Kern)
- * 
- * 4. SANITIZATION (Sicherheitspolicy):
- *    - Automatische Maskierung: Tokens, Passwörter, API-Keys, PII
- *    - Reguläre Ausdrücke für gängige Patterns
- * 
- * 5. ASYNCHRONE ARCHITEKTUR:
- *    - Keine synchronen I/O-Blockaden
- *    - Ring-Buffer ist vollständig im RAM (O(1) Write)
- *    - Flush erfolgt nur beim Fehler asynchron
+ * Central logger of client, server and shared code.
+ *
+ * - Levels NONE, ERROR, WARN, INFO and DEBUG. `LOG_LEVEL` sets the level at
+ *   start; without it the level is WARN under `NODE_ENV=test` and INFO
+ *   otherwise (WARN in the browser, which has no `process`).
+ * - Every instance names its context, which prefixes each line.
+ * - Messages are sanitized: line breaks are escaped, and tokens, API keys,
+ *   passwords, session IDs, e-mail addresses and phone, social security and
+ *   card numbers are masked.
+ * - Under `NODE_ENV=test`, DEBUG lines go to an in-memory ring buffer (200
+ *   entries) that is printed only when a test or the process fails; every
+ *   other line is written to the console at once.
  */
 
 type LogLevel = "NONE" | "ERROR" | "WARN" | "INFO" | "DEBUG";
@@ -42,10 +27,7 @@ class RingBuffer {
   private readonly maxSize: number = 200;
   private writeIndex: number = 0;
 
-  /**
-   * Ring-Buffer für O(1) Speicherung von Debug-Logs
-   * Überlauf wird automatisch überschrieben (älteste Einträge)
-   */
+  /** Stores an entry in O(1); when the buffer is full, it overwrites the oldest one. */
   push(entry: LogEntry): void {
     if (this.buffer.length < this.maxSize) {
       this.buffer.push(entry);
@@ -55,14 +37,12 @@ class RingBuffer {
     this.writeIndex = (this.writeIndex + 1) % this.maxSize;
   }
 
-  /**
-   * Sortiert Buffer chronologisch und gibt alle Einträge aus
-   */
+  /** All entries, oldest first. */
   getAll(): LogEntry[] {
     if (this.buffer.length < this.maxSize) {
       return [...this.buffer];
     }
-    // Buffer ist voll - reordnen nach write-Index
+    // Full: the oldest entry is at the write index.
     return [
       ...this.buffer.slice(this.writeIndex),
       ...this.buffer.slice(0, this.writeIndex),
@@ -110,38 +90,32 @@ function shouldLog(level: LogLevel): boolean {
   return levels[level] <= levels[globalLogLevel];
 }
 
-/**
- * SANITIZATION: Maskiert sensitive Daten in Log-Nachrichten
- * Patterns: Tokens, API-Keys, Passwörter, Cookies, SSN, Kreditkarten
- */
+/** Masks sensitive data in a log message: tokens, API keys, passwords, session cookies, PII and card numbers. */
 function sanitize(message: string): string {
   return message
     // One entry stays one line: attacker-controlled values cannot forge further entries
     .replaceAll("\r", String.raw`\r`)
     .replaceAll("\n", String.raw`\n`)
-    // Tokens und API-Keys (JWT, Bearer, API-Key Parameter)
+    // Tokens and API keys (JWT, bearer, API key parameters)
     .replaceAll(/bearer\s+[-\w.~+/]+=*/gi, "bearer [REDACTED_TOKEN]")
     .replaceAll(/(?:api[-_]?)?key[=:]\s*[-\w.~+/]+=*/gi, "key=[REDACTED_KEY]")
-    // Passwörter (replacement omits key name to avoid S2068 false positive)
+    // Passwords (the replacement omits the key name to avoid an S2068 false positive)
     .replaceAll(/password[=:]\s*[^\s,}\]"]*/gi, "[REDACTED]")
     .replaceAll(/pwd[=:]\s*[^\s,}\]"]*/gi, "[REDACTED]")
-    // Cookies
+    // Session cookies
     .replaceAll(/session[-_]?id[=:]\s*[-\w.~+/]+=*/gi, "session_id=[REDACTED]")
-    // Email-Adressen und Telefonnummern (PII) - S5852: literal @ split avoids ReDoS
+    // E-mail addresses and phone numbers (PII); S5852: the literal @ split avoids ReDoS
     .replaceAll(/[^\s@"']{1,64}@[^\s@"'.]{1,64}\.[^\s@"'.]{2,10}/g, "[EMAIL_REDACTED]")
     .replaceAll(/\b\d{3}[-.]?\d{3}[-.]?\d{4}\b/g, "[PHONE_REDACTED]")
-    // SSN Pattern (XXX-XX-XXXX)
+    // US social security numbers (three, two and four digits)
     .replaceAll(/\b\d{3}-\d{2}-\d{4}\b/g, "[SSN_REDACTED]")
-    // Kreditkartennummern
+    // Card numbers
     .replaceAll(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, "[CARD_REDACTED]")
-    // Allerdings: Spezifische sensitiv-Felder in JSON/Objekten
+    // Sensitive fields of JSON objects
     .replaceAll(/"(password|token|secret|apiKey|secret_key)"[^}]*:\s*"[^"]*"/gi, '$1:"[REDACTED]"');
 }
 
-/**
- * Flushes Debug-Buffer bei Fehler/Testfehlschlag
- * Wird von test-Setup und Error-Handler aufgerufen
- */
+/** Prints and clears the debug buffer; the test setup and the global error handlers call it. */
 function flushDebugOnFailure(reason?: string): void {
   if (debugBuffer.size() === 0) return;
 
@@ -167,10 +141,7 @@ function flushDebugOnFailure(reason?: string): void {
 export class Logger {
   private readonly context: string;
 
-  /**
-   * Initialisiert Logger mit forciertem Kontext-String
-   * Policy-Anforderung: Jede Instanz muss eindeutigen Kontext haben für Traceability
-   */
+  /** Every instance needs a context; it prefixes each line, so a line can be traced to its source. */
   constructor(context: string) {
     if (!context || typeof context !== "string") {
       throw new Error(
@@ -180,14 +151,10 @@ export class Logger {
     this.context = context;
   }
 
-  /**
-   * Zentrale Log-Funktion mit Buffering-Logik
-   */
+  /** Writes one entry, or buffers it (DEBUG under test). */
   private log(level: LogLevel, message: string): void {
-    // Früh-Return bei deaktiviertem Log-Level
     if (!shouldLog(level)) return;
 
-    // Sanitize Nachrichten
     const sanitizedMessage = sanitize(String(message));
     const timestamp = new Date().toISOString();
     const fullMessage = `[${timestamp}][${level}][${this.context}] ${sanitizedMessage}`;
@@ -199,13 +166,12 @@ export class Logger {
       message: sanitizedMessage,
     };
 
-    // BUFFERING-STRATEGIE:
-    // Im Test gehen Debug-Logs in den Ring-Buffer (wird nur bei Fehler geflushert).
-    // Außerhalb des Tests ist DEBUG ausdrücklich angefordert (LOG_LEVEL=DEBUG) und wird sofort ausgegeben.
+    // Under test, DEBUG goes to the ring buffer, which is printed only on a failure. Outside tests,
+    // DEBUG was asked for explicitly (LOG_LEVEL=DEBUG) and is written at once.
     if (level === "DEBUG" && isTestEnvironment()) {
       debugBuffer.push(entry);
     } else {
-      // Error, Warn, Info gehen sofort auf die Konsole (asynchron über console API)
+      // ERROR, WARN and INFO go to the console at once.
       try {
         if (level === "ERROR") {
           console.error(fullMessage);
@@ -213,7 +179,7 @@ export class Logger {
           console.log(fullMessage);
         }
       } catch (err) {
-        // Fehlertoleranz für geschlossene Streams
+        // A closed stream must not break the caller.
         if (globalThis.process !== undefined && globalThis.process.env?.NODE_ENV !== "test") {
           console.error("Logger error:", err);
         }
@@ -238,16 +204,15 @@ export class Logger {
   }
 }
 
-// ============ GLOBALE FEHLERBEHANDLUNG ============
+// ============ GLOBAL ERROR HANDLING ============
 /**
- * Registriert Handler, die den Debug-Puffer bei einem Prozessfehler ausgeben (Test-Setup).
+ * Registers handlers that print the debug buffer when the process fails (test setup).
  * @internal
  */
 export function initializeGlobalErrorHandlers(): void {
   if (globalThis.process === undefined) return;
 
   process.on("uncaughtException", (error: Error) => {
-    // note: processError variable removed – we no longer track it separately
     flushDebugOnFailure(`Uncaught Exception (${error.name})`);
   });
 
@@ -258,16 +223,15 @@ export function initializeGlobalErrorHandlers(): void {
 }
 
 /**
- * Gibt den Debug-Puffer für einen fehlgeschlagenen Test aus (Test-Setup).
+ * Prints the debug buffer for a failed test (test setup).
  * @internal
  */
 export function markTestAsFailed(testName?: string): void {
-  // testsFailed flag removed; simply flush buffer immediately
   flushDebugOnFailure(testName ? `Test failed: ${testName}` : "Test failed");
 }
 
 /**
- * Setzt das Log-Level zur Laufzeit; im Produkt bestimmt es `LOG_LEVEL` beim Start.
+ * Sets the log level at runtime; in the product, `LOG_LEVEL` sets it at start.
  * @internal
  */
 export function setLogLevel(level: LogLevel): void {

@@ -236,6 +236,11 @@ async function copiedReview(page: Page) {
   return { text, record: tutorReviewExportSchema.parse(JSON.parse(json)) };
 }
 
+// A route callback can still be forwarding a request when the test ends; that must not fail the test.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("LC-01: question, clarification, weak attempt, reference decides against the model, Weiter - step by step", async ({ page }) => {
   test.setTimeout(120_000);
   await toPrediction(page);

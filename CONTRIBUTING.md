@@ -15,7 +15,10 @@ Docker is not needed for development.
 compiler). The package named `typescript` is an alias for TypeScript 6
 (`@typescript/typescript6`): TypeScript 7.0 has no programmatic API yet, and typescript-eslint,
 dependency-cruiser and similar tools import `typescript`. Move `typescript` to 7 when
-typescript-eslint supports it (planned for TypeScript 7.1).
+typescript-eslint supports it (planned for TypeScript 7.1). Until then `npm ls` ends with
+`ELSPROBLEMS`: typescript-eslint names `@typescript/native` as an optional peer for its
+experimental tsgo backend and asks for 7.1 or later. Nothing loads that backend unless it is
+switched on, so lint is not affected.
 
 ## Branches and commits
 
@@ -37,6 +40,11 @@ The Git hooks run the quality gates: `pre-commit` runs `npm run check` and
 forbidden); fix what they report. Do not silence a gate with `@ts-ignore`,
 `eslint-disable`, `NOSONAR` or a Knip baseline entry. CI runs the same gates
 plus the clean-room, E2E, Docker and deployment jobs.
+
+`npm run graphs` draws the dependency graphs into the ignored folder `graphs/`:
+the modules that `client/src` reaches (cycles in red), and the architecture and
+folder graphs of the four roots of the reachability gate. It needs Graphviz: `dot` in a usual system folder, or its path in `GRAPHVIZ_DOT`. For one module, `npx depcruise --focus <regex>`
+is easier to read.
 
 ## Tests per kind of change
 

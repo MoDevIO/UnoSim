@@ -1,7 +1,5 @@
-import type { ParserMessage } from "./schema";
+import type { ParserMessage, SeverityLevel } from "./schema";
 import { randomUUID } from "node:crypto";
-
-export type SeverityLevel = 1 | 2 | 3;
 
 /**
  * Reserved names that conflict with standard C/C++ and Arduino libraries

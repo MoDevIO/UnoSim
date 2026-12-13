@@ -1,4 +1,4 @@
-import "./lib/monaco-error-suppressor"; // Geändert von @/lib/...
+import "./lib/monaco-error-suppressor";
 // Monaco worker wiring to avoid fallback-to-main-thread warning
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { createRoot } from "react-dom/client";

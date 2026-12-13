@@ -19,6 +19,16 @@ import {
 } from "@/lib/experimental-workspace-layout";
 import SimulatorOutputContainer from "@/components/simulator/sub-components/simulator-output-container";
 
+// react-resizable-panels 4 measures each group with a ResizeObserver, which jsdom lacks.
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
 describe("experimental workspace layout", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -122,7 +132,7 @@ describe("experimental workspace layout", () => {
     );
 
     expect(screen.getByTestId("workspace-empty-state")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Code anzeigen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show code" })).toBeInTheDocument();
     expect(screen.getByTestId("workspace-restore-default")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("workspace-restore-default"));
     expect(restoreDefaultLayout).toHaveBeenCalledOnce();

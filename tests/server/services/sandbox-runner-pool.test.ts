@@ -81,7 +81,6 @@ vi.mock("../../../server/services/sandbox-runner", () => {
       totalOutputBytes: 0,
       isSendingOutput: false,
       pendingCleanup: false,
-      cleanupRetries: new Map(),
       messageQueue: [],
       flushTimer: null,
       processController: null,

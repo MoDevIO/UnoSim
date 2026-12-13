@@ -114,6 +114,11 @@ for (const example of [
   });
 }
 
+// A route callback can still be forwarding a request when the test ends; that must not fail the test.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("reports a dialog without graphics as information and names the returned model version", async ({ page }) => {
   graphic = "";
   returnedModel = "test-model-2026-11-01";

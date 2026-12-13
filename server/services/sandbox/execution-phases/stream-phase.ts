@@ -1,8 +1,6 @@
 // execution-phases/stream-phase.ts
-// Verantwortlichkeit: Stream-/Output-Verarbeitung während der Ausführung
-// - Runtime-Callbacks wrappen
-// - Geparste Stream-Zeilen an StreamHandler delegieren
-// - stderr-Fallback-Puffer verarbeiten
+// Output while a run executes: wraps the runtime callbacks, hands parsed
+// stream lines to the StreamHandler and processes the buffered stderr fallback.
 
 import type { Logger } from "@shared/logger";
 import type { PinStateChange } from "@shared/types/arduino.types";
@@ -27,9 +25,7 @@ interface StreamCallbackDependencies {
   logger: Logger;
 }
 
-/**
- * Erstellt Runtime-Callbacks mit Queueing, Telemetrie-Erkennung und Batcher-Routing.
- */
+/** Creates the runtime callbacks: queueing, telemetry detection and routing to the batchers. */
 export function createStreamCallbacks(
   onOutput: (line: string, isComplete?: boolean) => void,
   onError: (line: string) => void,
@@ -76,9 +72,7 @@ export function createStreamCallbacks(
   };
 }
 
-/**
- * Delegiert eine geparste stderr/stdout-Zeile an den bestehenden StreamHandler.
- */
+/** Hands a parsed stderr/stdout line to the StreamHandler. */
 export function delegateParsedLineToStreamHandler(
   parsed: ParsedStderrOutput,
   state: ExecutionState | undefined,
@@ -105,9 +99,7 @@ export function delegateParsedLineToStreamHandler(
   state.backpressurePaused = streamState.backpressurePaused;
 }
 
-/**
- * Verarbeitet gepufferte stderr-Daten, wenn kein Line-Streaming verfügbar ist.
- */
+/** Processes buffered stderr data when no line streaming is available. */
 export function handleStderrFallbackData(
   data: Buffer,
   state: ExecutionState,

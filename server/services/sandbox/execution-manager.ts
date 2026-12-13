@@ -262,7 +262,6 @@ export class ExecutionManager {
       currentSketchDir: sketchDir,
       isCompiling: false,
       pendingCleanup: false,
-      cleanupRetries: new Map(),
       currentRegistryFile: null,
     });
   }
@@ -707,7 +706,6 @@ export class ExecutionManager {
       currentSketchDir: state.currentSketchDir,
       isCompiling: state.isCompiling,
       pendingCleanup: state.pendingCleanup,
-      cleanupRetries: new Map(),
       currentRegistryFile: null,
     };
   }

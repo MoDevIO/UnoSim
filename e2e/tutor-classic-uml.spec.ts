@@ -144,6 +144,11 @@ for (const fixture of [
   expect(modelCalls).toHaveLength(1); expect(renderCalls).toBe(1);
 });
 
+// A route callback can still be forwarding a request when the test ends; that must not fail the test.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("a next image stays hidden until Weiter and reuses its delivered rendering", async ({ page }) => {
   proposal = activity; question = "Wie verzweigt der Ablauf und wo treffen die beiden Pfade wieder zusammen?";
   followUp = "Welche Anweisung wird in run nach on(); oder off(); in jedem Fall ausgeführt?";

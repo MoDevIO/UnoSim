@@ -1,36 +1,38 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { Logger } from "../../../../shared/logger";
 import { FilesystemHelper } from "../../../../server/services/sandbox/filesystem-helper";
 
 // Use vi.hoisted so mock references are accessible before hoisted vi.mock runs
-const { existsSyncMock, renameSyncMock, rmSyncMock } = vi.hoisted(() => ({
+const { existsSyncMock, renameSyncMock, rmMock } = vi.hoisted(() => ({
   existsSyncMock: vi.fn(),
   renameSyncMock: vi.fn(),
-  rmSyncMock: vi.fn(),
+  rmMock: vi.fn(),
 }));
 
 vi.mock("node:fs", () => ({
   existsSync: existsSyncMock,
   renameSync: renameSyncMock,
-  rmSync: rmSyncMock,
   default: {
     existsSync: existsSyncMock,
     renameSync: renameSyncMock,
-    rmSync: rmSyncMock,
   },
 }));
 
-import { existsSync, renameSync, rmSync } from "node:fs";
+vi.mock("node:fs/promises", () => ({
+  rm: rmMock,
+  default: { rm: rmMock },
+}));
+
+import { existsSync, renameSync } from "node:fs";
 
 const mockExistsSync = vi.mocked(existsSync);
 const mockRenameSync = vi.mocked(renameSync);
-const mockRmSync = vi.mocked(rmSync);
 
 function makeState(overrides: Partial<Parameters<FilesystemHelper["markTempDirForCleanup"]>[0]> = {}) {
   return {
     currentSketchDir: "/tmp/sketch",
     isCompiling: false,
     pendingCleanup: false,
-    cleanupRetries: new Map<string, number>(),
     currentRegistryFile: null,
     ...overrides,
   };
@@ -99,109 +101,44 @@ describe("FilesystemHelper", () => {
     });
   });
 
-  describe("attemptCleanupDir (lines 80-102)", () => {
-    it("returns true when rename succeeds", () => {
+  describe("releaseDir", () => {
+    it("renames the directory for the temp sweep", () => {
       const helper = makeHelper();
       mockRenameSync.mockImplementation(() => undefined);
 
-      const result = helper.attemptCleanupDir("/tmp/sketch");
+      helper.releaseDir("/tmp/sketch");
 
-      expect(result).toBe(true);
       expect(mockRenameSync).toHaveBeenCalledWith("/tmp/sketch", "/tmp/sketch.cleanup");
+      expect(rmMock).not.toHaveBeenCalled();
     });
 
-    it("falls back to rmSync when rename fails and returns true", () => {
+    it("removes the directory in the background when the rename fails, without waiting for it", () => {
       const helper = makeHelper();
       mockRenameSync.mockImplementation(() => {
         throw new Error("rename failed");
       });
-      mockRmSync.mockImplementation(() => undefined);
+      rmMock.mockReturnValue(new Promise(() => {}));
 
-      const result = helper.attemptCleanupDir("/tmp/sketch");
+      expect(helper.releaseDir("/tmp/sketch")).toBeUndefined();
 
-      expect(result).toBe(true);
-      expect(mockRmSync).toHaveBeenCalledWith(
+      expect(rmMock).toHaveBeenCalledWith(
         "/tmp/sketch",
-        expect.objectContaining({ recursive: true, force: true }),
+        expect.objectContaining({ recursive: true, force: true, maxRetries: 5, retryDelay: 100 }),
       );
     });
 
-    it("returns false when both rename and rmSync fail (lines 95-100)", () => {
+    it("logs a warning with both reasons when the background removal fails too", async () => {
       const helper = makeHelper();
+      const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
       mockRenameSync.mockImplementation(() => {
         throw new Error("rename failed");
       });
-      mockRmSync.mockImplementation(() => {
-        throw new Error("rm failed");
-      });
+      rmMock.mockRejectedValue(new Error("rm failed"));
 
-      const result = helper.attemptCleanupDir("/tmp/sketch");
+      helper.releaseDir("/tmp/sketch");
 
-      expect(result).toBe(false);
-    });
-  });
-
-  describe("scheduleCleanupRetry (lines 104-123)", () => {
-    it("schedules a retry with setTimeout and calls unref", () => {
-      vi.useFakeTimers();
-      const helper = makeHelper();
-      const state = makeState();
-      mockExistsSync.mockReturnValue(false);
-
-      helper.scheduleCleanupRetry(state, "/tmp/sketch");
-
-      // Timer should be scheduled
-      vi.runAllTimers();
-
-      // After timer fires and dir no longer exists, cleanupRetries should be cleared
-      expect(state.cleanupRetries.has("/tmp/sketch")).toBe(false);
-      vi.useRealTimers();
-    });
-
-    it("stops after 8 attempts to prevent infinite retries", () => {
-      const helper = makeHelper();
-      const state = makeState();
-      state.cleanupRetries.set("/tmp/sketch", 8);
-
-      // Should not schedule another timer
-      const setTimeoutSpy = vi.spyOn(global, "setTimeout");
-      helper.scheduleCleanupRetry(state, "/tmp/sketch");
-
-      expect(setTimeoutSpy).not.toHaveBeenCalled();
-      setTimeoutSpy.mockRestore();
-    });
-
-    it("retries cleanup in setTimeout callback when dir still exists but cleanup succeeds", () => {
-      vi.useFakeTimers();
-      const helper = makeHelper();
-      const state = makeState();
-      mockExistsSync.mockReturnValue(true);
-      mockRenameSync.mockImplementation(() => undefined);
-
-      helper.scheduleCleanupRetry(state, "/tmp/sketch");
-      vi.runAllTimers();
-
-      expect(state.cleanupRetries.has("/tmp/sketch")).toBe(false);
-      vi.useRealTimers();
-    });
-
-    it("recurses when cleanup fails in retry callback", () => {
-      vi.useFakeTimers();
-      const helper = makeHelper();
-      const state = makeState();
-      mockExistsSync.mockReturnValue(true);
-      mockRenameSync.mockImplementation(() => {
-        throw new Error("fail");
-      });
-      mockRmSync.mockImplementation(() => {
-        throw new Error("fail");
-      });
-
-      helper.scheduleCleanupRetry(state, "/tmp/sketch");
-      vi.runAllTimers(); // retry nr 1, attempts becomes 2
-      // ensure it registered attempt without infinite loop
-      expect(state.cleanupRetries.get("/tmp/sketch")).toBeGreaterThan(0);
-      vi.useRealTimers();
+      await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining("rename failed; remove failed: rm failed")));
+      warn.mockRestore();
     });
   });
 
@@ -235,21 +172,20 @@ describe("FilesystemHelper", () => {
       expect(state.currentSketchDir).toBeNull();
     });
 
-    it("calls scheduleCleanupRetry when attemptCleanupDir fails (line 154)", () => {
+    it("releases the directory and clears the tracking, also when the rename fails", () => {
       const helper = makeHelper();
       const state = makeState();
       mockExistsSync.mockReturnValue(true);
       mockRenameSync.mockImplementation(() => {
         throw new Error("fail");
       });
-      mockRmSync.mockImplementation(() => {
-        throw new Error("fail");
-      });
-      const retrySpy = vi.spyOn(helper, "scheduleCleanupRetry");
+      rmMock.mockResolvedValue(undefined);
 
       helper.markTempDirForCleanup(state);
 
-      expect(retrySpy).toHaveBeenCalledWith(state, "/tmp/sketch");
+      expect(rmMock).toHaveBeenCalledWith("/tmp/sketch", expect.objectContaining({ recursive: true }));
+      expect(state.currentSketchDir).toBeNull();
+      expect(state.pendingCleanup).toBe(false);
     });
   });
 });

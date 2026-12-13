@@ -1,8 +1,6 @@
 // execution-phases/cleanup-phase.ts
-// Verantwortlichkeit: Cleanup nach Ausführung
-// - Batchers flushen und stoppen
-// - Message Queue leeren
-// - Docker-Container cleanup
+// Cleanup after a run: stops the batchers, empties the message queue and
+// removes the Docker container.
 
 import type { Logger } from "@shared/logger";
 import type { ProcessExecution } from "../../process-execution-port";
@@ -13,9 +11,7 @@ export interface CleanupDependencies {
   logger: Logger;
 }
 
-/**
- * Flush die Message Queue und sendet alle queued Messages an Callbacks
- */
+/** Empties the message queue and sends every queued message to its callback. */
 export function flushMessageQueue(state: ExecutionState): void {
   if (state.messageQueue.length === 0) {
     return;
@@ -35,9 +31,7 @@ export function flushMessageQueue(state: ExecutionState): void {
   }
 }
 
-/**
- * Stoppt Batchers (SerialOutputBatcher und PinStateBatcher)
- */
+/** Stops the batchers (SerialOutputBatcher and PinStateBatcher). */
 export function flushBatchers(state: ExecutionState): void {
   if (state.serialOutputBatcher) {
     state.serialOutputBatcher.stop();
@@ -47,9 +41,7 @@ export function flushBatchers(state: ExecutionState): void {
   }
 }
 
-/**
- * Räumt Docker-Container auf
- */
+/** Removes the Docker container of a run. */
 export async function cleanupDockerContainer(
   containerName: string | undefined,
   deps: CleanupDependencies,

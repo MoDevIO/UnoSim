@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type {
-  ImperativePanelGroupHandle,
-  ImperativePanelHandle,
-} from "react-resizable-panels";
+import type { ResizablePanelGroupHandle, ResizablePanelHandle } from "@/types/resizable-panel";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -44,7 +41,7 @@ import {
 interface WorkspaceCodeColumnProps {
   readonly codeSlot: React.ReactNode;
   readonly compileSlot: React.ReactNode;
-  readonly outputPanelRef: React.Ref<ImperativePanelHandle>;
+  readonly outputPanelRef: React.Ref<ResizablePanelHandle>;
   readonly compilationPanelSize: number;
   readonly outputPanelMinPercent: number;
   readonly outputPanelManuallyResizedRef: React.RefObject<boolean>;
@@ -125,11 +122,11 @@ function getWorkspaceColumnLabel(column: WorkspaceColumn) {
 function getWorkspaceEmptyStateLabel(column: WorkspaceColumn) {
   switch (column) {
     case "code":
-      return "Code anzeigen";
+      return "Show code";
     case "simulation":
-      return "Simulation anzeigen";
+      return "Show simulation";
     case "tutor":
-      return "Tutor anzeigen";
+      return "Show Tutor";
   }
 }
 
@@ -463,7 +460,7 @@ export function ExperimentalWorkspace({
   simulationColumn,
   tutorColumn,
 }: ExperimentalWorkspaceProps) {
-  const groupRef = useRef<ImperativePanelGroupHandle | null>(null);
+  const groupRef = useRef<ResizablePanelGroupHandle | null>(null);
   const visibleKey = useMemo(() => visibleColumns.join(","), [visibleColumns]);
   const resizePairs = useMemo(() => getWorkspaceResizePairs(visibleColumns), [visibleColumns]);
 
@@ -514,7 +511,7 @@ export function ExperimentalWorkspace({
                 onClick={restoreDefaultLayout}
                 data-testid="workspace-restore-default"
               >
-                Standardlayout wiederherstellen
+                Restore default layout
               </Button>
             </div>
           </div>
@@ -540,7 +537,6 @@ export function ExperimentalWorkspace({
             <React.Fragment key={column}>
               <ResizablePanel
                 id={`experimental-${column}-panel`}
-                order={index}
                 data-testid={`workspace-column-${column}`}
                 defaultSize={getWorkspaceDefaultSizes(visibleColumns, sizes)[index]}
                 minSize={20}
