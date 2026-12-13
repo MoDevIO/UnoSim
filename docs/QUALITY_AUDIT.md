@@ -278,10 +278,11 @@ Stopp-Punkten aus 5.6 an. Gib zum Schluss den Bericht nach 5.7.
 
 1. Die Reihenfolge ist die Spalte „Reihe“ der Tabelle in 6.0. Aufgaben mit
    dem Status „merged“ oder „erledigt“ sind abgeschlossen.
-2. **Gibt es schon einen PR** (offen oder gemergt), die Aufgabe überspringen:
-   `gh pr list --state all --search "QA-48 in:title" --json number,state,title`.
+2. **Gibt es schon einen PR** (offen oder gemergt), die Aufgabe überspringen.
+   Nachsehen in der PR-Liste, die die Session **einmal** zu Beginn holt
+   (5.8), nicht mit einer Abfrage je Aufgabe.
 3. **Abhängigkeit „nach QA-xx“:** Die Aufgabe beginnt erst, wenn QA-xx gemergt
-   ist (`gh pr list --state merged --search "QA-xx in:title"`). Sonst die
+   ist (ebenfalls aus derselben Liste). Sonst die
    Aufgabe zurückstellen und mit der nächsten weitermachen. Am Ende der Liste
    alle zurückgestellten Aufgaben einmal erneut prüfen.
 4. **„Wartet auf D-x“:** Nur umsetzen, wenn in Abschnitt 7 bei D-x unter
@@ -313,7 +314,7 @@ Stopp-Punkten aus 5.6 an. Gib zum Schluss den Bericht nach 5.7.
    **Nicht mergen.**
 9. `git switch main`, nächste Aufgabe.
 10. Nach jeweils fünf Aufgaben und am Ende den CI-Stand aller offenen QA-PRs
-    prüfen (`gh pr checks <nr>`). Rote Checks auf dem jeweiligen Branch mit
+    mit **einer** Abfrage prüfen (5.8, `statusCheckRollup`). Rote Checks auf dem jeweiligen Branch mit
     einem neuen Commit beheben. Nicht auf CI warten, bevor die nächste Aufgabe
     beginnt.
 
@@ -438,6 +439,56 @@ Der **Abschlussbericht** im Chat ist eine Tabelle aller Aufgaben dieser
 Session: ID, PR, Stand (PR offen · CI grün/rot · übersprungen + Grund ·
 nicht nötig). Darunter die zurückgestellten Aufgaben und die offenen
 Entscheidungen.
+
+### 5.8 Sparsamer Umgang mit `gh`
+
+GitHub begrenzt die API (5.000 Anfragen je Stunde, die Suche 30 je Minute,
+dazu sekundäre Limits für schnelle Folgen und viele schreibende Aufrufe). Eine
+Session, die das Limit reißt, blockiert auch den Maintainer. Deshalb:
+
+1. **Zu Beginn einmal das Budget prüfen:**
+   `gh api rate_limit --jq '.resources | {core: .core.remaining, search: .search.remaining, graphql: .graphql.remaining}'`.
+   Unter 500 bei `core` oder `graphql`: keine Wiederholungsserien starten,
+   im Bericht nennen.
+2. **Den Stand einmal holen und wiederverwenden.** Eine Abfrage liefert alle
+   QA-PRs mit Status und Checks; das Ergebnis in eine Datei im Scratchpad
+   schreiben und daraus lesen:
+
+   ```bash
+   gh pr list --state all --search "QA- in:title" --limit 100 \
+     --json number,title,state,headRefName,mergedAt,statusCheckRollup \
+     > "$SCRATCH/qa-prs.json"
+   ```
+
+   Neu holen nur nach eigenen Änderungen (PR angelegt, Push) und an den
+   Kontrollpunkten aus 5.3, Schritt 10. Keine Suche je Aufgabe oder je ID.
+3. **Warten ohne Abfrageschleife.** Auf einen Lauf mit
+   `gh run watch <run-id> --exit-status --interval 60` warten, auf eine
+   Änderung am PR mit `gh event listen --resource <pr-url> --timeout 30m`.
+   Keine eigenen Schleifen mit `sleep` und `gh`-Aufruf; wenn doch nötig, dann
+   höchstens ein Aufruf je 60 s. Nicht auf CI warten, solange es andere
+   Arbeit gibt (5.3, Schritt 10).
+4. **Logs einmal laden, lokal lesen.** `gh run view <run-id> --log-failed >
+   "$SCRATCH/run-<run-id>.log"` (oder `--job <job-id>`), dann mit `grep`
+   arbeiten. Nicht dasselbe Log mehrfach abrufen, kein `--log` ganzer Läufe,
+   wenn `--log-failed` reicht.
+5. **Wiederholungen nacheinander, mit Obergrenze.** Je Zeitpunkt läuft
+   höchstens eine eigene Wiederholung (`gh run rerun <run-id> --job <job-id>`),
+   die nächste erst nach dem Ende der vorigen. Obergrenzen: 15 für `QA-56`,
+   5 je Job in `QA-59`. Die Job-ID einer Wiederholung kommt aus einer einzigen
+   Abfrage `gh run view <run-id> --json jobs --jq '.jobs[]|[.databaseId,.name,.conclusion]|@tsv'`.
+6. **Schreibende Aufrufe bündeln.** PR-Text in einer Datei vorbereiten und
+   mit einem `gh pr create --body-file` anlegen; spätere Ergänzungen in einem
+   `gh pr edit --body-file`, nicht als Folge von Kommentaren. Keine Labels,
+   Reviews oder Kommentare, die die Aufgabe nicht verlangt.
+7. **Mehrere Objekte in einem Aufruf.** Mehrere PRs oder Läufe mit
+   `gh pr list`/`gh run list` und `--json` abfragen statt einzeln mit
+   `gh pr view`; für Sonderfälle eine einzige `gh api graphql`-Abfrage.
+   Branches in `QA-60` erst als Liste prüfen, dann nacheinander löschen.
+8. **Bei Limit-Meldungen** (`API rate limit exceeded`, `secondary rate
+   limit`, HTTP 403/429): nicht wiederholen, `gh api rate_limit` lesen, bis
+   zur Rücksetzzeit mit anderer Arbeit weitermachen; ist keine mehr übrig,
+   anhalten und berichten (5.6).
 
 ---
 
@@ -812,7 +863,7 @@ Je Punkt ein Commit.
 
 - **Schritte:**
   1. Den Status jeder Aufgabe aus GitHub in die Tabelle 6.0 eintragen
-     (`gh pr list --state all --search "QA- in:title" --limit 100 --json number,title,state,url`).
+     (eine Abfrage nach 5.8).
   2. CHANGELOG: die Changelog-Vorschläge aller gemergten PRs dieser Runde
      unter `## Unreleased` eintragen, im Stil der vorhandenen Einträge.
   3. [OPEN_POINTS.md](OPEN_POINTS.md): die Zeile `QA-2026-12b` kürzen oder

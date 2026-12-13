@@ -29,7 +29,8 @@ aus Abschnitt 5.6 des Audits nach.
 ## 1. Lies zuerst
 
 1. [QUALITY_AUDIT.md](../QUALITY_AUDIT.md), Abschnitt 5 (Arbeitsweise, Regeln,
-   Prüfprofile A, C, D, E, K, L, Q) vollständig.
+   Prüfprofile A, C, D, E, K, L, Q, sparsamer Umgang mit `gh` in 5.8)
+   vollständig.
 2. Abschnitt 6.0 (Tabelle mit Reihenfolge und Runde) und 6.F (Ziel und
    belegte Flakes mit Run-IDs).
 3. Nur die Aufgabe, die du gerade bearbeitest, in Abschnitt 6.
@@ -43,8 +44,17 @@ Stelle den Stand fest, bevor du etwas änderst:
 ```bash
 git status --porcelain            # muss leer sein, sonst anhalten
 git fetch origin --prune
-gh pr list --state all --search "QA- in:title" --limit 100 --json number,title,state
+SCRATCH=<dein Scratchpad-Verzeichnis>
+gh api rate_limit --jq '.resources | {core: .core.remaining, search: .search.remaining, graphql: .graphql.remaining}'
+gh pr list --state all --search "QA- in:title" --limit 100 \
+  --json number,title,state,headRefName,mergedAt,statusCheckRollup \
+  > "$SCRATCH/qa-prs.json"
 ```
+
+Das sind die einzigen `gh`-Abfragen zum Start. Alle Fragen „gibt es schon
+einen PR?“, „ist QA-xx gemergt?“ und „ist die CI grün?“ beantwortest du aus
+der Stand-Datei im Scratchpad (z. B. mit `jq`). Neu holen nur nach eigenem Push oder PR und an
+den Kontrollpunkten (5.3, Schritt 10).
 
 Daraus ergibt sich die Runde:
 
@@ -100,12 +110,22 @@ zwischen den Runden.
   stehen in `serializedHttpUnitTests` in `vitest.config.ts`.
 - **Kein Amend, kein Force-Push, kein Rebase gepushter Branches.** Korrekturen
   sind neue Commits.
-- **CI-Jobs wiederholen** (`QA-56`, `QA-59`):
-  `gh run view <run-id> --json jobs --jq '.jobs[]|[.databaseId,.name]|@tsv'`,
+- **`gh` behutsam nutzen (Audit 5.8, verbindlich):** Stand einmal holen und
+  aus der Datei lesen; Abfragen bündeln (`--json` mit allen nötigen Feldern,
+  mehrere PRs oder Läufe in einem `list`-Aufruf); warten mit
+  `gh run watch --interval 60` oder `gh event listen`, nie mit einer
+  `sleep`-Schleife; Logs einmal mit `--log-failed` in den Scratchpad laden und
+  lokal durchsuchen; schreibende Aufrufe bündeln (PR-Text als Datei, Nachträge
+  per `gh pr edit --body-file`, keine Kommentar-Serien). Bei
+  `rate limit`-Meldungen nicht wiederholen, sondern andere Arbeit oder
+  anhalten.
+- **CI-Jobs wiederholen** (`QA-56`, `QA-59`): Job-IDs mit einer Abfrage
+  `gh run view <run-id> --json jobs --jq '.jobs[]|[.databaseId,.name,.conclusion]|@tsv'`,
   dann `gh run rerun <run-id> --job <job-id>` und
-  `gh run watch <run-id> --exit-status`. Jede Wiederholung bekommt eine neue
-  Job-ID. Nur um eine Flake oder einen Fix zu belegen, nie um einen roten
-  Check grün zu würfeln.
+  `gh run watch <run-id> --exit-status --interval 60`. Immer nur eine
+  Wiederholung gleichzeitig; Obergrenzen 15 (`QA-56`) und 5 je Job
+  (`QA-59`). Jede Wiederholung bekommt eine neue Job-ID. Nur um eine Flake
+  oder einen Fix zu belegen, nie um einen roten Check grün zu würfeln.
 - **PR-Titel:** Nur die eigene Aufgaben-ID. Eine fremde ID im Titel ließe eine
   spätere Session diese Aufgabe überspringen (5.2).
 - **Nutzungslimit:** keine Subagenten starten; höchstens zwei, falls du sie
