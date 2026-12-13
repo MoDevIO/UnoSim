@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TutorSettingsView } from "@/components/simulator/tutor-settings-view";
 import { useTutor } from "@/hooks/use-tutor";
@@ -9,7 +9,9 @@ import { readTutorLanguage, writeTutorLanguage } from "@/lib/tutor-language";
 const SKETCH = "void setup() {} void loop() {}";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+// Unmount before the language store changes: a mounted view would update outside act.
 afterEach(() => {
+  cleanup();
   writeTutorLanguage("de");
   localStorage.removeItem("unoTutorLanguage");
   vi.restoreAllMocks();

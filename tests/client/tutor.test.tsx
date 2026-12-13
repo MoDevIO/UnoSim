@@ -258,6 +258,8 @@ describe("useTutor", () => {
       tutor: { provider: "kiconnect" },
     }), { status: 200 }));
     const { result } = renderHook(() => useTutor());
+    // The configuration request of the mount ends inside act.
+    await act(async () => { await new Promise<void>((resolve) => setTimeout(resolve, 0)); });
 
     act(() => result.current.setConfiguredDifficulty(101));
     expect(result.current.configuredDifficulty).toBe(100);

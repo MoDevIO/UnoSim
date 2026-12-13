@@ -9,7 +9,10 @@ import { useTutorStrings } from "@/lib/tutor-strings";
 /** The Tutor texts of a language, as a component reads them. */
 function tutorStrings(language: TutorLanguage) {
   writeTutorLanguage(language);
-  const strings = renderHook(() => useTutorStrings()).result.current;
+  const rendered = renderHook(() => useTutorStrings());
+  const strings = rendered.result.current;
+  // Unmount before the language changes back: a mounted hook would update outside act.
+  rendered.unmount();
   writeTutorLanguage("de");
   return strings;
 }
