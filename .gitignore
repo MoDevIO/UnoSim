@@ -98,3 +98,4 @@ tutor_reviews/
 
 # Locally rendered dependency-cruiser graphs
 /graph*.svg
+/graphs/

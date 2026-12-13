@@ -41,6 +41,11 @@ forbidden); fix what they report. Do not silence a gate with `@ts-ignore`,
 `eslint-disable`, `NOSONAR` or a Knip baseline entry. CI runs the same gates
 plus the clean-room, E2E, Docker and deployment jobs.
 
+`npm run graphs` draws the dependency graphs into the ignored folder `graphs/`:
+the modules that `client/src` reaches (cycles in red), and the architecture and
+folder graphs of the four roots of the reachability gate. It needs Graphviz: `dot` in a usual system folder, or its path in `GRAPHVIZ_DOT`. For one module, `npx depcruise --focus <regex>`
+is easier to read.
+
 ## Tests per kind of change
 
 Run the profiles that match your change before you push:
