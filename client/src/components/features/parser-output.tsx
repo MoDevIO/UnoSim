@@ -10,11 +10,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { ToolbarIconButton } from "@/components/ui/toolbar-icon-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ParserMessage, IOPinRecord, IOOrigin } from "@shared/schema";
+import type { ParserMessage, IOPinRecord, IOOrigin, SeverityLevel } from "@shared/schema";
 import { clsx } from "clsx";
 import { useState } from "react";
 import * as React from "react";
-import type { SeverityLevel } from "@shared/reserved-names-validator";
 import type { SourceLocation } from "@shared/source-project";
 import { getActiveBoard } from "@/lib/active-board";
 import { boardPins, findBoardPin, resolveBoardPin } from "@shared/board-pins";
