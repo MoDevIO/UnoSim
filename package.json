@@ -40,6 +40,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "test:docs": "node --test tests/scripts/docs-references.test.mjs tests/scripts/config-docs.test.mjs",
     "check:reachability": "depcruise client/src server shared packages/avr-emulator/src --config .dependency-cruiser.cjs",
+    "graphs": "node scripts/dependency-graphs.mjs",
     "provision:libraries": "node scripts/provision-libraries.mjs",
     "check:raw-hex": "node scripts/check-raw-hex.cjs",
     "test": "npm run test:unit",
