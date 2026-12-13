@@ -545,7 +545,7 @@ für `QA-56` und `QA-59`):
 
 | Ort | Fehlerbild | Häufigkeit | Stand |
 |---|---|---|---|
-| Job „Production Gateway Deployment“, Schritt Installer-Topologie | `Timed out waiting for installer gateway readiness: connect ECONNREFUSED 127.0.0.1:8443` nach 180 s; das Backend antwortet, Logs des Nginx-Containers fehlen | 6 von rund 45 CI-Läufen seit 11.12. (Läufe 48786702981, 48776321092, 49121816014, 49129858184, 49132972643, 49137554861, jeweils Versuch 1) | `QA-56` |
+| Job „Production Gateway Deployment“, Schritt Installer-Topologie | `Timed out waiting for installer gateway readiness: connect ECONNREFUSED 127.0.0.1:8443` nach 180 s; das Backend antwortet, Logs des Nginx-Containers fehlen | 7 von rund 47 CI-Läufen seit 11.12. (Läufe 48786702981, 48776321092, 49121816014, 49129858184, 49132972643, 49137554861, 49155380430, jeweils Versuch 1; der letzte am PR dieses Plans) | `QA-56` |
 | `tests/integration/serial-flooding.test.ts` (T-FLOOD-01), Job „Docker Sandbox Integration“ | `Counter 0 expected at position 0, got 1 (113 of 114 received)`: die erste Zeile fehlt | 1× auf `main` (Lauf 48760418364, 11.12.) | `QA-59` |
 | `tests/server/services/compile-build-path-cleanup.test.ts` | scheitert im pre-push unter paralleler Last | mehrfach lokal (11./12.12.) | `QA-52` |
 | `tests/shared/parser-cost.test.ts` | Wanduhr-Grenze 1 s unter Coverage und Last | 1× lokal (13.12.) | `QA-52` |
