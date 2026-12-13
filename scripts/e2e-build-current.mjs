@@ -52,7 +52,7 @@ async function newestIn(directory) {
 export async function buildIsCurrent({ root = process.cwd(), env = process.env } = {}) {
   if (env.CI) return { current: false, reason: "CI always builds" };
   const outputTimes = await Promise.all(OUTPUT_FILES.map((file) => modifiedTime(join(root, file))));
-  if (outputTimes.some((time) => time === undefined)) return { current: false, reason: "dist/ is missing or incomplete" };
+  if (outputTimes.includes(undefined)) return { current: false, reason: "dist/ is missing or incomplete" };
   if (env.E2E_SKIP_BUILD === "1") return { current: true, reason: "E2E_SKIP_BUILD=1" };
   const oldestOutput = Math.min(...outputTimes);
   const sourceTimes = await Promise.all([
