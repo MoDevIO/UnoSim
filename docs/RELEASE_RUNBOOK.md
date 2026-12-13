@@ -164,6 +164,14 @@ npm audit --omit=dev
 - Check dependencies for known vulnerabilities (`npm audit`)
 - Check Dockerfile.sandbox for security best practices
 - Check the gateway configuration for correct secrets
+- Refresh the base images: every `FROM` in `Dockerfile`, `Dockerfile.sandbox`
+  and `Dockerfile.compile-sandbox` names a tag and its digest, so a rebuild
+  gets the same system. For each, read the current digest of the tag
+  (`docker buildx imagetools inspect node:24.20.0-slim --format '{{json .Manifest}}'`,
+  field `digest`), replace it, and run the Docker gates (4, 4a) with the
+  rebuilt images. Change a Debian codename (`trixie`, `bookworm`) only on
+  purpose: the run sandbox and the compile sandbox build on different Debian
+  releases.
 
 ---
 
