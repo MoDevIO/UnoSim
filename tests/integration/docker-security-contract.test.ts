@@ -156,7 +156,7 @@ maybeDescribe("Docker sandbox security contract", () => {
 
     try {
       runPromise = runner.runSketch({
-        code: String.raw`
+        code: `
 #include <cerrno>
 #include <cstdlib>
 #include <fcntl.h>
@@ -225,7 +225,7 @@ void loop() { delay(100); }
   }, 60_000);
 
   it("blocks network egress from untrusted sketch code", async () => {
-    const output = await runSecurityProbe(String.raw`
+    const output = await runSecurityProbe(`
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cstdlib>
@@ -275,7 +275,7 @@ void loop() {}
   }, 60_000);
 
   it("blocks common container escape primitives and host mounts", async () => {
-    const output = await runSecurityProbe(String.raw`
+    const output = await runSecurityProbe(`
 #include <cstdio>
 #include <cstdlib>
 #include <sys/mount.h>
