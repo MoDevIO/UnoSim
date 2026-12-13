@@ -324,6 +324,9 @@ export const serverToClientWSMessageSchema = z.discriminatedUnion("type", member
   .check(z.superRefine(refineWsMessage)) as unknown as z.ZodMiniType<ServerToClientWSMessage>;
 
 // Parser Message Types
+/** 1 = information, 2 = warning, 3 = error. */
+export type SeverityLevel = 1 | 2 | 3;
+
 export type ParserMessage = {
   id: string;
   type: "warning" | "error" | "info";
@@ -335,7 +338,7 @@ export type ParserMessage = {
     | "library"
     | "pins"
     | "reserved-name";
-  severity: 1 | 2 | 3;
+  severity: SeverityLevel;
   /** Source file for project-aware parser diagnostics. */
   file?: string;
   line?: number;
