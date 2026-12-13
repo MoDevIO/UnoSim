@@ -528,6 +528,7 @@ describe("useCompileAndRun simulation actions", () => {
     act(() => {
       result.current.handleReset();
     });
+    await act(async () => vi.advanceTimersByTimeAsync(0));
 
     expect(params.toast).toHaveBeenCalledWith(
       expect.objectContaining({
