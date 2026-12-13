@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { OutputPanel } from "../../client/src/components/features/output-panel";
 
 vi.mock("@/components/ui/tabs", () => ({
@@ -43,6 +43,17 @@ const baseProps = () => ({
   setDebugViewMode: vi.fn(),
   onCopyDebugMessages: vi.fn(),
   onClearDebugMessages: vi.fn(),
+});
+
+// The panel loads its debug and parser views lazily. The first render of each suspends and finishes loading a
+// moment later, outside the test that triggered it; this render lets that happen inside act, once.
+beforeAll(async () => {
+  await Promise.all([import("@/components/features/debug-output"), import("@/components/features/parser-output")]);
+  for (const activeOutputTab of ["compiler", "debug"] as const) {
+    const warmUp = render(<OutputPanel {...baseProps()} activeOutputTab={activeOutputTab} />);
+    await act(async () => {});
+    warmUp.unmount();
+  }
 });
 
 describe("OutputPanel behavior", () => {

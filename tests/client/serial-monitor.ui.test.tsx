@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { SerialMonitor, applyBackspaceAcrossLines } from "@/components/features/serial-monitor";
 import { SerialMonitorView } from "@/components/simulator/serial-monitor-view";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -152,7 +152,7 @@ describe("SerialMonitor UI", () => {
     expect(await screen.findByText("BellEnd")).not.toBeNull();
   });
 
-  it("rings the bell once per bell character, also when it arrives inside a growing line", () => {
+  it("rings the bell once per bell character, also when it arrives inside a growing line", async () => {
     const rings = vi.fn();
     class FakeAudioContext {
       state = "running";
@@ -197,6 +197,8 @@ describe("SerialMonitor UI", () => {
         />,
       );
       expect(rings).toHaveBeenCalledTimes(2);
+      // The scroll area reads its size from a MutationObserver callback, which runs after the last render.
+      await act(async () => {});
     } finally {
       vi.unstubAllGlobals();
     }

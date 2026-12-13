@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TabBar } from "@/components/ui/tab-bar";
@@ -66,7 +66,7 @@ describe("TabBar", () => {
 
     const compiler = screen.getByRole("tab", { name: "Compiler" });
     const debug = screen.getByRole("tab", { name: /Debug/ });
-    compiler.focus();
+    act(() => compiler.focus());
     await user.keyboard("{ArrowRight}");
 
     expect(debug).toHaveFocus();
