@@ -168,7 +168,7 @@ type ComposeRunner = (args: string[], timeoutMs?: number) => Promise<CommandResu
 export async function listeningGatewaySockets(): Promise<string> {
   // Without root `ss` leaves the process column empty; a CI runner has passwordless sudo.
   let sockets = await runCommand("sudo", ["-n", "ss", "-ltnp"], { timeoutMs: 10_000 }).catch(() => undefined);
-  if (!sockets || sockets.code !== 0) sockets = await runCommand("ss", ["-ltnp"], { timeoutMs: 10_000 });
+  if (sockets?.code !== 0) sockets = await runCommand("ss", ["-ltnp"], { timeoutMs: 10_000 });
   return sockets.stdout.split("\n").filter((line, index) => index === 0 || /:(443|8443|3000)\s/.test(line)).join("\n");
 }
 
