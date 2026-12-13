@@ -38,6 +38,7 @@ const EVENTS = [
   { day: "2026-10-19", text: "19.10. Browser-Emulation", kind: "f" },
   { day: "2026-10-23", text: "23.10. ATtiny85", kind: "f" },
   { day: "2026-12-01", text: "01.12. Refactoring", kind: "r" },
+  { day: "2026-12-10", text: "10.–12.12. Audit + Refactoring", kind: "q" },
 ];
 
 const NOTES = [

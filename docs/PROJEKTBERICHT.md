@@ -124,14 +124,16 @@ einem aktuellen erfolgreichen Lauf aller Gates.
 ### Entwicklung von Code, Tests und Funktionsumfang
 
 Der betrachtete Zeitraum läuft vom ersten Commit (03.12.2025) bis zum
-Repository-Stand dieses Berichts, dem Merge-Commit `ebc1cc337` auf `main`
-(02.12.2026). Die 42 Stichtagswerte wurden neu aus den jeweiligen
+Merge-Commit `738d6f0f2` auf `main` (12.12.2026). Tabelle und Grafik wurden am
+13.12.2026 über den Repository-Stand dieses Berichts (`ebc1cc337`, 02.12.2026)
+hinaus fortgeschrieben; die übrigen Abschnitte beschreiben weiter jenen Stand.
+Die 47 Stichtagswerte wurden neu aus den jeweiligen
 Git-Snapshots ermittelt, nicht aus dem Arbeitsverzeichnis. Als Snapshot gilt
 der letzte Commit (Commit-Datum) bis 23:59 UTC des Stichtags. Tabelle und
 Grafik erzeugt:
 
 ```bash
-node scripts/project-history.mjs --end ebc1cc337 --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
+node scripts/project-history.mjs --end 738d6f0f2 --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
 ```
 
 Alle Größen sind bewusst als **Proxys** definiert:
@@ -140,12 +142,16 @@ Alle Größen sind bewusst als **Proxys** definiert:
   `server`, `shared` und `packages/avr-emulator/src`; Test-Dateien
   (`tests/`, `e2e/`, `*.test.*`, `*.spec.*`) sind ausgeschlossen.
   *Definitionsänderung:* Das Paket `packages/avr-emulator/src` existiert erst
-  ab dem 18.10.2026; davor zählt der Pfad 0 Zeilen.
+  ab dem 18.10.2026; davor zählt der Pfad 0 Zeilen. *Verschiebung:* Am
+  10.12.2026 verlässt das Offline-Tooling der Tutor-Evaluation
+  (`server/services/tutor/evaluation`, 4.441 Zeilen) mit QA-43 den gezählten
+  Pfad und liegt seitdem unter `tools/`; der Rückgang an diesem Stichtag ist
+  eine Verschiebung, kein Abbau.
 - **Testdefinitionen:** statische `it(`-/`test(`-Aufrufe (auch `.only`,
   `.skip`, `.each`; ein `.each` zählt einmal) in `*.test.*`- und
   `*.spec.*`-Dateien (Vitest und Playwright), auch in `packages/*/tests`. Das
   ist nicht die Zahl der beim Testlauf ausgeführten Fälle.
-- **Commits kumuliert:** alle Vorfahren von `ebc1cc337` mit Commit-Datum bis zum
+- **Commits kumuliert:** alle Vorfahren von `738d6f0f2` mit Commit-Datum bis zum
   Stichtag, Merge-Commits eingeschlossen.
 - **Komplexität:** Funktionen und Methoden mit zyklomatischer Komplexität über
   15 **je 1.000 Funktionen**. Die absolute Zahl wächst mit der Codegröße; erst
@@ -154,7 +160,7 @@ Alle Größen sind bewusst als **Proxys** definiert:
   denselben Dateien wie die LOC; je Stichtag aus dem Git-Snapshot. Das ist **nicht** die Cognitive Complexity, die SonarQube
   prüft (S3776); Refactorings, die nur Verschachtelung abbauen, sind darin
   kaum sichtbar. Die mittlere Komplexität je Funktion bleibt über das ganze
-  Jahr nahezu konstant (2,1–3,1; zuletzt 2,91).
+  Jahr nahezu konstant (2,1–3,1; am 02.12. 2,91, am 12.12. 2,87).
 
 Den **Funktionsumfang** zeigen die datierten Feature-Ereignisse oberhalb der
 Grafik, nicht eine eigene Zeitreihe. Geprüft und verworfen wurden die Zahl der
@@ -166,7 +172,8 @@ weil der Präfix dort oft fehlt).
 Die Stichtage sind dicht um die Wachstumsschübe und Refactorings gelegt
 (Dezember bis Februar im Abstand von Tagen bis Wochen, 22.–25.03. täglich) sowie
 um die Pause (letzter Commit 26.05., Zwischenstände 30.06. und 01.08., 01.09.,
-Wiederaufnahme 02.09.).
+Wiederaufnahme 02.09.). Die Fortschreibung misst den 05. und 07.12. (Beta 2 und
+3) sowie den 10. bis 12.12. (Qualitätsaudit und seine Umsetzung) einzeln.
 
 | Stichtag | TS/TSX-Zeilen | Testdefinitionen | Commits kumuliert | Funktionen > 15 | Funktionen gesamt | je 1.000 Funktionen |
 |---|---:|---:|---:|---:|---:|---:|
@@ -212,6 +219,11 @@ Wiederaufnahme 02.09.).
 | 30.11.2026 | 69.815 | 4.698 | 2.162 | 51 | 6.112 | 8,3 |
 | 01.12.2026 | 70.198 | 4.761 | 2.175 | 53 | 6.169 | 8,6 |
 | 02.12.2026 | 70.236 | 4.765 | 2.181 | 53 | 6.176 | 8,6 |
+| 05.12.2026 | 70.279 | 4.782 | 2.218 | 53 | 6.176 | 8,6 |
+| 07.12.2026 | 70.161 | 4.762 | 2.246 | 53 | 6.164 | 8,6 |
+| 10.12.2026 | 66.412 | 4.830 | 2.332 | 53 | 5.859 | 9,0 |
+| 11.12.2026 | 66.564 | 4.861 | 2.362 | 52 | 5.868 | 8,9 |
+| 12.12.2026 | 66.812 | 4.879 | 2.396 | 52 | 5.890 | 8,8 |
 
 Alle vier Reihen stehen in derselben Grafik mit **vier farblich zugeordneten,
 unabhängig skalierten Y-Achsen links** (Skalen: 0–100.000 Zeilen, 0–5.000
@@ -236,14 +248,19 @@ Ereignisse (Rauten) und Qualitäts-Tooling (Quadrate). Sie sind anhand der Commi
   die SonarQube-Prüfung im Pre-push (`7e7e56492`). Knip wird am 12.05. in den
   Ablauf integriert (`b5de6d648`) und am 29.09. als Gate ab Nullbasis geführt
   (`d401580f8`). Die Marker 23.03. und Refactoring 23.–24.03. fallen
-  zusammen und teilen sich ein Label. Weitere, nicht eingezeichnete
+  zusammen und teilen sich ein Label. Am 10.12. kommt das Qualitätsaudit
+  (Prüfstand `dec4dce64`, Arbeitsplan #441); seine 46 Aufgaben sind bis zum
+  12.12. umgesetzt, darunter Testcode im Typcheck (QA-22–24) und Schichtregeln
+  (QA-33). Audit und Refactoring 11.–12.12. teilen sich ein Label. Weitere, nicht eingezeichnete
   Einführungen: `run-tests.sh` 03.02. (`cc551164f`), Husky/commitlint 04.02.
   (`6b9f4c5b3`, `32e885e70`), Release-Gates 07.09. (`58cad3322`),
   dependency-cruiser 16.11. (`c41c84ae5`).
 - Refactoring: 16.–22.02. (30 Commits mit `refactor`-Präfix in Kalenderwoche 8,
   Autorendatum), 23.–24.03. (nummerierte Serie, `006acbf82` bis `b6bec5003`),
-  02.–06.09. (37 `refactor`-Commits in Kalenderwoche 36) und 01.12.
-  (Client-State-/Runtime-Refactoring, `2dba84682`, `4b0e2ab6a`, `b01111f6d`).
+  02.–06.09. (37 `refactor`-Commits in Kalenderwoche 36), 01.12.
+  (Client-State-/Runtime-Refactoring, `2dba84682`, `4b0e2ab6a`, `b01111f6d`)
+  und 11.–12.12. (Schichten, Einstellungs-Store, Fehlerformat: QA-33, QA-34,
+  QA-36; #481–#483).
   Die Historie belegt keine zusammenhängende mehrmonatige Refactoring-Phase;
   eine solche wird nicht eingezeichnet.
 
@@ -266,9 +283,10 @@ diese Messgröße kaum; bis zum 06.09. bleibt der Wert zwischen 4,2 und 6,6.
 
 Nach der Pause steigt er bis zum 30.09. auf 9,2 und sinkt in der zweiten
 Aufräumwelle (KW 40–43) bis zum 18.10. auf 6,9. Danach liegt er zwischen 7,1
-und 9,5, zuletzt bei 8,6 (53 von 6.176 Funktionen). Absolut wächst die Zahl
-von 12 (26.05.) auf 53; anteilig bleibt der Code damit deutlich unter dem Stand
-vor dem 23.03.
+und 9,5; am 02.12. bei 8,6 (53 von 6.176 Funktionen), am 12.12. bei 8,8 (52 von
+5.890; der Nenner sinkt durch die Verschiebung des Evaluation-Toolings).
+Absolut wächst die Zahl von 12 (26.05.) auf 52 bis 53; anteilig bleibt der
+Code damit deutlich unter dem Stand vor dem 23.03.
 
 **Pause:** Zwischen dem letzten Commit am 26.05.2026 und dem nächsten am
 02.09.2026 liegen 99 Tage ohne Commit (27.05.–01.09.; geprüft nach Autoren-
@@ -303,7 +321,8 @@ Leistungswerte gelten nur für die dokumentierte Testumgebung.
 - [Benutzerhandbuch und Board-Status](USER_GUIDE.md)
 - [Architekturübersicht](ARCHITECTURE.md)
 - [Sicherheits- und Betriebsmodell](SECURITY.md)
-- [Qualitätsaudit vom 30.11.2026](QUALITY_AUDIT.md)
+- [Qualitätsaudit (fortgeschrieben, aktuell vom 13.12.2026)](QUALITY_AUDIT.md)
 - [Kapazitätsmodell und Compile-Kalibrierung](CAPACITY_MODEL.md)
 - [Release-Gates](RELEASE_RUNBOOK.md)
 - Git-Historie des lokalen Repositories; ausgewerteter HEAD: `ebc1cc337`
+  (Entwicklungsgrafik und -tabelle: `738d6f0f2`)
