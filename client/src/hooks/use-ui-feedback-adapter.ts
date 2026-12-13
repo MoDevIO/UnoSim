@@ -124,32 +124,19 @@ function describeImage(artifact: unknown): { board: string; flashBytes: number; 
 }
 
 /**
- * UI Feedback Adapter - kapselt alle UI-Seiteneffekte
- *
- * Verantwortlichkeiten:
- * ✅ Toast-Benachrichtigungen erzeugen
- * ✅ Debug-Meldungen formatieren und senden
- * ✅ CLI-Output aktualisieren
- * ✅ Error-Glitch auslösen
- * ✅ Pin-Conflict-Warnings anzeigen
- *
- * Keine Verantwortlichkeiten:
- * ❌ Compile-/Simulation-State
- * ❌ WebSocket-Steuerung
- * ❌ Fachliche Entscheidungen
- * ❌ Lifecycle-Management
+ * UI feedback adapter: owns the side effects on the page. It shows toasts,
+ * formats and sends debug messages, updates the CLI output, triggers the
+ * error glitch and shows pin conflict warnings. It holds no compile or
+ * simulation state, does not drive the WebSocket and decides nothing about
+ * the run or its lifecycle.
  */
 export function useUiFeedbackAdapter(params: UseUiFeedbackAdapterParams): UseUiFeedbackAdapterResult {
-  /**
-   * Helper: Toast erzeugen
-   */
+  /** Shows a toast. */
   const showToast = (title: string, description: string, variant?: "destructive") => {
     params.toast({ title, description, variant: variant ?? undefined });
   };
 
-  /**
-   * Helper: Debug-Message erzeugen
-   */
+  /** Sends a debug message. */
   const logDebug = (source: DebugSender, type: string, data: string, protocol?: DebugProtocol) => {
     params.addDebugMessage({ source, type, data, protocol: protocol ?? "http" });
   };
@@ -184,7 +171,7 @@ export function useUiFeedbackAdapter(params: UseUiFeedbackAdapterParams): UseUiF
   };
 
   // ============================================================
-  // Toast notifications (12 Varianten)
+  // Toast notifications
   // ============================================================
 
   const showCompileSuccessToast = () => {
@@ -242,7 +229,7 @@ export function useUiFeedbackAdapter(params: UseUiFeedbackAdapterParams): UseUiF
   };
 
   // ============================================================
-  // Debug messages (8 Varianten)
+  // Debug messages
   // ============================================================
 
   const logCompileRequest = (codeLength: number) => {

@@ -1,9 +1,8 @@
 /**
- * Serial Monitor Baudrate-Based Character Rendering Tests
- * 
- * Diese Tests validieren, dass Zeichen im Serial Monitor entsprechend
- * der konfigurierten Baudrate verzögert dargestellt werden, anstatt
- * als komplette Telegramme sofort zu erscheinen.
+ * Serial Monitor baud-rate-based character rendering tests
+ *
+ * These tests check that the Serial Monitor shows characters delayed by the
+ * configured baud rate instead of showing whole telegrams at once.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from "vitest";
@@ -105,8 +104,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     vi.useRealTimers();
   });
 
-  describe("T-BAUD-RENDER-01: Langsame Baudrate (300 Baud)", () => {
-    it("sollte Zeichen bei 300 Baud einzeln mit ~33ms Verzögerung anzeigen", async () => {
+  describe("T-BAUD-RENDER-01: slow baud rate (300 baud)", () => {
+    it("shows characters one by one at 300 baud, ~33 ms apart", async () => {
   const { getByTestId } = render(<TestSerialMonitor baudrate={300} />);
   const output = getByTestId("serial-output");
 
@@ -116,8 +115,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
 
   expect(output.textContent).toBe("");
 
-  // Wir geben dem Timer etwas mehr Puffer (40ms statt 33ms),
-  // um sicherzustellen, dass der Schwellenwert für 1 Zeichen sicher erreicht ist.
+  // The timer gets a little more room (40 ms instead of 33 ms), so the
+  // threshold for one character is surely reached.
   await act(async () => {
     vi.advanceTimersByTime(40);
   });
@@ -128,7 +127,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     expect(txt).not.toBe("Hello World\n");
   }, { timeout: 1000 });
 
-  // Ganze Nachricht abwarten mit großzügigem Vorlauf
+  // Wait for the whole message, with generous slack
   await act(async () => {
     vi.advanceTimersByTime(500);
   });
@@ -137,9 +136,9 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
 });
   });
 
-  describe("T-BAUD-RENDER-02: Mittlere Baudrate (9600 Baud)", () => {
-    it("sollte Zeichen bei 9600 Baud mit ~1ms Verzögerung anzeigen", async () => {
-      // 9600 Baud = 960 bytes/s = 1.04ms pro Zeichen
+  describe("T-BAUD-RENDER-02: medium baud rate (9600 baud)", () => {
+    it("shows characters ~1 ms apart at 9600 baud", async () => {
+      // 9600 baud = 960 bytes/s = 1.04 ms per character
       const { getByTestId } = render(<TestSerialMonitor baudrate={9600} />);
       const output = getByTestId("serial-output");
 
@@ -147,11 +146,11 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         getByTestId("append-btn").click();
       });
 
-      // Nach 0ms: Noch nichts
+      // After 0 ms: nothing yet
       expect(output.textContent).toBe("");
 
-      // Nach dem ersten Frame (16ms) sind 15 Zeichen fällig: die ganze Nachricht
-      // (12 Zeichen × 1.04ms) erscheint als ein Block, nicht Zeichen für Zeichen.
+      // After the first frame (16 ms), 15 characters are due: the whole message
+      // (12 characters × 1.04 ms) appears as one block, not character by character.
       act(() => {
         vi.advanceTimersByTime(16);
       });
@@ -159,9 +158,9 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     });
   });
 
-  describe("T-BAUD-RENDER-03: Hohe Baudrate (115200 Baud)", () => {
-    it("sollte bei 115200 Baud fast sofort rendern (< 1ms pro Zeichen)", async () => {
-      // 115200 Baud = 11520 bytes/s = 0.087ms pro Zeichen
+  describe("T-BAUD-RENDER-03: high baud rate (115200 baud)", () => {
+    it("renders almost at once at 115200 baud (< 1 ms per character)", async () => {
+      // 115200 baud = 11520 bytes/s = 0.087 ms per character
       const { getByTestId } = render(<TestSerialMonitor baudrate={115200} />);
       const output = getByTestId("serial-output");
 
@@ -169,7 +168,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         getByTestId("append-btn").click();
       });
 
-      // Nach 2ms: Alle Zeichen sollten sichtbar sein (12 × 0.087ms ≈ 1ms)
+      // After 2 ms all characters are visible (12 × 0.087 ms ≈ 1 ms)
       act(() => {
         vi.advanceTimersByTime(2);
       });
@@ -177,8 +176,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     });
   });
 
-  describe("T-BAUD-RENDER-04: Mehrere Chunks hintereinander", () => {
-    it("sollte mehrere Chunks sequenziell mit korrekter Verzögerung rendern", async () => {
+  describe("T-BAUD-RENDER-04: several chunks in a row", () => {
+    it("renders several chunks in order with the right delay", async () => {
       const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={300} />);
       const output = getByTestId("serial-output");
@@ -189,11 +188,11 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
       });
 
       act(() => {
-        vi.advanceTimersByTime(100); // 3 Zeichen × 33ms = 99ms
+        vi.advanceTimersByTime(100); // 3 characters × 33 ms = 99 ms
       });
       await waitFor(() => expect(output.textContent).toBe("ABC"));
 
-      // Chunk 2: "DEF" (sollte direkt danach starten)
+      // Chunk 2: "DEF" (starts right after)
       act(() => {
         ref.current?.append("DEF");
       });
@@ -205,8 +204,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     });
   });
 
-  describe("T-BAUD-RENDER-05: Baudrate-Änderung während Rendering", () => {
-    it("sollte aktuelle Rendering-Geschwindigkeit bei Baudrate-Änderung anpassen", async () => {
+  describe("T-BAUD-RENDER-05: baud rate change while rendering", () => {
+    it("adapts the rendering speed when the baud rate changes", async () => {
       const { getByTestId, rerender } = render(<TestSerialMonitor baudrate={300} />);
       const output = getByTestId("serial-output");
 
@@ -214,7 +213,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         getByTestId("append-btn").click(); // "Hello World\n"
       });
 
-      // 2 Zeichen bei 300 Baud (66ms)
+      // 2 characters at 300 baud (66 ms)
       act(() => {
         vi.advanceTimersByTime(66);
       });
@@ -223,10 +222,10 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         expect(txt.startsWith("He")).toBe(true);
       });
 
-      // Baudrate auf 9600 erhöhen
+      // Raise the baud rate to 9600
       rerender(<TestSerialMonitor baudrate={9600} />);
 
-      // Restliche 10 Zeichen sollten jetzt schneller kommen (10 × 1ms = 10ms)
+      // The remaining 10 characters now come faster (10 × 1 ms = 10 ms)
       act(() => {
         // advance a bit more to flush remaining characters after baud change
         vi.advanceTimersByTime(50);
@@ -235,8 +234,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     });
   });
 
-  describe("T-BAUD-RENDER-06: Pause während Character-Rendering", () => {
-    it("sollte Character-Rendering pausieren und bei Resume fortsetzen", async () => {
+  describe("T-BAUD-RENDER-06: pause while rendering characters", () => {
+    it("pauses character rendering and continues on resume", async () => {
       const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={300} />);
       const output = getByTestId("serial-output");
@@ -283,8 +282,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     });
   });
 
-  describe("T-BAUD-RENDER-07: Clear während Character-Rendering", () => {
-    it("sollte partial gerenderte Zeichen beim Clear entfernen", async () => {
+  describe("T-BAUD-RENDER-07: clear while rendering characters", () => {
+    it("removes partly rendered characters on clear", async () => {
       const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={300} />);
       const output = getByTestId("serial-output");
@@ -293,11 +292,11 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         ref.current?.append("Hello World");
       });
 
-      // 5 Zeichen rendern
+      // Render 5 characters
       act(() => {
         vi.advanceTimersByTime(165); // 5 × 33ms
       });
-      // Teilweise gerendert: mindestens ein Zeichen, aber nicht alles
+      // Partly rendered: at least one character, but not all
       const partial = output.textContent ?? "";
       expect(partial.length).toBeGreaterThanOrEqual(3);
       expect(partial.length).toBeLessThan("Hello World".length);
@@ -308,13 +307,13 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         ref.current?.clear();
       });
 
-      // Sollte leer sein
+      // Empty
       expect(output.textContent).toBe("");
     });
   });
 
-  describe("T-BAUD-RENDER-08: Sehr lange Nachrichten", () => {
-    it("sollte auch bei 1000+ Zeichen smooth rendern ohne UI zu blocken", async () => {
+  describe("T-BAUD-RENDER-08: very long messages", () => {
+    it("renders 1000+ characters smoothly without blocking the UI", async () => {
       const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={9600} />);
       const output = getByTestId("serial-output");
@@ -324,7 +323,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         ref.current?.append(longMessage);
       });
 
-      // Nach 200ms: mindestens ein paar Zeichen sichtbar
+      // After 200 ms at least a few characters are visible
       await act(async () => {
         await vi.advanceTimersByTimeAsync(200);
       });
@@ -332,8 +331,8 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
       expect(partialLength).toBeGreaterThan(100);
       expect(partialLength).toBeLessThan(300);
 
-      // Nach weiteren 700ms (insgesamt 900ms): 9600 Baud liefern ≈ 960 Zeichen
-      // pro Sekunde, die 1000 Zeichen sind also noch nicht ganz angekommen.
+      // After another 700 ms (900 ms in all): 9600 baud deliver ≈ 960 characters
+      // per second, so the 1000 characters have not all arrived yet.
       act(() => {
         vi.advanceTimersByTime(700);
       });
@@ -343,7 +342,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
     });
   });
 
-  describe("T-BAUD-RENDER-09: Realistische Baudrate-Werte", () => {
+  describe("T-BAUD-RENDER-09: realistic baud rates", () => {
     it.each([
       { baud: 300, msPerChar: 33.3, charsIn100ms: 3 },
       { baud: 1200, msPerChar: 8.3, charsIn100ms: 12 },
@@ -354,11 +353,11 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
       { baud: 38400, msPerChar: 0.26, charsIn100ms: 384 },
       { baud: 57600, msPerChar: 0.17, charsIn100ms: 576 },
       { baud: 115200, msPerChar: 0.09, charsIn100ms: 1152 },
-    ])("sollte bei $baud Baud ~$charsIn100ms Zeichen in 100ms rendern", async ({ baud, charsIn100ms }) => {
+    ])("renders ~$charsIn100ms characters in 100 ms at $baud baud", async ({ baud, charsIn100ms }) => {
       const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={baud} />);
       const output = getByTestId("serial-output");
-      const message = "X".repeat(charsIn100ms * 2); // 2× expected für Toleranz
+      const message = "X".repeat(charsIn100ms * 2); // 2× the expected count, for tolerance
 
       act(() => {
         ref.current?.append(message);
@@ -376,7 +375,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
   });
 
   describe("T-BAUD-RENDER-10: No Baudrate (undefined)", () => {
-    it("sollte bei nicht-definierter Baudrate sofort alle Zeichen rendern", async () => {
+    it("renders all characters at once without a baud rate", async () => {
       const ref = React.createRef<SerialMonitorHandle>();
       const { getByTestId } = render(<TestSerialMonitor ref={ref} baudrate={undefined} />);
       const output = getByTestId("serial-output");
@@ -391,7 +390,7 @@ describe("Serial Monitor - Baudrate-Based Character Rendering", () => {
         vi.advanceTimersByTime(16);
       });
 
-      // Sollte sofort da sein (kein Delay): after one frame, without a waitFor that would advance the fake clock.
+      // There at once (no delay): after one frame, without a waitFor that would advance the fake clock.
       expect(output.textContent).toBe("Immediate render");
     });
   });

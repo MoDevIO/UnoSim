@@ -122,11 +122,11 @@ function getWorkspaceColumnLabel(column: WorkspaceColumn) {
 function getWorkspaceEmptyStateLabel(column: WorkspaceColumn) {
   switch (column) {
     case "code":
-      return "Code anzeigen";
+      return "Show code";
     case "simulation":
-      return "Simulation anzeigen";
+      return "Show simulation";
     case "tutor":
-      return "Tutor anzeigen";
+      return "Show Tutor";
   }
 }
 
@@ -511,7 +511,7 @@ export function ExperimentalWorkspace({
                 onClick={restoreDefaultLayout}
                 data-testid="workspace-restore-default"
               >
-                Standardlayout wiederherstellen
+                Restore default layout
               </Button>
             </div>
           </div>

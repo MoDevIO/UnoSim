@@ -241,7 +241,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
   useEffect(() => invalidatePendingStart, [invalidatePendingStart]);
 
   // ------------------------------------------------------------
-  // UI Feedback Adapter (extrahiert für Schritt 1 von Phase 2.1)
+  // UI feedback adapter
   // ------------------------------------------------------------
   const uiFeedback = useUiFeedbackAdapter({
     toast: params.toast,
@@ -252,7 +252,7 @@ export function useCompileAndRun(params: CompileAndRunParams): UseCompileAndRunR
   });
 
   // ------------------------------------------------------------
-  // Compile Controller (extrahiert für Schritt 2 von Phase 2.1)
+  // Compile controller
   // ------------------------------------------------------------
   const {
     compilationStatus,
