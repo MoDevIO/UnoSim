@@ -32,7 +32,7 @@ function OverlayConditional({
   simulationStatus,
 }: {
   readonly simulationStatus: "running" | "paused" | "idle";
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       data-testid="overlay"

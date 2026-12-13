@@ -69,8 +69,8 @@ interface SketchTabsProps {
   /** "Libraries (n)" in the options menu: n counts the direct selection (SSOT Libraries §5.1). */
   readonly librariesCount?: number;
   readonly onOpenLibraries?: () => void;
-  readonly loadFilesTriggerRef?: React.MutableRefObject<(() => void) | null>;
-  readonly renameTriggerRef?: React.MutableRefObject<(() => void) | null>;
+  readonly loadFilesTriggerRef?: React.RefObject<(() => void) | null>;
+  readonly renameTriggerRef?: React.RefObject<(() => void) | null>;
   /** False while replacing the open files loses nothing (the untouched start sketch): a sketch then opens without asking. */
   readonly confirmReplace?: boolean;
 }

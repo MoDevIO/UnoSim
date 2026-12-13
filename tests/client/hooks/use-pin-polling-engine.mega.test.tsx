@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import type { MutableRefObject, RefObject } from "react";
+import type { RefObject } from "react";
 import { usePinPollingEngine } from "@/hooks/use-pin-polling-engine";
 import type { PinState } from "@/hooks/use-simulation-store";
 import { setActiveBoard } from "@/lib/active-board";
@@ -26,11 +26,11 @@ function mount(pinStates: PinState[], analogPins: number[] = []) {
   container.innerHTML = OVERLAY;
   document.body.appendChild(container);
   const overlayRef = { current: container } as RefObject<HTMLElement>;
-  const stateRef: MutableRefObject<{ pinStates: PinState[]; isSimulationRunning: boolean; txBlink: boolean; rxBlink: boolean; analogPins: number[]; showPWMValues: boolean }> = {
+  const stateRef: RefObject<{ pinStates: PinState[]; isSimulationRunning: boolean; txBlink: boolean; rxBlink: boolean; analogPins: number[]; showPWMValues: boolean }> = {
     current: { pinStates, isSimulationRunning: true, txBlink: false, rxBlink: false, analogPins, showPWMValues: false },
   };
-  const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-  const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+  const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+  const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
   renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
   act(() => {
     vi.advanceTimersByTime(20);

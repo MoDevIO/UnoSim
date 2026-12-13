@@ -15,7 +15,7 @@ export interface DebugOutputProps {
   setDebugMessageFilter: (value: string) => void;
   debugViewMode: "table" | "tiles";
   setDebugViewMode: (value: "table" | "tiles") => void;
-  debugMessagesContainerRef: RefObject<HTMLDivElement>;
+  debugMessagesContainerRef: RefObject<HTMLDivElement | null>;
   onCopyDebugMessages: (text?: string, count?: number) => void;
   onClearDebugMessages: () => void;
   debugDroppedCount?: number;

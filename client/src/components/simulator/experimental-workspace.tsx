@@ -47,7 +47,7 @@ interface WorkspaceCodeColumnProps {
   readonly outputPanelRef: React.Ref<ImperativePanelHandle>;
   readonly compilationPanelSize: number;
   readonly outputPanelMinPercent: number;
-  readonly outputPanelManuallyResizedRef: React.MutableRefObject<boolean>;
+  readonly outputPanelManuallyResizedRef: React.RefObject<boolean>;
   readonly compilePanelClassName?: string;
   readonly compilePanelStyle?: React.CSSProperties;
   readonly groupId: string;
