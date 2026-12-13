@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import type { ImperativePanelHandle } from "react-resizable-panels";
+import type { ResizablePanelHandle } from "@/types/resizable-panel";
 import type { ParserMessage } from "@shared/schema";
 import type { CompilationResultType, OutputTab } from "@/types/compilation.types";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -75,7 +75,7 @@ export function useOutputPanel(
   code: string,
 ) {
   const { showCompilationOutput, setShowCompilationOutput, setParserPanelDismissed, setActiveOutputTab } = stateHandlers;
-  const outputPanelRef = useRef<ImperativePanelHandle | null>(null);
+  const outputPanelRef = useRef<ResizablePanelHandle | null>(null);
   const outputTabsHeaderRef = useRef<HTMLDivElement | null>(null);
   const [outputPanelMinPercent, setOutputPanelMinPercent] = useState<number>(3);
   const [compilationPanelSize, setCompilationPanelSize] = useState(3);

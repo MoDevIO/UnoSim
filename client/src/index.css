@@ -459,6 +459,18 @@ button:not(.arduino-overlay):not(.parser-message-btn) > svg {
     min-height: 0;
   }
 
+  /* react-resizable-panels 4 (components/ui/resizable.tsx) sets display:flex and a flex grow factor on
+     each panel inline; the factors add up to 1. A panel hidden with the hidden class needs !important,
+     and the visible panels of its group take its share (their factors alone add up to less than 1, so
+     they would leave it empty). Only two-panel groups hide a panel (the output under the editor). */
+  [data-panel].hidden {
+    display: none !important;
+  }
+
+  [data-group]:has(> [data-panel].hidden) > [data-panel]:not(.hidden) {
+    flex: 1 1 0% !important;
+  }
+
   .workspace-layout[data-layout-mode="mobile"] .workspace-code-panel {
     flex: 1 1 100% !important;
     max-width: 100% !important;

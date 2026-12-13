@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import type { ImperativePanelHandle } from "react-resizable-panels";
+import type { ResizablePanelHandle } from "@/types/resizable-panel";
 import { AppHeader } from "@/components/features/app-header";
 import { PinMonitorView } from "@/components/simulator/pin-monitor-view";
 import { SimCockpit } from "@/components/features/sim-cockpit";
@@ -56,14 +56,14 @@ interface LegacyWorkspaceLayoutProps {
   readonly mobileSecondaryStyle?: React.CSSProperties;
   readonly codeSlot: React.ReactNode;
   readonly compileSlot: React.ReactNode;
-  readonly outputPanelRef: React.Ref<ImperativePanelHandle>;
+  readonly outputPanelRef: React.Ref<ResizablePanelHandle>;
   readonly compilationPanelSize: number;
   readonly outputPanelMinPercent: number;
   readonly outputPanelManuallyResizedRef: React.RefObject<boolean>;
   readonly showCompilationOutput: boolean;
   readonly serialSlot: React.ReactNode;
   readonly boardSlot: React.ReactNode;
-  readonly mainOutputPanelRef: React.Ref<ImperativePanelHandle>;
+  readonly mainOutputPanelRef: React.Ref<ResizablePanelHandle>;
 }
 
 function LegacyWorkspaceLayout({
@@ -250,7 +250,7 @@ export function ArduinoSimulatorPageLayout(
     mobilePanel,
     experimentalWorkspace.enabled && !isDesktop,
   );
-  const mainOutputPanelRef = useRef<ImperativePanelHandle | null>(null);
+  const mainOutputPanelRef = useRef<ResizablePanelHandle | null>(null);
   const previousLayoutModeRef = useRef(layoutMode);
 
   useEffect(() => {

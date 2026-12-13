@@ -19,6 +19,16 @@ import {
 } from "@/lib/experimental-workspace-layout";
 import SimulatorOutputContainer from "@/components/simulator/sub-components/simulator-output-container";
 
+// react-resizable-panels 4 measures each group with a ResizeObserver, which jsdom lacks.
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
 describe("experimental workspace layout", () => {
   beforeEach(() => {
     localStorage.clear();
