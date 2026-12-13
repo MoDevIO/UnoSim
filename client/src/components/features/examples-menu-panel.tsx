@@ -52,7 +52,7 @@ interface ExampleDetail {
   libraries?: LibraryRequirement[];
 }
 
-interface ExamplesMenuProps {
+export interface ExamplesMenuProps {
   readonly onLoadExample: (
     files: Array<{ name: string; path?: string; content: string }>,
     title: string,
@@ -64,16 +64,17 @@ interface ExamplesMenuProps {
   readonly capabilities?: ServerCapabilities;
 }
 
-export function ExamplesMenu({
+export function ExamplesMenuPanel({
+  initiallyOpen = false,
   onLoadExample,
   onExampleLibraries,
   onBeginExampleLoad,
   capabilities = getServerCapabilities(true),
-}: ExamplesMenuProps) {
+}: ExamplesMenuProps & { readonly initiallyOpen?: boolean }) {
   const [groups, setGroups] = useState<Record<ExampleSource, CatalogGroup>>({ builtin: emptyGroup(), external: emptyGroup() });
   const examples = [...groups.builtin.items, ...groups.external.items];
   const [loadingExampleId, setLoadingExampleId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [boardQuestion, setBoardQuestion] = useState<{ example: Example; prompt: ExampleBoardPrompt } | undefined>();
   const [keyboardNavActive, setKeyboardNavActive] = useState(false);
   const focusedIndexRef = useRef<number>(-1);
