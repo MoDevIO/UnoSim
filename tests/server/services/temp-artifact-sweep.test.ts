@@ -39,7 +39,7 @@ describe("temp artifact sweep", () => {
       await mkdir(sketchDir, { recursive: true });
       await writeFile(join(sketchDir, "sketch.cpp"), "int main(){}");
       // What a finished run leaves behind: the directory renamed for deferred removal.
-      expect(helper.attemptCleanupDir(sketchDir)).toBe(true);
+      helper.releaseDir(sketchDir);
       await ageAll(`${sketchDir}.cleanup`, TEMP_ARTIFACT_MAX_AGE_MS + 1_000);
     }
     const fresh = join(sandboxTempDir(), "fresh.cleanup");

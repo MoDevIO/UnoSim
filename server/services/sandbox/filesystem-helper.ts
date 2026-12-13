@@ -3,7 +3,8 @@
  * Extracted from Etappe C: Filesystem & Path Operations refactoring
  */
 
-import { existsSync, renameSync, rmSync } from "node:fs";
+import { existsSync, renameSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { Logger } from "@shared/logger";
 import type { SketchFileBuilder } from "../sketch-file-builder";
 import type { LocalCompiler } from "../local-compiler";
@@ -12,7 +13,6 @@ interface FilesystemHelperState {
   currentSketchDir: string | null;
   isCompiling: boolean;
   pendingCleanup: boolean;
-  cleanupRetries: Map<string, number>;
   currentRegistryFile: string | null;
 }
 
@@ -67,60 +67,23 @@ export class FilesystemHelper {
   }
 
   /**
-   * Attempts to remove a directory with fallback strategies
-   * Returns true if cleanup succeeded, false otherwise
+   * Hands a run's directory to the temp sweep: renames it to `<dir>.cleanup` (one quick call). When the
+   * rename fails, the directory is removed in the background, so the event loop never waits for retries;
+   * anything that stays behind, the sweep removes once it is older than the longest run.
    */
-  attemptCleanupDir(dir: string): boolean {
+  releaseDir(dir: string): void {
     try {
       const cleanupDir = dir + ".cleanup";
       renameSync(dir, cleanupDir);
       this.logger.debug(`Marked temp directory for cleanup: ${cleanupDir}`);
-      return true;
-    } catch (err) {
-      try {
-        rmSync(dir, {
-          recursive: true,
-          force: true,
-          maxRetries: 5,
-          retryDelay: 100,
-        });
-        this.logger.debug(`Removed temp directory directly: ${dir}`);
-        return true;
-      } catch (error_) {
-        this.logger.warn(
-          `Failed to mark temp directory for cleanup: ${err instanceof Error ? err.message : String(err)}; remove failed: ${error_ instanceof Error ? error_.message : String(error_)}`,
-        );
-        return false;
-      }
-    }
-  }
-
-  /**
-   * Schedule a cleanup retry with exponential backoff
-   */
-  scheduleCleanupRetry(state: FilesystemHelperState, dir: string): void {
-    const attempts = (state.cleanupRetries.get(dir) ?? 0) + 1;
-    state.cleanupRetries.set(dir, attempts);
-    if (attempts > 8) return;
-
-    const delayMs = Math.min(200 + attempts * 150, 2000);
-    const timer = setTimeout(() => {
-      if (!existsSync(dir)) {
-        state.cleanupRetries.delete(dir);
-        this.fileBuilder.clearCreatedSketchDir(dir);
-        return;
-      }
-      const cleaned = this.attemptCleanupDir(dir);
-      if (cleaned) {
-        state.cleanupRetries.delete(dir);
-        this.fileBuilder.clearCreatedSketchDir(dir);
-      } else {
-        this.scheduleCleanupRetry(state, dir);
-      }
-    }, delayMs);
-
-    if (typeof timer.unref === "function") {
-      timer.unref();
+    } catch (renameError) {
+      const reason = renameError instanceof Error ? renameError.message : String(renameError);
+      rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).then(
+        () => this.logger.debug(`Removed temp directory directly: ${dir}`),
+        (removeError: unknown) => this.logger.warn(
+          `Failed to mark temp directory for cleanup: ${reason}; remove failed: ${removeError instanceof Error ? removeError.message : String(removeError)}`,
+        ),
+      );
     }
   }
 
@@ -147,11 +110,7 @@ export class FilesystemHelper {
       return;
     }
 
-    const cleaned = this.attemptCleanupDir(dir);
-    if (cleaned) {
-      this.clearTempDirTracking(state, dir);
-    } else {
-      this.scheduleCleanupRetry(state, dir);
-    }
+    this.releaseDir(dir);
+    this.clearTempDirTracking(state, dir);
   }
 }
