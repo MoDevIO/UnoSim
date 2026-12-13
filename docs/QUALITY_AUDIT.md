@@ -11,6 +11,11 @@
 > bleiben die ADRs und SSOTs. [OPEN_POINTS.md](OPEN_POINTS.md) verweist unter
 > `QA-2026-12b` hierher. Der Plan der ersten Runde steht in der Git-Historie
 > (`git show 738d6f0f2:docs/QUALITY_AUDIT.md`).
+>
+> **Abschlussplan (Nachtrag 2026-12-13 abends, `main` @ `7dacfcc8a`):** Die
+> offenen Aufgaben sind am Code und an den CI-Logs nachgeprüft und neu gefasst
+> (`QA-49`, `QA-51`, `QA-52`, `QA-56`), dazu kommen `QA-58`–`QA-60`. Ziel und
+> belegte Flakes stehen in 6.F, die Runden A–C in 5.1.
 
 **Inhalt:**
 [1 Gesamtbewertung](#1-gesamtbewertung) ·
@@ -241,12 +246,20 @@ Startprompt für den Maintainer:
 
 ```text
 Arbeite docs/QUALITY_AUDIT.md ab. Lies Abschnitt 5 (Arbeitsweise) und arbeite
-die Aufgaben aus Abschnitt 6 der Reihe nach ab, beginnend mit der ersten
-Aufgabe ohne PR. Halte dich genau an Abschnitt 5. Frag zwischen den Aufgaben
-nicht nach; halte nur an den Stopp-Punkten aus 5.6 an. Gib zum Schluss den
-Bericht nach 5.7.
+die Aufgaben aus Abschnitt 6 in der Reihenfolge der Tabelle 6.0 ab, beginnend
+mit der ersten offenen Aufgabe ohne PR. Halte dich genau an Abschnitt 5 und an
+das Ziel in 6.F. Frag zwischen den Aufgaben nicht nach; halte nur an den
+Stopp-Punkten aus 5.6 an. Gib zum Schluss den Bericht nach 5.7.
 ```
 
+- **Runden des Abschlussplans (6.F):** Eine Session kann nicht mergen, die
+  späteren Aufgaben hängen aber an gemergten PRs. Deshalb drei Runden mit
+  demselben Prompt:
+  - **Runde A:** `QA-56`, `QA-52`, `QA-51`, `QA-58`, `QA-49` (je ein PR).
+    `QA-59` und `QA-60` werden zurückgestellt. Danach prüft und mergt der
+    Maintainer die PRs.
+  - **Runde B:** `QA-59` (Flake-Jagd und Null-Toleranz-Gate). Merge.
+  - **Runde C:** `QA-60` (Startklar-Nachweis und Abschluss). Merge.
 - **Fortsetzen** in einer neuen Session: derselbe Prompt. Erledigte Aufgaben
   erkennt die Session an ihren PRs (5.2).
 - **Ohne Eingaben zwischen den Runden:** den Prompt mit `/loop` starten (ohne
@@ -260,7 +273,8 @@ Bericht nach 5.7.
 
 ### 5.2 Reihenfolge und Abhängigkeiten
 
-1. Die Reihenfolge ist die der Tabelle in 6.0: Stufe 1, dann Stufe 2.
+1. Die Reihenfolge ist die Spalte „Reihe“ der Tabelle in 6.0. Aufgaben mit
+   dem Status „merged“ oder „erledigt“ sind abgeschlossen.
 2. **Gibt es schon einen PR** (offen oder gemergt), die Aufgabe überspringen:
    `gh pr list --state all --search "QA-48 in:title" --json number,state,title`.
 3. **Abhängigkeit „nach QA-xx“:** Die Aufgabe beginnt erst, wenn QA-xx gemergt
@@ -310,7 +324,8 @@ Bericht nach 5.7.
 | **S** | Server, Compile, Sandbox geändert | `npm run build`; Smoke-Start: `PORT=3099 NODE_ENV=test UNOSIM_SERVER_MODE=local node dist/index.js & SERVER_PID=$!`, `curl -sf --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:3099/api/health`, `kill $SERVER_PID`. Mit `arduino-cli`: `npm run test:integration` |
 | **K** | Dockerfile, Compose, Sandbox-Images, CI, `process-executor.ts` | mit laufendem Docker: `npm run build:sandbox && npm run test:docker`; bei Deployment-Bezug `npm run test:deployment` (lang). Ohne Docker: im PR vermerken; die CI-Jobs „Docker Sandbox Integration“ und „Production Gateway Deployment“ müssen auf dem PR grün werden (Schritt 10) |
 | **E** | vor PRs mit größerem Client-Anteil | `npm run build && npm run test:e2e`. Ohne `--reporter` aufrufen: ein Reporter auf der Kommandozeile ersetzt die konfigurierten, darunter den Race-Reporter |
-| **Q** | bei jedem Push (pre-push-Hook mit `SONAR_TOKEN`) | neue Befunde: `curl -s -u "$SONAR_TOKEN:" "http://localhost:9000/api/issues/search?componentKeys=unosim&resolved=false&inNewCodePeriod=true"`. Ohne Token: im PR „Sonar lokal nicht gelaufen“ vermerken |
+| **Q** | bei jedem Push (pre-push-Hook mit `SONAR_TOKEN`) | neue Befunde: `curl -s -u "$SONAR_TOKEN:" "http://localhost:9000/api/issues/search?componentKeys=unosim&resolved=false&inNewCodePeriod=true"`. Ohne Token: im PR „Sonar lokal nicht gelaufen“ vermerken. Ein **frischer** Scan (für `QA-60` und jede Aussage „Gate OK“): `REQUIRE_RELEASE_GATE=1 ./run-tests.sh` oder `NODE_ENV=test UNOSIM_SERVER_MODE=local npm run sonar`; vorher und nachher das Datum in `api/project_analyses/search?project=unosim` vergleichen. Ein einfaches `./run-tests.sh` liest nur das alte Gate |
+| **L** | Aufgaben gegen Flakes (`QA-52`, `QA-59`) | Lastnachweis: die betroffene Datei zehnmal hintereinander, während parallel `npm run test:unit:app` in einer Endlosschleife läuft; mit Coverage, wenn der Befund aus dem pre-push stammt. Vorlage: `scripts/stress-repeat.sh` aus `QA-52`. Das Protokoll (Anzahl Läufe, Fehlschläge, Systemlast `uptime`) gehört in den PR-Text |
 
 ### 5.5 Regeln
 
@@ -322,6 +337,16 @@ Bericht nach 5.7.
   - (b) Der Test schreibt das Fehlverhalten fest, das die Aufgabe behebt.
   - (c) Reine Typkorrektur, die die geprüfte Aussage nicht ändert.
   - (d) Der Test prüft deutsche Texte, die die Aufgabe übersetzt (QA-47).
+  - (e) Der Test ist nachweislich flaky (Protokoll nach Profil L oder ein
+    roter CI-Lauf), und die Änderung entfernt die Ursache, ohne die geprüfte
+    Aussage abzuschwächen: auf das Ereignis warten statt auf die Uhr,
+    Wachstum statt absoluter Zeit messen, Ressourcen sauber beenden. Nicht
+    erlaubt sind dabei größere Timeouts, Retries, `skip` und gelockerte
+    Erwartungen (`QA-52`, `QA-59`).
+- CI-Jobs eigener PR-Branches mit `gh run rerun <run-id> --job <job-id>`
+  wiederholen, um eine Flake nachzuweisen oder einen Fix zu belegen
+  (`QA-56`, `QA-59`). Nicht, um einen roten Check „grün zu würfeln“: Ein
+  roter Lauf wird erst analysiert, dann behoben.
 
   Alle anderen Teständerungen sind nicht erlaubt: die Aufgabe überspringen und
   im Bericht nennen.
@@ -337,7 +362,7 @@ Bericht nach 5.7.
   Knip-Baseline-Einträge, keine dependency-cruiser-Ausnahmen, keine
   Testbudgets anheben.
 - `CHANGELOG.md`, `docs/OPEN_POINTS.md` und diese Datei ändern (Ausnahme:
-  QA-55). Den Changelog-Eintrag stattdessen im PR-Text vorschlagen. Einzige
+  QA-55 und QA-60). Den Changelog-Eintrag stattdessen im PR-Text vorschlagen. Einzige
   weitere Ausnahme: Bricht `npm run check:docs` wegen eines Links in dieser
   Datei auf eine verschobene Datei, den Link durch einen Code-Span ersetzen.
 
@@ -417,24 +442,66 @@ Entscheidungen.
 
 ### 6.0 Übersicht
 
-Aufwand: S < ½ Tag · M ½–1 Tag · L 1–2 Tage. Stufe 1: klein und sofort;
-Stufe 2: nach den genannten PRs.
+Aufwand: S < ½ Tag · M ½–1 Tag · L 1–2 Tage. „Reihe“ ist die
+Abarbeitungsreihenfolge (5.2); die Runden A–C stehen in 5.1. Der Status wurde
+am 2026-12-13 abends aus GitHub übernommen.
 
-| ID | Stufe | Aufgabe | Branch | Aufwand | Profile | Abhängig | Status |
-|---|---|---|---|---|---|---|---|
-| QA-47 | 1 | Deutsche Reste in UI, Kommentaren und Testtiteln | `refactor/qa-47-english-leftovers` | S | A, C | – | #509 merged (über #513) |
-| QA-48 | 1 | E2E-Stabilität: Race-Prüfung im Reporter, Routen beenden | `test/qa-48-e2e-stability` | S | A, E | – | #508 merged (über #513) |
-| QA-49 | 2 | Ladepfad entlasten: selten genutzte UI lazy laden | `perf/qa-49-lazy-ui` | M | A, C, E | – (#499 und #502 sind gemergt) | offen |
-| QA-50 | 1 | Konfig- und Typ-Kleinkram | `chore/qa-50-config-tidy` | S | A, D | – | #510 merged (über #513) |
-| QA-51 | 2 | `act()`-Warnungen unter React 19 | `test/qa-51-act-warnings` | M | A | – (#499 ist gemergt) | offen |
-| QA-52 | 1 | Tests, die unter Last kippen | `test/qa-52-tests-under-load` | S | A | – | offen |
-| QA-53 | 1 | Basisimages pinnen | `build/qa-53-pin-base-images` | S | A, K | – | #511 merged (über #513) |
-| QA-54 | 1 | Abhängigkeitsgraphen reproduzierbar | `chore/qa-54-dependency-graphs` | S | A, D | – | #512 merged (über #513) |
-| QA-55 | – | Abschluss: Status, CHANGELOG, OPEN_POINTS | `docs/qa-55-close` | S | D | als letzte | dieser PR |
-| QA-56 | 1 | Gateway-Deployment-Job stabilisieren | `ci/qa-56-gateway-flake` | S | K | – | offen |
-| QA-57 | 1 | Lokale E2E-Stufe ohne hängenden Firefox | `test/qa-57-local-e2e` | S | E | – | dieser PR (Umsetzung) |
+| Reihe | ID | Runde | Aufgabe | Branch | Aufwand | Profile | Abhängig | Status |
+|---|---|---|---|---|---|---|---|---|
+| – | QA-47 | – | Deutsche Reste in UI, Kommentaren und Testtiteln | `refactor/qa-47-english-leftovers` | S | A, C | – | #509 merged (über #513) |
+| – | QA-48 | – | E2E-Stabilität: Race-Prüfung im Reporter, Routen beenden | `test/qa-48-e2e-stability` | S | A, E | – | #508 merged (über #513) |
+| – | QA-50 | – | Konfig- und Typ-Kleinkram | `chore/qa-50-config-tidy` | S | A, D | – | #510 merged (über #513) |
+| – | QA-53 | – | Basisimages pinnen | `build/qa-53-pin-base-images` | S | A, K | – | #511 merged (über #513) |
+| – | QA-54 | – | Abhängigkeitsgraphen reproduzierbar | `chore/qa-54-dependency-graphs` | S | A, D | – | #512 merged (über #513) |
+| – | QA-55 | – | Abschluss der zweiten Runde | `docs/qa-55-close` | S | D | – | #514 merged |
+| – | QA-57 | – | Lokale E2E-Stufe ohne hängenden Firefox | `docs/qa-55-close` | S | E | – | #514 merged; Rest in `QA-58` |
+| 1 | QA-56 | A | Gateway-Deployment-Job: Ursache finden und beheben | `ci/qa-56-gateway-flake` | M | A, K, L | – | offen |
+| 2 | QA-52 | A | Tests, die unter Last kippen | `test/qa-52-tests-under-load` | M | A, L | – | offen |
+| 3 | QA-51 | A | `act()`-Warnungen beheben und als Gate sperren | `test/qa-51-act-warnings` | M | A | – | offen |
+| 4 | QA-58 | A | Lokale E2E-Stufe: kein Neubau bei aktuellem Build | `test/qa-58-e2e-no-rebuild` | S | A, E | – | offen |
+| 5 | QA-49 | A | Ladepfad entlasten: selten genutzte UI lazy laden | `perf/qa-49-lazy-ui` | M | A, C, E | – | offen |
+| 6 | QA-59 | B | Flake-Jagd und Null-Toleranz-Gate | `test/qa-59-zero-flake` | L | A, C, E, K, L | nach QA-56, QA-52, QA-51 | offen |
+| 7 | QA-60 | C | Startklar-Nachweis und Abschluss | `docs/qa-60-ready` | S | A, D, E, Q | nach allen anderen | offen |
 
-### Stufe 1
+Nicht autonom und deshalb **nicht** im Plan: die Entscheidungen D-9 und D-10
+(Abschnitt 7) und die Aufgaben für Menschen H-2–H-5 (Abschnitt 8). Eine
+Session überspringt sie und nennt sie im Bericht als offen.
+
+### 6.F Ziel des Abschlussplans
+
+Nach Runde C gilt (Abnahme in `QA-60`):
+
+1. **Nichts ist flaky.** Jede bekannte Flake ist an der Ursache behoben, nicht
+   durch Retries, größere Timeouts oder `skip` verdeckt. Playwright bricht in
+   der CI bei jedem als „flaky“ markierten Test ab (`failOnFlakyTests`); ein
+   Retry bleibt nur, damit der Bericht Flakes von Fehlern unterscheidet.
+2. **Die Kontrollen schlagen an, statt zu schweigen.** `act()`-Warnungen lassen
+   einen Client-Test scheitern; ein Gateway-Ausfall nennt die Logs des
+   Gateways; Kostentests messen Wachstum statt Wanduhrzeit.
+3. **Alle Gates grün und frisch belegt:** `./run-tests.sh` mit
+   `REQUIRE_RELEASE_GATE=1` vollständig grün (frischer Sonar-Scan, 0 neue
+   Befunde), drei aufeinanderfolgende CI-Läufe auf `main` ohne Neustart eines
+   Jobs, der wöchentliche Lasttest-Workflow einmal manuell grün.
+4. **Startklar:** keine offenen QA-PRs, keine verwaisten Branches der Runde,
+   `OPEN_POINTS.md` und `CHANGELOG.md` aktuell, der Arbeitsbaum sauber auf
+   `main`.
+
+**Belegte Flakes am 2026-12-13** (aus `gh run list` und den Job-Logs, Grundlage
+für `QA-56` und `QA-59`):
+
+| Ort | Fehlerbild | Häufigkeit | Stand |
+|---|---|---|---|
+| Job „Production Gateway Deployment“, Schritt Installer-Topologie | `Timed out waiting for installer gateway readiness: connect ECONNREFUSED 127.0.0.1:8443` nach 180 s; das Backend antwortet, Logs des Nginx-Containers fehlen | 6 von rund 45 CI-Läufen seit 11.12. (Läufe 48786702981, 48776321092, 49121816014, 49129858184, 49132972643, 49137554861, jeweils Versuch 1) | `QA-56` |
+| `tests/integration/serial-flooding.test.ts` (T-FLOOD-01), Job „Docker Sandbox Integration“ | `Counter 0 expected at position 0, got 1 (113 of 114 received)`: die erste Zeile fehlt | 1× auf `main` (Lauf 48760418364, 11.12.) | `QA-59` |
+| `tests/server/services/compile-build-path-cleanup.test.ts` | scheitert im pre-push unter paralleler Last | mehrfach lokal (11./12.12.) | `QA-52` |
+| `tests/shared/parser-cost.test.ts` | Wanduhr-Grenze 1 s unter Coverage und Last | 1× lokal (13.12.) | `QA-52` |
+| Client-Tests | 582 `act()`-Warnungen in rund 15 Dateien (gemessen am 13.12. abends auf `7dacfcc8a`) | jeder Lauf | `QA-51` |
+| `e2e/tutor-mocked-lifecycle.spec.ts` LC-04 und drei weitere Tutor-Specs | Route-Callback nach Testende | behoben in #508 | in `QA-59` nachweisen |
+| `e2e/scalability-many-clients.spec.ts` (33/40 getrennt), `tests/integration/library-catalog-packages.test.ts` (30-s-Timeout) | – | behoben (WebSocket-Limits im E2E-Profil, #480) | in `QA-59` nachweisen |
+
+### Aufgaben
+
+Die Reihenfolge steht in 6.0; erledigte Aufgaben bleiben als Beleg stehen.
 
 #### QA-47 · Deutsche Reste in UI, Kommentaren und Testtiteln
 
@@ -516,19 +583,40 @@ Je Punkt ein Commit.
 - **Befund (R):**
   - `tests/server/services/compile-build-path-cleanup.test.ts` scheiterte im
     pre-push mehrfach (2026-12-11/12), wenn parallel andere Testläufe liefen;
-    allein ist er grün.
+    allein ist er grün. Das Aufräumen selbst ist abgewartet
+    (`server/services/arduino-compiler.ts`, `finally` mit
+    `await robustCleanupDir(buildPath)`); Kandidaten für die Ursache sind
+    deshalb `robustCleanupDir` in `server/services/compiler/temp-fs.ts`
+    (Wiederholungen, verschluckte Fehler), der Compile-Slot des Gatekeepers
+    (30 s, `acquireCompileSlot`) und der Test-Timeout von Vitest.
   - Am 2026-12-13 scheiterte die Coverage-Stufe des pre-push-Hooks einmal ohne
-    Sonar-Befund und lief beim zweiten Versuch durch. Die langsamste Datei war
-    `tests/shared/parser-cost.test.ts`; sie misst je Eingabe die Wanduhrzeit
-    gegen 1 s (`TIME_LIMIT_MS`), was unter Coverage-Instrumentierung und Last
-    knapp werden kann.
-- **Schritte:** Beide Fälle unter Last reproduzieren (z. B. vier Läufe
-  parallel, mit Coverage). Feste Wartezeiten durch Warten auf das Ereignis
-  ersetzen; den Kostentest so fassen, dass er Wachstum prüft statt einer
-  absoluten Zeit (z. B. Verhältnis doppelte zu einfacher Eingabe). Keine
-  Budgets anheben (5.5).
-- **Tests:** Beide Dateien bestehen zehnmal hintereinander unter paralleler
-  Last.
+    Sonar-Befund. Die langsamste Datei war `tests/shared/parser-cost.test.ts`;
+    sie misst je Eingabe die Wanduhrzeit gegen 1 s (`TIME_LIMIT_MS`).
+- **Schritte:**
+  1. **Werkzeug zuerst:** `scripts/stress-repeat.sh <anzahl> <vitest-args…>`:
+     startet `npm run test:unit:app` als Dauerlast im Hintergrund (Schleife),
+     führt die angegebene Datei `<anzahl>`-mal aus, zählt Fehlschläge, gibt
+     `uptime` aus, beendet die Last sicher (`trap … EXIT`) und endet mit
+     Status ≠ 0 bei einem Fehlschlag. Kein npm-Skript nötig; in
+     [TESTING_STANDARDS.md](TESTING_STANDARDS.md) kurz nennen.
+  2. Beide Befunde damit reproduzieren (mit `--coverage` wie im pre-push).
+     Die Fehlermeldung des Cleanup-Tests im PR zitieren; erst dann ändern.
+  3. **Cleanup-Test:** Ursache beheben. Liegt sie im Produktionscode (z. B.
+     ein Aufräumen, das unter Last still abbricht), dort beheben und mit einem
+     Unit-Test belegen. Liegt sie im Test (Timeout, Reihenfolge), auf das
+     Ereignis warten (`vi.waitFor` auf den leeren Ordner ist nur zulässig,
+     wenn das Aufräumen bewusst nach der Antwort läuft).
+  4. **Kostentest:** Eine Hilfe `tests/helpers/linear-cost.ts` mit
+     `expectLinearGrowth(run, makeInput)`: misst je Größe `n` und `2n` das
+     Minimum aus drei Läufen und verlangt ein Verhältnis ≤ 3 (linear ≈ 2,
+     quadratisch ≈ 4). `parser-cost.test.ts` nutzt sie: Die 1-s-Schwelle
+     bleibt als **Vorfilter** (keine Budgets anheben); nur Eingaben über der
+     Schwelle werden mit `expectLinearGrowth` nachgemessen, und erst ein
+     Verhältnis > 3 lässt den Test scheitern. Ein Unit-Test der Hilfe zeigt,
+     dass eine quadratische Funktion scheitert und eine lineare besteht.
+- **Tests:** Beide Dateien bestehen mit `scripts/stress-repeat.sh 10 …` ohne
+  Fehlschlag (Profil L, Protokoll im PR). Die quadratische Kontrolle der Hilfe
+  scheitert wie erwartet.
 - **Changelog:** Internal.
 
 #### QA-53 · Basisimages pinnen
@@ -562,25 +650,65 @@ Je Punkt ein Commit.
 - **Tests:** Das Skript bricht ohne Graphviz mit einer klaren Meldung ab.
 - **Changelog:** Internal.
 
-#### QA-56 · Gateway-Deployment-Job stabilisieren
+#### QA-56 · Gateway-Deployment-Job: Ursache finden und beheben
 
-- **Befund ✓:** Der Job „Production Gateway Deployment“ (Installer-Topologie:
-  Host-Gateway, Produktions-Compose) bricht mit `Timed out waiting for
-  installer gateway readiness: Error: connect ECONNREFUSED 127.0.0.1:8443` ab.
-  Beobachtet an #481, #500, #503, #507 und #513, an dreien davon ohne
-  Änderung an Docker oder Server; der Neustart war jedes Mal grün. Die
-  Anwendung selbst antwortet in den Logs mit 200 (`/api/readiness`); es fehlt
-  das Gateway auf 8443. Jeder Ausfall kostet einen manuellen Neustart und
-  verleitet dazu, rote Checks als Rauschen zu lesen.
+- **Befund ✓:** Der Schritt „Ubuntu/VBox installer topology“ des Jobs
+  „Production Gateway Deployment“ (`.github/workflows/ci.yml`, ab Z. 363)
+  bricht mit `Timed out waiting for installer gateway readiness: Error: connect
+  ECONNREFUSED 127.0.0.1:8443` ab; Liste der Läufe in 6.F. Der Neustart war
+  jedes Mal grün. Was das Log zeigt und was fehlt (Lauf 48786702981):
+  - `compose up -d` kehrt nach wenigen Sekunden zurück, das Backend startet
+    sofort (Worker und Runner um 12:57:27) und antwortet; danach wartet
+    `waitFor` 180 s (`scripts/deployment/installer-deployment.ts:400`) und
+    sieht auf 8443 nie einen lauschenden Prozess.
+  - Auf 8443 lauscht der Container `installer-gateway`
+    (`tests/deployment/docker-compose.installer.yml`: `nginx:1.27-alpine`,
+    `network_mode: host`, `depends_on … service_healthy`). Die Site rendert
+    `scripts/ubuntu-vbox-render.sh nginx-site` (Z. 83–86: `listen` auf
+    `127.0.0.1` und `127.0.0.2`, je 443 und 8443).
+  - **Die Logs des Nginx-Containers fehlen:** `printBackendLogTail` gibt nur
+    das Backend aus, und `teardown` entfernt alle Container, bevor der
+    CI-Schritt „Diagnostics and leftover cleanup“ läuft. Ob Nginx nie
+    startete, sofort beendet wurde (Konfiguration, Bind, Mount) oder hing, ist
+    deshalb nicht belegt.
+  - Das Image `nginx:1.27-alpine` ist in beiden Test-Compose-Dateien nur per
+    Tag referenziert (`QA-53` hat die Dockerfiles gepinnt, nicht diese).
 - **Schritte:**
-  1. Im Log von `scripts/deployment/installer-deployment.ts` und
-     `deployment-support.ts` prüfen, wann das Gateway startet und wie lange
-     `waitFor` wartet; Ursache der Verzögerung finden (Start des Gateways
-     nach dem Backend, Port-Bindung, langsamer Runner).
-  2. Die Wartezeit nicht blind verlängern: auf das Ereignis warten (Gateway
-     lauscht) und bei Ablauf die Gateway-Logs in die Fehlermeldung nehmen.
-- **Tests:** zehn aufeinanderfolgende Läufe des Workflows (`workflow_dispatch`
-  oder Wiederholung) ohne Ausfall.
+  1. **Diagnose einbauen (eigener Commit):** Im `catch` von `main()` vor dem
+     Teardown zusätzlich `docker compose … ps -a`, `docker compose … logs
+     --no-color installer-gateway` und `ss -ltnp` (gefiltert auf 443, 8443,
+     3000) ausgeben; dieselbe Diagnose in `scripts/deployment/gateway-deployment.ts`
+     für dessen Gateway. Gemeinsame Hilfe in `deployment-support.ts`.
+  2. **Schnell scheitern statt 180 s warten:** Vor dem HTTPS-Probe den Zustand
+     des Gateway-Containers prüfen (`docker inspect -f '{{.State.Status}}'`);
+     ist er `exited` oder `dead`, sofort mit Exit-Code und Logs scheitern. Das
+     Warten auf `/api/readiness` bleibt, aber nur solange der Container läuft.
+  3. **Reproduzieren:** Branch pushen, PR öffnen, dann den Job einzeln
+     wiederholen, bis ein Ausfall mit Diagnose vorliegt, höchstens 15-mal:
+     `gh run view <run-id> --json jobs --jq '.jobs[]|select(.name=="Production Gateway Deployment")|.databaseId'`,
+     `gh run rerun <run-id> --job <job-id>`, `gh run watch <run-id> --exit-status`.
+  4. **Ursache beheben**, je nach Diagnose. Mögliche Befunde und der
+     passende Fix:
+     - Nginx beendet sich (Konfigurations- oder Bind-Fehler): Konfiguration
+       bzw. Startreihenfolge korrigieren; der Fix muss im Installer selbst
+       (`scripts/ubuntu-vbox-render.sh`, `scripts/install-ubuntu-vbox.sh`)
+       landen, wenn er dort genauso auftreten kann.
+     - Nginx wird nie gestartet (Compose kehrt vor `service_healthy` zurück):
+       `compose up -d --wait` verwenden oder auf den Zustand warten.
+     - Image-Pull aus Docker Hub hängt oder scheitert (Rate-Limit): das Image
+       per Digest pinnen und im Workflow vor dem Schritt mit begrenzter
+       Wiederholung vorladen (`docker pull`, drei Versuche). Nur in diesem
+       Fall ist eine Wiederholung zulässig, weil die Ursache außerhalb des
+       Projekts liegt.
+     - Kein Ausfall in 15 Wiederholungen: Diagnose und Schnell-Scheitern
+       trotzdem als PR einreichen, die Ursache im PR als „nicht reproduziert“
+       führen; `QA-59` beobachtet den Job weiter.
+  5. Beide `nginx:1.27-alpine` per Digest pinnen (wie `QA-53`,
+     Aktualisierung steht im [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)).
+- **Tests:** Profil K. Nach dem Fix zehn aufeinanderfolgende Wiederholungen
+  des Jobs ohne Ausfall (Run-IDs im PR). Lokal mit Docker zusätzlich ein
+  Gegenbeweis: eine absichtlich kaputte Site-Konfiguration lässt den Lauf in
+  unter 30 s mit den Nginx-Logs scheitern (nicht committen).
 - **Changelog:** Internal.
 
 #### QA-57 · Lokale E2E-Stufe ohne hängenden Firefox
@@ -599,49 +727,69 @@ Je Punkt ein Commit.
      auf.
   2. Die beiden Smoke-Projekte haben `launchOptions.timeout` von 60 s: Ein
      Browser, der nicht startet, scheitert nach einer Minute je Versuch.
-- **Offen:** Rebuild bei jedem Lauf (`provision:libraries` und Build im
-  `webServer`-Befehl, etwa eine halbe Minute) überspringen, wenn `dist/`
-  aktuell ist; Firefox-Build 1509 gegen eine neuere Version testen
-  (`firefox-1543` liegt im Cache) oder den Fehler bei Playwright melden.
+- **Offen:** in `QA-58`.
 - **Tests:** `npx playwright test --list --project=browser --project=server-runs`
   zeigt 133 Tests (alle Projekte: 139).
 - **Changelog:** Internal.
 
-### Stufe 2
-
 #### QA-49 · Ladepfad entlasten: selten genutzte UI lazy laden
 
-- **Befund ✓:** Der initiale Ladepfad hat 697.684 von 715.000 Byte. React 19
-  (#499) hebt ihn auf 789.030 (Grenze dort 813.000), react-resizable-panels 4
-  (#502) um weitere 30.553 Byte. Im Index-Chunk liegen nach einer
-  Source-Map-Analyse mit React 19 unter anderem der experimentelle
-  Arbeitsbereich (`experimental-workspace.tsx`, 9,0 kB; nur mit Einstellung
-  und auf dem Desktop) und das Beispielmenü (`examples-menu.tsx`, 10,6 kB) mit
-  `client/src/lib/external-examples.ts` (5,5 kB).
+- **Befund ✓:** Mit React 19 (#499) und react-resizable-panels 4 (#502) misst
+  der initiale Ladepfad 823.298 Byte; die Ratsche in
+  `scripts/check-bundle-budget.mjs` liegt bei 848.000 (Stand 2026-12-13). Im
+  Index-Chunk liegen nach einer Source-Map-Analyse unter anderem der
+  experimentelle Arbeitsbereich (`experimental-workspace.tsx`, 9,0 kB; nur mit
+  Einstellung und auf dem Desktop) und das Beispielmenü (`examples-menu.tsx`,
+  10,6 kB) mit `client/src/lib/external-examples.ts` (5,5 kB).
 - **Schritte:**
-  1. Nach dem Merge von #499 (und #502, falls D-8 so entscheidet) messen.
+  1. Ausgangswert messen: `npm run build`, den Wert des Budget-Skripts im PR
+     nennen. Für die Zuordnung zu Modulen in den Scratchpad mit
+     `--sourcemap` bauen und `scripts/check-bundle-budget.mjs <dir>` aufrufen.
   2. `React.lazy` und `Suspense` für den Arbeitsbereich und den Inhalt des
-     Beispielmenüs; der Auslöser bleibt im Header.
-  3. Je weiteren Kandidaten prüfen, ob das erste Bild ihn braucht.
-  4. Die Ratsche in `scripts/check-bundle-budget.mjs` auf den Messwert plus
-     3 % senken.
+     Beispielmenüs; der Auslöser bleibt im Header. Der Fallback hat feste
+     Maße (kein Layout-Sprung) und eine `data-testid`, die E2E-Specs warten
+     auf den Inhalt, nicht auf eine Zeit.
+  3. Je weiteren Kandidaten (größte Module des Index-Chunks) prüfen, ob das
+     erste Bild ihn braucht; nur eindeutige Fälle verschieben.
+  4. Die Ratsche auf den neuen Messwert plus 3 % senken.
 - **Tests:** Profile C und E, besonders `e2e/examples-availability.spec.ts`
-  und die Layout-Specs.
+  und die Layout-Specs, jeweils mit `--repeat-each=5` ohne Flake (ein
+  Lazy-Chunk darf keine neue Wartebedingung erzeugen). Ein Unit-Test zeigt den
+  Fallback, bis der Chunk geladen ist.
 - **Changelog:** Changed – the page loads less code before it shows up.
 
-#### QA-51 · `act()`-Warnungen unter React 19
+#### QA-51 · `act()`-Warnungen beheben und als Gate sperren
 
-- **Befund ✓:** Mit React 19 (#499) schreiben die Client-Tests 582 Warnungen
-  „An update to … inside a test was not wrapped in act(…)“ in 12 Dateien
-  (React 18: 1), am häufigsten `tests/client/tutor-learning-support.test.tsx`,
-  `tests/client/tutor.test.tsx`, `tests/client/examples-menu.availability.test.tsx`
-  und `tests/client/tutor-diagnostic-outcomes.test.tsx`. Die Tests sind grün;
-  Aktualisierungen außerhalb von `act` machen sie aber
-  reihenfolgeabhängig.
-- **Schritte:** Asynchrone Aktualisierungen mit `await act(async () => …)`
-  oder `waitFor` abwarten. Die Ursache im Test beheben; im Produktionscode nur,
-  wenn sich dort ein Fehler zeigt (z. B. ein Update nach dem Unmount).
-- **Tests:** `npm run test:unit` ohne `act()`-Warnung.
+- **Befund ✓:** Am 2026-12-13 abends auf `7dacfcc8a` schreibt
+  `npx vitest run --project=unit-client` 582 Warnungen „An update to … inside
+  a test was not wrapped in act(…)“ (alle 1.813 Tests grün). Häufigste Dateien
+  (Zählung grob, aus dem Log): `tests/client/tutor-learning-support.test.tsx`
+  (39 Blöcke), `tutor.test.tsx` (29), `examples-menu.availability.test.tsx`
+  (13), `tutor-diagnostic-outcomes.test.tsx` (12),
+  `monaco-error-suppressor.test.ts` (9), dazu
+  `hooks/use-simulation-controller-edit-while-starting.test.tsx`,
+  `hooks/use-backend-health.test.tsx`,
+  `hooks/use-arduino-simulator-page.test.tsx`, `external-examples.test.tsx`
+  und sechs Dateien mit je einer Warnung. Aktualisierungen außerhalb von
+  `act` machen die Tests reihenfolgeabhängig.
+- **Schritte:**
+  1. Zählskript im Scratchpad: Log von `npx vitest run --project=unit-client`
+     nach `not wrapped in act` durchsuchen und je Datei zählen (mit
+     `--reporter=verbose`, damit die Zuordnung eindeutig ist).
+  2. Je Datei ein Commit: asynchrone Aktualisierungen mit `await act(async
+     () => …)`, `findBy…` oder `waitFor` auf das sichtbare Ergebnis abwarten;
+     ausstehende Promises und Timer am Testende abschließen (Fake-Timer:
+     `await act(() => vi.runOnlyPendingTimersAsync())`). Im Produktionscode
+     nur ändern, wenn sich dort ein Fehler zeigt (z. B. ein `setState` nach
+     dem Unmount); dann mit eigenem Test.
+  3. **Gate:** In `tests/setup.ts` (nur Projekt `unit-client`) `console.error`
+     beobachten und einen Test scheitern lassen, wenn er eine Meldung mit
+     „not wrapped in act“ schreibt (in `afterEach` prüfen, die Meldung im
+     Fehlertext zitieren). Andere `console.error` bleiben unberührt. Das Gate
+     kommt als letzter Commit, wenn die Zählung 0 ist.
+- **Tests:** `npm run test:unit` ohne `act()`-Warnung; ein Test des Gates
+  zeigt, dass eine absichtlich ungewickelte Aktualisierung scheitert. Die
+  Client-Tests zusätzlich dreimal mit `--sequence.shuffle` grün.
 - **Changelog:** Internal.
 
 #### QA-55 · Abschluss: Status, CHANGELOG, OPEN_POINTS
@@ -653,6 +801,104 @@ Je Punkt ein Commit.
      unter `## Unreleased` eintragen, im Stil der vorhandenen Einträge.
   3. [OPEN_POINTS.md](OPEN_POINTS.md): die Zeile `QA-2026-12b` kürzen oder
      entfernen.
+- **Changelog:** keiner.
+
+#### QA-58 · Lokale E2E-Stufe: kein Neubau bei aktuellem Build
+
+- **Befund ✓:** Rest von `QA-57`. Der `webServer`-Befehl in
+  `playwright.config.ts` führt bei jedem Lauf `provision:libraries` und den
+  Build aus (etwa eine halbe Minute), auch wenn `dist/` aktuell ist. Firefox
+  1509 startet unter macOS 27 nicht; lokal ist der Smoke seit #514 nur auf
+  Anforderung (`E2E_CROSS_BROWSER=1`), die CI (Ubuntu) ist nicht betroffen.
+- **Schritte:**
+  1. Den Neubau überspringen, wenn `dist/` jünger ist als alle Quellen, die
+     er abbildet (Client, Server, `shared`, `packages/avr-emulator/src`,
+     Build-Konfiguration), oder `E2E_SKIP_BUILD=1` gesetzt ist. In der CI
+     nie überspringen (`CI` gesetzt). Prüfung als kleines Node-Skript unter
+     `scripts/` mit Unit-Test (aktuell, veraltet, `dist/` fehlt).
+  2. Firefox: `npx playwright --version` und den Cache prüfen. Gibt es eine
+     neuere **Minor**-Version von `@playwright/test` mit einem neueren
+     Firefox, diese im selben PR testen (Lockfile-Änderung erlaubt, kein
+     Major). Startet Firefox damit lokal, den Hinweis in `run-tests.sh` und
+     CONTRIBUTING anpassen; sonst bleibt es bei `E2E_CROSS_BROWSER=1` und der
+     Hinweis bleibt.
+- **Tests:** Profil E; zwei Läufe hintereinander, der zweite ohne Neubau
+  (Zeit im PR). `npx playwright test --list` zeigt unverändert 133 Tests
+  (Projekte `browser`, `server-runs`).
+- **Changelog:** Internal.
+
+#### QA-59 · Flake-Jagd und Null-Toleranz-Gate
+
+Abhängig: nach `QA-56`, `QA-52` und `QA-51`.
+
+- **Ziel:** 6.F, Punkte 1 und 2. Danach gibt es keinen bekannten flackernden
+  Test mehr, und ein neuer fällt sofort auf.
+- **Schritte:**
+  1. **Unit unter Last:** `npm run test:unit` und `npm run test:coverage` je
+     fünfmal unter Dauerlast (`scripts/stress-repeat.sh` sinngemäß für die
+     ganze Suite). Jeder Fehlschlag wird eine Zeile in der PR-Tabelle (Datei,
+     Test, Meldung) und an der Ursache behoben (Fall (e) in 5.5).
+  2. **Wanduhr-Tests:** Alle Tests, die `performance.now()` oder `Date.now()`
+     gegen eine Grenze prüfen
+     (`git grep -lE "performance\.now\(\)|Date\.now\(\)" tests | xargs grep -lE "toBeLessThan"`,
+     am 13.12. rund 20 Dateien, u. a. `strip-comments-linear`,
+     `sketch-facts-linear`, `aspect-detector`, `unified-gatekeeper-performance`,
+     `sandbox-performance`): je Datei entscheiden: Linearität mit
+     `expectLinearGrowth` aus `QA-52`; reine Durchsatz- oder Lastmessungen
+     gehören in das Projekt `load` (wöchentlicher Workflow), nicht in die
+     Unit-Suite. Keine Grenze anheben.
+  3. **E2E:** `npx playwright test --project=browser --repeat-each=3
+     --retries=0` lokal (Profil E-Hinweise beachten: Port 3000 frei, Client
+     vorgebaut). Jeder Fehlschlag wird an der Ursache behoben. Danach in
+     `playwright.config.ts` `failOnFlakyTests: !!process.env.CI` setzen;
+     `retries: 1` bleibt, damit der Bericht „flaky“ statt „failed“ zeigt. Den
+     deutschen Kommentar an `retries` dabei englisch fassen.
+  4. **Docker-Flake T-FLOOD-01** (`tests/integration/serial-flooding.test.ts`,
+     6.F): Die erste Zeile fehlte. Prüfen, ob der Test die Ausgabe erst
+     abonniert, nachdem der Prozess schon schreibt (dann zuerst abonnieren,
+     dann starten), oder ob die Sandbox die erste Zeile wirklich verliert
+     (dann ist es ein Produktfehler: beheben, mit Test). Mit Docker:
+     `npm run test:docker` dreimal und die Datei zehnmal (Profil L); ohne
+     Docker den CI-Job „Docker Sandbox Integration“ fünfmal wiederholen.
+  5. **CI-Nachweis:** Auf dem PR die Jobs „Playwright E2E“, „Docker Sandbox
+     Integration“, „Arduino Toolchain Integration“ und „Production Gateway
+     Deployment“ je fünfmal wiederholen, alle grün (Run-IDs im PR). Dabei
+     sind die früheren Flakes (Scalability 33/40, Toolchain-Timeout, LC-04)
+     mit abgedeckt.
+- **Tests:** wie in den Schritten; der PR enthält die Tabelle „gefunden –
+  Ursache – Fix“ und die Protokolle. Findet die Jagd mehr als fünf
+  unabhängige Ursachen, je weitere Ursache einen eigenen PR
+  `test/qa-59-<kurzname>` öffnen; das Gate (Schritt 3) kommt als letzter PR.
+- **Changelog:** Internal – CI fails on flaky end-to-end tests.
+
+#### QA-60 · Startklar-Nachweis und Abschluss
+
+Abhängig: nach allen anderen Aufgaben dieser Tabelle. Diese Aufgabe darf
+`CHANGELOG.md`, `docs/OPEN_POINTS.md` und diese Datei ändern (5.5).
+
+- **Schritte:**
+  1. **Nachweis auf frischem `main`** (vor den Doku-Änderungen):
+     `REQUIRE_RELEASE_GATE=1 ./run-tests.sh` vollständig grün, Sonar frisch
+     (Datum vorher und nachher, 5.4 Q), 0 neue Befunde, Coverage nicht unter
+     86,8 %; `npm audit --omit=dev` 0; `npm run test:e2e` ohne Flake.
+  2. **CI:** die letzten drei Läufe von „CI (Quality Gate & Coverage)“ auf
+     `main` grün mit `attempt` 1
+     (`gh run list --workflow "CI (Quality Gate & Coverage)" --branch main --limit 3 --json conclusion,attempt`);
+     den Lasttest-Workflow einmal manuell starten
+     (`gh workflow run load-tests.yml`) und grün abwarten.
+  3. **Aufräumen:** keine offenen PRs mit `QA-` im Titel; gemergte Branches
+     dieser Runde löschen (`gh api -X DELETE repos/MoDevIO/UnoSim/git/refs/heads/<branch>`,
+     nur gemergte, nie `main` oder `gh-pages`); `git fetch --prune`; lokal
+     nur `main`.
+  4. **Doku:** Status in Tabelle 6.0; Kennzahlen in Abschnitt 2 um eine
+     Spalte „nach Runde C“ ergänzen (die Werte aus Schritt 1); die
+     Changelog-Vorschläge der gemergten PRs unter `## Unreleased` in
+     `CHANGELOG.md`; in [OPEN_POINTS.md](OPEN_POINTS.md) die Zeile
+     `QA-2026-12b` auf die offenen Entscheidungen D-9, D-10 und die Aufgaben
+     für Menschen kürzen und den Bundle-Wert aktualisieren.
+- **Tests:** Profil D.
+- **Abschlussbericht** nach 5.7, dazu ein Satz je Punkt aus 6.F: erfüllt
+  (mit Beleg) oder nicht erfüllt (mit Grund).
 - **Changelog:** keiner.
 
 ---
