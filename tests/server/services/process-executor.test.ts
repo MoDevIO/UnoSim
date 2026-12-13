@@ -124,3 +124,79 @@ describe("ProcessExecutor compile container isolation (plan P2.4)", () => {
     expect(spawnMock).not.toHaveBeenCalled();
   });
 });
+
+describe("ProcessExecutor command allowlist (QA-40)", () => {
+  beforeEach(() => {
+    spawnMock.mockReset();
+    spawnMock.mockImplementation(() => {
+      const child = new EventEmitter() as ChildProcess;
+      Object.assign(child, { stdout: new EventEmitter(), stderr: new EventEmitter(), pid: 1 });
+      queueMicrotask(() => child.emit("close", 0));
+      return child;
+    });
+  });
+
+  const compileRun = (overrides: Partial<Parameters<typeof DockerCommandBuilder.buildCompileSandboxCommand>[0]> = {}) =>
+    DockerCommandBuilder.buildCompileSandboxCommand({
+      sketch: { dir: "/tmp/unosim-x/0f1e", target: "/sketch/0f1e" },
+      memoryMB: 512,
+      cpuLimit: "1.5",
+      pidsLimit: 128,
+      tmpfsMB: 256,
+      imageName: config.compilation.sandbox.image,
+      containerName: "unosim-compile-1b2c",
+      labels: ["unosim.owner=host-1:42", "unosim.capacity-test-run-id=run_1"],
+      command: ["unosim-compile", "60", "compile", "--fqbn", "arduino:avr:uno", "/sketch/0f1e"],
+      ...overrides,
+    });
+
+  it.each<[string, string[]]>([
+    ["the version check", ["--version"]],
+    ["the daemon check", ["info"]],
+    ["the image check", ["image", "inspect", "localhost:5000/unosim/compile-sandbox:1.0"]],
+    ["pausing a run", ["pause", "unosim-sandbox-3f2a"]],
+    ["resuming a run", ["unpause", "unosim-sandbox-3f2a"]],
+    ["removing a container", ["rm", "-f", "0123456789ab"]],
+    ["listing the containers of a host:pid owner", ["ps", "-aq", "--filter", "label=unosim.owner=host-1:42"]],
+    ["listing the containers of an instance owner", ["ps", "-aq", "--filter", "label=unosim.owner=instance.pilot-1"]],
+    ["checking that a container is gone", ["container", "ls", "--all", "--filter", "name=unosim-sandbox-3f2a", "--quiet"]],
+    ["the compile container", compileRun()],
+    ["a toolchain query in a compile container (no mount)", compileRun({ sketch: undefined, command: ["arduino-cli", "version", "--json"] })],
+  ])("starts %s", async (_name, args) => {
+    await new ProcessExecutor().execute("docker", args, { timeout: 0 });
+
+    expect(spawnMock).toHaveBeenCalledOnce();
+  });
+
+  it.each<[string, string[], RegExp]>([
+    ["a subcommand the backend never runs", ["exec", "unosim-sandbox-3f2a", "sh"], /call not allowed: exec/],
+    ["docker inspect", ["inspect", "unosim-sandbox-3f2a"], /call not allowed: inspect/],
+    ["no subcommand", [], /call not allowed/],
+    ["an unlisted flag", ["rm", "-f", "--volumes", "c1"], /flag not allowed: --volumes/],
+    ["a filter on another label", ["ps", "-aq", "--filter", "label=com.example=1"], /value not allowed/],
+    ["a flag without its value", ["ps", "-aq", "--filter"], /value not allowed: \(none\)/],
+    ["a missing argument", ["pause"], /argument missing/],
+    ["a second argument", ["pause", "a", "b"], /argument not allowed: b/],
+    ["an environment variable of the backend", [...compileRun().slice(0, 1), "--env", "SONAR_TOKEN=x", ...compileRun().slice(1)], /--env: value not allowed/],
+    ["an executable tmpfs", compileRun().map((arg) => arg.replace("noexec", "exec")), /--tmpfs: value not allowed/],
+    ["a memory limit in another unit", compileRun().map((arg) => (arg === "512m" ? "1g" : arg)), /--memory: value not allowed/],
+  ])("refuses %s without starting a process", async (_name, args, message) => {
+    await expect(new ProcessExecutor().execute("docker", args, { timeout: 0 })).rejects.toThrow(message);
+
+    expect(spawnMock).not.toHaveBeenCalled();
+  });
+
+  it("allows echo only as the start probe", async () => {
+    await new ProcessExecutor().execute("echo", [], { timeout: 0 });
+    await new ProcessExecutor().execute("echo", ["test"], { timeout: 0 });
+    await expect(new ProcessExecutor().execute("echo", ["anything"], { timeout: 0 })).rejects.toThrow(/echo is allowed only/);
+
+    expect(spawnMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("passes arguments with characters a shell would interpret, since no shell runs", async () => {
+    await new ProcessExecutor().execute("arduino-cli", ["compile", "--fqbn", "arduino:avr:uno", "/home/a/Projects (old)/sketch"], { timeout: 0 });
+
+    expect(spawnMock).toHaveBeenCalledOnce();
+  });
+});

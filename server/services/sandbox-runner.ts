@@ -522,7 +522,7 @@ export class SandboxRunner {
 
     const fsState = {
       currentSketchDir: s.currentSketchDir, isCompiling: s.isCompiling,
-      pendingCleanup: s.pendingCleanup, cleanupRetries: new Map<string, number>(),
+      pendingCleanup: s.pendingCleanup,
       currentRegistryFile: s.currentRegistryFile,
     };
     const deferredCompileDir = this.filesystemHelper.isCompilationInProgress(fsState)
@@ -536,12 +536,8 @@ export class SandboxRunner {
 
     for (const dir of this.fileBuilder.getCreatedSketchDirs()) {
       if (dir === deferredCompileDir) continue;
-      if (!existsSync(dir)) { this.fileBuilder.clearCreatedSketchDir(dir); continue; }
-      if (this.filesystemHelper.attemptCleanupDir(dir)) {
-        this.fileBuilder.clearCreatedSketchDir(dir);
-      } else {
-        this.filesystemHelper.scheduleCleanupRetry(fsState, dir);
-      }
+      if (existsSync(dir)) this.filesystemHelper.releaseDir(dir);
+      this.fileBuilder.clearCreatedSketchDir(dir);
     }
 
     s.outputBuffer = ""; s.outputBufferIndex = 0; s.isSendingOutput = false;

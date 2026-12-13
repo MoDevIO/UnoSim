@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { SandboxRunner } from "../../../server/services/sandbox-runner";
-import { ProcessExecutor } from "../../../server/services/process-executor";
+import { dockerInspect } from "../../utils/docker-inspect";
 import { outputRecorder } from "../../utils/serial-test-helper";
 import { sleep, waitFor, within } from "../../utils/wait";
 
@@ -15,7 +15,7 @@ const ignorePinMessages = (err: string) => {
 async function containerPaused(runner: SandboxRunner): Promise<boolean | undefined> {
   const name = (runner as any).executionState?.currentContainerName as string | undefined;
   if (!name) return undefined;
-  const inspect = await new ProcessExecutor().execute("docker", ["inspect", name], { timeout: 5_000, stdio: "pipe" });
+  const inspect = await dockerInspect(name);
   return inspect.code === 0 ? JSON.parse(inspect.stdout ?? "[]")[0]?.State?.Paused === true : undefined;
 }
 
