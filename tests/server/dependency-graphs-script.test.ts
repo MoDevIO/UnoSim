@@ -8,13 +8,12 @@ const script = join(process.cwd(), "scripts/dependency-graphs.mjs");
 
 describe("dependency graph script", () => {
   it("stops with a clear message when Graphviz is missing", () => {
-    // A PATH without `dot`; dependency-cruiser does not need the PATH.
     const emptyBin = mkdtempSync(join(tmpdir(), "unosim-no-dot-"));
     try {
       const result = spawnSync(process.execPath, [script], {
         cwd: process.cwd(),
         encoding: "utf8",
-        env: { ...process.env, PATH: emptyBin },
+        env: { ...process.env, GRAPHVIZ_DOT: join(emptyBin, "dot") },
       });
 
       expect(result.status).toBe(1);

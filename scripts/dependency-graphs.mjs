@@ -2,9 +2,10 @@
 //   modules.svg       every module that client/src reaches, in madge's look (dark, cycles in red)
 //   architecture.svg  the four roots of the reachability gate, grouped by folder
 //   folders.svg       the folder level of the same roots
-// Usage: npm run graphs. Needs Graphviz (`dot`) on the PATH; dependency-cruiser is a dev dependency.
+// Usage: npm run graphs. Needs Graphviz: `dot` in a usual system folder, or its path in GRAPHVIZ_DOT.
+// dependency-cruiser is a dev dependency.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -29,8 +30,11 @@ function fail(message) {
   process.exit(1);
 }
 
-if (spawnSync("dot", ["-V"], { encoding: "utf8" }).error) {
-  fail("Graphviz is missing: install it (e.g. `brew install graphviz` or `apt install graphviz`) so that `dot` is on the PATH.");
+/** `dot` by absolute path: GRAPHVIZ_DOT, else the first of the usual system folders that has it. */
+const DOT_FOLDERS = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+const DOT = process.env.GRAPHVIZ_DOT || DOT_FOLDERS.map((folder) => join(folder, "dot")).find((path) => existsSync(path));
+if (!DOT || !existsSync(DOT)) {
+  fail(`Graphviz is missing: install it (e.g. \`brew install graphviz\` or \`apt install graphviz\`) so that \`dot\` is in ${DOT_FOLDERS.join(", ")}, or set GRAPHVIZ_DOT to its path.`);
 }
 
 /** dependency-cruiser's output of one reporter, as DOT text. */
@@ -41,7 +45,7 @@ function cruise(args) {
 }
 
 function render(dot, file) {
-  const result = spawnSync("dot", ["-Tsvg", "-o", join(OUT, file)], { input: dot, encoding: "utf8", maxBuffer: 1 << 28 });
+  const result = spawnSync(DOT, ["-Tsvg", "-o", join(OUT, file)], { input: dot, encoding: "utf8", maxBuffer: 1 << 28 });
   if (result.status !== 0) fail(`dot failed for ${file}: ${result.stderr}`);
   console.log(`graphs/${file}`);
 }
