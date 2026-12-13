@@ -16,7 +16,7 @@ beforeEach(async () => {
   app.get("/api/known", (_req, res) => res.json({ ok: true }));
   registerApiNotFound(app);
   // Stands in for the static client fallback of server/vite.ts.
-  app.use("*", (_req, res) => res.type("html").send("<!doctype html><title>UnoSim</title>"));
+  app.use((_req, res) => res.type("html").send("<!doctype html><title>UnoSim</title>"));
   server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
 });

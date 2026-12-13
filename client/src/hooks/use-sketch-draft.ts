@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { MutableRefObject } from "react";
+import type { RefObject } from "react";
 import { clearSketchDraft, loadSketchDraft, saveSketchDraft, type SketchDraft } from "@/lib/sketch-draft";
 import { generateUuidV4 } from "@/lib/uuid";
 import type { ToastFn } from "@/hooks/use-toast";
@@ -28,7 +28,7 @@ interface UseSketchDraftParams {
   /** True while only the untouched start sketch is open: there is nothing to keep. */
   hasOnlyDefaultSketch: boolean;
   /** Set while the files come from a draft, so the start sketch does not overwrite the editor. */
-  draftRestoredRef: MutableRefObject<boolean>;
+  draftRestoredRef: RefObject<boolean>;
   resetToDefaultSketch: () => void;
   toast: ToastFn;
 }

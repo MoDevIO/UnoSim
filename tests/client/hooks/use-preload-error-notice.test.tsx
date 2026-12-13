@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
+import type { JSX } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { usePreloadErrorNotice } from "@/hooks/use-preload-error-notice";
 

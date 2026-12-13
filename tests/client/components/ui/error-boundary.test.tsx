@@ -8,17 +8,12 @@ function Thrower({ error }: { readonly error: Error }): never {
   throw error;
 }
 
-// React 18 rethrows render errors in development as window "error" events, which jsdom prints.
-const silenceRenderErrorEvent = (event: ErrorEvent) => event.preventDefault();
-
 describe("ErrorBoundary", () => {
   beforeEach(() => {
     setLogLevel("WARN"); // the npm scripts pass a lowercase level, which silences the logger
-    globalThis.addEventListener("error", silenceRenderErrorEvent);
   });
 
   afterEach(() => {
-    globalThis.removeEventListener("error", silenceRenderErrorEvent);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });

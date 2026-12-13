@@ -30,8 +30,8 @@ function _computeErrorPanelSize(cliOutput: string): number {
  */
 function _computeMessagePanelSize(
   parserMessages: ParserMessage[],
-  parserMessagesContainerRef: React.RefObject<HTMLDivElement>,
-  outputTabsHeaderRef: React.RefObject<HTMLDivElement>,
+  parserMessagesContainerRef: React.RefObject<HTMLDivElement | null>,
+  outputTabsHeaderRef: React.RefObject<HTMLDivElement | null>,
 ): number {
   const messageCount = parserMessages.length;
   const totalMessageLength = parserMessages.reduce(
@@ -70,7 +70,7 @@ export function useOutputPanel(
   cliOutput: string,
   parserMessages: ParserMessage[],
   lastCompilationResult: CompilationResultType,
-  parserMessagesContainerRef: React.RefObject<HTMLDivElement>,
+  parserMessagesContainerRef: React.RefObject<HTMLDivElement | null>,
   stateHandlers: OutputPanelStateHandlers,
   code: string,
 ) {

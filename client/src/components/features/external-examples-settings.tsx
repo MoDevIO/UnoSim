@@ -33,7 +33,7 @@ export function ExternalExamplesSettings({
     null,
   );
   const operation = React.useRef(0);
-  const controller = React.useRef<AbortController | undefined>();
+  const controller = React.useRef<AbortController | undefined>(undefined);
   const capabilitiesRef = React.useRef(capabilities);
   capabilitiesRef.current = capabilities;
 

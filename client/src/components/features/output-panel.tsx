@@ -58,9 +58,9 @@ interface OutputPanelProps {
   readonly hasCompilationErrors: boolean;
 
   /* Refs */
-  readonly outputTabsHeaderRef: React.RefObject<HTMLDivElement>;
-  readonly parserMessagesContainerRef: React.RefObject<HTMLDivElement>;
-  readonly debugMessagesContainerRef: React.RefObject<HTMLDivElement>;
+  readonly outputTabsHeaderRef: React.RefObject<HTMLDivElement | null>;
+  readonly parserMessagesContainerRef: React.RefObject<HTMLDivElement | null>;
+  readonly debugMessagesContainerRef: React.RefObject<HTMLDivElement | null>;
 
   /* Actions */
   readonly onTabChange: (tab: OutputTab) => void;

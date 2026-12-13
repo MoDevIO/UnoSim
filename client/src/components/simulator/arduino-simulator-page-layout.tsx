@@ -59,7 +59,7 @@ interface LegacyWorkspaceLayoutProps {
   readonly outputPanelRef: React.Ref<ImperativePanelHandle>;
   readonly compilationPanelSize: number;
   readonly outputPanelMinPercent: number;
-  readonly outputPanelManuallyResizedRef: React.MutableRefObject<boolean>;
+  readonly outputPanelManuallyResizedRef: React.RefObject<boolean>;
   readonly showCompilationOutput: boolean;
   readonly serialSlot: React.ReactNode;
   readonly boardSlot: React.ReactNode;

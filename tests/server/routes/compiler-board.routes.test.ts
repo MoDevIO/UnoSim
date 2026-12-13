@@ -50,8 +50,9 @@ describe("compiler.routes - board selection", () => {
       disableRateLimit: true,
       offeredBoards: () => offered,
     });
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, "127.0.0.1", resolve);
+    // Express 5 calls the listen callback with the error when listening fails.
+    await new Promise<void>((resolve, reject) => {
+      server = app.listen(0, "127.0.0.1", (error) => (error ? reject(error) : resolve()));
     });
     baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   });

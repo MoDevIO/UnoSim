@@ -142,7 +142,7 @@ function _getDesktopSimulateButtonClass(
   );
 }
 
-function getMobileSimulateIcon(isLoading: boolean, isRunning: boolean): JSX.Element {
+function getMobileSimulateIcon(isLoading: boolean, isRunning: boolean): React.JSX.Element {
   if (isLoading) return <Loader2 className="!h-7 !w-7 animate-spin shrink-0" />;
   if (isRunning) return <Square className="!h-7 !w-7 shrink-0" />;
   return <Play className="!h-7 !w-7 shrink-0" />;

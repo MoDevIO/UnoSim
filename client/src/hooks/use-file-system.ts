@@ -53,13 +53,13 @@ interface FileSystemOperations {
   /** Update the code content */
   setCode: Dispatch<SetStateAction<string>>;
   /** Synchronously tracks the latest code during batched React updates. */
-  codeRef: React.MutableRefObject<string>;
+  codeRef: React.RefObject<string>;
   /** Mark code as modified or saved */
   setIsModified: Dispatch<SetStateAction<boolean>>;
   /** Initialize default sketch when available */
   initializeDefaultSketch: (sketches: Sketch[] | undefined) => void;
   /** Set while the files come from a restored draft: the start sketch must not overwrite the editor. */
-  draftRestoredRef: React.MutableRefObject<boolean>;
+  draftRestoredRef: React.RefObject<boolean>;
   /** Replaces all files by the start sketch (an empty workspace while it is not loaded yet). */
   resetToDefaultSketch: () => void;
 }

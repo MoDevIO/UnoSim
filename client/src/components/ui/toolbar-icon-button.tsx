@@ -64,12 +64,9 @@ export function ToolbarIconButton({
   const statusClassName = getToolbarIconStatusClassName(status, pressed);
   const animationClassName = getToolbarIconAnimationClassName(animation, animated);
   let renderedIcon = icon;
-  if (React.isValidElement(icon)) {
+  if (React.isValidElement<{ className?: string }>(icon)) {
     renderedIcon = React.cloneElement(icon, {
-        className: cn(
-          animationClassName,
-          (icon.props as { className?: string }).className,
-        ),
+        className: cn(animationClassName, icon.props.className),
       });
   }
 
