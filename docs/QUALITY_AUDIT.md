@@ -127,7 +127,7 @@ Entscheidung.
 | `e2e/global-teardown.ts` liest `test-results/race-condition-summary.json`, bevor `e2e/race-condition-reporter.ts:116` (`onEnd`) sie schreibt: Playwright ruft den Global-Teardown vor `onEnd` auf. Der Teardown meldet in jedem Lauf „No race-condition summary file found“ und „Environment is stable“, sein Schwellwert greift nie ✓ | QA-48 |
 | LC-04 (`e2e/tutor-mocked-lifecycle.spec.ts:392`) war am 2026-12-13 auf `main` flaky: Ein Route-Callback leitete per `page.request.post` weiter, als der Test schon endete. Drei weitere Tutor-Specs haben dasselbe Muster ✓ | QA-48 |
 | Mit React 19 (#499) schreiben die Client-Tests 582 `act()`-Warnungen in 12 Dateien (React 18: 1); die Tests sind grün, die Aktualisierungen außerhalb von `act` machen sie aber reihenfolgeabhängig ✓ | QA-51 |
-| `tests/server/services/compile-build-path-cleanup.test.ts` scheiterte im pre-push mehrfach, wenn parallel andere Testläufe liefen; allein ist er grün (R) | QA-52 |
+| `tests/server/services/compile-build-path-cleanup.test.ts` scheiterte im pre-push mehrfach, wenn parallel andere Testläufe liefen; allein ist er grün. Der Wanduhr-Kostentest `tests/shared/parser-cost.test.ts` ist ein weiterer Kandidat (R) | QA-52 |
 | 23 deutsche Testtitel in `tests/server/services/serial-output-batcher.test.ts` (14) und `tests/client/serial-monitor-baudrate-rendering.test.tsx` (9) ✓ | QA-47 |
 | Das Schließen der Ausgabe und das Zeichnen des Plotters hatten keinen E2E-Test; beide kommen mit #502 (`e2e/output-panel-layout.spec.ts`) und #500 (`e2e/serial-plotter.spec.ts`) ✓ | – (PRs) |
 | Stark: alle Vitest-Dateien in einem Projekt, kein `.only`, Fake-Timer in 57 Dateien, E2E fast nur über `data-testid` (253) und `getByRole` (197) | – |
@@ -425,7 +425,7 @@ Stufe 2: nach den genannten PRs.
 | QA-49 | 2 | Ladepfad entlasten: selten genutzte UI lazy laden | `perf/qa-49-lazy-ui` | M | A, C, E | nach #499 (und #502, falls D-8 so entscheidet) | offen |
 | QA-50 | 1 | Konfig- und Typ-Kleinkram | `chore/qa-50-config-tidy` | S | A, D | – | offen |
 | QA-51 | 2 | `act()`-Warnungen unter React 19 | `test/qa-51-act-warnings` | M | A | nach #499 | offen |
-| QA-52 | 1 | Cleanup-Test lastfest | `test/qa-52-cleanup-test-load` | S | A | – | offen |
+| QA-52 | 1 | Tests, die unter Last kippen | `test/qa-52-tests-under-load` | S | A | – | offen |
 | QA-53 | 1 | Basisimages pinnen | `build/qa-53-pin-base-images` | S | A, K | – | offen |
 | QA-54 | 1 | Abhängigkeitsgraphen reproduzierbar | `chore/qa-54-dependency-graphs` | S | A, D | – | offen |
 | QA-55 | – | Abschluss: Status, CHANGELOG, OPEN_POINTS | `docs/qa-55-close` | S | D | als letzte | offen |
@@ -505,15 +505,24 @@ Je Punkt ein Commit.
 
 - **Changelog:** Internal.
 
-#### QA-52 · Cleanup-Test lastfest
+#### QA-52 · Tests, die unter Last kippen
 
-- **Befund (R):** `tests/server/services/compile-build-path-cleanup.test.ts`
-  scheiterte im pre-push mehrfach (2026-12-11/12), wenn parallel andere
-  Testläufe liefen; allein ist er grün.
-- **Schritte:** Ursache unter Last reproduzieren (z. B. vier Läufe parallel),
-  feste Wartezeiten durch Warten auf das Ereignis ersetzen. Keine Budgets
-  anheben (5.5).
-- **Tests:** Der Test besteht zehnmal hintereinander unter paralleler Last.
+- **Befund (R):**
+  - `tests/server/services/compile-build-path-cleanup.test.ts` scheiterte im
+    pre-push mehrfach (2026-12-11/12), wenn parallel andere Testläufe liefen;
+    allein ist er grün.
+  - Am 2026-12-13 scheiterte die Coverage-Stufe des pre-push-Hooks einmal ohne
+    Sonar-Befund und lief beim zweiten Versuch durch. Die langsamste Datei war
+    `tests/shared/parser-cost.test.ts`; sie misst je Eingabe die Wanduhrzeit
+    gegen 1 s (`TIME_LIMIT_MS`), was unter Coverage-Instrumentierung und Last
+    knapp werden kann.
+- **Schritte:** Beide Fälle unter Last reproduzieren (z. B. vier Läufe
+  parallel, mit Coverage). Feste Wartezeiten durch Warten auf das Ereignis
+  ersetzen; den Kostentest so fassen, dass er Wachstum prüft statt einer
+  absoluten Zeit (z. B. Verhältnis doppelte zu einfacher Eingabe). Keine
+  Budgets anheben (5.5).
+- **Tests:** Beide Dateien bestehen zehnmal hintereinander unter paralleler
+  Last.
 - **Changelog:** Internal.
 
 #### QA-53 · Basisimages pinnen
@@ -525,7 +534,11 @@ Je Punkt ein Commit.
   referenziert. Ein Neubau kann so ohne Änderung im Repository ein anderes
   System liefern (Sandbox-Verhalten, Toolchain).
 - **Schritte:**
-  1. `stable` durch den Codenamen ersetzen (`bookworm-slim`).
+  1. `stable` durch den Codenamen ersetzen, den es heute liefert:
+     `trixie-slim` (Debian 13; das gebaute `unosim-sandbox` ist schon trixie).
+     Nicht `bookworm-slim`: Das wäre ein Rückschritt um eine Debian-Version.
+     Dass die Compile-Sandbox auf `bookworm-slim` (Debian 12) und die
+     Laufzeit-Sandbox auf trixie baut, im PR nennen, aber nicht angleichen.
   2. Digests für alle Basisimages (`image:tag@sha256:…`), Aktualisierung im
      [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) beschreiben.
 - **Tests:** Profil K.
