@@ -58,6 +58,11 @@ API errors have a new body (see Changed).
   sent.
 - The host mock reads the baud rate like the parser does (a commented-out
   `Serial.begin` no longer counts).
+- **The experimental workspace** is in English (Show code, Show simulation,
+  Show Tutor, Restore default layout).
+- **Abandoned run directories** of a crashed backend are removed once they are
+  older than the sandbox lifetime; stopping a run no longer waits for a failed
+  directory removal.
 
 ### Security
 
@@ -71,9 +76,21 @@ API errors have a new body (see Changed).
 - The production container user is no longer in the root group.
 - Test run IDs are accepted only in test mode; stricter checks for the stored
   board colour and for the parent origin used before the external API starts.
+- The backend starts Docker only with the flags of its own calls (a list per
+  subcommand); anything else is refused before a process starts.
 
 ### Internal
 
+- Major dependency updates: Express 5, React 19, recharts 3, lucide-react 1,
+  react-resizable-panels 4, Vitest 5, TypeScript 7 (next to TypeScript 6 for
+  tools without 7 support), jsdom 31, esbuild 0.28, eslint-plugin-unicorn 80;
+  `npm audit` reports no advisory. The initial page load grows by about
+  125 kB (React 19 and the new layout library); the bundle limit is 848 kB.
+- Docker images build from base images pinned by digest; the run sandbox
+  stays on Debian 13, the compile sandbox on Debian 12.
+- The E2E race-condition and leak checks can fail a run again; four Tutor
+  specs end their route handlers before the page closes.
+- `npm run graphs` draws the dependency graphs.
 - Dependencies updated (vitest 4.1.12, `postcss-selector-parser` 6.1.6,
   `@types/node` 24); CI publishes coverage from a separate write-only job to a
   history-free `gh-pages` branch, third-party actions are pinned to commit
