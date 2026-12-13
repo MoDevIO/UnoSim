@@ -541,7 +541,11 @@ else
 fi
 
 # 7. Local-development E2E path. Playwright starts and stops npm run dev:e2e.
-run_task "E2E-Tests (Playwright)" "npm run test:e2e -- --timeout 60000"
+# The Firefox and WebKit smoke projects run in CI; locally they run only with E2E_CROSS_BROWSER=1,
+# because Playwright's Firefox does not start on some macOS versions and then holds the run for minutes.
+E2E_PROJECTS="--project=browser --project=server-runs"
+if [ "${E2E_CROSS_BROWSER:-0}" = "1" ]; then E2E_PROJECTS=""; fi
+run_task "E2E-Tests (Playwright)" "npm run test:e2e -- --timeout 60000 $E2E_PROJECTS"
 parse_test_results "([0-9]+ passed|[0-9]+ failed|[0-9]+ skipped)"
 
 # 8. Post-test integrity check (leak detection after all tests)

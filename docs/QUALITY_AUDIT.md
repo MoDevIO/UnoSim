@@ -131,6 +131,7 @@ Entscheidung.
 | 43 deutsche Testtitel und `describe`-Namen in `tests/server/services/serial-output-batcher.test.ts` (24) und `tests/client/serial-monitor-baudrate-rendering.test.tsx` (19), dazu deutsche Kommentare in beiden ✓ | QA-47 |
 | Das Schließen der Ausgabe und das Zeichnen des Plotters hatten keinen E2E-Test; beide kommen mit #502 (`e2e/output-panel-layout.spec.ts`) und #500 (`e2e/serial-plotter.spec.ts`) ✓ | – (PRs) |
 | Der CI-Job „Production Gateway Deployment“ (Installer-Topologie) scheiterte beim Warten auf das Gateway: `connect ECONNREFUSED 127.0.0.1:8443`. Fünfmal an verschiedenen PRs (#481, #500, #503, #507, #513, auch an einem reinen Doku-PR), jeweils grün beim Neustart ✓ | QA-56 |
+| Die E2E-Stufe von `./run-tests.sh` dauert über 6 Minuten, die Browser-Suite allein 1,5 Minuten. Ursache ist der Firefox der Cross-Browser-Smoke-Tests: Playwrights Firefox-Build 1509 startet unter macOS 27 nicht (`sandbox_extension_issue_file_to_process failed … Operation not permitted`, danach CPU-Last bei 98 % bis zum Start-Timeout von 180 s je Test und Wiederholung); WebKit läuft in 15 s. Dazu kam Dauerlast durch `fileproviderd` und `cpptools` (zusammen rund zwei Kerne) ✓ | QA-57 |
 | Stark: alle Vitest-Dateien in einem Projekt, kein `.only`, Fake-Timer in 57 Dateien, E2E fast nur über `data-testid` (253) und `getByRole` (197) | – |
 
 ### 4.3 Dokumentation
@@ -431,6 +432,7 @@ Stufe 2: nach den genannten PRs.
 | QA-54 | 1 | Abhängigkeitsgraphen reproduzierbar | `chore/qa-54-dependency-graphs` | S | A, D | – | #512 merged (über #513) |
 | QA-55 | – | Abschluss: Status, CHANGELOG, OPEN_POINTS | `docs/qa-55-close` | S | D | als letzte | dieser PR |
 | QA-56 | 1 | Gateway-Deployment-Job stabilisieren | `ci/qa-56-gateway-flake` | S | K | – | offen |
+| QA-57 | 1 | Lokale E2E-Stufe ohne hängenden Firefox | `test/qa-57-local-e2e` | S | E | – | dieser PR (Umsetzung) |
 
 ### Stufe 1
 
@@ -579,6 +581,30 @@ Je Punkt ein Commit.
      lauscht) und bei Ablauf die Gateway-Logs in die Fehlermeldung nehmen.
 - **Tests:** zehn aufeinanderfolgende Läufe des Workflows (`workflow_dispatch`
   oder Wiederholung) ohne Ausfall.
+- **Changelog:** Internal.
+
+#### QA-57 · Lokale E2E-Stufe ohne hängenden Firefox
+
+- **Befund ✓** (gemessen am 2026-12-13, ruhiger Rechner, Last 2):
+  - Browser-Projekt: 130 Tests in 1,3–1,6 Minuten. Server-Läufe: 3 Tests.
+  - `webkit-smoke`: 3 Tests in 15 s. `firefox-smoke`: bricht in 420 s nicht
+    ab; jeder Test und jede Wiederholung wartet den Start-Timeout von 180 s
+    ab (`TimeoutError: browserType.launch`). Der Browser meldet
+    `sandbox_extension_issue_file_to_process failed … Operation not
+    permitted`. Die CI (Ubuntu) ist nicht betroffen.
+  - `./run-tests.sh` startete alle vier Projekte (`npm run test:e2e`).
+- **Umsetzung (in diesem PR):**
+  1. `run-tests.sh` startet lokal nur `browser` und `server-runs`; mit
+     `E2E_CROSS_BROWSER=1` laufen alle vier. Die CI ruft weiter alle Projekte
+     auf.
+  2. Die beiden Smoke-Projekte haben `launchOptions.timeout` von 60 s: Ein
+     Browser, der nicht startet, scheitert nach einer Minute je Versuch.
+- **Offen:** Rebuild bei jedem Lauf (`provision:libraries` und Build im
+  `webServer`-Befehl, etwa eine halbe Minute) überspringen, wenn `dist/`
+  aktuell ist; Firefox-Build 1509 gegen eine neuere Version testen
+  (`firefox-1543` liegt im Cache) oder den Fehler bei Playwright melden.
+- **Tests:** `npx playwright test --list --project=browser --project=server-runs`
+  zeigt 133 Tests (alle Projekte: 139).
 - **Changelog:** Internal.
 
 ### Stufe 2

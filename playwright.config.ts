@@ -43,9 +43,11 @@ export default defineConfig({
   projects: [
     { name: "browser", grepInvert: /@server-runs/ },
     { name: "server-runs", grep: /@server-runs/, workers: 1 },
-    // Cross-browser smoke: the basic flow only, in the other two engines.
-    { name: "firefox-smoke", testMatch: /smoke-and-flow\.spec\.ts/, grepInvert: /@server-runs/, use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit-smoke", testMatch: /smoke-and-flow\.spec\.ts/, grepInvert: /@server-runs/, use: { ...devices["Desktop Safari"] } },
+    // Cross-browser smoke: the basic flow only, in the other two engines. A browser that cannot start
+    // (Playwright's Firefox hangs on some macOS versions) must fail within a minute, not after the
+    // default 180 s per test and retry.
+    { name: "firefox-smoke", testMatch: /smoke-and-flow\.spec\.ts/, grepInvert: /@server-runs/, use: { ...devices["Desktop Firefox"], launchOptions: { timeout: 60_000 } } },
+    { name: "webkit-smoke", testMatch: /smoke-and-flow\.spec\.ts/, grepInvert: /@server-runs/, use: { ...devices["Desktop Safari"], launchOptions: { timeout: 60_000 } } },
   ],
   // The default template adds the project name; the baselines predate the projects.
   snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{-snapshotSuffix}{ext}",
