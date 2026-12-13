@@ -116,26 +116,39 @@ const DOCKER_SUBCOMMANDS: Readonly<Record<string, DockerSubcommand>> = {
   },
 };
 
-/** Refuses a Docker call that is not in `DOCKER_SUBCOMMANDS` exactly: subcommand, flags, values and arguments. */
-function requireListedDockerCall(args: readonly string[]): void {
+/** The listed subcommand an argument list starts with, and the index of its first own argument. */
+function listedDockerSubcommand(args: readonly string[]): { name: string; subcommand: DockerSubcommand; firstArg: number } {
   const twoWords = (args[0] === "image" || args[0] === "container") && args.length > 1;
   const name = twoWords ? `${args[0]} ${args[1]}` : (args[0] ?? "");
   const subcommand = DOCKER_SUBCOMMANDS[name];
   if (!subcommand) throw new Error(`Docker call not allowed: ${name || "(none)"}`);
+  return { name, subcommand, firstArg: twoWords ? 2 : 1 };
+}
+
+/** Checks the flag at `index` and, for a flag with a value, the value; returns the index after both. */
+function nextAfterListedFlag(name: string, subcommand: DockerSubcommand, args: readonly string[], index: number): number {
+  const flag = subcommand.flags[args[index]];
+  if (flag === undefined) throw new Error(`Docker ${name}: flag not allowed: ${args[index]}`);
+  if (flag === "switch") return index + 1;
+  const value = args[index + 1];
+  if (value === undefined || !flag.test(value)) throw new Error(`Docker ${name} ${args[index]}: value not allowed: ${value ?? "(none)"}`);
+  return index + 2;
+}
+
+/** Refuses a Docker call that is not in `DOCKER_SUBCOMMANDS` exactly: subcommand, flags, values and arguments. */
+function requireListedDockerCall(args: readonly string[]): void {
+  const { name, subcommand, firstArg } = listedDockerSubcommand(args);
   let positional = 0;
-  for (let index = twoWords ? 2 : 1; index < args.length; index++) {
-    const arg = args[index];
-    if (arg.startsWith("-")) {
-      const flag = subcommand.flags[arg];
-      if (flag === undefined) throw new Error(`Docker ${name}: flag not allowed: ${arg}`);
-      if (flag === "switch") continue;
-      const value = args[++index];
-      if (value === undefined || !flag.test(value)) throw new Error(`Docker ${name} ${arg}: value not allowed: ${value ?? "(none)"}`);
+  let index = firstArg;
+  while (index < args.length) {
+    if (args[index].startsWith("-")) {
+      index = nextAfterListedFlag(name, subcommand, args, index);
       continue;
     }
-    if (!subcommand.positionals[positional]?.test(arg)) throw new Error(`Docker ${name}: argument not allowed: ${arg}`);
+    if (!subcommand.positionals[positional]?.test(args[index])) throw new Error(`Docker ${name}: argument not allowed: ${args[index]}`);
     positional++;
     if (subcommand.commandAfterImage && positional === subcommand.positionals.length) return;
+    index++;
   }
   if (positional < subcommand.positionals.length) throw new Error(`Docker ${name}: argument missing`);
 }
