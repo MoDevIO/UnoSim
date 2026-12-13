@@ -18,7 +18,7 @@ const skipHeavy = process.env.SKIP_HEAVY_TESTS !== "0" && process.env.SKIP_HEAVY
 const maybeDescribe = skipHeavy ? describe.skip : describe;
 const PAUSE_BUDGET_MS = 3_000;
 
-const SKETCH = String.raw`
+const SKETCH = `
 void setup() { Serial.begin(115200); }
 void loop() { Serial.println("tick"); delay(100); }
 `.trim();
