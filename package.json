@@ -109,7 +109,7 @@
     "monaco-editor": "^0.53.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-resizable-panels": "^2.1.7",
+    "react-resizable-panels": "^4.27.3",
     "recharts": "^2.15.2",
     "saxes": "6.0.0",
     "tailwind-merge": "^3.7.0",
