@@ -1,13 +1,16 @@
-# UnoSim – Qualitätsaudit und Arbeitsplan (Stand 2026-12-10)
+# UnoSim – Qualitätsaudit und Arbeitsplan (Stand 2026-12-13)
 
-> **Nicht normativ (Stichtagsbericht mit Arbeitsplan).** Bestandsaufnahme von
-> `main` @ `dec4dce64` (geprüft am 2026-12-09 und 2026-12-10). Geprüft wurden
-> die Softwarequalität nach ISO/IEC 25010, die Dokumentation und das
-> Repository. Abschnitt 6 enthält eine sortierte Aufgabenliste. Eine
-> Agenten-Session (geschrieben für Claude Sonnet) kann sie ohne Rückfragen
-> abarbeiten; wie, regelt Abschnitt 5. Verbindliche Verträge bleiben die ADRs
-> und SSOTs. [OPEN_POINTS.md](OPEN_POINTS.md) verweist unter `QA-2026-12`
-> hierher. Das Audit vom 2026-11-30 ist erledigt und steht in der Git-Historie.
+> **Nicht normativ (Stichtagsbericht mit Arbeitsplan).** Zweite Runde nach dem
+> Audit vom 2026-12-10. Bestandsaufnahme von `main` @ `738d6f0f2` (geprüft am
+> 2026-12-13), dazu die offenen PRs #498–#506. Geprüft wurden die
+> Softwarequalität nach ISO/IEC 25010, die Tests, die Dokumentation und das
+> Repository. Abschnitt 1.1 zieht die Bilanz der ersten Runde, Abschnitt 4.5
+> analysiert die Entwicklungsgrafik und die Abhängigkeitsgraphen. Abschnitt 6
+> enthält die neue Aufgabenliste, fortlaufend ab `QA-47`; wie eine
+> Agenten-Session sie abarbeitet, regelt Abschnitt 5. Verbindliche Verträge
+> bleiben die ADRs und SSOTs. [OPEN_POINTS.md](OPEN_POINTS.md) verweist unter
+> `QA-2026-12b` hierher. Der Plan der ersten Runde steht in der Git-Historie
+> (`git show 738d6f0f2:docs/QUALITY_AUDIT.md`).
 
 **Inhalt:**
 [1 Gesamtbewertung](#1-gesamtbewertung) ·
@@ -22,151 +25,205 @@
 
 Quellcode wird in diesem Dokument als Code-Span (`pfad:zeile`) genannt, nicht
 verlinkt: Spätere Aufgaben verschieben Dateien, und ein Link würde dann das
-Doku-Gate brechen. ✓ heißt, der Befund ist am Code nachgeprüft. **(R)** heißt,
-er stammt aus einem Code-Review und ist nicht nachgeprüft; die Aufgabe prüft
-ihn zuerst.
+Doku-Gate brechen. ✓ heißt, der Befund ist am Code oder durch eine Messung
+nachgeprüft. **(R)** heißt, er ist beobachtet, aber nicht auf seine Ursache
+geprüft; die Aufgabe prüft ihn zuerst.
 
 ---
 
 ## 1. Gesamtbewertung
 
-**Gut (2–3).** UnoSim ist technisch sehr diszipliniert:
+**Gut (2).** Gegenüber dem 2026-12-10 („Gut (2–3)“) hat sich das Projekt
+messbar verbessert:
 
-- SonarQube meldet keinen einzigen offenen Befund.
-- Knip und das Erreichbarkeits-Gate laufen mit leerer Baseline.
-- 5.765 Unit-Tests laufen in unter einer Minute.
-- Sandbox- und Grenzschutz-Architektur sind sauber, der Emulationskern ist
-  vorbildlich gekapselt.
-- Die Commits folgen durchgängig den Conventional Commits.
+- Alle Gates sind grün. SonarQube meldet 0 Befunde und 0 offene Hotspots bei
+  86,8 % Coverage.
+- Die blinden Flecken der ersten Runde sind geschlossen: Testcode ist
+  typgeprüft (0 statt 501 Fehler), die Schichtregeln laufen ohne Zyklus, die
+  Serial-Anzeige folgt der Baudrate, das Board ist per Tastatur bedienbar, ein
+  verwaistes Compile-Lock heilt sich selbst.
+- 57 PRs in drei Tagen (10.–12.12.), und `main` blieb grün: ein einmaliger
+  Gateway-Fehler in 42 CI-Läufen.
+- Die Abhängigkeitsgraphen zeigen die Schichtung jetzt sauber (4.5): Der Client
+  erreicht kein Servermodul mehr (16.11.: 29), `shared` hängt nicht mehr von
+  `server` ab, und kein Modul liegt in einem Zyklus (16.11.: 14).
 
-Die Gates haben blinde Flecken, und genau dort liegen die verifizierten Fehler:
+Die neuen Befunde sind klein. Zwei davon schwächen aber Kontrollen, auf die
+sich das Projekt verlässt:
 
 | Blinder Fleck | Folge |
 |---|---|
-| Testcode wird nicht typgeprüft | 501 Typfehler in 86 Testdateien |
-| Kein Test mit echtem Frame-Timing | Serial-Anzeige bei ≤ 9600 Baud bis 16× zu langsam |
-| Kein Test der Tastaturbedienung | Board-Pins und Reset per Tastatur nicht auslösbar |
-| Kein Test der Erholung nach Absturz | Ein verwaistes Lock kann jeden Compile um 120 s verzögern |
+| Die E2E-Stabilitätsprüfung liest die Race-Zusammenfassung, bevor der Reporter sie schreibt | Sie meldet in jedem Lauf „stabil“; ihr Schwellwert greift nie. Ein flackernder Tutor-Test (LC-04) fällt nur in der Playwright-Zeile auf ✓ |
+| Der dokumentierte Meldeweg für Sicherheitslücken ist abgeschaltet | `docs/SECURITY.md` verweist auf GitHub Private Vulnerability Reporting, das deaktiviert ist ✓ |
+| Das Schließen der Ausgabe und das Zeichnen des Plotters hatten keinen E2E-Test | Eine Layout-Regression von react-resizable-panels 4 fiel nur in einer Messung auf (in #502 behoben, mit Test) ✓ |
+| Die Major-Updates stauen sich als PRs | Neun PRs warten auf den Merge; React 19 bringt 582 `act()`-Warnungen und +79 kB im initialen Ladepfad ✓ |
 
-Die Dokumentation ist inhaltlich genau, aber Lebenszyklus und Sprache sind
-ungeordnet. Das Repository ist sauber geführt. 88 % seiner Größe ist aber
-Coverage-Ballast im Branch `gh-pages`.
+### 1.1 Bilanz des Audits vom 2026-12-10
+
+| Teil | Stand |
+|---|---|
+| Aufgaben QA-01–QA-46 | Alle 46 haben einen gemergten PR (#442–#492). Offen ist nur der Rest von `QA-40` (Temp-Sweep nach Alter, Docker-Flags je Aufruf) in #506. `QA-41` Schritt 3 ist **nicht nötig**: Der 60-s-Cache der Modellliste (#463) lässt einen Aufruf je Minute und Key, und ohne die Prüfung würde ein veraltetes Modell zum Fehler, statt still auf „Automatisch“ zu fallen. |
+| Entscheidungen D-1–D-7 | Alle entschieden und umgesetzt: D-1 #489, #490 · D-2 #495 · D-3 über `QA-20` #492 · D-4 #493 · D-5 #494 (erster Lauf grün) · D-6: Vitest 5 #496 und TypeScript 7 #497 gemergt, die übrigen neun Kandidaten in acht PRs #498–#505 offen · D-7 #491 |
+| Aufgaben für Menschen H-1–H-5 | H-1 erledigt (`gh-pages` hat 1 Commit, Klon 1,4 MB); H-2, H-3 und H-4 offen (8), wobei die Graphen `graph*.svg` aus H-4 inzwischen gewollt sind (4.5); H-5 bleibt |
 
 ## 2. Kennzahlen
 
-Gemessen am 2026-12-09 auf `dec4dce64`.
+Gemessen am 2026-12-13 auf `738d6f0f2` (`main`); zum Vergleich die Werte vom
+2026-12-09/10 auf `dec4dce64`.
 
-| Prüfung | Ergebnis |
-|---|---|
-| SonarQube (Scan 2026-12-07 17:38, Code identisch mit `dec4dce64`) | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,8 %, Branch 83,8 %) · Duplikation 0,1 % · 70.003 NCLOC, 6.602 Funktionen |
-| Unit-Tests (`npm run test:unit`) | 539 Dateien, 5.765 Tests grün (41 s App, 8 s Emulator), 1 Test bewusst übersprungen |
-| `tsc` für Produktion, `tests/`, `e2e/` | 0 / **501 Fehler in 86 Dateien** / 0; `tests/` und `e2e/` laufen in keinem Gate |
-| Lint, Knip (beide Profile), dependency-cruiser, `npm run check:docs` | je 0 Befunde (468 Module, 1.811 Abhängigkeiten; 108 Markdown-Dateien) |
-| Bundle, initialer Pfad | 693.517 von 745.000 Byte (Puffer 51 KB) |
-| `npm audit` | Produktion 0 · Dev 7 (1 niedrig, 6 moderat) |
-| Testsuite | 572 Vitest-Dateien, davon 1 in keinem Projekt; 12.801 `expect()`, davon 1,9 % schwach (`toBeDefined` u. ä.); 7 Snapshot-Assertions |
-| Commits (letzte 300 ohne Merges) | 100 % Conventional Commits |
-| Repository | 169 MB, davon 148 MB im Branch `gh-pages` (555 Coverage-Deploys); `main` selbst 20,7 MB |
+| Prüfung | 2026-12-10 | 2026-12-13 |
+|---|---|---|
+| SonarQube (voller Scan mit Coverage) | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,8 %, Branch 83,8 %) · Duplikation 0,1 % · 70.003 NCLOC, 6.602 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,8 % (Line 89,0 %, Branch 84,0 %) · Duplikation 0,1 % · 70.646 NCLOC, 6.668 Funktionen |
+| Unit-Tests (`npm run test:unit`) | 539 Dateien, 5.765 Tests grün (41 s App, 8 s Emulator), 1 übersprungen | 558 Dateien, 5.893 Tests grün (57 s App, 8 s Emulator), 1 übersprungen |
+| `tsc` für Produktion, `tests/`, `e2e/` | 0 / **501** / 0; `tests/` und `e2e/` in keinem Gate | 0 / 0 / 0, alle in `npm run check` (TypeScript 7.0.2, 3 s) |
+| Lint, Knip (beide Profile), dependency-cruiser, `npm run check:docs` | je 0 Befunde (468 Module, 1.811 Abhängigkeiten; 108 Markdown-Dateien) | je 0 Befunde (477 Module, 1.861 Abhängigkeiten, keine Zyklen; 89 Markdown-Dateien) |
+| Bundle, initialer Ladepfad | 693.517 von 745.000 Byte | 697.684 von 715.000 Byte (Puffer 17 kB). Mit React 19 (#499) 789.030 Byte, Grenze dort 813.000 |
+| `npm audit` | Produktion 0 · Dev 7 (1 niedrig, 6 moderat) | Produktion 0 · Dev 1 niedrig (esbuild; behoben in #505) |
+| `npm outdated` | – | 56 Pakete: 19 Major (11 davon in den D-6-PRs), 2 Minor einer 0.x-Version (esbuild, monaco-editor 0.53 → 0.58), 35 Minor/Patch |
+| Testsuite | 572 Vitest-Dateien, davon 1 in keinem Projekt; 12.801 `expect()`, 1,9 % schwach; 7 Snapshot-Assertions | 590 Vitest-Dateien in 7 Projekten und 6 `node:test`-Skripte, alle in der CI; 13.048 `expect()`, 2,5 % schwach (`toBeDefined`, `toBeTruthy`, `toBeFalsy`, `not.toBeNull`); 7 Snapshot-Assertions; 4.879 Testdefinitionen; kein `.only` |
+| E2E | 126–128 Tests in Chromium, Smoke in Firefox und WebKit | 128 Tests in Chromium (1,5 min), davon 1 flaky (LC-04); Smoke in Firefox und WebKit in der CI |
+| Komplexität | – | 52 von 5.890 Funktionen mit zyklomatischer Komplexität über 15 (8,8 je 1.000), Mittel 2,87; Sonar (Cognitive Complexity) 0 Befunde |
+| `act()`-Warnungen der Client-Tests | – | 1 mit React 18; 582 in 12 Dateien mit React 19 (#499) |
+| Commits | 100 % Conventional Commits (letzte 300 ohne Merges) | 100 % (letzte 300 ohne Merges); 150 Commits und 57 PRs seit `dec4dce64` |
+| CI | – | 42 Läufe „CI (Quality Gate & Coverage)“, 1 rot (einmaliger Gateway-Fehler), im Mittel 5 min; Lasttest-Workflow: 1 Lauf, grün |
+| Repository | 169 MB, davon 148 MB im Branch `gh-pages`; `main` 20,7 MB | Klon von `main` 20 MB, von `gh-pages` 1,4 MB (1 Commit). Der lokale Arbeitsklon hält 206 MB, davon fast alles Altobjekte |
+| Abhängigkeitsgraph des Clients | – | 275 Module, 910 Kanten, 0 Zyklen (16.11.: 241, 761, 14 Module in Zyklen) |
 
 ## 3. Bewertung nach ISO/IEC 25010
 
-Note 1 = sehr gut … 5 = mangelhaft.
+Note 1 = sehr gut … 5 = mangelhaft. In Klammern die Note vom 2026-12-10.
 
 | Merkmal | Note | Stärke | Wichtigste Schwäche | Aufgaben |
 |---|---|---|---|---|
-| Funktionale Eignung | 2–3 | breite Unit-, Integrations- und E2E-Suite; Abnahmen M1–M3 mit Hardware-Vergleich | Serial-Anzeige bei ≤ 9600 Baud zu langsam ✓ | QA-01 |
-| Leistungseffizienz | 3 | Emulator im Worker, Bundle-Gate | Nachrichten-Queue der Seite wächst unbegrenzt ✓; 10-ms-Polling, Seitenwurzel rendert im Hot Path (R) | QA-02, QA-31, QA-32 |
-| Kompatibilität | 3 | versionierte iframe-API mit Origin-Prüfung | E2E nur in Chromium ✓ | QA-37 |
-| Interaktionsfähigkeit | 3–4 | Kontrast-Gate, responsive E2E, Tutor DE/EN über String-Tabellen | Board nicht per Tastatur ✓, kein Seitentitel ✓, Zoom gesperrt ✓, deutsche Texte in englischer UI ✓ | QA-04, QA-16, QA-21 |
-| Zuverlässigkeit | 3 | Run-Tokens, Shutdown mit Frist, Browser-Lauf übersteht Verbindungsverlust | verwaistes Compile-Lock ✓; negativer Docker-Check bleibt ✓; Debug-Logs in Produktion nie sichtbar ✓; eine einzige Fehlergrenze (R) | QA-03, QA-07, QA-09, QA-25, QA-26 |
-| Sicherheit | 2 | Sandboxes ohne Netz und Capabilities, timing-sicherer Secret-Vergleich, `boundedArray`, SSRF-Allowlist, 0 Produktions-Vulnerabilities | lockere CSP ✓; Embedding-Default mit Entwicklungs-Origins ✓; Rate-Limit-Schalter ungebunden ✓; WebSocket ohne Verbindungslimit (R) | QA-06, QA-10, QA-11, QA-12, QA-28, QA-29 |
-| Wartbarkeit | 2–3 | Sonar A, 0,1 % Duplikation, Erreichbarkeits-Gate, keine TODOs | Testcode ungeprüft ✓; 23 Zyklen ✓; God-Hook (926 Zeilen) und God-Service (1.689 Zeilen); Namensmix ✓ | QA-22–24, QA-33, QA-34, QA-20 |
-| Übertragbarkeit | 2 | Docker-Profile, Installer-Topologie in CI getestet, Node gepinnt | Tutor an KI:connect gebunden (bekannt, `TUTOR-PROVIDER`) | – |
+| Funktionale Eignung | 2 (2–3) | Serial im Takt der Baudrate, Entwurf überlebt den Reload (D-2), Abnahmen M1–M3 | Vier deutsche Texte im experimentellen Arbeitsbereich ✓ | QA-47 |
+| Leistungseffizienz | 2–3 (3) | Pin-Polling nur bei Änderung, inkrementeller Serial-Pfad, Backpressure | Ladepfad nahe der Grenze; React 19 und react-resizable-panels 4 heben ihn um 79 und 30 kB; selten genutzte UI im Index-Chunk ✓ | QA-49, D-8 |
+| Kompatibilität | 2–3 (3) | Smoke in Firefox und WebKit, versionierte iframe-API | 19 Major-Versionen im Rückstand, davon 8 ohne PR (eine bewusst: `@types/node`) ✓ | D-9 |
+| Interaktionsfähigkeit | 2–3 (3–4) | Board per Tastatur, axe-Check, Seitentitel, Zoom | Deutsche Reste in der englischen UI ✓ | QA-47 |
+| Zuverlässigkeit | 2–3 (3) | Watchdog, Lock-Heilung, Fehlergrenzen je Panel, Run-Tokens | E2E-Stabilitätsprüfung ohne Wirkung, ein flackernder E2E-Test ✓; 582 `act()`-Warnungen mit React 19 ✓; ein Cleanup-Test kippt unter Last (R) | QA-48, QA-51, QA-52 |
+| Sicherheit | 2 (2) | strenge CSP (`script-src 'self' blob:`), WebSocket-Limits, fail-closed Produktionskonfiguration; Docker-Aufrufe je Unterbefehl in #506 (offen) | Meldeweg abgeschaltet ✓; Sandbox-Basisimage auf schwimmendem Tag ✓ | D-10, H-2, QA-53 |
+| Wartbarkeit | 2 (2–3) | Testcode typgeprüft, keine Zyklen, Schichtregeln, kebab-case, 0 Sonar-Befunde | Seiten-Hook (949 Zeilen, Fan-out 52) unverändert (9); ~60 Zeilen deutsche Kommentare ✓; Konfig-Reste ✓ | QA-47, QA-50 |
+| Übertragbarkeit | 2 (2) | Docker-Profile, Node gepinnt, TypeScript 7 neben 6 | `npm ls` meldet einen ungültigen Peer (TypeScript-7-Alias) ✓; Tutor an KI:connect gebunden (`TUTOR-PROVIDER`) | QA-50 |
 
 ## 4. Befunde
 
-Jeder Befund steht mit Beleg und Lösungsweg in der genannten Aufgabe.
+Jeder Befund steht mit Beleg und Lösungsweg in der genannten Aufgabe oder
+Entscheidung.
 
 ### 4.1 Software
 
 | Befund | Aufgabe |
 |---|---|
-| Serial-Renderer gibt bei ≤ 9600 Baud ein Zeichen pro Frame aus (~60 statt 960 Zeichen/s) und verwirft ab 50.000 Zeichen still ✓ | QA-01 |
-| Die Seiten-Instanz von `useWebSocket()` sammelt jede Nachricht und leert die Queue nie ✓ | QA-02 |
-| Ein verwaistes Core-Cache-Lock lässt jeden Compile derselben Kombination 120 s warten, ohne zu heilen ✓ | QA-03 |
-| Kein `<title>`, `maximum-scale=1`, Favicons mit 0 Byte, kein `lang` für Tutor-Deutsch ✓ | QA-04 |
-| Override hält verwundbares `postcss-selector-parser` fest; totes `@rollup/rollup-darwin-arm64`; `@types/node` 22 bei Node 24 ✓ | QA-05 |
-| `DISABLE_RATE_LIMIT` wirkt auch in Produktion; Embedding-Default erlaubt `localhost`; Altvariable `ALLOW_EMBED_ORIGINS` ✓ | QA-06 |
-| DEBUG ist in Produktion unerreichbar; WebSocket-Verbindungen werden als WARN geloggt ✓; Test-IDs ungeprüft, CR/LF in Logs (R) | QA-07 |
-| Unbekannte `/api`-Pfade liefern `index.html` mit 200 ✓ | QA-08 |
-| Ein negativer Docker-Check bleibt ohne Ablauf gespeichert; nach jedem Worker-Fehler kompiliert der Hauptthread nach ✓ | QA-09 |
-| `usermod -aG root node` im Produktionsimage ✓ | QA-10 |
-| Der Job mit Schreibrechten führt `npm ci` und Tests aus; `gh-pages` wächst unbegrenzt ✓ | QA-11 |
-| External API startet mit Origin `*`; Boardfarbe ungeprüft im Markup; Board-Ladefehler unsichtbar ✓/(R) | QA-12 |
-| Board per Tastatur nicht bedienbar (WCAG 2.1.1, Stufe A) ✓ | QA-21 |
-| Nur eine Fehlergrenze für die ganze App; neue Version mitten im Unterricht wirft den Code weg (R) | QA-25 |
-| Compile ohne Abbruch bei Client-Abbruch, ohne Watchdog, ohne Speichergrenze (R) | QA-26 |
-| CSP mit `'unsafe-inline' 'unsafe-eval'`, `connect-src` für jeden Host ✓ | QA-28 |
-| WebSocket ohne Verbindungslimit und -rate (R) | QA-29 |
-| Pin-Polling alle 10 ms mit Layout-Thrashing; Serial-Pfad verarbeitet bei jedem Update den ganzen Puffer (R) | QA-31, QA-32 |
-| 23 Zyklen, 1× `shared` → `server`, 16 Schichtverletzungen im Client ✓ | QA-16, QA-33 |
-| Einstellungen über untypisierte DOM-Events mit mehreren Wahrheiten ✓/(R); `safeStorage()` doppelt ✓ | QA-16, QA-34 |
-| Kompatibilitätspfade obwohl alle Instanzen gemeinsam aktualisiert werden (bis 128 MB Heap) (R) | QA-35 |
-| Vier verschiedene Fehlerformate der API (R) | QA-36 |
-| `console.*` neben dem Logger, Test-Globals in Produktion (R); Monaco-Error-Suppressor entfernt DOM-Knoten ✓ | QA-38 |
-| esbuild-Flags dreifach in npm-Skripten (dieselbe Duplikation ließ PR #282 scheitern) ✓ | QA-39 |
-| Kleinbefunde Sandbox/Host-Mock und Tutor-Provider (R) | QA-40, QA-41 |
-| WebSocket-Sendepuffer ohne Backpressure bzw. stilles Verwerfen (R) | QA-42 |
+| Vier deutsche UI-Texte im experimentellen Arbeitsbereich: „Code anzeigen“, „Simulation anzeigen“, „Tutor anzeigen“ (`client/src/components/simulator/experimental-workspace.tsx:128-132`) und „Standardlayout wiederherstellen“ (`:517`) ✓ | QA-47 |
+| Rund 60 Zeilen deutsche Code-Kommentare in 9 Dateien, vor allem der Kopf von `shared/logger.ts` und die Sandbox-Phasen `server/services/sandbox/execution-phases/*` ✓ | QA-47 |
+| Der initiale Ladepfad liegt bei 697.684 von 715.000 Byte. React 19 (#499) und react-resizable-panels 4 (#502) heben ihn um 79 und 30 kB; der experimentelle Arbeitsbereich und das Beispielmenü liegen im Index-Chunk, obwohl das erste Bild sie nicht braucht ✓ | QA-49, D-8 |
+| Der Client importiert den Typ `SeverityLevel` aus `shared/reserved-names-validator.ts`, einem Modul mit `node:crypto` (`client/src/components/features/parser-output.tsx:17`); der Build lässt den Typimport fallen, der Graph zeigt ihn als `crypto` ✓ | QA-50 |
+| `/.vite/manifest.json` des Builds ist öffentlich (Express 4 liefert Dotfile-Ordner); mit Express 5 (#498) erledigt ✓ | – (#498) |
+| Gut: Die Produktion startet ohne Gateway-Secret, Trusted Proxy und Beispiel-Hosts nicht (fail-closed); CSP, HSTS, COOP/CORP, `nosniff` und `no-referrer` sind gesetzt; unbekannte API-Pfade antworten mit JSON ✓ | – |
 
 ### 4.2 Tests
 
 | Befund | Aufgabe |
 |---|---|
-| `npm run check` prüft nur `tests/tsconfig.tutor.json`; 501 Typfehler (51× `jest.MockedFunction`, 22× alte `vi.fn<A, R>`-Signatur, 16× private Zugriffe, Rest Schnittstellendrift) ✓ | QA-22–24 |
-| `tests/e2e/` gehört zu keinem Vitest-Projekt und lief nie; `tests/core/basic.test.ts` prüft `1 + 1 = 2` ✓ | QA-13 |
-| `scripts/test-install-ubuntu-vbox.sh` läuft in keinem Gate ✓ | QA-11 |
-| Die Exclude-Liste von `unit-node` spiegelt drei Include-Listen von Hand ✓ | QA-15 |
-| Der Serial-Unit-Test ersetzt rAF durch `setTimeout(cb, 0)`, E2E umgeht die Taktung ✓ | QA-01 |
-| Kein axe-Check, E2E nur in Chromium ✓ | QA-21, QA-37 |
-| Last-Tests und `playwright.scalability.config.ts` laufen in keinem automatischen Gate ✓ | D-5 |
-| Stark: 1,9 % schwache Assertions, Fake-Timer in 52 Dateien, E2E fast nur über `data-testid` (252) und `getByRole` (190) | – |
+| `e2e/global-teardown.ts` liest `test-results/race-condition-summary.json`, bevor `e2e/race-condition-reporter.ts:116` (`onEnd`) sie schreibt: Playwright ruft den Global-Teardown vor `onEnd` auf. Der Teardown meldet in jedem Lauf „No race-condition summary file found“ und „Environment is stable“, sein Schwellwert greift nie ✓ | QA-48 |
+| LC-04 (`e2e/tutor-mocked-lifecycle.spec.ts:392`) war am 2026-12-13 auf `main` flaky: Ein Route-Callback leitete per `page.request.post` weiter, als der Test schon endete. Drei weitere Tutor-Specs haben dasselbe Muster ✓ | QA-48 |
+| Mit React 19 (#499) schreiben die Client-Tests 582 `act()`-Warnungen in 12 Dateien (React 18: 1); die Tests sind grün, die Aktualisierungen außerhalb von `act` machen sie aber reihenfolgeabhängig ✓ | QA-51 |
+| `tests/server/services/compile-build-path-cleanup.test.ts` scheiterte im pre-push mehrfach, wenn parallel andere Testläufe liefen; allein ist er grün (R) | QA-52 |
+| 23 deutsche Testtitel in `tests/server/services/serial-output-batcher.test.ts` (14) und `tests/client/serial-monitor-baudrate-rendering.test.tsx` (9) ✓ | QA-47 |
+| Das Schließen der Ausgabe und das Zeichnen des Plotters hatten keinen E2E-Test; beide kommen mit #502 (`e2e/output-panel-layout.spec.ts`) und #500 (`e2e/serial-plotter.spec.ts`) ✓ | – (PRs) |
+| Stark: alle Vitest-Dateien in einem Projekt, kein `.only`, Fake-Timer in 57 Dateien, E2E fast nur über `data-testid` (253) und `getByRole` (197) | – |
 
 ### 4.3 Dokumentation
 
-**Stärken:**
-- Das README hat einen Einstieg nach Zielgruppen, [docs/README.md](README.md) einen guten Index.
-- [ARCHITECTURE.md](ARCHITECTURE.md) ist aktuell, die ADRs sind einheitlich aufgebaut.
-- Das Doku-Gate prüft Links, Anker, npm-Skripte und Codepfade.
-- Die geprüften Standardwerte in [INSTALL_SERVER.md](INSTALL_SERVER.md) und die Zeilenanker in aktiven Dokumenten stimmen.
-- Der CHANGELOG hat „Upgrade notes for operators“.
-- Die UI weist auf die Übertragung des Sketches an KI:connect hin.
-
 | Befund | Aufgabe |
 |---|---|
-| Lebenszyklus widerspricht der eigenen Regel („Erledigte Pläne werden gelöscht“): `docs/archive/` mit 20 Dateien, abgeschlossene Spikes, Logs als `.txt` ✓ | QA-17 |
-| Normative Dokumente ([RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md), ADR 0009/0010, zwei SSOTs, Paket-README) hängen am Plan, der gelöscht werden soll ✓ | QA-18 |
-| Veraltete Zahlen: Coverage-Tabelle in [TESTING_STANDARDS.md](TESTING_STANDARDS.md) als „aktuell“; README-Screenshots vom Mai; veraltete Agenten-Policy §2.1; ADR-Metadaten unvollständig ✓ | QA-19 |
-| ~30 Konfigurationsvariablen fehlen in der Betreiberdoku ✓ | QA-30 |
-| Kein Datenschutzabschnitt für Betreiber, kein Meldeweg für Sicherheitslücken ✓ | QA-27 |
-| Keine Sprachregel: ADRs 9× Englisch und einer gemischt, SSOTs 14× Deutsch und 3× Englisch, Kapazitätsdoku gemischt ✓ | D-1 |
-| Namensregel in TESTING_STANDARDS widerspricht der Mehrheit der Dateien ✓ | D-3, QA-20 |
-| Kapazitätsdoku stammt überwiegend von vor M3 und behandelt fast nur den Host-Mock ✓ | QA-44 |
-| Kein CONTRIBUTING, keine Issue- und PR-Vorlagen ✓ | QA-45 |
-| Tag `v2.0.0-beta.1` fehlt, obwohl der CHANGELOG die Version führt ✓ | D-7 |
+| `docs/SECURITY.md:10` nennt als einzigen Meldeweg GitHub Private Vulnerability Reporting; es ist abgeschaltet (`{"enabled": false}`) ✓ | D-10, H-2 |
+| `docs/OPEN_POINTS.md`: Die Zeile `QA-2026-12` und die Angabe zum Bundle-Budget (693.517 von 745.000 Byte) sind veraltet ✓ | dieser PR |
+| `docs/PROJEKTBERICHT.md`: Entwicklungsgrafik und Tabelle endeten am 02.12. ✓ | dieser PR |
+| Gut: Die Sprachregel D-1 ist erfüllt: alle 16 SSOTs Deutsch, keine der 34 übrigen geprüften Doku-Dateien deutsch oder gemischt; `check:docs` prüft 89 Dateien ohne Befund ✓ | – |
 
 ### 4.4 Repository
 
 | Befund | Aufgabe |
 |---|---|
-| `gh-pages` hält 555 Coverage-Deploys (148 MB); jeder Klon lädt sie ✓ | QA-11, H-1 |
-| `TH_Koeln_Logo.svg` im Wurzelverzeichnis byte-gleich mit `client/public/TH_Koeln_Logo.svg` ✓ | QA-13 |
-| Zwei Public-Ordner, beide Favicons 0 Byte ✓ | QA-04 |
-| `curriculum/` enthält eine einzige YAML-Datei, die nur Tests lesen ✓ | QA-14 |
-| Generische Copilot-Datei `.github/instructions/sonarqube_mcp.instructions.md`, nirgends referenziert ✓ | QA-13 |
-| Konfig-Leichen: `testIgnore` auf nicht existierende Spec, doppelte und Template-Einträge in `.gitignore`, tote ESLint-Ignores, `sonar.projectVersion=1.0`, doppelte Sonar-Flags, Skript-Aliase ✓ | QA-13, QA-15 |
-| Offline-Tooling (13 Dateien, 4.441 Zeilen) im Laufzeitbaum; das Produktivimage liest UML-Beispiele aus `docs/` ✓ | QA-43 |
-| Lokale, ignorierte Altlasten (~40 MB, darunter Antworten von Lernenden) ✓ | H-4 |
-| Gut: ein Branch, keine verwaisten Remote-Branches, Hooks mit Gate statt Bypass | – |
+| Neun offene PRs (#498–#506): acht D-6-Updates und der Rest von `QA-40` ✓ | H-1 |
+| `sonar-project.properties:6` und `:8` setzen `sonar.sources` doppelt; es gilt die zweite Zeile ✓ | QA-50 |
+| `Dockerfile.sandbox:3` baut auf `debian:stable-slim`, das mit jeder Debian-Version springt; alle Basisimages sind nur per Tag referenziert, nicht per Digest ✓ | QA-53 |
+| `npm ls` endet mit `ELSPROBLEMS`: Der Alias `@typescript/native` (TypeScript 7.0.2) unterschreitet die optionale Peer-Range von `@typescript-eslint/typescript-estree` (≥ 7.1). Folgenlos, solange das experimentelle tsgo-Backend nicht eingeschaltet ist ✓ | QA-50 |
+| Neue Majors außerhalb von D-6: helmet 9 (Produktion), commitlint 21, jest-dom 8, plugin-react 6, concurrently 10, lint-staged 17, eslint-plugin-unicorn 81; dazu monaco-editor 0.58 und 35 Minor/Patch-Updates ✓ | D-9 |
+| Die Abhängigkeitsgraphen entstehen von Hand, ohne Skript und Doku ✓ | QA-54 |
+| Der lokale Arbeitsklon hält 206 MB, ein frischer Klon von `main` 20 MB ✓ | H-4 |
+
+### 4.5 Grafiken
+
+#### Entwicklungsgrafik
+
+`docs/PROJEKTBERICHT_ENTWICKLUNG.svg` ist bis `738d6f0f2` (12.12.2026)
+fortgeschrieben: 47 statt 42 Stichtage, dazu ein gemeinsames Label „10.–12.12.
+Audit + Refactoring“ (die Marker liegen enger als eine Label-Breite).
+
+- **Commits** 2.181 → 2.396 (+215 in zehn Tagen) und **Testdefinitionen**
+  4.765 → 4.879 (+114). Der Anstieg liegt fast ganz am 10.–12.12. (+150
+  Commits), getragen von der Umsetzung des Audits; steiler waren zuletzt
+  30.09.–09.10. (+300 in neun Tagen) und der 19.10. (+103 an einem Tag).
+- **LOC** 70.236 → 66.812: Der Rückgang am 10.12. ist eine Verschiebung.
+  `QA-43` hat das Offline-Tooling der Tutor-Evaluation (4.441 Zeilen) von
+  `server/` nach `tools/` gelegt, das die LOC-Definition nicht zählt. Ohne
+  diese Verschiebung wuchs der Produktionscode vom 07. bis 12.12. um rund
+  1.100 Zeilen.
+- **Komplexität** je 1.000 Funktionen 8,6 → 8,8: Die absolute Zahl sank
+  (53 → 52), der Nenner stärker (6.164 → 5.890), weil mit dem Tooling rund 300
+  meist einfache Funktionen den Zählbereich verließen. Die QA-Arbeit hat den
+  Anteil komplexer Funktionen nicht erhöht.
+- Hinweis für die nächste Fortschreibung: Die Y-Achsen von Tests (5.000) und
+  Commits (2.500) sind zu 98 % und 96 % ausgeschöpft; die Skalen in
+  `scripts/project-history-chart.mjs` dann anheben.
+
+#### Abhängigkeitsgraphen
+
+`graph.svg`, `graph-archi.svg` und `graph-folder.svg` im Wurzelverzeichnis sind
+lokal und ignoriert (`.gitignore`). Sie entstanden am 16.11.2026 von Hand und
+sind am 13.12.2026 neu erzeugt. `graph.svg` stammte von madge; der Neubau nutzt
+dependency-cruiser (schon Abhängigkeit des Projekts) mit madges Darstellung
+(dunkler Grund, rot für Zyklen), weil madge nur als ungeprüfter Download
+verfügbar gewesen wäre.
+
+| Grafik | 16.11.2026 | 13.12.2026 |
+|---|---|---|
+| `graph.svg`: Module, die `client/src` erreicht | 241 Module, 761 Kanten; 170 Client, 42 `shared`, 29 `server`; 14 Module in Zyklen | 275 Module, 910 Kanten; 196 Client, 32 `shared`, 45 Emulator-Paket, 0 `server`; keine Zyklen |
+| `graph-archi.svg`: Architektur der vier Wurzeln des Erreichbarkeits-Gates | 406 Knoten, 1.518 Kanten, 45 Cluster | 430 Knoten, 1.640 Kanten, 45 Cluster |
+| `graph-folder.svg`: Ordnerebene | 40 Ordner, 212 Kanten, eine Kante `shared` → `server/services` | 39 Ordner, 208 Kanten, keine Kante von `shared` nach `server` |
+
+- **Schichtung:** Kanten laufen nur noch von `client/src` und `server` nach
+  `shared` (15 und 24 Ordnerkanten) und ins Emulator-Paket. Die Kante von
+  `shared` nach `server` ist weg (`QA-33`, Regel `shared-not-to-app`); deshalb
+  zieht der Client-Graph keine 29 Servermodule mehr mit (Compiler, Sandbox,
+  Konfiguration).
+- **Zyklen:** Am 16.11. lagen 14 Module in Zyklen, darunter
+  `arduino-board.tsx`, die Pin-Polling-Engine, `use-tutor.ts`,
+  `use-compile-and-run.ts`, `use-simulation-controller*.ts` sowie die Paare
+  `shared/libraries.ts`/`library-catalog-schema.ts` und
+  `shared/tutor-diagnostics.ts`/`tutor-diagnostic-description.ts`. Heute
+  keines; das Gate `no-circular` hält es so.
+- **Kopplung:** Den größten Fan-out hat weiter
+  `use-arduino-simulator-page.tsx` (52 Importe, 16.11.: 53) – der Seiten-Hook
+  bleibt das Kopplungszentrum (9). Neu unter den meistimportierten Modulen ist
+  `settings-store.ts` (23 Importeure) aus `QA-34`, wie beabsichtigt. `boards.ts`
+  (50) und `schema.ts` (29) bleiben die meistgenutzten gemeinsamen Module.
+- **Wachstum:** Der Client-Graph wuchs um 34 Module, aber nur, weil
+  dependency-cruiser das Emulator-Paket auflöst (45 Module), madge nicht. Ohne
+  das Paket und die zwei Artefakt-Knoten sind es 13 Module weniger: 29
+  Servermodule fallen weg, `shared` hat 10 weniger, der Client 26 mehr
+  (Settings-Store, Sketch-Entwurf, Fehlergrenzen, Typen aus `QA-33`).
+- **Artefakte:** Der Knoten `crypto` entsteht aus dem Typimport von
+  `SeverityLevel` (4.1); `recharts/types/component` aus dem tiefen Typimport
+  der Plotter-Legende; `.`, `fs` und `dns` im Ordnergraphen sind Wurzeldateien
+  und Node-Kernmodule des Servers. Der Cluster `packages/avr-emulator/tests`
+  vom 16.11. fehlt, weil der Neubau wie das Erreichbarkeits-Gate nur
+  `packages/avr-emulator/src` einbezieht; seine Kanten liefen von den Tests zum
+  Quellcode, nicht umgekehrt.
+- **Lesbarkeit:** `graph.svg` misst 4.344 × 14.974 pt und taugt nur vergrößert;
+  für Fragen zu einem Modul ist `npx depcruise --focus <regex>` besser.
+  `QA-54` macht die Erzeugung reproduzierbar.
 
 ---
 
@@ -201,9 +258,9 @@ Bericht nach 5.7.
 
 ### 5.2 Reihenfolge und Abhängigkeiten
 
-1. Die Reihenfolge ist die der Tabelle in 6.0: Stufe 1, dann 2, dann 3.
+1. Die Reihenfolge ist die der Tabelle in 6.0: Stufe 1, dann Stufe 2.
 2. **Gibt es schon einen PR** (offen oder gemergt), die Aufgabe überspringen:
-   `gh pr list --state all --search "QA-07 in:title" --json number,state,title`.
+   `gh pr list --state all --search "QA-48 in:title" --json number,state,title`.
 3. **Abhängigkeit „nach QA-xx“:** Die Aufgabe beginnt erst, wenn QA-xx gemergt
    ist (`gh pr list --state merged --search "QA-xx in:title"`). Sonst die
    Aufgabe zurückstellen und mit der nächsten weitermachen. Am Ende der Liste
@@ -224,7 +281,7 @@ Bericht nach 5.7.
      Bericht als „nicht nötig“ führen.
 4. Nur im beschriebenen Umfang umsetzen. Kleine Commits als Conventional
    Commits, Header höchstens 100 Zeichen, die Aufgaben-ID am Ende, z. B.
-   `fix(client): render serial output at the baud rate (QA-01)`.
+   `fix(e2e): check the race summary in the reporter (QA-48)`.
 5. Die Tests aus der Aufgabe schreiben bzw. anpassen.
 6. Die Prüfprofile der Aufgabe (5.4) laufen lassen; alles muss grün sein.
 7. `git push -u origin <branch>`. Der pre-push-Hook prüft Erreichbarkeit,
@@ -249,8 +306,8 @@ Bericht nach 5.7.
 | **D** | Markdown geändert | `npm run check:docs` · `npm run test:docs` |
 | **C** | Client geändert | `npm run build` (enthält das Bundle-Budget). Für die genannten E2E-Specs: Port 3000 frei (`lsof -i :3000`, sonst den alten Prozess beenden), `npm run build:client` (E2E testet den vorgebauten Client), dann `npx playwright test <spec>` |
 | **S** | Server, Compile, Sandbox geändert | `npm run build`; Smoke-Start: `PORT=3099 NODE_ENV=test UNOSIM_SERVER_MODE=local node dist/index.js & SERVER_PID=$!`, `curl -sf --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:3099/api/health`, `kill $SERVER_PID`. Mit `arduino-cli`: `npm run test:integration` |
-| **K** | Dockerfile, Compose, Sandbox-Images, CI | mit laufendem Docker: `npm run build:sandbox && npm run test:docker`; bei Deployment-Bezug `npm run test:deployment` (lang). Ohne Docker: im PR vermerken; die CI-Jobs „Docker Sandbox Integration“ und „Production Gateway Deployment“ müssen auf dem PR grün werden (Schritt 10) |
-| **E** | vor PRs mit größerem Client-Anteil | `npm run build && npm run test:e2e` |
+| **K** | Dockerfile, Compose, Sandbox-Images, CI, `process-executor.ts` | mit laufendem Docker: `npm run build:sandbox && npm run test:docker`; bei Deployment-Bezug `npm run test:deployment` (lang). Ohne Docker: im PR vermerken; die CI-Jobs „Docker Sandbox Integration“ und „Production Gateway Deployment“ müssen auf dem PR grün werden (Schritt 10) |
+| **E** | vor PRs mit größerem Client-Anteil | `npm run build && npm run test:e2e`. Ohne `--reporter` aufrufen: ein Reporter auf der Kommandozeile ersetzt die konfigurierten, darunter den Race-Reporter |
 | **Q** | bei jedem Push (pre-push-Hook mit `SONAR_TOKEN`) | neue Befunde: `curl -s -u "$SONAR_TOKEN:" "http://localhost:9000/api/issues/search?componentKeys=unosim&resolved=false&inNewCodePeriod=true"`. Ohne Token: im PR „Sonar lokal nicht gelaufen“ vermerken |
 
 ### 5.5 Regeln
@@ -261,15 +318,15 @@ Bericht nach 5.7.
   einzelnen Fall:
   - (a) Der getestete Code wird in der Aufgabe entfernt.
   - (b) Der Test schreibt das Fehlverhalten fest, das die Aufgabe behebt.
-  - (c) Reine Typkorrektur (QA-22–24), die die geprüfte Aussage nicht ändert.
-  - (d) Der Test prüft deutsche UI-Texte, die die Aufgabe übersetzt (QA-16).
+  - (c) Reine Typkorrektur, die die geprüfte Aussage nicht ändert.
+  - (d) Der Test prüft deutsche Texte, die die Aufgabe übersetzt (QA-47).
 
   Alle anderen Teständerungen sind nicht erlaubt: die Aufgabe überspringen und
   im Bericht nennen.
 
 **Verboten:**
-- PRs mergen; `--no-verify`; `git commit --amend`; Force-Push; Rebase eines
-  gepushten Branches.
+- PRs mergen, außer auf ausdrücklichen Auftrag des Maintainers; `--no-verify`;
+  `git commit --amend`; Force-Push; Rebase eines gepushten Branches.
 - Repository-Einstellungen, Branch-Schutz, Secrets, Releases und Tags anfassen.
 - `npm audit fix --force`. Major-Updates und neue Abhängigkeiten nur, wenn die
   Aufgabe sie nennt.
@@ -278,7 +335,7 @@ Bericht nach 5.7.
   Knip-Baseline-Einträge, keine dependency-cruiser-Ausnahmen, keine
   Testbudgets anheben.
 - `CHANGELOG.md`, `docs/OPEN_POINTS.md` und diese Datei ändern (Ausnahme:
-  QA-46). Den Changelog-Eintrag stattdessen im PR-Text vorschlagen. Einzige
+  QA-55). Den Changelog-Eintrag stattdessen im PR-Text vorschlagen. Einzige
   weitere Ausnahme: Bricht `npm run check:docs` wegen eines Links in dieser
   Datei auf eine verschobene Datei, den Link durch einen Code-Span ersetzen.
 
@@ -358,1261 +415,180 @@ Entscheidungen.
 
 ### 6.0 Übersicht
 
-Aufwand: S < ½ Tag · M ½–1 Tag · L 1–2 Tage.
+Aufwand: S < ½ Tag · M ½–1 Tag · L 1–2 Tage. Stufe 1: klein und sofort;
+Stufe 2: nach den genannten PRs.
 
 | ID | Stufe | Aufgabe | Branch | Aufwand | Profile | Abhängig | Status |
 |---|---|---|---|---|---|---|---|
-| QA-01 | 1 | Serial-Anzeige im Takt der Baudrate | `fix/qa-01-serial-pacing` | S | A, C | – | #442 merged |
-| QA-02 | 1 | Nachrichten-Queue der Seite abschalten | `fix/qa-02-page-message-queue` | S | A, C | – | #443 merged |
-| QA-03 | 1 | Compile-Lock heilt sich selbst | `fix/qa-03-core-cache-lock` | S | A, S | – | #444 merged |
-| QA-04 | 1 | Seitentitel, Zoom, Favicon, Tutor-Sprache | `fix/qa-04-html-basics` | S | A, C | – | #445 merged |
-| QA-05 | 1 | Abhängigkeiten aufräumen | `chore/qa-05-deps` | S | A, C, S | – | #446 merged |
-| QA-06 | 1 | Sichere Defaults für Produktion | `fix/qa-06-secure-defaults` | S | A, S, D | – | #447 merged |
-| QA-07 | 1 | Logging: Debug abrufbar, Pegel, Test-IDs | `fix/qa-07-logging` | M | A, S, D | – | #448 merged |
-| QA-08 | 1 | Unbekannte API-Pfade: 404 als JSON | `fix/qa-08-api-404` | S | A, S | – | #449 merged |
-| QA-09 | 1 | Docker-Check mit Ablauf, kein Hauptthread-Fallback | `fix/qa-09-compile-resilience` | S | A, S | – | #450 merged |
-| QA-10 | 1 | Produktionsimage ohne root-Gruppe | `fix/qa-10-docker-root-group` | S | A, K | – | #487 merged |
-| QA-11 | 1 | CI: Rechte trennen, gh-pages ohne Historie | `ci/qa-11-ci-hygiene` | S | A, K | – | #451 merged |
-| QA-12 | 1 | Kleine Client-Härtungen | `fix/qa-12-client-hardening` | M | A, C | – | #452 merged |
-| QA-13 | 2 | Verwaiste Dateien und Konfig-Leichen | `chore/qa-13-orphans` | S | A, D | – | #453 merged |
-| QA-14 | 2 | Curriculum-Fixture zu den Tests | `chore/qa-14-curriculum-fixture` | S | A, D | – | #454 merged |
-| QA-15 | 2 | Sonar, Bundle-Budget, npm-Skripte, Vitest-Listen | `chore/qa-15-tooling-config` | M | A, C, D | nach QA-05 | #467 merged |
-| QA-16 | 2 | Code-Kleinkram und UI-Sprache | `refactor/qa-16-code-tidy` | M | A, C, S | – | #455 merged |
-| QA-17 | 2 | Historisches aus dem Arbeitsbaum | `docs/qa-17-history-permalinks` | M | A, D | – | #456 merged |
-| QA-18 | 2 | Normative Doku vom Plan lösen | `docs/qa-18-plan-independence` | M | D | – | #457 merged |
-| QA-19 | 2 | Doku-Feinschliff | `docs/qa-19-docs-tidy` | S | D | nach QA-13, QA-17 | #471 merged |
-| QA-20 | 2 | Dateinamen vereinheitlichen | `refactor/qa-20-file-names` | M | A, C | wartet auf D-3 | offen (wartet auf D-3) |
-| QA-21 | 3 | Board per Tastatur bedienbar, axe-Check | `fix/qa-21-board-keyboard` | L | A, C, E | nach QA-05, QA-12 | #474 merged |
-| QA-22 | 3 | Testtypen 1: mechanische Fehler | `test/qa-22-test-types-mechanical` | S | A | – | #458 merged |
-| QA-23 | 3 | Testtypen 2: Server- und übrige Tests | `test/qa-23-test-types-server` | M | A | nach QA-22 | #475 merged |
-| QA-24 | 3 | Testtypen 3: Client-Tests und Gate | `test/qa-24-test-types-client-gate` | M | A | nach QA-23 | #476 merged |
-| QA-25 | 3 | Fehlergrenzen je Panel | `fix/qa-25-error-boundaries` | M | A, C | – | #459 merged |
-| QA-26 | 3 | Compile: Abbruch, Watchdog, Speichergrenze | `fix/qa-26-compile-abort` | L | A, S, K | nach QA-09 | #477 merged |
-| QA-27 | 3 | Datenschutz für Betreiber, Meldeweg | `docs/qa-27-privacy-security-policy` | M | D | – | #460 merged |
-| QA-28 | 3 | CSP verschärfen | `fix/qa-28-csp` | M | A, S, E | – | #461 merged |
-| QA-29 | 3 | WebSocket-Verbindungen begrenzen | `fix/qa-29-ws-limits` | M | A, S, D | nach QA-07 | #472 merged |
-| QA-30 | 3 | Konfigurationsreferenz mit Prüftest | `docs/qa-30-config-reference` | M | A, D | nach QA-06, QA-07, QA-29 | #473 merged |
-| QA-31 | 3 | Pin-Polling nur bei Änderung | `perf/qa-31-pin-polling` | M | A, C | nach QA-21 | #478 merged |
-| QA-32 | 3 | Serial-Pfad inkrementell | `perf/qa-32-serial-path` | M | A, C | nach QA-01 | #479 merged |
-| QA-33 | 3 | Schichtregeln und Zyklen | `refactor/qa-33-layers` | L | A, C, S | nach QA-16 | #481 merged |
-| QA-34 | 3 | Einstellungen als typisierter Store | `refactor/qa-34-settings-store` | L | A, C | nach QA-12, QA-16, QA-21 | #482 merged |
-| QA-35 | 3 | Kompatibilitätspfade entfernen | `refactor/qa-35-compat-removal` | M | A, S, C | – | #464 merged |
-| QA-36 | 3 | Ein Fehlerformat für die API | `refactor/qa-36-error-envelope` | L | A, S, C | nach QA-08 | #483 merged |
-| QA-37 | 3 | E2E-Smoke in Firefox und WebKit | `test/qa-37-cross-browser` | S | C, K | nach QA-11 | #469 merged |
-| QA-38 | 3 | Client-Logging, Testhaken, Monaco-Suppressor | `refactor/qa-38-client-logging` | M | A, C, E | – | #465 merged |
-| QA-39 | 3 | Build-Skript ohne Duplikate | `build/qa-39-bundle-script` | S | A, S, K | nach QA-15 | #468 merged |
-| QA-40 | 3 | Sandbox- und Host-Mock-Kleinbefunde | `fix/qa-40-sandbox-minor` | M | A, S, K | – | #466 merged (Teilumfang: ohne Temp-Sweep und Docker-Flag-Liste je Unterbefehl) |
-| QA-41 | 3 | Tutor: Modellliste cachen, Gesamtfrist | `fix/qa-41-tutor-provider` | S | A, S | – | #463 merged (Teilumfang: ohne Schritt 3, explizites Modell ohne `listModels`) |
-| QA-42 | 3 | WebSocket-Puffer | `fix/qa-42-ws-buffers` | M | A, S, C | nach QA-29 | #484 merged |
-| QA-43 | 3 | Ablage: Offline-Tooling, UML-Beispiele | `refactor/qa-43-layout` | S | A, S, K | nach QA-17 | #470 merged |
-| QA-44 | 3 | Kapazitätsdoku auf den Stand bringen | `docs/qa-44-capacity-docs` | M | D | nach QA-17 | #485 merged |
-| QA-45 | 3 | CONTRIBUTING und Vorlagen | `docs/qa-45-contributing` | S | D | – | #462 merged |
-| QA-46 | – | Abschluss: Status, CHANGELOG, OPEN_POINTS | `docs/qa-46-close` | S | D | als letzte | dieser PR |
+| QA-47 | 1 | Deutsche Reste in UI, Kommentaren und Testtiteln | `refactor/qa-47-english-leftovers` | S | A, C | – | offen |
+| QA-48 | 1 | E2E-Stabilität: Race-Prüfung im Reporter, Routen beenden | `test/qa-48-e2e-stability` | S | A, E | – | offen |
+| QA-49 | 2 | Ladepfad entlasten: selten genutzte UI lazy laden | `perf/qa-49-lazy-ui` | M | A, C, E | nach #499 (und #502, falls D-8 so entscheidet) | offen |
+| QA-50 | 1 | Konfig- und Typ-Kleinkram | `chore/qa-50-config-tidy` | S | A, D | – | offen |
+| QA-51 | 2 | `act()`-Warnungen unter React 19 | `test/qa-51-act-warnings` | M | A | nach #499 | offen |
+| QA-52 | 1 | Cleanup-Test lastfest | `test/qa-52-cleanup-test-load` | S | A | – | offen |
+| QA-53 | 1 | Basisimages pinnen | `build/qa-53-pin-base-images` | S | A, K | – | offen |
+| QA-54 | 1 | Abhängigkeitsgraphen reproduzierbar | `chore/qa-54-dependency-graphs` | S | A, D | – | offen |
+| QA-55 | – | Abschluss: Status, CHANGELOG, OPEN_POINTS | `docs/qa-55-close` | S | D | als letzte | offen |
 
-### Stufe 1 – Tief hängende Früchte
+### Stufe 1
 
-Kleine Änderungen mit spürbarer Wirkung und geringem Risiko.
+#### QA-47 · Deutsche Reste in UI, Kommentaren und Testtiteln
 
-#### QA-01 · Serial-Anzeige im Takt der Baudrate
-
-- **Befund ✓:** `client/src/utils/serial-character-renderer.ts:122-140`. Bei
-  `msPerChar >= 1` (9600 Baud und darunter) gibt `tick()` genau ein Zeichen
-  pro Frame aus.
-  - Folge: etwa 60 statt 960 Zeichen pro Sekunde.
-  - Die Queue fasst höchstens 50.000 Zeichen; der Überschuss wird vorne still
-    verworfen.
-  - Die E2E-Tests umgehen die Taktung (`__PLAYWRIGHT_TEST__` in
-    `client/src/hooks/use-serial-io.ts`), der Unit-Test ersetzt rAF durch
-    `setTimeout(cb, 0)`.
-  - Der USER_GUIDE empfiehlt für den ATtiny85 ausdrücklich 9600 Baud.
-- **Schritte:**
-  1. In `tick()` beide Zweige zusammenführen:
-     - `msPerChar === 0`: alles ausgeben.
-     - Sonst `n = Math.min(Math.floor(elapsed / msPerChar), queue.length)`.
-       Bei `n > 0` diese `n` Zeichen als ein Block an `onChar` geben und
-       `lastCharTime += n * msPerChar` setzen, nicht `= now`, damit der Rest
-       erhalten bleibt.
-  2. `start()` und `resume()` setzen `lastCharTime` weiterhin neu, sodass nach
-     einer Pause kein Nachholschub entsteht.
-  3. Den deutschen Kommentarkopf der Datei englisch neu schreiben und auf das
-     Verhalten anpassen.
-- **Tests:** Neue `describe`-Gruppe in
-  `tests/client/utils/serial-character-renderer.test.ts` mit echten Frames. Den
-  bestehenden rAF-Mock dort nicht verwenden, sondern
-  `vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout"] })`.
-  Erwartungen:
-  - 9600 Baud, 2.000 Zeichen eingereiht, `vi.advanceTimersByTime(1000)`:
-    960 ± 20 Zeichen ausgegeben.
-  - 300 Baud, 1 s: 30 ± 2 Zeichen.
-  - 115200 Baud, 5.000 Zeichen, 1 s: alle 5.000.
-  - Pause 1 s, dann Resume, dann 100 ms: 96 ± 10 Zeichen (kein Nachholschub).
-
-  Bestehende Tests, die das Ein-Zeichen-Verhalten festschreiben, fallen unter
-  Fall (b).
-- **E2E:** `e2e/smoke-and-flow.spec.ts`, `e2e/browser-emulation.spec.ts`.
-- **Changelog:** Fixed – the Serial Monitor shows output at the configured baud
-  rate; at 9600 baud and below it showed one character per frame and fell
-  behind.
-
-#### QA-02 · Nachrichten-Queue der Seite abschalten
+Je Teil ein Commit.
 
 - **Befund ✓:**
-  - `client/src/hooks/use-arduino-simulator-page.tsx:231-238` ruft
-    `useWebSocket()` mit dem Standard `receiveMessages = true` auf, nutzt aber
-    nur Verbindungsstatus und Senden (`lastMessage: _lastMessage`).
-  - Die Queue dieser Instanz leert niemand. Jede Nachricht wird angehängt und
-    das ganze Array kopiert (`client/src/hooks/use-websocket.tsx:70-84`);
-    danach rendert die Seitenwurzel neu.
-  - Auch Browser-Läufe speisen über `injectMessage` in denselben Strom
-    (`client/src/lib/runtime/runtime-hub.ts:112`).
-  - Derselbe Fehler wurde für `use-backend-health.ts` mit `850b57950` behoben.
-- **Schritte:** `useWebSocket({ receiveMessages: false })` und
-  `lastMessage: _lastMessage` entfernen.
-- **Tests:** In `tests/client/hooks/use-arduino-simulator-page.test.tsx` den
-  vorhandenen Mock von `useWebSocket` als `vi.fn` mit derselben Rückgabe
-  erfassen. Prüfen, dass der Seiten-Hook `{ receiveMessages: false }` übergibt
-  und höchstens eine Instanz Nachrichten empfängt (die aus
-  `useWebSocketHandler`).
-- **E2E:** `e2e/browser-emulation.spec.ts` (enthält den Flood-Test von
-  `850b57950`).
-- **Changelog:** Fixed – memory no longer grows with every message while a tab
-  stays open.
+  - **UI:** `client/src/components/simulator/experimental-workspace.tsx:128-132`
+    („Code anzeigen“, „Simulation anzeigen“, „Tutor anzeigen“) und `:517`
+    („Standardlayout wiederherstellen“). Der Arbeitsbereich ist experimentell,
+    aber über die Einstellungen erreichbar.
+  - **Kommentare:** rund 60 Zeilen in 9 Dateien: der Kopf von
+    `shared/logger.ts` (Z. 1–30), `server/services/sandbox/execution-phases/`
+    (`start-`, `stream-`, `timeout-` und `cleanup-phase.ts`),
+    `server/index.ts:162` und `:168`,
+    `client/src/hooks/use-compile-and-run.ts:244` und `:255`,
+    `client/src/hooks/use-ui-feedback-adapter.ts:131-133`,
+    `client/src/main.tsx:1`. Kommentare, die deutsche Eingaben von Lernenden
+    zitieren (Tutor), bleiben.
+  - **Testtitel:** 23 in `tests/server/services/serial-output-batcher.test.ts`
+    (14) und `tests/client/serial-monitor-baudrate-rendering.test.tsx` (9).
+- **Schritte:**
+  1. UI: „Show code“, „Show simulation“, „Show Tutor“, „Restore default
+     layout“.
+  2. Kommentare übersetzen; was nur den Code nacherzählt, löschen.
+  3. Testtitel übersetzen, die geprüfte Aussage bleibt.
+- **Tests:** `tests/client/experimental-workspace-layout.test.tsx:125` prüft
+  „Code anzeigen“ (Fall (d)).
+- **Changelog:** Fixed – the experimental workspace is in English.
 
-#### QA-03 · Compile-Lock heilt sich selbst
+#### QA-48 · E2E-Stabilität: Race-Prüfung im Reporter, Routen beenden
 
 - **Befund ✓:**
-  - `server/services/workers/compile-worker.ts:126-146` und `:202-207`,
-    `server/services/workers/compile-worker-utils.ts:82-105`.
-  - Das Lock liegt im persistenten `storage/core-cache/locks`. Es wird mit
-    `open(…, "wx")` ohne Alters- oder PID-Prüfung angelegt und nur von seinem
-    Halter im `finally` gelöscht.
-  - Bricht der erste Compile einer Kombination aus Board, Toolchain und
-    Bibliotheken hart ab (Neustart, OOM), wartet jeder spätere Compile dieser
-    Kombination 120 s und kompiliert dann ohne Lock.
-  - Den Marker schreibt nur der Lock-Halter; der Zustand heilt also nie.
-  - Die `ephemeral-core-cache`-Verzeichnisse werden nie gelöscht.
-  - `buildCachePath` erreicht arduino-cli gar nicht
-    (`server/services/compiler/cli-runner.ts:39-59`). Das bleibt hier
-    unverändert und gehört zu `BUILD-IDENTITY-SERVICE` in
-    [OPEN_POINTS.md](OPEN_POINTS.md).
+  1. `playwright.config.ts:29` startet `e2e/global-teardown.ts`; es liest
+     `test-results/race-condition-summary.json` und setzt den Schwellwert durch
+     (`enforceThreshold`). Playwright ruft den Global-Teardown vor `onEnd` der
+     Reporter auf, und `e2e/race-condition-reporter.ts:116` schreibt die Datei
+     erst dort. Gemessen am 2026-12-13: Der Teardown meldet „No race-condition
+     summary file found“ und „Environment is stable“, danach schreibt der
+     Reporter die Datei. Der Schwellwert greift nie.
+  2. LC-04 (`e2e/tutor-mocked-lifecycle.spec.ts:392`) war am 2026-12-13 auf
+     `main` flaky: „Target page, context or browser has been closed while
+     running route callback“. Ein `page.route`-Callback leitete per
+     `page.request.post` weiter, als der Test schon endete. Dasselbe Muster
+     haben `e2e/tutor-classic-uml.spec.ts`, `e2e/tutor-debug-graphics.spec.ts`
+     und `e2e/tutor-review.spec.ts`.
 - **Schritte:**
-  1. `acquireCoreCacheLock(lockPath, timeoutMs, pollIntervalMs, staleAfterMs = 5 * 60_000)`:
-     Bei `EEXIST` die Datei per `stat` prüfen. Ist `mtimeMs` älter als
-     `staleAfterMs`: löschen (`ENOENT` ignorieren), `logger.warn` mit Pfad und
-     Alter, sofort neu versuchen.
-  2. In `compile-worker.ts` den Ready-Marker nach jedem erfolgreichen Compile
-     schreiben, nicht nur mit Lock.
-  3. Einen benutzten `ephemeral-core-cache`-Pfad im `finally` löschen
-     (`rm(path, { recursive: true, force: true })`).
-- **Tests:** in `tests/server/workers/compile-worker-utils.test.ts`:
-  - Lock-Datei per `utimes` 10 min alt: `acquired: true`, `waitedMs < 1000`.
-  - Frisches Lock mit `timeoutMs: 200`: `acquired: false` (wie bisher).
-  - Lock 1 min alt bei `staleAfterMs` 5 min: wird nicht gelöscht.
-- **Changelog:** Fixed – a compile interrupted by a restart no longer delays
-  every later compile of the same board and library set by two minutes.
-
-#### QA-04 · Seitentitel, Zoom, Favicon, Tutor-Sprache
-
-- **Befund ✓:**
-  - [client/index.html](../client/index.html) hat kein `<title>`, und die App
-    setzt kein `document.title`. Tabs und Lesezeichen zeigen nur die URL
-    (WCAG 2.4.2, Stufe A).
-  - `maximum-scale=1` (Zeile 7) sperrt das Zoomen auf Tablets.
-  - `client/public/favicon.ico` und `public/favicon.ico` haben 0 Byte.
-  - Kein Element in `client/src` setzt `lang`, deutscher Tutor-Text steht in
-    einer `lang="en"`-Seite (WCAG 3.1.2).
-- **Schritte:**
-  1. `<title>UnoSim</title>` in den `<head>`.
-  2. Viewport `width=device-width, initial-scale=1.0`.
-  3. `client/public/favicon.svg` anlegen: das Lucide-Icon `Cpu` aus dem Header
-     (`client/src/components/features/app-header.tsx:831`) als eigenständiges
-     SVG, weiß auf abgerundetem Quadrat in der Board-Farbe aus
-     `client/public/ArduinoUno.svg`. Dazu
-     `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />`. Beide
-     leeren `favicon.ico` löschen.
-  4. Am Wurzelelement des Tutor-Panels (`data-testid="tutor-panel"` in
-     `client/src/components/simulator/experimental-workspace.tsx:315`, dazu die
-     mobile Tutor-Ansicht, falls getrennt) `lang={language}` aus
-     `useTutorLanguage()` (`client/src/lib/tutor-language.ts`) setzen.
-- **Tests:**
-  - Neuer Test `tests/client/index-html.test.ts`: liest `client/index.html` und
-    prüft einen nicht leeren `<title>`, kein `maximum-scale` und dass die
-    Icon-Datei existiert und größer als 0 Byte ist.
-  - Komponententest: Das Tutor-Panel trägt `lang="de"` bzw. `lang="en"` je nach
-    Tutor-Sprache.
-- **E2E:** `e2e/responsive-layout.spec.ts`, `e2e/tutor-learning.spec.ts`.
-- **Changelog:** Fixed – the page has a title, can be zoomed on tablets and
-  shows an icon; Tutor text declares its language for screen readers.
-
-#### QA-05 · Abhängigkeiten aufräumen
-
-- **Befund ✓:**
-  - `npm audit` meldet für Dev-Abhängigkeiten 7 Befunde.
-  - Der Override `postcss-selector-parser: 6.1.3` (`package.json:18`) hält eine
-    verwundbare Version (< 6.1.5) fest, wie früher beim `qs`.
-  - `@rollup/rollup-darwin-arm64` in `optionalDependencies` hat keinen Nutzer
-    mehr (Vite 8 nutzt rolldown; `npm ls rollup` ist leer).
-  - `@types/node` ^22 passt nicht zu Node 24.20.0.
-- **Schritte:**
-  1. `npm audit fix` (ohne `--force`); das hebt die vitest-Familie auf 4.1.12.
-  2. Den Override auf die neueste 6.x-Version ab 6.1.5 setzen
-     (`npm view postcss-selector-parser versions --json`), dann `npm install`.
-  3. `@rollup/rollup-darwin-arm64` aus `optionalDependencies` entfernen, dann
-     `npm install`.
-  4. `npm install -D @types/node@^24`; neue Typfehler im Produktivcode beheben.
-  5. Zur Kontrolle `npm ci`.
-- **Fertig, wenn:**
-  - `npm audit --omit=dev` meldet 0 Befunde.
-  - `npm audit` meldet nur noch esbuild GHSA-g7r4-m6w7-qqqr. Das betrifft nur
-    den Dev-Server unter Windows; der Fix kommt mit esbuild 0.28 (D-6).
-  - Die Profile sind grün.
+  1. Zusammenfassung und Schwellwert in `onEnd` des Reporters; `onEnd` darf
+     den Status `failed` zurückgeben (`Reporter.onEnd` in
+     `@playwright/test`). Den Teil im Teardown entfernen, die Leak-Prüfung
+     bleibt dort.
+  2. In den vier Specs am Testende `await page.unrouteAll({ behavior: "wait" })`,
+     damit laufende Weiterleitungen fertig werden, bevor der Kontext schließt.
+- **Tests:** Ein Unit-Test für den Reporter: Mit einem Treffer über dem
+  Schwellwert liefert `onEnd` `{ status: "failed" }`. Die vier Specs je
+  zehnmal (`--repeat-each=10`) ohne Flake.
 - **Changelog:** Internal.
 
-#### QA-06 · Sichere Defaults für Produktion
+#### QA-50 · Konfig- und Typ-Kleinkram
 
-- **Befund ✓:**
-  - `DISABLE_RATE_LIMIT` (`server/config.ts:504`) schaltet die API-Limits in
-    jedem `NODE_ENV` ab. Alle Nutzer laufen mit `NODE_ENV=test`: das Skript
-    `dev:e2e`, die Kapazitätsskripte und zwei Integrationstests.
-  - Ohne `SIMULATOR_ALLOWED_PARENT_ORIGINS` erlaubt `frame-ancestors` auch in
-    Produktion `http://localhost:3000` und `:5173` (`server/config.ts:488-496`).
-  - Der Altname `ALLOW_EMBED_ORIGINS` wird noch gelesen (`server/config.ts:490`,
-    [vite.config.ts](../vite.config.ts) Zeile 9).
-  - Die Betreiberdoku nennt `SIMULATOR_ALLOWED_PARENT_ORIGINS` nicht, nur
-    [EXTERNAL_API.md](EXTERNAL_API.md) tut es.
-- **Schritte:**
-  1. `disableRateLimit` nur mit `NODE_ENV=test`. Ist die Variable in einem
-     anderen Modus gesetzt, schlägt der Start fehl mit
-     `DISABLE_RATE_LIMIT is only supported with NODE_ENV=test` (Muster wie
-     `rejectRemovedRuntimeVariables` in `server/config.ts:55`).
-  2. Der Default für `allowedFrameAncestors` ist in Produktion `["'self'"]`,
-     sonst wie bisher.
-  3. `ALLOW_EMBED_ORIGINS` in `removedRuntimeVariables` aufnehmen; die
-     Fallbacks in `server/config.ts` und `vite.config.ts` entfernen. Alle
-     Instanzen werden gemeinsam aktualisiert, ein Übergang ist nicht nötig.
-  4. [INSTALL_SERVER.md](INSTALL_SERVER.md): `SIMULATOR_ALLOWED_PARENT_ORIGINS`
-     in die Variablentabelle aufnehmen (Zweck, Default `'self'`, Beispiel
-     `'self',https://moodle.example`). [EXTERNAL_API.md](EXTERNAL_API.md) um den
-     Produktions-Default ergänzen.
-- **Tests:** Muster wie in `tests/server/dev-entrypoint.test.ts` (Umgebung
-  setzen, Modul neu laden):
-  - Produktion ohne Variable: `["'self'"]`; Development: enthält
-    `http://localhost:5173`.
-  - `DISABLE_RATE_LIMIT=true` mit Produktion: wirft; mit Test: `true`.
-  - `ALLOW_EMBED_ORIGINS` gesetzt: wirft.
-- **Changelog:** Security – production allows embedding only from its own
-  origin unless `SIMULATOR_ALLOWED_PARENT_ORIGINS` is set; `DISABLE_RATE_LIMIT`
-  only works with `NODE_ENV=test`; `ALLOW_EMBED_ORIGINS` was removed (upgrade
-  note).
+Je Punkt ein Commit.
 
-#### QA-07 · Logging: Debug abrufbar, Pegel, Test-IDs
+1. `sonar-project.properties:6` und `:8` setzen `sonar.sources` doppelt; die
+   erste Zeile löschen.
+2. `SeverityLevel` liegt in `shared/reserved-names-validator.ts`, das
+   `node:crypto` nutzt; `ParserMessage` in `shared/schema.ts:338` schreibt
+   denselben Typ aus (`1 | 2 | 3`). Den Typ nach `shared/schema.ts` legen und
+   dort verwenden; `client/src/components/features/parser-output.tsx:17`
+   importiert ihn von dort.
+3. `npm ls` endet mit `ELSPROBLEMS` (4.4). In CONTRIBUTING („Two TypeScript
+   packages“) vermerken, dass `npm ls` den Alias bis TypeScript 7.1 als
+   ungültig meldet, und warum das folgenlos ist.
 
-- **Befund:**
-  - ✓ DEBUG-Einträge landen nur in einem Ringpuffer, den ausschließlich Tests
-    ausgeben (`shared/logger.ts:197`, Ausgabe über
-    `initializeGlobalErrorHandlers`/`markTestAsFailed`, beide nur in
-    `tests/setup*.ts`). `LOG_LEVEL=DEBUG` zeigt in Produktion nichts.
-  - ✓ Jede WebSocket-Verbindung wird als WARN geloggt
-    (`server/routes/simulation.ws.ts:864`), ebenso jede Trennung (um Zeile 927).
-  - (R) Fehler stehen auf debug, z. B. `runner.stop() failed`
-    (`server/routes/simulation/ws-session-manager.ts:176-178`).
-  - (R) `testRunId` aus der URL wird ungeprüft geloggt und im Handshake
-    zurückgegeben (`server/routes/simulation.ws.ts:859`, `:897-903`), obwohl
-    `TEST_RUN_ID_PATTERN` existiert (`shared/input-limits.ts:56`).
-  - (R) `x-test-run-id` wird auch in Produktion angenommen und legt
-    Verzeichnisse an (`server/routes/compiler.routes.ts:255-261`,
-    `server/services/compiler/temp-fs.ts:98-104`).
-  - ✓ `sanitize()` (`shared/logger.ts:113-132`) maskiert kein CR/LF.
-- **Schritte:**
-  1. Logger: Ist DEBUG aktiv und `NODE_ENV` nicht `test`, DEBUG sofort über
-     `console.log` ausgeben; im Test bleibt der Puffer.
-  2. `sanitize()`: `\r` und `\n` als `\\r` und `\\n` maskieren, damit jeder
-     Eintrag eine Zeile bleibt.
-  3. WebSocket-Verbindung und -Trennung auf `debug`, die Meldung alle zehn
-     Verbindungen auf `info`.
-  4. Fehlerpfade in `ws-session-manager.ts` (u. a. `runner.stop() failed`) auf
-     `warn`.
-  5. `testRunId` und `x-test-run-id` nur mit `config.isTest` annehmen und gegen
-     `TEST_RUN_ID_PATTERN` prüfen; sonst ignorieren.
-  6. `LOG_LEVEL` in [INSTALL_SERVER.md](INSTALL_SERVER.md) dokumentieren (NONE,
-     ERROR, WARN, INFO, DEBUG; Default INFO, im Test WARN).
-- **Tests:**
-  - `tests/shared/logger.test.ts`: Mit `LOG_LEVEL=DEBUG` und
-    `NODE_ENV=production` wird DEBUG ausgegeben (Spy auf `console.log`);
-    CR/LF wird maskiert.
-  - WebSocket: In Produktion kommt eine ungültige `testRunId` nicht im
-    Handshake zurück. Vorlage sind die Tests in `tests/server/routes/`, z. B.
-    `simulation-connection-lifecycle.test.ts`.
-- **Changelog:** Changed – `LOG_LEVEL=DEBUG` prints debug lines; connection
-  events log at debug level. Security – test run IDs are accepted only in test
-  mode.
-
-#### QA-08 · Unbekannte API-Pfade: 404 als JSON
-
-- **Befund ✓:**
-  - Es gibt keinen 404-Handler für `/api`. Unbekannte Pfade fallen in den
-    SPA-Fallback `app.use("*", …)` (`server/vite.ts:31-32`) und liefern
-    `index.html` mit Status 200.
-  - Der Fehler-Handler (`server/index.ts:156-173`) prüft `res.headersSent`
-    nicht.
-- **Schritte:**
-  1. Nach dem Registrieren der Routen und vor `serveStatic`/`setupVite`:
-     `app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Unknown API endpoint" } }))`.
-  2. Im Fehler-Handler zuerst `if (res.headersSent) return next(error);`.
-- **Tests:** HTTP-Test, eingetragen in `serializedHttpUnitTests`:
-  - `GET /api/does-not-exist` liefert 404 mit JSON.
-  - Eine Nicht-API-Seite liefert weiterhin HTML.
-
-  Vorlage: `tests/server/routes/runtime-readiness.test.ts`.
-- **Changelog:** Fixed – unknown API paths answer 404 with JSON instead of the
-  app page.
-
-#### QA-09 · Docker-Check mit Ablauf, kein Hauptthread-Fallback
-
-- **Befund ✓:**
-  - `server/services/sandbox-runner.ts:195-212` setzt `dockerChecked = true`
-    auch bei einem Fehler, ohne Ablaufzeit. Ein einziger `docker info`-Timeout
-    (2 s) macht den Runner unbrauchbar, bis er neu erzeugt wird.
-  - `server/services/compiler-with-fallback.ts:70-83`: Jeder Pool-Fehler außer
-    `CompileCapacityError` führt zu einem Compile im Hauptthread, auch wenn der
-    Pool betriebsfähig ist. Das umgeht die Worker-Isolation und verschärft
-    `PARSER-COST`.
-- **Schritte:**
-  1. Ein negatives Ergebnis gilt nur 30 s (Zeitstempel, Konstante); danach
-     erneut prüfen. Ein positives Ergebnis bleibt gültig.
-  2. Nur zurückfallen, wenn `!this.pool.isOperational()`
-     (`server/services/compilation-worker-pool.ts:251`); sonst den Fehler
-     weiterwerfen.
-- **Tests:**
-  - Sandbox-Runner: Der Check schlägt fehl, der Runner ist nicht verfügbar;
-    31 s später (Fake-Timer) gelingt der Check, der Runner ist verfügbar.
-  - Compiler mit Fallback:
-    - Pool betriebsfähig und Worker-Fehler: Die Promise wird abgelehnt, der
-      Direkt-Compiler wird nicht aufgerufen.
-    - Pool nicht betriebsfähig: Der Direkt-Compiler wird aufgerufen.
-- **Changelog:** Fixed – a single slow Docker check no longer disables a
-  sandbox runner permanently; a failing compile worker is not retried on the
-  main thread.
-
-#### QA-10 · Produktionsimage ohne root-Gruppe
-
-- **Befund ✓:** [Dockerfile](../Dockerfile) Zeile 61: `usermod -aG root node`.
-  Seit `group_add: DOCKER_GID` in
-  [docker-compose.yml](../docker-compose.yml) ist das vermutlich überflüssig.
-- **Schritte:** `&& usermod -aG root node` entfernen.
-- **Prüfung:**
-  - Mit Docker: `docker build -t unosim-server:qa-10 .` und
-    `docker run --rm --entrypoint id unosim-server:qa-10`; die Gruppen enthalten
-    kein `0(root)`. Dazu `npm run test:deployment`.
-  - Ohne Docker: Der CI-Job „Production Gateway Deployment“ muss auf dem PR
-    grün sein.
-
-  Scheitert die Prüfung an Berechtigungen, den genauen Fehler im PR nennen und
-  die Aufgabe überspringen.
-- **Changelog:** Security – the production container user is no longer in the
-  root group.
-
-#### QA-11 · CI: Rechte trennen, gh-pages ohne Historie
-
-- **Befund ✓:**
-  - Der Job `build-and-test` hat `contents: write` und `pages: write`
-    ([ci.yml](../.github/workflows/ci.yml) Zeile 112), und zwar für alle
-    Schritte, auch in PR-Läufen mit `npm ci`.
-  - `gh-pages` wächst mit jedem Deploy (555 Commits, 148 MB).
-  - Die Trigger nennen den gelöschten Branch `feature/browser-emulation`.
-  - Der Schritt „Copy Coverage Summary“ enthält ein Debug-`find` und den
-    Altpfad `server/coverage`.
-  - Drittanbieter-Actions sind nur per Major-Tag gepinnt.
-  - `scripts/test-install-ubuntu-vbox.sh` läuft nirgends.
-- **Schritte:**
-  1. `build-and-test` ohne Job-`permissions` (erbt `contents: read`). Den
-     Coverage-Bericht bei einem Push auf `main` als Artefakt `coverage-report`
-     hochladen (`coverage/lcov-report`).
-  2. Neuer Job `deploy-coverage`:
-     - `needs: build-and-test`
-     - `if: github.event_name == 'push' && github.ref == 'refs/heads/main'`
-     - `permissions: contents: write`
-     - Schritte: Artefakt laden, dann `peaceiris/actions-gh-pages` mit
-       `force_orphan: true`.
-  3. „Copy Coverage Summary“ kopiert nur `coverage/coverage-summary.json`; das
-     Debug-`find` und den `server/coverage`-Zweig entfernen.
-  4. `feature/browser-emulation` aus den Triggern und Kommentaren entfernen;
-     deutsche Kommentare auf Englisch.
-  5. `peaceiris/actions-gh-pages` und die `docker/*`-Actions auf den Commit-SHA
-     pinnen, Version als Kommentar
-     (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`).
-  6. Ein npm-Skript `test:installer-args` mit
-     `bash scripts/test-install-ubuntu-vbox.sh` anlegen und im Job
-     `clean-room-checks` aufrufen.
-- **Prüfung:**
-  - YAML parsebar:
-    `node -e "require('yaml').parse(require('fs').readFileSync('.github/workflows/ci.yml','utf8'))"`.
-  - Den Installer-Test lokal ausführen.
-  - Die PR-Checks sind grün.
-
-  Der Deploy-Job läuft erst nach dem Merge (H-1).
 - **Changelog:** Internal.
 
-#### QA-12 · Kleine Client-Härtungen
+#### QA-52 · Cleanup-Test lastfest
 
-- **Befund:**
-  - ✓ `client/src/hooks/use-external-api.ts:41` setzt `_allowedOriginRef`
-    zunächst auf `"*"`, bis ein Effekt läuft. (R) Die Eingangsprüfung
-    überspringt bei `"*"` den Origin-Check (um Zeile 230).
-  - (R) Die Boardfarbe aus dem localStorage kommt ungeprüft per `replaceAll`
-    in Markup, das per `dangerouslySetInnerHTML` gerendert wird
-    (`client/src/components/features/arduino-board.tsx:256-276`, `:538-549`).
-  - (R) Der Fetch des Board-SVGs prüft `r.ok` nicht und hat ein leeres
-    `catch`. Bei 404 oder offline bleibt „Loading Arduino Board...“ stehen
-    (`arduino-board.tsx:401-411`).
-- **Schritte:**
-  1. `_allowedOriginRef` synchron mit `detectParentOrigin()`
-     (`client/src/lib/parent-origin.ts:15`) initialisieren.
-  2. Die Farbe mit einer reinen Funktion `sanitizeBoardColor` gegen
-     `/^#[0-9a-f]{6}$/i` prüfen; sonst die Standardfarbe verwenden.
-  3. `r.ok` prüfen. Bei einem Fehler die Meldung „Board image could not be
-     loaded“ mit Button „Retry“ zeigen.
-- **Tests:**
-  - `sanitizeBoardColor`: gültig, ungültig und der Injection-Versuch
-    `#fff" onload="x`.
-  - External API: Eine Nachricht fremder Origin wird schon vor dem ersten
-    Effekt verworfen.
-  - Board: Fetch mit 404 zeigt Meldung und Retry.
-- **E2E:** `e2e/external-api-iframe.spec.ts`, `e2e/arduino-board-header.spec.ts`.
-- **Changelog:** Fixed – the board shows an error with retry when its image
-  cannot load. Security – stricter checks for stored board color and parent
-  origin.
-
-### Stufe 2 – Sauberkeit
-
-Aufräumen und Ordnung ohne fachliche Wirkung.
-
-#### QA-13 · Verwaiste Dateien und Konfig-Leichen
-
-- **Befund ✓ und Schritte:**
-  1. **Löschen:**
-     - `TH_Koeln_Logo.svg` im Wurzelverzeichnis: byte-gleich mit
-       `client/public/TH_Koeln_Logo.svg`, ausgeliefert wird nur diese.
-     - `tests/e2e/` (2 Dateien): in keinem Vitest-Projekt, lief nie; der Helfer
-       wird nur dort benutzt.
-     - `tests/core/basic.test.ts`: prüft `1 + 1 = 2`.
-     - `.github/instructions/sonarqube_mcp.instructions.md`: generische
-       Copilot-Datei, nirgends referenziert.
-  2. [playwright.config.ts](../playwright.config.ts): den `testIgnore`-Eintrag
-     für die nicht existierende `queued-simulation-drain.spec.ts` entfernen.
-  3. [.gitignore](../.gitignore):
-     - Entfernen: das zweite `server/arduino-cache/`, `.scannerwork/*` (doppelt
-       zu `.scannerwork/`), `/vendor/`, `.venv/`, `/venv/`, `/target/`,
-       `.next/`, `.vercel` und die auskommentierte Zeile `# /screenshots/`.
-     - Kontrolle: `git status --porcelain --ignored` vorher und nachher
-       vergleichen; es dürfen keine Dateien neu sichtbar werden.
-  4. [eslint.config.js](../eslint.config.js): die Ignores
-     `full_test_output.log`, `.next/**` und `out/**` entfernen.
-- **Prüfung:** Profile A, D. Dazu
-  `npx vitest list --filesOnly --project=unit-node` vorher und nachher: Es
-  fehlt nur `tests/core/basic.test.ts`.
+- **Befund (R):** `tests/server/services/compile-build-path-cleanup.test.ts`
+  scheiterte im pre-push mehrfach (2026-12-11/12), wenn parallel andere
+  Testläufe liefen; allein ist er grün.
+- **Schritte:** Ursache unter Last reproduzieren (z. B. vier Läufe parallel),
+  feste Wartezeiten durch Warten auf das Ereignis ersetzen. Keine Budgets
+  anheben (5.5).
+- **Tests:** Der Test besteht zehnmal hintereinander unter paralleler Last.
 - **Changelog:** Internal.
 
-#### QA-14 · Curriculum-Fixture zu den Tests
+#### QA-53 · Basisimages pinnen
 
-- **Befund ✓:** `curriculum/topics/memory-and-data-types.yaml` ist die einzige
-  Datei in `curriculum/`. Nur Tests lesen sie; zur Laufzeit gilt Course
-  Content (ADR 0006).
+- **Befund ✓:** `Dockerfile.sandbox:3` baut auf `debian:stable-slim`, das mit
+  jeder Debian-Hauptversion springt. Auch `docker:27-cli` (`Dockerfile:2`),
+  `node:24.20.0` (`Dockerfile:5`, `:29`, `Dockerfile.compile-sandbox:8`) und
+  `debian:bookworm-slim` (`Dockerfile.compile-sandbox:14`) sind nur per Tag
+  referenziert. Ein Neubau kann so ohne Änderung im Repository ein anderes
+  System liefern (Sandbox-Verhalten, Toolchain).
 - **Schritte:**
-  1. `git mv curriculum/topics/memory-and-data-types.yaml tests/fixtures/curriculum/topics/memory-and-data-types.yaml`.
-  2. Alle Fundstellen von `git grep -n "curriculum/topics"` anpassen: Tests,
-     ADR 0004, SSOT CourseContent.
-  3. Den leeren Ordner `curriculum/` entfernen.
+  1. `stable` durch den Codenamen ersetzen (`bookworm-slim`).
+  2. Digests für alle Basisimages (`image:tag@sha256:…`), Aktualisierung im
+     [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) beschreiben.
+- **Tests:** Profil K.
+- **Changelog:** Changed – sandbox images build from pinned base images.
+
+#### QA-54 · Abhängigkeitsgraphen reproduzierbar
+
+- **Befund ✓:** Die drei Graphen (4.5) entstanden von Hand, ohne Skript und
+  Doku; H-4 der ersten Runde hielt sie für Altlasten.
+- **Schritte:**
+  1. Ein Skript unter `scripts/` und ein npm-Skript namens `graphs`:
+     dependency-cruiser (`dot`, `archi`, `ddot`) und Graphviz, Ausgabe in
+     einen ignorierten Ordner `graphs/`. Kein madge.
+  2. Den Aufruf in [CONTRIBUTING.md](../CONTRIBUTING.md) nennen.
+- **Tests:** Das Skript bricht ohne Graphviz mit einer klaren Meldung ab.
 - **Changelog:** Internal.
 
-#### QA-15 · Sonar, Bundle-Budget, npm-Skripte, Vitest-Listen
+### Stufe 2
 
-- **Befund ✓:**
-  - [sonar-project.properties](../sonar-project.properties) enthält
-    `sonar.projectVersion=1.0` (Paket: 2.0.0-beta.3) und einen auskommentierten
-    Altblock.
-  - Das npm-Skript `sonar` wiederholt Properties als `-D`-Flags.
-  - Der Kommentar in [check-bundle-budget.mjs](../scripts/check-bundle-budget.mjs)
-    begründet das Limit noch mit dem klassischen Zod 4. Das Limit liegt bei
-    745.000 Byte, gemessen sind 693.517.
-  - Die Skripte `test:fast`, `test:ci` und `lint:colors` sind reine Aliase.
-  - In [vitest.config.ts](../vitest.config.ts) spiegelt die Exclude-Liste von
-    `unit-node` die Include-Listen von `integration-toolchain`,
-    `integration-docker` und `load` von Hand.
+#### QA-49 · Ladepfad entlasten: selten genutzte UI lazy laden
+
+- **Befund ✓:** Der initiale Ladepfad hat 697.684 von 715.000 Byte. React 19
+  (#499) hebt ihn auf 789.030 (Grenze dort 813.000), react-resizable-panels 4
+  (#502) um weitere 30.553 Byte. Im Index-Chunk liegen nach einer
+  Source-Map-Analyse mit React 19 unter anderem der experimentelle
+  Arbeitsbereich (`experimental-workspace.tsx`, 9,0 kB; nur mit Einstellung
+  und auf dem Desktop) und das Beispielmenü (`examples-menu.tsx`, 10,6 kB) mit
+  `client/src/lib/external-examples.ts` (5,5 kB).
 - **Schritte:**
-  1. **Sonar:**
-     - `sonar.projectVersion` aus der Datei entfernen und im Skript `sonar`
-       `-Dsonar.projectVersion=$npm_package_version` ergänzen.
-     - Die `-D`-Flags streichen, die schon in der Datei stehen (`projectKey`,
-       `sources`, `tests`, `host.url`, `scm.exclusions.disabled`); `token` und
-       `qualitygate.wait` bleiben.
-     - Den Block „Diese Konfigs funktionieren nicht“ löschen.
-  2. **Bundle-Budget:** den Kommentar auf zod/mini (#400) bringen und
-     `initial` auf `715_000` senken (Ratsche, ~3 % Puffer).
-  3. **Aliase:** entfernen und die Fundstellen
-     (`git grep -n "test:fast\|test:ci\|lint:colors"`, auch im README) auf
-     `test:unit` bzw. `check:raw-hex` umstellen.
-  4. **Vitest-Listen:** Konstanten `integrationToolchainTests`,
-     `integrationDockerTests` und `loadTests` wie `serializedHttpUnitTests`
-     definieren. Jede Liste sowohl im `include` ihres Projekts als auch in der
-     Exclude-Liste von `unit-node` verwenden.
-- **Prüfung:**
-  - Vor und nach Schritt 4 für alle sieben Projekte (`unit-client`,
-    `unit-node`, `unit-node-http`, `unit-emulator`, `integration-toolchain`,
-    `integration-docker`, `load`) `npx vitest list --filesOnly --project=<name> | sort`
-    speichern; die Listen müssen identisch sein.
-  - Nach dem Push zeigt
-    `curl -s -u "$SONAR_TOKEN:" "http://localhost:9000/api/project_analyses/search?project=unosim&ps=1"`
-    `projectVersion` `2.0.0-beta.3`.
+  1. Nach dem Merge von #499 (und #502, falls D-8 so entscheidet) messen.
+  2. `React.lazy` und `Suspense` für den Arbeitsbereich und den Inhalt des
+     Beispielmenüs; der Auslöser bleibt im Header.
+  3. Je weiteren Kandidaten prüfen, ob das erste Bild ihn braucht.
+  4. Die Ratsche in `scripts/check-bundle-budget.mjs` auf den Messwert plus
+     3 % senken.
+- **Tests:** Profile C und E, besonders `e2e/examples-availability.spec.ts`
+  und die Layout-Specs.
+- **Changelog:** Changed – the page loads less code before it shows up.
+
+#### QA-51 · `act()`-Warnungen unter React 19
+
+- **Befund ✓:** Mit React 19 (#499) schreiben die Client-Tests 582 Warnungen
+  „An update to … inside a test was not wrapped in act(…)“ in 12 Dateien
+  (React 18: 1), am häufigsten `tests/client/tutor-learning-support.test.tsx`,
+  `tests/client/tutor.test.tsx`, `tests/client/examples-menu.availability.test.tsx`
+  und `tests/client/tutor-diagnostic-outcomes.test.tsx`. Die Tests sind grün;
+  Aktualisierungen außerhalb von `act` machen sie aber
+  reihenfolgeabhängig.
+- **Schritte:** Asynchrone Aktualisierungen mit `await act(async () => …)`
+  oder `waitFor` abwarten. Die Ursache im Test beheben; im Produktionscode nur,
+  wenn sich dort ein Fehler zeigt (z. B. ein Update nach dem Unmount).
+- **Tests:** `npm run test:unit` ohne `act()`-Warnung.
 - **Changelog:** Internal.
 
-#### QA-16 · Code-Kleinkram und UI-Sprache
-
-- **Befund ✓ und Schritte:**
-  1. Drei `@ts-ignore` in `server/services/process-controller.ts:277-297`
-     entfernen; die Typen kennen `destroy()`.
-  2. Das doppelte `safeStorage()` (`client/src/lib/runtime/board-selection.ts:16`,
-     `client/src/lib/runtime/runtime-selection.ts:70`) in ein Modul
-     `client/src/lib/safe-storage.ts` ziehen.
-  3. `shared/worker-protocol.ts:13` importiert `CompilationResult` aus
-     `server/`. Den Typ nach `shared/` verschieben (z. B.
-     `shared/compilation-result.ts`) und alle Importe umstellen.
-  4. Deutsche Texte der englischen UI übersetzen:
-     - Toast-Titel „Nur Quelltext heruntergeladen“
-       (`client/src/hooks/use-arduino-simulator-page.tsx:478`): „Source files
-       only“.
-     - Aktionsnamen an `ensureBackendConnected(…)`
-       (`client/src/hooks/use-simulation-controller.ts:322-338`,
-       `client/src/hooks/use-compile-and-run.ts:386`,
-       `client/src/hooks/use-simulator-serial-panel.ts:34`): „Start simulation“,
-       „Stop simulation“, „Pause simulation“, „Resume simulation“, „Send
-       serial input“. Heute entsteht daraus „Simulation starten failed
-       because …“.
-     - „Strg“ in `client/src/components/features/settings-dialog.tsx:365`:
-       über `isMac` aus `client/src/lib/platform.ts` „⌘“ bzw. „Ctrl“.
-  5. Tutor-Diagramme: „Ende“ (`client/src/lib/tutor-mermaid.ts:96`) und
-     `aria-label="Mermaid diagram"` (`:21`) aus den Tutor-Strings in der
-     Tutor-Sprache holen.
-- **Tests:**
-  - Vier Testdateien prüfen die deutschen Aktionsnamen
-    (`git grep -ln "Simulation starten" tests`). Anpassen nach Fall (d).
-  - Mermaid: Endknoten „End“ in Englisch und „Ende“ in Deutsch.
-- **E2E:** `e2e/smoke-and-flow.spec.ts`, `e2e/tutor-classic-uml.spec.ts`.
-- **Changelog:** Fixed – remaining German messages in the English interface are
-  translated; Tutor diagrams follow the Tutor language.
-
-#### QA-17 · Historisches aus dem Arbeitsbaum
-
-- **Befund ✓:**
-  - [docs/README.md](README.md) sagt „Erledigte Implementierungspläne werden
-    gelöscht, nicht archiviert“; [.gitignore](../.gitignore) sagt „Historical
-    material lives in Git history“.
-  - Trotzdem liegen im Arbeitsbaum:
-    - `docs/archive/`: 20 Dateien, 472 KB, alle vom 2026-10-11, darunter
-      abgeschlossene Pläne.
-    - Die abgeschlossenen Spikes `spikes/p0-2`, `p0-4`, `p0-5`, `p0-6` und
-      `p7-2`, mit eigenen Lockfiles.
-    - Logs und Codekopien als `.txt` unter
-      `docs/proposals/results/tutor-examples-review/codex/`.
-    - `docs/CAPACITY_HISTORICAL_PHASE_3_4.md`, laut eigener Kopfzeile
-      historisch.
-- **Schritte:**
-  1. `SHA=$(git rev-parse origin/main)`. Permalinks:
-     `https://github.com/MoDevIO/UnoSim/tree/$SHA/<ordner>` bzw.
-     `…/blob/$SHA/<datei>`.
-  2. Löschen: `docs/archive/`, `spikes/p0-2`, `spikes/p0-4`, `spikes/p0-5`,
-     `spikes/p0-6`, `spikes/p7-2`,
-     `docs/proposals/results/tutor-examples-review/codex/*.txt` und
-     `docs/CAPACITY_HISTORICAL_PHASE_3_4.md`.
-
-     **`spikes/p0-3` bleibt:** Teil 1 von
-     [proposals/human-tests.md](proposals/human-tests.md) braucht es, ebenso
-     das Skript `spike:p03`.
-  3. Verweise auf Permalinks umstellen. Fundstellen:
-     `git grep -n "docs/archive\|archive/\|spikes/p0-[2456]\|spikes/p7-2\|codex/\|CAPACITY_HISTORICAL"`.
-     Bekannt sind:
-     - [docs/README.md](README.md): Abschnitte „Archiv“ und „Kapazität“.
-     - [OPEN_POINTS.md](OPEN_POINTS.md) Zeile 7.
-     - SSOT TutorQualityEvaluation, Zeilen 6, 794-795 und 1067: Code-Spans
-       werden zu Links.
-     - Kommentar in
-       `tests/server/services/tutor/evaluation/quality-verdict.test.ts:12`.
-     - `docs/proposals/spike-p0-*.md` und
-       [proposals/report-p7-2-v1-rollback.md](proposals/report-p7-2-v1-rollback.md).
-     - Das README (Abschnitt „Architecture Overview“) und ADR 0003.
-  4. [scripts/docs-references.mjs](../scripts/docs-references.mjs) nicht
-     ändern; die Regel für `docs/archive/` bleibt für künftige Fälle.
-- **Fertig, wenn:** Die Profile sind grün, und der `git grep` aus Schritt 3
-  findet nur noch Permalinks.
-- **Changelog:** Internal.
-
-#### QA-18 · Normative Doku vom Plan lösen
-
-- **Befund ✓:** Der Plan `docs/proposals/browser-emulation-plan.md` soll nach
-  Abschluss gelöscht werden, trägt aber normative Inhalte:
-  - [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) Zeile 342 verweist für Rollout und
-    Rückfall auf Plan-Abschnitt 9.
-  - ADR 0009 und 0010 verweisen für die Entscheidungen E1–E16 auf
-    Plan-Abschnitt 3.
-  - Die SSOTs Boards und SimulationRuntime sowie
-    `packages/avr-emulator/README.md` verlinken den Plan.
-  - [INSTALL_LOCAL.md](INSTALL_LOCAL.md) und
-    [INSTALL_SERVER.md](INSTALL_SERVER.md) verlinken den Bericht
-    `proposals/report-tutor-classic-uml.md`.
-- **Schritte:**
-  1. Plan-Abschnitt 9 „Rollout und Rückfall“ (Plan-Zeilen 1486-1573) als
-     eigenen Abschnitt in RELEASE_RUNBOOK.md übernehmen. Dabei auf den
-     Ist-Stand bringen (Pilot-Defaults, `UNOSIM_DEFAULT_RUNTIME`) und den Link
-     in Zeile 342 ersetzen.
-  2. Die Entscheidungen, die ADR 0009 nennt (E1–E5, E7–E14, E16), und die von
-     ADR 0010 aus Plan-Abschnitt 3 (Plan-Zeilen 137-162) sinngleich als
-     Abschnitt „Decisions in detail“ in die ADRs übernehmen, auf Englisch wie
-     die ADRs.
-  3. Die Plan-Links der SSOTs Boards und SimulationRuntime und des
-     Paket-READMEs auf ADR 0009/0010, ARCHITECTURE.md oder den normativen
-     SSOT-Abschnitt umlenken. Fehlt der Inhalt dort, ihn übernehmen.
-  4. INSTALL_LOCAL und INSTALL_SERVER: den verlinkten Inhalt des UML-Berichts
-     (Bereitstellung der UML-Laufzeit) in die Anleitung übernehmen.
-- **Fertig, wenn:**
-  `git grep -ln "proposals/" -- '*.md' ':!docs/proposals' ':!docs/README.md' ':!docs/OPEN_POINTS.md' ':!docs/QUALITY_AUDIT.md' ':!CHANGELOG.md'`
-  findet nichts mehr, und `npm run check:docs` ist grün.
-- **Changelog:** Internal.
-
-#### QA-19 · Doku-Feinschliff
+#### QA-55 · Abschluss: Status, CHANGELOG, OPEN_POINTS
 
 - **Schritte:**
-  1. [TESTING_STANDARDS.md](TESTING_STANDARDS.md):
-     - Die Tabelle „Coverage-Hotspots“ (Zeilen 330-344) löschen. Sie weist
-       veraltete Werte als „aktuell“ aus (execution-manager ~45 %, laut Sonar
-       70,3 %). Stattdessen ein Satz: Aktuelle Werte je Datei stehen in
-       SonarQube bzw. in `coverage/` nach `npm run test:coverage`.
-     - Den Satz zum gelöschten „Phase-2.1-Plan“ entfernen.
-  2. `ssot/ssot_agent_policy.md` §2.1: den Absatz zur V2-Integration auf den
-     Ist-Stand bringen. `feature/browser-emulation` existiert nicht mehr, die
-     Base ist `main`. Den Satz „Mergen darf nur ein Mensch.“ unverändert
-     behalten.
-  3. ADRs:
-     - ADR 0001: Metadaten um „Partially superseded by ADR 0008 (user
-       authentication)“ ergänzen.
-     - ADR 0002: Metadaten wie die anderen ADRs (Status; Date aus
-       `git log --diff-filter=A --format=%cs -- docs/adr/0002-unified-scroll-area.md`;
-       Owners).
-  4. README:
-     - Die Bilder aus `screenshots/` (Mai 2026, UI vor der Browser-Emulation)
-       durch die gepflegten Visual-Baselines ersetzen, z. B.
-       `e2e/visual-full-context.spec.ts-snapshots/01-serial-hello-world-context-linux.png`,
-       `05-io-registry-mapping-context-linux.png` und
-       `06-debug-active-full-context-linux.png`. Dafür die Bilder ansehen und
-       zwei bis drei aussagekräftige wählen.
-     - Alt-Texte anpassen und `screenshots/` löschen.
-     - Im Tech-Stack Playwright ergänzen.
-  5. [docs/README.md](README.md): Einträge zu Dateien, die nach QA-17 und QA-18
-     verschoben oder gelöscht sind, prüfen.
-- **Changelog:** Internal.
-
-#### QA-20 · Dateinamen vereinheitlichen (wartet auf D-3)
-
-- **Befund ✓:**
-  - [TESTING_STANDARDS.md](TESTING_STANDARDS.md) Zeilen 348-356 verlangt
-    camelCase für Hooks und nennt `use-arduino-simulator-page` falsch.
-  - Tatsächlich sind 39 von 51 Hook-Dateien kebab-case. Acht Komponenten in
-    `client/src/components/simulator/` sind PascalCase.
-  - Es gibt keine Lint-Regel.
-- **Schritte** (bei der Entscheidung „Dateien kebab-case“):
-  1. Die 12 camelCase-Hook-Dateien und die PascalCase-Dateien per `git mv`
-     umbenennen und Importe anpassen (`npm run check` findet alle).
-     Testdateien mitziehen.
-  2. `unicorn/filename-case` mit `{ case: "kebabCase" }` für `client/src/**`
-     aktivieren.
-  3. Den Abschnitt in TESTING_STANDARDS präzisieren: Bezeichner camelCase,
-     Dateien kebab-case.
-- **Changelog:** Internal.
-
-### Stufe 3 – Nach Wichtigkeit
-
-#### QA-21 · Board per Tastatur bedienbar, axe-Check
-
-- **Befund:**
-  - ✓ Das Board-Overlay ist ein einziger `<button>`
-    (`client/src/components/features/arduino-board.tsx:636-649`). Bei Enter
-    oder Leertaste ist `e.target` der Button selbst. Deshalb finden
-    `closest('[id^="pin-"][id$="-click"]')` (`:492`) und
-    `closest("#reset-click")` (`:506`) nichts.
-  - Folge: Pins und Reset lassen sich per Tastatur nicht auslösen (WCAG 2.1.1
-    und 4.1.2, Stufe A; im Schulkontext BITV-relevant).
-  - (R) Der Analog-Dialog (`:733-839`) hat kein `role="dialog"`, keine
-    Fokusführung, kein Escape und keine Labels.
-- **Schritte:**
-  1. Den umschließenden `<button>` durch einen Container ersetzen
-     (`role="group"`, `aria-label="Arduino board"`).
-  2. Nach dem Einfügen des Overlay-SVG (Effekt auf das SVG-Markup) bekommt
-     jedes Element `[id^="pin-"][id$="-click"]` und `#reset-click`:
-     - `tabindex="0"` und `role="button"`;
-     - ein `aria-label` mit Pinname (`boardPinLabel` aus
-       `shared/board-pins.ts`) und Zustand;
-     - bei gesperrter Steuerung `aria-disabled="true"`.
-  3. Klick und Tastatur laufen über dieselbe Funktion `activate(element)`.
-     `onKeyDown` am Container reagiert auf Enter und Leertaste; Ziel ist das
-     fokussierte Element.
-  4. Ein sichtbarer Fokus (`:focus-visible`) für diese Elemente.
-  5. Analog-Dialog:
-     - `role="dialog"`, `aria-modal="true"`, `aria-labelledby`;
-     - beim Öffnen Fokus aufs Eingabefeld; Escape schließt; danach Fokus
-       zurück zum Pin;
-     - `<label>` für Regler und Zahlenfeld.
-  6. axe-Check:
-     - `npm install -D @axe-core/playwright` (diese Abhängigkeit ist
-       freigegeben).
-     - Neue Spec `e2e/accessibility.spec.ts` für die Startseite und den
-       geöffneten Analog-Dialog.
-     - Sie schlägt fehl bei Verstößen gegen `button-name`, `label`,
-       `document-title`, `html-has-lang`, `meta-viewport`,
-       `aria-required-attr`, `aria-valid-attr-value` und
-       `nested-interactive`. Alle übrigen Verstöße per `testInfo.attach`
-       anhängen, ohne den Test scheitern zu lassen.
-- **Tests:**
-  - Komponententest:
-    - Tab auf einen Pin, Enter: `onPinToggle` mit diesem Pin.
-    - Enter auf Reset: `onReset`.
-    - Escape schließt den Analog-Dialog.
-  - E2E: einen Pin per Tastatur umschalten, in `e2e/pin-infos.spec.ts` oder
-    einer neuen Spec.
-- **E2E:** `e2e/pin-infos.spec.ts`, `e2e/board-display-scale.spec.ts`,
-  `e2e/nano.spec.ts`, `e2e/mega.spec.ts`, `e2e/attiny85.spec.ts`, die neuen
-  Specs; vor dem PR Profil E.
-- **Changelog:** Fixed – board pins, analog inputs and reset can be used with
-  the keyboard and screen readers.
-
-#### QA-22 · Testtypen 1: mechanische Fehler
-
-- **Befund ✓:**
-  - `npx tsc -p tests/tsconfig.json --noEmit` meldet 501 Fehler in 86 Dateien:
-    Client 251, Server 225, übrige 6.
-  - `npm run check` prüft nur `tests/tsconfig.tutor.json`.
-  - Mechanisch zu beheben sind 51× `jest.MockedFunction` (TS2694, eine
-    Jest-Altlast), 22× die alte Signatur `vi.fn<A, R>()` (TS2558) und 16×
-    Zugriff auf private Member (TS2341).
-- **Schritte:**
-  - `jest.MockedFunction<T>` ersetzen durch `MockedFunction<T>` mit
-    `import type { MockedFunction } from "vitest"`.
-  - `vi.fn<[A], R>()` ersetzen durch `vi.fn<(a: A) => R>()`.
-  - Private Zugriffe als Klammerzugriff `instance["member"]` schreiben;
-    TypeScript erlaubt das. Kein `as any`.
-- **Fertig, wenn:**
-  - `npx tsc -p tests/tsconfig.json --noEmit 2>&1 | grep -cE "TS(2694|2558|2341)"`
-    liefert 0.
-  - Die Gesamtzahl ist um etwa 89 gesunken.
-  - Es gibt kein neues `any` und kein neues `@ts-*`.
-- **Changelog:** Internal.
-
-#### QA-23 · Testtypen 2: Server- und übrige Tests
-
-- **Schritte:** Die Fehler in `tests/server`, `tests/shared`, `tests/utils`,
-  `tests/integration` und `tests/core` beheben. Regeln:
-  - An die aktuellen Schnittstellen angleichen, ohne die geprüfte Aussage zu
-    ändern.
-  - Teil-Mocks mit `satisfies Partial<T>` und einem gezielten `as T` mit
-    Kommentar schreiben.
-  - Unbekannte Properties (TS2353) entfernen, wenn der Code sie nicht mehr
-    kennt. Prüft der Test dann nichts mehr, nach Fall (a) oder (b) begründen
-    oder überspringen.
-  - Für `scripts/test-budget-reporter.mjs` (TS7016) eine Typdeklaration neben
-    das Skript legen.
-- **Fertig, wenn:**
-  `npx tsc -p tests/tsconfig.json --noEmit 2>&1 | grep -cE "^tests/(server|shared|utils|integration|core)/"`
-  liefert 0.
-- **Changelog:** Internal.
-
-#### QA-24 · Testtypen 3: Client-Tests und Gate
-
-- **Schritte:**
-  1. Die Fehler in `tests/client` beheben, mit denselben Regeln wie QA-23.
-  2. Im Skript `check` den Teil `tsc -p tests/tsconfig.tutor.json --noEmit`
-     ersetzen durch
-     `tsc -p tests/tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit`.
-  3. `tests/tsconfig.tutor.json` löschen; es ist jetzt vollständig abgedeckt.
-     Verweise anpassen (`git grep -n tsconfig.tutor`).
-- **Fertig, wenn:** `npm run check` ist grün und prüft `tests/` und `e2e/`.
-- **Changelog:** Internal – tests and E2E specs are type-checked in
-  `npm run check`.
-
-#### QA-25 · Fehlergrenzen je Panel
-
-- **Befund:**
-  - ✓ Die einzige Fehlergrenze sitzt in `client/src/app.tsx:58`.
-  - (R) Ohne eigene Grenze lazy geladen werden SettingsDialog,
-    LibrariesDialog, CodeEditor, ArduinoBoard, DebugOutput, TutorStateHost und
-    SerialPlotter.
-  - (R) Es gibt keinen Handler für `vite:preloadError`.
-  - Die Grenze bietet nur „Reload page“ und verwirft damit den Code der
-    Lernenden.
-- **Schritte:**
-  1. `PanelErrorBoundary` mit dem Fallback „This panel stopped working.“ und
-     „Retry“ (setzt den Zustand zurück); den Fehler über den Logger melden.
-  2. Um die genannten Panels legen. Der Editor-Inhalt liegt außerhalb und
-     bleibt erhalten.
-  3. `vite:preloadError`: `event.preventDefault()` und ein Toast „A new version
-     of UnoSim is available. Download your files, then reload the page.“ mit
-     der Aktion „Reload“. Kein automatischer Reload.
-- **Tests:**
-  - Ein werfendes Kind zeigt den Fallback, die Geschwister bleiben; „Retry“
-    rendert neu.
-  - `window.dispatchEvent(new Event("vite:preloadError", { cancelable: true }))`
-    zeigt den Toast und ruft kein `location.reload` auf.
-- **E2E:** `e2e/smoke-and-flow.spec.ts`, `e2e/tutor-mocked-lifecycle.spec.ts`.
-  Das Sichern des Entwurfs im Browser ist eine Produktentscheidung (D-2).
-- **Changelog:** Fixed – an error in one panel no longer replaces the whole
-  app; a new deployment no longer forces a reload that discards code.
-
-#### QA-26 · Compile: Abbruch, Watchdog, Speichergrenze
-
-- **Befund (R):** Der Fallback-Teil ist in QA-09 behoben. Offen ist:
-  - `server/routes/compiler.routes.ts:228-294` hat kein AbortSignal und kein
-    `req.on("close")`.
-  - Der Worker-Pool (`server/services/compilation-worker-pool.ts:178-188`,
-    `:258-288`) hat keinen Laufzeit-Watchdog und kein `resourceLimits`.
-  - Folge: Abgebrochene Anfragen belegen Worker, Sandbox und Slot bis etwa
-    75 s. Ein hängender Worker blockiert seinen Slot unbegrenzt.
-- **Schritte:**
-  1. Bricht der Client ab (`req.on("close")` ohne beendete Antwort), die
-     wartende Aufgabe aus der Warteschlange nehmen.
-  2. Watchdog je laufender Aufgabe mit der Frist CLI-Timeout + Grace + 15 s.
-     Danach `worker.terminate()`, einen neuen Worker starten und die Aufgabe
-     mit einem Timeout-Fehler beenden.
-  3. `new Worker(…, { resourceLimits: { maxOldGenerationSizeMb: 512 } })`.
-  4. Nur wenn klein: eine laufende Aufgabe beim Client-Abbruch per Signal bis
-     `docker rm -f` abbrechen.
-- **Tests:** Pool-Tests mit Fake-Worker:
-  - Ein hängender Worker wird nach der Frist beendet und die Aufgabe
-    abgelehnt; ein neuer Worker bedient die nächste Aufgabe.
-  - Eine abgebrochene wartende Aufgabe startet nie.
-- **Changelog:** Fixed – a cancelled or hung compile frees its worker; compile
-  workers have a memory limit.
-
-#### QA-27 · Datenschutz für Betreiber, Meldeweg
-
-- **Befund ✓:**
-  - INSTALL_SERVER, SECURITY, USER_GUIDE und README erwähnen Datenschutz
-    nicht.
-  - Die UI sagt korrekt, dass der Sketch an KI:connect.nrw geht
-    (`client/src/lib/tutor-strings.ts:147`).
-  - Die SSOT verlangt das und überlässt die Freigabe dem Betreiber
-    ([LearningQuestions §14](../ssot/ssot_function_definition_LearningQuestions.md)).
-  - [SECURITY.md](SECURITY.md) ist ein Isolationsvertrag ohne Meldeweg.
-- **Schritte:**
-  1. [INSTALL_SERVER.md](INSTALL_SERVER.md), neuer Abschnitt „Datenschutz und
-     Datenflüsse“. Darin:
-     - welche Daten wohin gehen: Sketch und Tutor-Dialog über den Server an
-       KI:connect.nrw; der Key nur pro Anfrage, nicht gespeichert;
-     - keine Speicherung von Sketches oder Antworten;
-     - was die Logs enthalten;
-     - dass der Server externe Beispiele von GitHub lädt;
-     - welche localStorage-Schlüssel der Browser hält;
-     - Cookies.
-
-     **Jede Aussage am Code belegen** und die Belege (`datei:zeile`) im
-     PR-Text auflisten. Was sich nicht belegen lässt, nicht behaupten. Die
-     Freigabe durch die Einrichtung bleibt Betreiberentscheidung.
-  2. [USER_GUIDE.md](USER_GUIDE.md), Abschnitt „API-Key eintragen“: ein Satz,
-     dass für Fragen, Rückmeldungen und Hilfen der aktuelle Sketch an
-     KI:connect.nrw übertragen wird.
-  3. SECURITY.md: ein Abschnitt „Reporting a vulnerability“ am Anfang. Gemeldet
-     wird über GitHub Private Vulnerability Reporting
-     (`https://github.com/MoDevIO/UnoSim/security/advisories/new`), nicht in
-     öffentlichen Issues. Die Maintainer aktivieren die Funktion (H-2).
-- **Changelog:** Added – operators find data flows and privacy notes in the
-  server guide; security reports have a private channel.
-
-#### QA-28 · CSP verschärfen
-
-- **Befund ✓:**
-  - `server/index.ts:63-66`: `script-src` enthält `'unsafe-inline'` und
-    `'unsafe-eval'`, `connect-src` erlaubt `ws:` und `wss:` für jeden Host.
-  - Das ist seit dem ersten Commit unverändert.
-  - `client/index.html` enthält kein Inline-Script.
-- **Schritte:**
-  1. Außer im Development-Modus (Vite-HMR braucht Inline-Scripts)
-     `script-src 'self' blob:`.
-  2. `connect-src`: `'self'` plus `ws://<host>` und `wss://<host>` aus dem
-     bereits geprüften Host-Header der Anfrage; Helmet erlaubt Funktionen als
-     Direktivenwert.
-  3. In `e2e/smoke-and-flow.spec.ts` per `page.addInitScript`
-     `securitypolicyviolation`-Ereignisse sammeln und am Ende eine leere Liste
-     erwarten.
-  4. Braucht ein Feature (z. B. ein Monaco-Worker) eine Quelle doch: genau
-     diese wieder zulassen, im Code kommentieren, welches Feature sie braucht,
-     und es im PR begründen.
-- **Prüfung:** Profil E (komplette E2E-Suite).
-- **Changelog:** Security – a stricter Content Security Policy in production.
-
-#### QA-29 · WebSocket-Verbindungen begrenzen
-
-- **Befund (R):**
-  - `verifyClient` (`server/routes/simulation.ws.ts:269-282`) prüft Identität
-    und Origin, aber nicht die Anzahl der Verbindungen.
-  - Der API-Limiter hängt nur an `/api/` (`server/index.ts:90`); der Upgrade
-    läuft daran vorbei.
-- **Schritte:**
-  1. In `verifyClient` begrenzen: Verbindungen je Subjekt (Default 8), global
-     (Default 1000) und die Verbindungsrate je Subjekt (Default 30 pro Minute).
-     Abgelehnt wird mit HTTP 429 (`callback(false, 429, …)`).
-  2. Neue Variablen `WS_MAX_CONNECTIONS_PER_SUBJECT`, `WS_MAX_CONNECTIONS` und
-     `WS_CONNECT_RATE_PER_MINUTE` in `server/config.ts`, mit Bereichsprüfung;
-     Doku in INSTALL_SERVER.md.
-- **Tests:** WebSocket-Test in `serializedHttpUnitTests`:
-  - Die Verbindung N+1 desselben Subjekts bekommt 429.
-  - Ein anderes Subjekt kommt durch.
-  - Nach dem Schließen ist der Platz wieder frei.
-- **Changelog:** Security – the number and rate of WebSocket connections per
-  user is limited (new variables).
-
-#### QA-30 · Konfigurationsreferenz mit Prüftest
-
-- **Befund ✓:** `server/config.ts` liest rund 89 Namen. Etwa 30 echte
-  Stellschrauben fehlen in der Betreiberdoku, u. a.:
-  - alle `COMPILE_RATE_LIMIT_*` und `SIMULATION_START_RATE_LIMIT_*`, dazu
-    `TUTOR_RATE_LIMIT_BLOCK_DURATION_MS`;
-  - `BUILD_CACHE_DIR`, `BUILD_CACHE_MAX_BYTES`, `SANDBOX_POOL_IDLE_TIMEOUT_MS`;
-  - `TUTOR_SESSION_MAX_SESSIONS`, `TUTOR_SESSION_MAX_PINNED_CONTENT_BYTES`;
-  - 14 Grenzwerte `UNOSIM_EXAMPLES_*`.
-- **Schritte:**
-  1. Ein Test `tests/scripts/config-docs.test.mjs` (`node:test`):
-     - liest `server/config.ts` und `server/runtime-settings.ts`;
-     - sammelt die Namen aus `env…("NAME"` und `process.env.NAME`;
-     - zieht `removedRuntimeVariables`, `obsoleteTutorCurriculumVariables` und
-       eine kommentierte Liste reiner Testschalter ab;
-     - prüft, dass jeder übrige Name in INSTALL_SERVER.md steht.
-
-     Den Test in das Skript `test:docs` aufnehmen.
-  2. Die fehlenden Variablen in INSTALL_SERVER.md dokumentieren, gruppiert, mit
-     Default und Bereich aus `server/config.ts`.
-- **Fertig, wenn:** Der Test schlägt vor Schritt 2 fehl und danach nicht mehr.
-  Profil D ist grün.
-- **Changelog:** Added – the server guide lists every configuration variable;
-  a test keeps it complete.
-
-#### QA-31 · Pin-Polling nur bei Änderung
-
-- **Befund (R):**
-  - `client/src/hooks/use-pin-polling-engine.ts:453-458` läuft mit
-    `setInterval(pollOnce, 10)`, auch im Leerlauf.
-  - Es gibt keinen Dirty-Check (`:438-449`).
-  - Je Pin wird mehrfach `pinStates.find` aufgerufen, dazu `querySelector` in
-    jedem Tick.
-  - `getBBox`/`getComputedStyle` wechseln sich mit `setAttribute` ab
-    (Layout-Thrashing).
-  - `arduino-board.tsx:370-393` pollt alle 200 ms einen Wert und verwirft ihn.
-- **Schritte:**
-  1. Das Polling an den rAF-Flush des Pin-Stores koppeln: nur bei Änderungen
-     und nur während eines Laufs.
-  2. Nur geänderte Pins schreiben. `Map` statt `find`. DOM-Elemente je Pin
-     cachen und bei einem neuen SVG verwerfen.
-  3. Maße und Design-Tokens cachen und nur bei `uiFontScaleChange` neu lesen.
-  4. Den 200-ms-Poll löschen.
-- **Tests:**
-  - Ohne Zustandsänderung gibt es über 100 Frames kein `setAttribute`.
-  - Eine Änderung schreibt genau die Attribute dieses Pins.
-- **E2E:** `e2e/pin-infos.spec.ts`, `e2e/visual-full-context.spec.ts`, die
-  Board-Specs.
-- **Changelog:** Changed – lower CPU load while a sketch runs.
-
-#### QA-32 · Serial-Pfad inkrementell
-
-- **Befund (R):**
-  - `client/src/hooks/use-serial-io.ts:31-39` teilt bei jeder Änderung den
-    ganzen Text.
-  - `client/src/components/features/serial-monitor.tsx:261-277` und `:305-331`
-    verarbeiten alle Zeilen.
-  - Der Plotter parst bis zu 5.000 Zeilen für 200 Punkte.
-  - `client/src/hooks/use-websocket-handler.ts:221-247` kopiert je Nachricht bis
-    zu 5.000 Zeilen.
-  - Die Bedingung `typeof process` in `serial-monitor.tsx:38` ist im Bundle
-    immer falsch.
-- **Schritte:**
-  1. Ein Zeilenmodell, das nur anhängt: neue Zeichen an die letzte Zeile, neue
-     Zeilen ans Ende, Kappung vorne.
-  2. Glocken- und ANSI-Verarbeitung nur für neue Teile; der Plotter liest nur
-     neue Zeilen.
-  3. Das Flag über `import.meta.env.MODE`.
-- **Tests:**
-  - Die bestehenden Serial-Tests bleiben grün.
-  - Neu: 40.000 Zeichen Puffer plus 1 Zeichen ergibt dasselbe Ergebnis wie
-    vorher, ohne den ganzen Puffer zu teilen (Spy oder Zähler).
-- **E2E:** `e2e/smoke-and-flow.spec.ts`, `e2e/browser-emulation.spec.ts`.
-- **Changelog:** Changed – long serial output no longer slows the page down.
-
-#### QA-33 · Schichtregeln und Zyklen
-
-- **Befund ✓:** Mit Probe-Regeln meldet dependency-cruiser:
-  - 23 Zyklen über 15 Module, u. a. `execution-manager` ↔ Phasen,
-    `arduino-board`, `use-tutor` und die Tutor-Evaluation;
-  - 1× `shared` → `server` (in QA-16 behoben);
-  - 4× `lib` → `hooks`/`components`;
-  - 12× `hooks` → `components`.
-- **Schritte:** Diese Regeln in
-  [.dependency-cruiser.cjs](../.dependency-cruiser.cjs) unter `forbidden`
-  ergänzen:
-
-  ```js
-  { name: "no-circular", severity: "error",
-    from: { path: "^(client/src|server|shared|packages/avr-emulator/src)/" }, to: { circular: true } },
-  { name: "shared-not-to-app", severity: "error", from: { path: "^shared/" }, to: { path: "^(server|client)/" } },
-  { name: "client-lib-down", severity: "error",
-    from: { path: "^client/src/lib/" }, to: { path: "^client/src/(hooks|components)/" } },
-  { name: "client-hooks-down", severity: "error",
-    from: { path: "^client/src/hooks/" }, to: { path: "^client/src/components/" } },
-  ```
-
-  Die Verstöße beheben, indem Typen und Konstanten verschoben werden (z. B.
-  nach `client/src/types/`, `shared/` oder in eigene `*-types.ts`-Dateien),
-  nicht durch Ausnahmen.
-- **Fertig, wenn:** `npm run check:reachability` meldet mit den neuen Regeln 0
-  Verstöße.
-- **Changelog:** Internal.
-
-#### QA-34 · Einstellungen als typisierter Store
-
-- **Befund:**
-  - ✓ `settings-dialog.tsx` und `use-simulator-keyboard-shortcuts.ts` erzeugen
-    `CustomEvent("debugModeChange")`. Fünf Stellen hören auf `document`, der
-    Store `client/src/hooks/use-debug-mode-store.ts:53` dagegen auf
-    `globalThis`.
-  - (R) Der Debug-Modus wird viermal als Zustand gehalten.
-  - ✓ Etwa 40 einzelne localStorage-try/catch stehen in 14 Dateien.
-- **Schritte:**
-  1. Modul `client/src/lib/settings-store.ts` nach dem Muster von
-     `client/src/lib/tutor-language.ts`: `useSyncExternalStore`,
-     `storage`-Ereignis, Speicher-Fallback.
-  2. Typisierte Schlüssel: Debug-Modus, Pin-Monitor, Layout,
-     Schriftskalierung, Boardfarbe, Zeilenende und weitere.
-  3. Alle Leser und Schreiber umstellen. Die `CustomEvent`s für Einstellungen
-     und die doppelten Zustände entfernen.
-- **Fertig, wenn:**
-  - `git grep -n "localStorage\." -- client/src` trifft nur noch
-    `settings-store.ts`, `safe-storage.ts` und `tutor-language.ts`.
-  - Kein `new CustomEvent(` mehr für Einstellungen.
-  - Store-Tests decken Default, Schreiben, Sync über `storage` und den
-    Fallback bei werfendem Storage ab.
-- **E2E:** `e2e/menubar-interaction.spec.ts`, die Board- und
-  Einstellungs-Specs.
-- **Changelog:** Fixed – settings changed in one place reach every part of the
-  page.
-
-#### QA-35 · Kompatibilitätspfade entfernen
-
-- **Befund (R):**
-  - `LastCompiledCodeStore` (`server/routes.ts:107-113`,
-    `server/routes/simulation.ws.ts:636-644`) hält bis zu 1.000 Einträge à
-    128 KiB. Es gibt ihn, weil der Client den Code teils weglässt
-    (`client/src/lib/runtime/host-mock-runtime.ts:57-61`).
-  - Legacy-Felder in `server/routes/status.routes.ts:87-103` und `:156-169`.
-  - `compileTimedOut` wird nie gesetzt
-    (`server/services/sandbox/execution-manager.ts:493`, `:635`).
-  - Alle Instanzen werden gemeinsam aktualisiert; Altversionen gibt es nicht.
-- **Schritte:**
-  1. Der Client sendet den Code immer mit; den Store entfernen.
-  2. Die Legacy-Felder entfernen, nachdem `git grep` zeigt, dass Client und
-     Tests sie nicht lesen.
-  3. `compileTimedOut` setzen oder entfernen.
-- **Prüfung:** E2E mit Host-Mock (`npx playwright test --project=server-runs`).
-- **Changelog:** Internal (bis zu 128 MB weniger Heap).
-
-#### QA-36 · Ein Fehlerformat für die API
-
-- **Befund (R):** Die API kennt vier Formate:
-  - `{error:"…"}`
-  - `{error:{code,message,retryAfter}}`
-  - `{schemaVersion:1,error:{…retryAfterSeconds}}`
-  - `{message}`
-
-  `shared/operation-errors.ts` kennt fünf Codes.
-- **Schritte:**
-  1. `shared/api-error.ts` mit dem Schema
-     `{ error: { code, message, retryAfterSeconds? } }` und einem Code-Register.
-  2. Alle Routen und der Fehler-Handler nutzen eine Hilfsfunktion. Der Client
-     parst über eine Funktion. `Retry-After` geht auch als Header.
-- **Tests:** Route-Tests auf das neue Format umstellen (Fall b); ein Test für
-  den Client-Parser.
-- **Changelog:** Changed – all API errors use one format.
-
-#### QA-37 · E2E-Smoke in Firefox und WebKit
-
-- **Schritte:**
-  1. [playwright.config.ts](../playwright.config.ts): Projekte `firefox-smoke`
-     und `webkit-smoke` nur für `e2e/smoke-and-flow.spec.ts`.
-  2. CI-Job E2E: `npx playwright install chromium firefox webkit` und für
-     WebKit `npx playwright install-deps webkit`.
-- **Fertig, wenn:** Beide Projekte sind lokal (macOS) und in der CI grün.
-- **Changelog:** Internal.
-
-#### QA-38 · Client-Logging, Testhaken, Monaco-Suppressor
-
-- **Befund:**
-  - ✓ Etwa 30 `console.*` im Client neben dem Logger.
-  - (R) Test- und Debug-Globals sind auch in Produktion vorhanden:
-    `__SIM_DEBUG__`, `__wsManager`, `setEditorContent`, `__MONACO_EDITOR__`,
-    `__TEST_RUN_ID__`.
-  - ✓ Der Monaco-Error-Suppressor (`client/src/lib/monaco-error-suppressor.ts:156-183`)
-    serialisiert jede DOM-Einfügung und entfernt jedes Element, dessen Text
-    „offsetNode“ enthält.
-  - (R) Tote Pfade: `client/src/hooks/use-websocket-handler.ts:450-458` und
-    `:532-543`; `handleCompileAndStart: () => {}` in
-    `use-arduino-simulator-page.tsx:390`; die Prop `batchStats` in
-    `sim-cockpit.tsx`.
-- **Schritte:**
-  1. `console.*` durch den Logger ersetzen.
-  2. Globals: per `git grep` in `e2e/` prüfen, welche die E2E-Suite gegen den
-     Produktions-Build nutzt. Diese bleiben hinter einem Test-Schalter (E2E
-     setzt `__PLAYWRIGHT_TEST__` vor dem Laden). Alle anderen kommen hinter
-     `import.meta.env.DEV`.
-  3. Im Suppressor den MutationObserver und den console-Patch löschen, den
-     `onUnexpectedError`-Filter behalten.
-  4. Den toten Code löschen.
-- **Prüfung:** Profil E.
-- **Changelog:** Internal.
-
-#### QA-39 · Build-Skript ohne Duplikate
-
-- **Befund ✓:** `build:server`, `build:worker` und `build:tutor-uml-runtime`
-  wiederholen esbuild-Flags und Aliase. Ein fehlender Alias ließ schon PR #282
-  im Produktionscontainer scheitern.
-- **Schritte:**
-  1. `scripts/build-bundles.mjs` über die esbuild-API anlegen: gemeinsame
-     Optionen, das Ziel `server|worker|tutor-uml-runtime` als Argument.
-  2. Die npm-Skripte rufen das Skript auf.
-  3. Den Entry in [knip.json](../knip.json) ergänzen.
-- **Fertig, wenn:**
-  - `dist/index.js`, `dist/workers/compile-worker.js` und
-    `dist/tutor-uml-runtime-check.js` sind vorher und nachher byte-gleich
-    (`shasum`); sonst erklärt der PR die Unterschiede.
-  - Der Smoke-Start (Profil S) klappt.
-  - Der CI-Job Deployment ist grün.
-- **Changelog:** Internal.
-
-#### QA-40 · Sandbox- und Host-Mock-Kleinbefunde
-
-Je Punkt ein Commit. Befunde (R):
-
-1. **Baudrate:** `server/services/sandbox/execution-manager.ts:371` liest sie
-   per Regex aus dem Rohcode. Das trifft auch Kommentare, und
-   `Serial.begin(BAUD)` oder `115200UL` fallen still auf 9600 zurück. Den Wert
-   stattdessen aus `shared/parsers/serial-configuration-parser.ts` nehmen.
-2. **Temp-Sweep:** Er räumt nur nach Suffix auf
-   (`server/services/temp-artifact-sweep.ts:32-41`), mit synchronen
-   FS-Aufrufen (`server/services/sandbox/filesystem-helper.ts:75-76`). Auf
-   Alter umstellen und asynchron machen.
-3. **Prozess-Allowlist:**
-   - Die Prüfung auf Metazeichen (`server/services/process-executor.ts:147-161`)
-     ist bei `shell:false` wirkungslos; `echo` ist frei erlaubt (`:94-96`).
-   - Stattdessen eine feste Flag-Liste je Docker-Unterbefehl.
-   - Die toten Flags `noNetwork`, `readOnlyFs`, `dropCapabilities` und
-     `maxCpuPercent` (`execution-manager.ts:48-54`) löschen.
-4. **Kommentar:** Der Kommentar zu `maxExecutionTimeSec`
-   (`server/config.ts:616`) beschreibt das Verhalten falsch. Der Wert ist ein
-   Start-Timeout (`server/services/sandbox/docker-manager.ts:147`).
-
-- **Changelog:** Fixed – the host mock reads the baud rate like the compiler
-  does.
-
-#### QA-41 · Tutor: Modellliste cachen, Gesamtfrist
-
-- **Befund (R):** `server/services/tutor/tutor-service.ts:1551-1558` ruft
-  `listModels` auch für explizit gewählte Modelle auf. Bei „Automatisch“ kommt
-  ein zweiter Aufruf in `server/services/tutor/kiconnect-provider.ts:334-340`
-  dazu. Jede Rundreise hat einen eigenen Timeout.
-- **Schritte:**
-  1. Die Modellliste je Credential-Hash cachen (SHA-256 des Keys, nie der Key
-     selbst), mit einer TTL von 60 s im Speicher.
-  2. Eine Frist für die ganze Anfrage:
-     `AbortSignal.timeout(config.tutor.timeoutMs)`.
-  3. Ein explizit gewähltes Modell ohne `listModels`, solange der Provider es
-     nicht ablehnt.
-- **Tests:** Ein Fake-Provider zählt die Aufrufe:
-  - Zwei Fragen in 60 s rufen `listModels` einmal auf.
-  - Ein explizites Modell ruft es nie auf.
-  - Die Gesamtfrist greift.
-
-  Dazu `npm run test:tutor-quality`.
-- **Changelog:** Changed – Tutor answers need fewer provider round trips.
-
-#### QA-42 · WebSocket-Puffer
-
-- **Befund (R):**
-  - **Server:** `server/routes/simulation/ws-output-buffer.ts:9-16` prüft
-    `bufferedAmount` nie.
-  - **Client:** `client/src/lib/websocket-manager.ts:228-250` meldet `true`
-    und verwirft beim Flush ohne offene Verbindung still (`:281-285`,
-    `:464-470`).
-- **Schritte:**
-  1. Server: Ab einem Schwellwert (z. B. 1 MiB) Pin-Batches zusammenfassen und
-     Serial-Ausgabe mit einem Marker verwerfen.
-  2. Client: `false` liefern; die Aufrufer (Stop, Serial) zeigen einen Fehler
-     oder wiederholen.
-- **E2E:** `e2e/connection-loss.spec.ts`.
-- **Changelog:** Fixed – commands sent just before a connection loss are no
-  longer reported as sent.
-
-#### QA-43 · Ablage: Offline-Tooling, UML-Beispiele
-
-- **Befund ✓:**
-  - `server/services/tutor/evaluation/` (13 Dateien, 4.441 Zeilen) ist
-    Offline-Tooling im Laufzeitbaum (`OFFLINE_TOOLING` in
-    [.dependency-cruiser.cjs](../.dependency-cruiser.cjs)).
-  - Das Produktivimage kopiert `docs/examples/tutor-uml/*.puml` für den
-    UML-Laufzeitcheck.
-- **Schritte:**
-  1. `git mv server/services/tutor/evaluation tools/tutor-evaluation`. Dazu
-     anpassen: Importe in `scripts/` und `tests/`, `OFFLINE_TOOLING`,
-     [knip.json](../knip.json), tsconfig-Includes, `sonar.sources` und die
-     Coverage-Includes in vitest.config.ts.
-  2. Die `.puml`-Dateien nach `server/assets/tutor-uml/` verschieben.
-     Anpassen: [Dockerfile](../Dockerfile),
-     `scripts/check-tutor-uml-runtime.ts` und die Tests.
-- **Changelog:** Internal.
-
-#### QA-44 · Kapazitätsdoku auf den Stand bringen
-
-- **Befund ✓:**
-  - [CAPACITY_MODEL.md](CAPACITY_MODEL.md) (23.10.) und die übrigen
-    Kapazitätsdokumente (24.10.) stammen von vor M3.
-  - CAPACITY_MODEL nennt „host-mock/sandbox“ 61×, „browser“ 7×.
-  - Im Pilot ist die Browser-Emulation Standard; der Server trägt dann vor
-    allem Compile-Last.
-- **Schritte:**
-  1. Aussagen, die für den Browser-Standard nicht mehr gelten, mit Beleg aus
-     Code oder Compose korrigieren.
-  2. Einen kurzen Abschnitt „Kapazität mit Browser-Emulation“ an den Anfang:
-     Compile-Last, Worker, Sandbox-Starts.
-  3. `docs/CAPACITY_TEST_RESULTS.md` in CAPACITY_MODEL einbetten, wenn danach
-     weniger als 50 Zeilen übrig bleiben.
-- **Changelog:** Internal.
-
-#### QA-45 · CONTRIBUTING und Vorlagen
-
-- **Schritte:**
-  1. `CONTRIBUTING.md` auf Englisch, wie das README. Inhalt:
-     - Setup (Verweis aufs README);
-     - Regeln für Branches und Commits;
-     - Hooks und Gates, ohne Bypass;
-     - Tests je Art der Änderung (sinngemäß wie 5.4);
-     - die Sprache der UI.
-  2. `.github/pull_request_template.md` mit Zusammenfassung, Tests und
-     Changelog-Vorschlag.
-  3. `.github/ISSUE_TEMPLATE/bug_report.md` und `feature_request.md`.
-- **Changelog:** Internal.
-
-#### QA-46 · Abschluss: Status, CHANGELOG, OPEN_POINTS
-
-- **Schritte:**
-  1. Den Status jeder Aufgabe aus GitHub in die Tabelle 6.0 eintragen:
-     `gh pr list --state all --search "QA- in:title" --limit 100 --json number,title,state,url`.
-     Eintragen: die PR-Nummer, `merged`, `offen`, `übersprungen` (mit Grund)
-     oder `nicht nötig`.
-  2. CHANGELOG: oben `## Unreleased` anlegen, falls er fehlt. Die
-     Changelog-Vorschläge aller **gemergten** QA-PRs nach Kategorien
-     eintragen, im Stil der vorhandenen Einträge.
-  3. [OPEN_POINTS.md](OPEN_POINTS.md): die Zeile `QA-2026-12` auf den
-     verbleibenden Rest kürzen oder entfernen, wenn alles erledigt ist.
+  1. Den Status jeder Aufgabe aus GitHub in die Tabelle 6.0 eintragen
+     (`gh pr list --state all --search "QA- in:title" --limit 100 --json number,title,state,url`).
+  2. CHANGELOG: die Changelog-Vorschläge aller gemergten PRs dieser Runde
+     unter `## Unreleased` eintragen, im Stil der vorhandenen Einträge.
+  3. [OPEN_POINTS.md](OPEN_POINTS.md): die Zeile `QA-2026-12b` kürzen oder
+     entfernen.
 - **Changelog:** keiner.
 
 ---
@@ -1620,135 +596,86 @@ Je Punkt ein Commit. Befunde (R):
 ## 7. Entscheidungen (nicht autonom)
 
 Der Maintainer trägt die Entscheidung unter „Entschieden:“ ein. Erst dann
-setzt eine Session die zugehörige Aufgabe um.
+setzt eine Session die zugehörige Aufgabe um. D-1–D-7 sind entschieden und
+umgesetzt (1.1).
 
-**D-1 · Sprachregel für die Dokumentation.**
-- **Lage:** Keine Regel. Die ADRs sind 9× Englisch, ADR 0005 ist gemischt; die
-  SSOTs 14× Deutsch und 3× Englisch; die Kapazitätsdoku 4× Englisch und 1×
-  Deutsch; TESTING_STANDARDS wechselt abschnittsweise.
-- **Empfehlung:** Jede Datei einsprachig. Deutsch für alles unter `docs/` und
-  `ssot/` außer den ADRs. Englisch für README, CHANGELOG, CONTRIBUTING, ADRs,
-  Paket-README, Code und Commits. Gemischte Dateien sofort angleichen (ADR
-  0005, TESTING_STANDARDS), den Rest bei der nächsten inhaltlichen Änderung.
-- **Entschieden:** (2026-12-12) Die SSOTs in `ssot/` sind Deutsch, alles andere
-  ist Englisch (Abweichung von der Empfehlung: auch `docs/` ist Englisch).
-  Ausgenommen sind `docs/proposals/`, `evals/`, `docs/PROJEKTBERICHT*.md`
-  (wird später gelöscht) und dieses Arbeitsdokument. Umsetzung: die gelesenen
-  Dokumente in `docs/` (Installation, Benutzerhandbuch, Architektur,
-  Release-Runbook, OPEN_POINTS, README, Tutor-Format und -Matrix, ADR 0005)
-  ins Englische, die drei englischen SSOTs (CourseContent,
-  TutorQualityEvaluation, TutorQualityGates) ins Deutsche; alle übrigen
-  Dateien folgen der Regel bei der nächsten inhaltlichen Änderung.
+**D-8 · react-resizable-panels 4 mergen (#502)?**
+- **Lage:** Version 4 ist eine Layout-Engine (Grid, Workspace, Tabs) in einem
+  Modul. Sie belegt 55,7 kB statt 26,2 kB im Index-Chunk (+29,5 kB); UnoSim
+  nutzt keine ihrer neuen Funktionen. Ein Adapter in
+  `client/src/components/ui/resizable.tsx` hält die alte Schnittstelle. 2.1.9
+  unterstützt React 19, die 2.x-Linie wird aber nicht weiterentwickelt.
+- **Optionen:** mergen; oder #502 schließen und 2.1.9 behalten, bis ein Grund
+  zum Wechsel kommt.
+- **Empfehlung:** mergen und den Ladepfad mit `QA-49` zurückgewinnen (D-6 wollte
+  aktuelle Majors, solange kein produktiver Betrieb läuft).
+- **Entschieden:** –
 
-**D-2 · Entwurf des Sketches im Browser sichern.**
-- **Lage:** Nach einem Absturz oder einer neuen Version ist der Code weg
-  (QA-25 mildert das). Ein Autosave im localStorage schützt, aber auf
-  geteilten Schulrechnern sähe die nächste Person den Code.
-- **Optionen:**
-  - kein Autosave (wie heute);
-  - `sessionStorage` (überlebt den Reload, nicht das Schließen des Tabs);
-  - `localStorage` mit sichtbarem „Verwerfen“.
-- **Empfehlung:** `sessionStorage`.
-- **Entschieden:** (2026-12-12) `sessionStorage`, wie empfohlen. Umsetzung ist
-  noch nicht beauftragt: Entwurf des Sketches (Dateien, Board) beim Ändern
-  sichern, beim Start wiederherstellen mit Hinweis und „Verwerfen“; den
-  Datenfluss in der Datenschutz-Doku (INSTALL_SERVER) nennen.
+**D-9 · Neue Major-Updates außerhalb von D-6**
+- **Lage:** Seit D-6 erschienen helmet 9 (Produktion, Sicherheitsheader),
+  @commitlint/cli und config-conventional 21, @testing-library/jest-dom 8,
+  @vitejs/plugin-react 6, concurrently 10, lint-staged 17 und
+  eslint-plugin-unicorn 81 (nach 80 in #504). Dazu monaco-editor 0.53 → 0.58
+  (fünf Minor einer 0.x-Version) und 35 Minor/Patch-Updates. `@types/node`
+  bleibt bei 24, solange die Laufzeit Node 24 ist.
+- **Optionen:** wie D-6 jetzt, oder gesammelt nach dem Pilot.
+- **Empfehlung:** nach den D-6-Merges wie D-6 (je Update ein PR mit vollem
+  Gate-Lauf), helmet zuerst; die Minor/Patch-Updates als ein PR.
+- **Entschieden:** –
 
-**D-3 · Dateinamen-Konvention im Client.**
-- **Lage:** Die Doku verlangt camelCase für Hooks, die Mehrheit ist
-  kebab-case.
-- **Empfehlung:** Dateien kebab-case (160 von 181 Dateien), Bezeichner
-  camelCase. Daraus wird QA-20.
-- **Entschieden:** (2026-12-12) Dateien kebab-case, Bezeichner camelCase bzw.
-  PascalCase, wie empfohlen. QA-20 ist damit freigegeben.
-
-**D-4 · Produktname in der UI.**
-- **Lage:** Der Header zeigt „Arduino UNO Simulator“
-  (`client/src/components/features/app-header.tsx:836`), obwohl Nano, Mega und
-  ATtiny85 unterstützt werden und das Produkt UnoSim heißt. „Arduino“ ist eine
-  Marke; die Nutzung im Produktnamen markenrechtlich prüfen.
-- **Empfehlung:** „UnoSim“ im Header und im Seitentitel.
-- **Entschieden:** (2026-12-12) „UnoSim“ im Header und im Seitentitel, wie
-  empfohlen. Umsetzung noch nicht beauftragt (zwei Strings, dazu Tests und
-  E2E-Specs, die den Header-Text prüfen). Die markenrechtliche Prüfung von
-  „Arduino“ als Plattformbezeichnung in Doku und Meldungen bleibt offen.
-
-**D-5 · Last- und Skalierungstests regelmäßig ausführen.**
-- **Lage:** Das Projekt `load` (5 Dateien) und `playwright.scalability.config.ts`
-  laufen in keinem automatischen Gate.
-- **Optionen:** ein geplanter CI-Lauf (`schedule`), oder nur vor Releases laut
-  [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) (wie heute).
-- **Empfehlung:** wöchentlich geplant.
-- **Entschieden:** (2026-12-12) Zunächst wöchentlich; die Frequenz muss
-  einstellbar sein, später ist vielleicht monatlich besser. Umsetzung (noch
-  nicht beauftragt): ein Workflow mit `schedule` (wöchentlich) und
-  `workflow_dispatch`. Der Cron-Ausdruck kann keine Variable lesen; deshalb
-  bestimmt eine Repository-Variable (z. B. `LOAD_TESTS_EVERY_N_WEEKS`, Standard
-  1), in jeder wievielten Kalenderwoche der Lauf wirklich startet. Keine
-  harten Messwert-Schwellen (die Runner-Hardware schwankt); der Lauf wird rot,
-  wenn ein Test nicht mehr läuft.
-
-**D-6 · Major-Updates.**
-- **Kandidaten:** React 19, Express 5, Vitest 5, TypeScript 7, recharts 3,
-  lucide-react 1.x, react-resizable-panels 4, jsdom 31,
-  eslint-plugin-unicorn 80, esbuild 0.28, @types/react 19.
-- **Empfehlung:** nach dem Pilot (`P7.3-PILOT`), je Update ein Branch, in der
-  Reihenfolge Vitest → TypeScript → Express → React.
-- **Entschieden:** (2026-12-12) Alle Kandidaten, je Update ein Branch und PR mit
-  vollem Gate-Lauf, und zwar jetzt statt nach dem Pilot: Es laufen keine
-  produktiven Instanzen, nur Testinstanzen. Reihenfolge: Vitest → TypeScript →
-  Express → React (mit `@types/react`), dann recharts, lucide-react,
-  react-resizable-panels, jsdom, eslint-plugin-unicorn, esbuild. Umsetzung noch
-  nicht beauftragt.
-
-**D-7 · Tag `v2.0.0-beta.1`.**
-- **Lage:** Der CHANGELOG führt die Version (2026-10-24), ein Tag fehlt.
-- **Optionen:** den Tag auf den Release-Commit nachtragen, oder im CHANGELOG
-  vermerken, dass beta.1 nur auf dem Integrationsbranch existierte.
-- **Entschieden:** (2026-12-12) Im CHANGELOG vermerkt (Eintrag `v2.0.0-beta.1`),
-  kein Tag: beta.1 wurde nie veröffentlicht.
+**D-10 · Meldeweg für Sicherheitslücken**
+- **Lage:** `docs/SECURITY.md:10` nennt GitHub Private Vulnerability Reporting
+  als einzigen Weg; es ist abgeschaltet, H-2 ist seit 2026-12-10 offen. Wer
+  eine Lücke melden will, findet keinen funktionierenden Weg.
+- **Optionen:** Private Vulnerability Reporting aktivieren (H-2, braucht
+  MoDevIO); oder bis dahin eine Kontaktadresse in SECURITY.md.
+- **Empfehlung:** aktivieren; keine persönliche Adresse im Repository.
+- **Entschieden:** –
 
 ## 8. Aufgaben für Menschen
 
-- **H-1 · PRs prüfen und mergen**, möglichst in der Reihenfolge der Tabelle.
-  Nach dem Merge von QA-11:
-  - prüfen, dass der Job `deploy-coverage` läuft;
-  - prüfen, dass `gh-pages` nur noch einen Commit hat
-    (`git fetch origin gh-pages && git rev-list --count origin/gh-pages`
-    liefert 1).
+- **H-1 · Offene PRs prüfen und mergen**, in dieser Reihenfolge:
+  1. #498 (Express 5), #499 (React 19).
+  2. #500 (recharts 3, auf #499 gestapelt): **vor** dem Löschen des Branches
+     von #499 die Basis von #500 auf `main` ändern, sonst schließt GitHub
+     #500. Danach `main` in den Branch mergen, damit die CI läuft.
+  3. #501, #503, #504, #505: Nach jedem Merge kollidiert `package-lock.json`
+     der übrigen; den Lockfile dann neu erzeugen (`npm install` auf dem
+     Branch) und pushen.
+  4. #502 nach D-8; die Grenze im Bundle-Budget danach auf dem Stand von
+     React 19 neu berechnen (beide PRs ändern dieselbe Zeile).
+  5. #506 (`QA-40`).
 
-  Ab dann ist jeder neue Klon etwa 150 MB kleiner.
+  Eine Agenten-Session kann die Konflikte und Neuberechnungen übernehmen,
+  braucht dafür aber den ausdrücklichen Auftrag zum Mergen (5.5).
 - **H-2 · GitHub Private Vulnerability Reporting aktivieren** (Settings → Code
-  security; braucht MoDevIO).
-- **H-3 · Repository-Metadaten** (MoDevIO):
-  - Die Beschreibung („A browser-based simulator for Arduino Uno“) um die
-    weiteren Boards ergänzen.
-  - Topics und Homepage setzen.
-  - Das Wiki abschalten, falls es ungenutzt ist.
-- **H-4 · Lokale Altlasten auf dem Entwicklungsrechner** (ignoriert, nicht im
-  Repository, zusammen ~40 MB):
-  - `tutor_reviews/` enthält Antworten von Lernenden; aus Datenschutzgründen
-    löschen, sobald es nicht mehr gebraucht wird.
-  - Außerdem `local-temp/`, `temp/`, `graph*.svg`, `run-tests_output.log` und
-    `.superpowers/`.
+  security; braucht MoDevIO). Dringend: SECURITY.md verweist darauf (D-10).
+- **H-3 · Repository-Metadaten** (MoDevIO), unverändert offen: Beschreibung
+  „A browser-based simulator for Arduino Uno“ um die weiteren Boards ergänzen,
+  Topics und Homepage setzen, das Wiki abschalten, falls ungenutzt.
+- **H-4 · Lokal:** `git gc --prune=now` im Arbeitsklon (206 MB, ein frischer
+  Klon hat 20 MB); `tutor_reviews/` (Antworten von Lernenden) löschen, sobald
+  es nicht mehr gebraucht wird; `local-temp/`, `temp/`,
+  `run-tests_output.log`, `.superpowers/`. Die Graphen `graph*.svg` sind
+  gewollt (4.5) und bleiben.
 - **H-5:** Die HUMAN-Punkte in [OPEN_POINTS.md](OPEN_POINTS.md)
-  (`P7.3-PILOT`, `HW-RECORD`) bleiben dort.
+  (`P7.3-PILOT`, `HW-RECORD`) und die markenrechtliche Prüfung von „Arduino“
+  als Plattformbezeichnung (aus D-4).
 
 ## 9. Bewusst keine Aufgabe
 
-- **Seiten-Hook `useArduinoSimulatorPage` (926 Zeilen, ~100 Felder) und
-  `tutor-service.ts` (1.689 Zeilen, 12 Positionsparameter):** Umbau nur
-  zusammen mit fachlicher Arbeit (wie `REFACTOR-BIG`). QA-31, QA-32 und QA-34
-  entschärfen vorher die heißen Pfade.
-- **Tutor-Prompts je Sprache aus dem Service lösen:** gehört zu
-  `TUTOR-PLUGIN`/`TUTOR-PROVIDER`.
-- **SSOT LearningQuestions (2.459 Zeilen) aufteilen:** bei der nächsten
-  inhaltlichen Änderung.
-- **Wurzelordner `public/` umbenennen:** viel Churn (Dockerfile, Build,
-  Provider, Doku), wenig Nutzen.
-- **`HOSTMOCK-REMOVAL`:** bleibt in OPEN_POINTS. Der Abbau würde QA-35, QA-40
-  und Teile von QA-42 miterledigen; ein Argument, ihn nach dem Pilot früher
-  anzugehen.
+- **Seiten-Hook `use-arduino-simulator-page.tsx` (949 Zeilen, Fan-out 52) und
+  `tutor-service.ts` (1.689 Zeilen):** Umbau nur zusammen mit fachlicher Arbeit
+  (wie `REFACTOR-BIG`); die heißen Pfade sind seit `QA-31`, `QA-32` und `QA-34`
+  entschärft.
+- **`QA-41` Schritt 3:** nicht nötig (1.1).
+- **`style-src 'unsafe-inline'` in der CSP:** React und Radix setzen
+  Inline-Styles; ein Nonce deckt Style-Attribute nicht ab. Das Risiko ist
+  gering, solange `script-src` streng bleibt.
+- **52 Funktionen mit zyklomatischer Komplexität über 15:** Die Cognitive
+  Complexity (Sonar S3776) hat 0 Befunde; die größten (`sim-cockpit.tsx:162`
+  mit 32, `curriculum-tutor-adapter.ts:340` mit 29) bei der nächsten
+  fachlichen Änderung zerlegen.
+- **`@types/node` 26:** bleibt bei 24 wie die Laufzeit.
 - **Doppelte Unit-Läufe in der CI** (Shards und Coverage): bewusst so
-  (Clean-Room-Nachweis gegenüber Coverage). Zusammenlegen spart Minuten,
-  kostet aber Klarheit.
+  (Clean-Room-Nachweis gegenüber Coverage).
