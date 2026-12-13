@@ -12,7 +12,8 @@
 > `QA-2026-12b` hierher. Der Plan der ersten Runde steht in der Git-Historie
 > (`git show 738d6f0f2:docs/QUALITY_AUDIT.md`).
 >
-> **Abschlussplan (Nachtrag 2026-12-13 abends, `main` @ `7dacfcc8a`):** Die
+> **Abschlussplan (Nachtrag 2026-12-13 abends, `main` @ `7dacfcc8a`;
+> Startauftrag: [qa-final-agent-prompt.md](proposals/qa-final-agent-prompt.md)):** Die
 > offenen Aufgaben sind am Code und an den CI-Logs nachgeprüft und neu gefasst
 > (`QA-49`, `QA-51`, `QA-52`, `QA-56`), dazu kommen `QA-58`–`QA-60`. Ziel und
 > belegte Flakes stehen in 6.F, die Runden A–C in 5.1.
@@ -255,7 +256,9 @@ Stopp-Punkten aus 5.6 an. Gib zum Schluss den Bericht nach 5.7.
 - **Runden des Abschlussplans (6.F):** Eine Session kann nicht mergen, die
   späteren Aufgaben hängen aber an gemergten PRs. Deshalb drei Runden mit
   demselben Prompt:
-  - **Runde A:** `QA-56`, `QA-52`, `QA-51`, `QA-58`, `QA-49` (je ein PR).
+  - **Runde A:** `QA-52`, `QA-56`, `QA-51`, `QA-58`, `QA-49` (je ein PR).
+    `QA-52` zuerst: Seine Flake kann sonst den pre-push jeder anderen Aufgabe
+    blockieren.
     `QA-59` und `QA-60` werden zurückgestellt. Danach prüft und mergt der
     Maintainer die PRs.
   - **Runde B:** `QA-59` (Flake-Jagd und Null-Toleranz-Gate). Merge.
@@ -455,8 +458,8 @@ am 2026-12-13 abends aus GitHub übernommen.
 | – | QA-54 | – | Abhängigkeitsgraphen reproduzierbar | `chore/qa-54-dependency-graphs` | S | A, D | – | #512 merged (über #513) |
 | – | QA-55 | – | Abschluss der zweiten Runde | `docs/qa-55-close` | S | D | – | #514 merged |
 | – | QA-57 | – | Lokale E2E-Stufe ohne hängenden Firefox | `docs/qa-55-close` | S | E | – | #514 merged; Rest in `QA-58` |
-| 1 | QA-56 | A | Gateway-Deployment-Job: Ursache finden und beheben | `ci/qa-56-gateway-flake` | M | A, K, L | – | offen |
-| 2 | QA-52 | A | Tests, die unter Last kippen | `test/qa-52-tests-under-load` | M | A, L | – | offen |
+| 1 | QA-52 | A | Tests, die unter Last kippen | `test/qa-52-tests-under-load` | M | A, L | – | offen |
+| 2 | QA-56 | A | Gateway-Deployment-Job: Ursache finden und beheben | `ci/qa-56-gateway-flake` | M | A, K, L | – | offen |
 | 3 | QA-51 | A | `act()`-Warnungen beheben und als Gate sperren | `test/qa-51-act-warnings` | M | A | – | offen |
 | 4 | QA-58 | A | Lokale E2E-Stufe: kein Neubau bei aktuellem Build | `test/qa-58-e2e-no-rebuild` | S | A, E | – | offen |
 | 5 | QA-49 | A | Ladepfad entlasten: selten genutzte UI lazy laden | `perf/qa-49-lazy-ui` | M | A, C, E | – | offen |
