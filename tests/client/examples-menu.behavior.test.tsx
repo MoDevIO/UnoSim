@@ -105,10 +105,11 @@ describe("ExamplesMenu behavior", () => {
       "overflow-y-auto",
     );
     expect(menuContent).not.toHaveClass("max-h-96", "overflow-y-scroll");
-    expect(menuContent).toHaveStyle({
-      maxHeight:
-        "calc(var(--radix-dropdown-menu-content-available-height) - 10px)",
-    });
+    // The declared value: jsdom 31 resolves var() in computed styles, and Radix only sets the variable
+    // while positioning the menu in a browser.
+    expect(menuContent?.style.maxHeight).toBe(
+      "calc(var(--radix-dropdown-menu-content-available-height) - 10px)",
+    );
     expect(screen.getByText("Load Example")).toHaveClass("ui-type-menu-title");
     fireEvent.click(screen.getByRole("button", { name: "Built-in" }));
     expect(
