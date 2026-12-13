@@ -580,15 +580,21 @@ Je Punkt ein Commit.
 
 #### QA-52 · Tests, die unter Last kippen
 
-- **Befund (R):**
+- **Befund ✓** (Cleanup-Test) **und (R)** (Kostentest):
   - `tests/server/services/compile-build-path-cleanup.test.ts` scheiterte im
-    pre-push mehrfach (2026-12-11/12), wenn parallel andere Testläufe liefen;
-    allein ist er grün. Das Aufräumen selbst ist abgewartet
-    (`server/services/arduino-compiler.ts`, `finally` mit
-    `await robustCleanupDir(buildPath)`); Kandidaten für die Ursache sind
-    deshalb `robustCleanupDir` in `server/services/compiler/temp-fs.ts`
-    (Wiederholungen, verschluckte Fehler), der Compile-Slot des Gatekeepers
-    (30 s, `acquireCompileSlot`) und der Test-Timeout von Vitest.
+    pre-push mehrfach (2026-12-11/12), zuletzt am 2026-12-13 beim Push dieses
+    Plans (Systemlast 11). Das Fehlerbild ist eine **Kaskade**:
+    1. Der erste Test (Z. 40) kompiliert 20 Sketche nacheinander mit
+       gefälschtem CLI und läuft in den Test-Timeout von 30 s. Schon ohne
+       Last braucht der erste Test allein 16 s (am 13.12. gemessen; unter Last war die Datei die
+       langsamste der Unit-Suite mit 32,8 s), also etwa 0,8 s
+       je Compile, obwohl das CLI gefälscht ist.
+    2. Vitest bricht den abgelaufenen Test nicht ab; seine Compiles laufen
+       weiter. Deshalb zählt der dritte Test zwei CLI-Aufrufe statt einem
+       (`toHaveBeenCalledTimes(1)`, Z. 85), und der vierte findet einen
+       fremden Ordner im Wurzelverzeichnis (Z. 99).
+    Das Aufräumen selbst ist abgewartet (`server/services/arduino-compiler.ts`,
+    `finally` mit `await robustCleanupDir(buildPath)`).
   - Am 2026-12-13 scheiterte die Coverage-Stufe des pre-push-Hooks einmal ohne
     Sonar-Befund. Die langsamste Datei war `tests/shared/parser-cost.test.ts`;
     sie misst je Eingabe die Wanduhrzeit gegen 1 s (`TIME_LIMIT_MS`).
@@ -601,11 +607,18 @@ Je Punkt ein Commit.
      [TESTING_STANDARDS.md](TESTING_STANDARDS.md) kurz nennen.
   2. Beide Befunde damit reproduzieren (mit `--coverage` wie im pre-push).
      Die Fehlermeldung des Cleanup-Tests im PR zitieren; erst dann ändern.
-  3. **Cleanup-Test:** Ursache beheben. Liegt sie im Produktionscode (z. B.
-     ein Aufräumen, das unter Last still abbricht), dort beheben und mit einem
-     Unit-Test belegen. Liegt sie im Test (Timeout, Reihenfolge), auf das
-     Ereignis warten (`vi.waitFor` auf den leeren Ordner ist nur zulässig,
-     wenn das Aufräumen bewusst nach der Antwort läuft).
+  3. **Cleanup-Test:** Zuerst messen, wofür ein Compile mit gefälschtem CLI
+     rund 0,8 s braucht (`node --cpu-prof` über Vitest oder Zeitstempel je
+     Phase von `compileInternal`: Gatekeeper-Slot, statische Analyse,
+     IO-Registry, Cache-Schreiben, `robustCleanupDir`). Ist es Produktcode
+     (z. B. eine feste Wartezeit oder eine Analyse, die doppelt läuft), dort
+     beheben, mit Test; das verkürzt auch echte Compiles. Ist es
+     Testaufbau (z. B. echte Analyse großer Sketche), den Test auf das
+     Nötige fassen: Die Aussage „kein Build-Ordner bleibt zurück“ braucht
+     keine 20 Compiles, wohl aber mehrere verschiedene (mindestens 3).
+     Zusätzlich die Kaskade verhindern: Jeder Test bekommt eigenen
+     CLI-Mock und eigenes Wurzelverzeichnis, und `afterEach` wartet, bis
+     alle Compiles des Tests beendet sind. Den Timeout nicht anheben.
   4. **Kostentest:** Eine Hilfe `tests/helpers/linear-cost.ts` mit
      `expectLinearGrowth(run, makeInput)`: misst je Größe `n` und `2n` das
      Minimum aus drei Läufen und verlangt ein Verhältnis ≤ 3 (linear ≈ 2,
