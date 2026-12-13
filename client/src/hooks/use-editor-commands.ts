@@ -49,7 +49,7 @@ interface EditorCommandsAPI {
 }
 
 export function useEditorCommands(
-  editorRef: RefObject<EditorAPI>,
+  editorRef: RefObject<EditorAPI | null>,
   opts: EditorCommandsOptions = {},
 ): EditorCommandsAPI {
   const { toast, suppressAutoStopOnce, code, setCode } = opts;

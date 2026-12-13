@@ -50,7 +50,7 @@ interface UseSimulatorUIStateParams {
   editorRef: React.RefObject<{
     getValue: () => string;
     insertSuggestionSmartly?: (suggestion: string, line?: number) => void;
-  }>;
+  } | null>;
   capabilities: ServerCapabilities;
 
   parserMessages: ParserMessage[];
@@ -105,7 +105,7 @@ interface UseSimulatorUIStateParams {
   setDebugMessageFilter: (value: string) => void;
   debugViewMode: "table" | "tiles";
   setDebugViewMode: (mode: "table" | "tiles") => void;
-  debugMessagesContainerRef: React.RefObject<HTMLDivElement>;
+  debugMessagesContainerRef: React.RefObject<HTMLDivElement | null>;
   addDebugMessage: (
     sender: DebugSender,
     type: string,

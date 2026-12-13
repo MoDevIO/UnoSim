@@ -11,7 +11,7 @@ interface UseSimulatorOutputPanelProps {
   cliOutput: string;
   parserMessages: ParserMessage[];
   lastCompilationResult: string | null;
-  parserMessagesContainerRef: React.RefObject<HTMLDivElement>;
+  parserMessagesContainerRef: React.RefObject<HTMLDivElement | null>;
   showCompilationOutput: boolean;
   setShowCompilationOutput: (show: boolean | ((prev: boolean) => boolean)) => void;
   setParserPanelDismissed: (dismissed: boolean) => void;

@@ -321,7 +321,7 @@ function pinColorForState(state: PinState, pin: number, brightness: number): str
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface UsePinPollingEngineProps {
-  overlayRef: React.RefObject<HTMLElement>;
+  overlayRef: React.RefObject<HTMLElement | null>;
   stateRef: React.MutableRefObject<{
     pinStates: PinState[];
     isSimulationRunning: boolean;
