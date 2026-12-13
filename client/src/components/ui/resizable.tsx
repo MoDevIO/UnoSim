@@ -5,7 +5,7 @@ import * as ResizablePrimitive from "react-resizable-panels";
 import { cn } from "@/lib/utils";
 
 const ResizablePanelGroup = React.forwardRef<
-  React.ElementRef<typeof ResizablePrimitive.PanelGroup>,
+  React.ComponentRef<typeof ResizablePrimitive.PanelGroup>,
   React.ComponentProps<typeof ResizablePrimitive.PanelGroup>
 >(({ className, ...props }, ref) => (
   <ResizablePrimitive.PanelGroup

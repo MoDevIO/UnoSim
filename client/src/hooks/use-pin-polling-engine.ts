@@ -321,8 +321,8 @@ function pinColorForState(state: PinState, pin: number, brightness: number): str
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface UsePinPollingEngineProps {
-  overlayRef: React.RefObject<HTMLElement>;
-  stateRef: React.MutableRefObject<{
+  overlayRef: React.RefObject<HTMLElement | null>;
+  stateRef: React.RefObject<{
     pinStates: PinState[];
     isSimulationRunning: boolean;
     txBlink: boolean;
@@ -330,8 +330,8 @@ interface UsePinPollingEngineProps {
     analogPins: number[];
     showPWMValues: boolean;
   }>;
-  pinIsOnRef: React.MutableRefObject<Map<number, boolean>>;
-  pinTurnedOffAtRef: React.MutableRefObject<Map<number, number>>;
+  pinIsOnRef: React.RefObject<Map<number, boolean>>;
+  pinTurnedOffAtRef: React.RefObject<Map<number, number>>;
 }
 
 type EngineState = UsePinPollingEngineProps["stateRef"]["current"];
