@@ -33,8 +33,8 @@ interface UseSimulatorUIStateParams {
   handleTabAdd: () => void;
   handleTabClose: (tabId: string) => void;
   handleTabRename: (tabId: string, newName: string) => void;
-  loadFilesTriggerRef: React.MutableRefObject<(() => void) | null>;
-  renameTriggerRef: React.MutableRefObject<(() => void) | null>;
+  loadFilesTriggerRef: React.RefObject<(() => void) | null>;
+  renameTriggerRef: React.RefObject<(() => void) | null>;
   handleFilesLoaded: (files: Array<{ name: string; path?: string; content: string }>, replaceAll: boolean) => void;
   handleLoadExample: (files: Array<{ name: string; path?: string; content: string }>, title: string) => void;
   downloadAllFiles: () => void;

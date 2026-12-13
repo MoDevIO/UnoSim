@@ -59,7 +59,7 @@ export type UseWebSocketHandlerParams = {
   pauseRendering: () => void;
   resumeRendering: () => void;
 
-  serialEventQueueRef: React.MutableRefObject<Array<{ payload: IncomingArduinoMessage; receivedAt: number }>>;
+  serialEventQueueRef: React.RefObject<Array<{ payload: IncomingArduinoMessage; receivedAt: number }>>;
 
   setPinStates: React.Dispatch<React.SetStateAction<PinState[]>>;
   setAnalogPinsUsed: React.Dispatch<React.SetStateAction<number[]>>;

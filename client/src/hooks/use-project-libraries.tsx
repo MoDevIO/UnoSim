@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { BoardId, RuntimeKind } from "@shared/boards";
 import type { LibraryIncludeHint, LibraryRequirement, OfferedLibraryPackage } from "@shared/libraries";
 import type { ToastFn } from "@/hooks/use-toast";
@@ -25,7 +25,7 @@ export interface UseProjectLibrariesParams {
   readonly activeTabId: string | null | undefined;
   /** Content of the open file. */
   readonly code: string;
-  readonly editorRef: MutableRefObject<LibraryEditorApi | null>;
+  readonly editorRef: RefObject<LibraryEditorApi | null>;
   /** Writes the open file when there is no editor to do it. */
   readonly setCode?: (code: string) => void;
   readonly setIsModified: (modified: boolean) => void;

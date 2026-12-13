@@ -14,7 +14,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import type { RefObject, MutableRefObject } from "react";
+import type { RefObject } from "react";
 import { usePinPollingEngine } from "@/hooks/use-pin-polling-engine";
 import type { PinState } from "@/hooks/use-simulation-store";
 
@@ -88,7 +88,7 @@ function buildOverlayStructure(
   }
 }
 
-function buildStateRef(pinStates: PinState[]): MutableRefObject<{
+function buildStateRef(pinStates: PinState[]): RefObject<{
   pinStates: PinState[];
   isSimulationRunning: boolean;
   txBlink: boolean;
@@ -136,8 +136,8 @@ describe("usePinPollingEngine", () => {
       { pin: 0, mode: "OUTPUT", value: 1, type: "digital" },
     ];
     const stateRef = buildStateRef(pinStates);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() =>
       usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }),
@@ -173,8 +173,8 @@ describe("usePinPollingEngine", () => {
       { pin: 13, mode: "OUTPUT", value: 1, type: "digital" },
     ];
     const stateRef = buildStateRef(pinStates);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() =>
       usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }),
@@ -208,8 +208,8 @@ describe("usePinPollingEngine", () => {
     const stateRef = buildStateRef(pinStates);
     stateRef.current.isSimulationRunning = false; // simulation stopped
 
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() =>
       usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }),
@@ -242,8 +242,8 @@ describe("usePinPollingEngine", () => {
       { pin: 0, mode: "OUTPUT", value: 0, type: "digital" },
     ];
     const stateRef = buildStateRef(pinStates);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     // Simulate that pin 0 was on before (no fade-out time → should be black)
     pinIsOnRef.current.set(0, false);
@@ -331,8 +331,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([]);
     stateRef.current.isSimulationRunning = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -347,8 +347,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([]);
     stateRef.current.isSimulationRunning = false;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -363,8 +363,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([]);
     stateRef.current.txBlink = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -379,8 +379,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([]);
     stateRef.current.rxBlink = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -394,8 +394,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
   it("activates led-l when pin 13 is HIGH", () => {
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([{ pin: 13, mode: "OUTPUT", value: 1, type: "digital" }]);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -409,8 +409,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
   it("deactivates led-l when pin 13 is LOW", () => {
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([{ pin: 13, mode: "OUTPUT", value: 0, type: "digital" }]);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(300); });
@@ -425,8 +425,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([{ pin: 0, mode: "INPUT", value: 0, type: "digital" }]);
     stateRef.current.isSimulationRunning = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -441,8 +441,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([{ pin: 0, mode: "INPUT_PULLUP", value: 1, type: "digital" }]);
     stateRef.current.isSimulationRunning = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -457,8 +457,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const stateRef = buildStateRef([{ pin: 14, mode: "INPUT", value: 512, type: "analog" }]);
     stateRef.current.analogPins = [14];
     stateRef.current.isSimulationRunning = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -474,8 +474,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const stateRef = buildStateRef([]);
     stateRef.current.isSimulationRunning = false;
     stateRef.current.analogPins = [];
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -489,8 +489,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     // Pin 14 = A0, not in PWM_PINS, value=1023 (≥255) → full active-pin color
     const stateRef = buildStateRef([{ pin: 14, mode: "OUTPUT", value: 1023, type: "analog" }]);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -504,8 +504,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     // Pin 14 = A0, not in PWM_PINS, value=100 (<255) → black
     const stateRef = buildStateRef([{ pin: 14, mode: "OUTPUT", value: 100, type: "analog" }]);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -519,8 +519,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const { overlayRef } = buildExtendedOverlay();
     // Pin 3 is in PWM_PINS=[3,5,6,9,10,11], type="pwm", value=128 → 50 % of the active-pin color
     const stateRef = buildStateRef([{ pin: 3, mode: "OUTPUT", value: 128, type: "pwm" }]);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -534,8 +534,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
   it("fade-out: pin still shows the active-pin color within FADE_OUT_MS window", () => {
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([{ pin: 0, mode: "OUTPUT", value: 1, type: "digital" }]);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
 
@@ -560,8 +560,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
   it("fade-out: pin is black after FADE_OUT_MS has elapsed", () => {
     const { overlayRef } = buildExtendedOverlay();
     const stateRef = buildStateRef([{ pin: 0, mode: "OUTPUT", value: 1, type: "digital" }]);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -590,8 +590,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
 
     const stateRef = buildStateRef([]);
     stateRef.current.showPWMValues = false;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -615,8 +615,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
 
     const stateRef = buildStateRef([{ pin: 3, mode: "OUTPUT", value: 128, type: "digital" }]);
     stateRef.current.showPWMValues = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -647,8 +647,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
 
     const stateRef = buildStateRef([{ pin: 3, mode: "OUTPUT", value: 200, type: "digital" }]);
     stateRef.current.showPWMValues = true;
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -673,8 +673,8 @@ describe("usePinPollingEngine – LED states, analog pins, fade-out, labels", ()
     const stateRef = buildStateRef([{ pin: 14, mode: "INPUT", value: 512, type: "analog" }]);
     stateRef.current.showPWMValues = true;
     stateRef.current.analogPins = [14];
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
 
     renderHook(() => usePinPollingEngine({ overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => { vi.advanceTimersByTime(20); });
@@ -747,8 +747,8 @@ describe("usePinPollingEngine – work only on change", () => {
     const built = buildOverlayStructure(false);
     container = built.container;
     const stateRef = buildStateRef(pinStates);
-    const pinIsOnRef: MutableRefObject<Map<number, boolean>> = { current: new Map() };
-    const pinTurnedOffAtRef: MutableRefObject<Map<number, number>> = { current: new Map() };
+    const pinIsOnRef: RefObject<Map<number, boolean>> = { current: new Map() };
+    const pinTurnedOffAtRef: RefObject<Map<number, number>> = { current: new Map() };
     renderHook(() => usePinPollingEngine({ overlayRef: built.overlayRef, stateRef, pinIsOnRef, pinTurnedOffAtRef }));
     act(() => {
       vi.advanceTimersByTime(300); // first draw and any fade-out are over

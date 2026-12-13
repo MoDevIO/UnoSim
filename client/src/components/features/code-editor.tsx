@@ -181,7 +181,7 @@ interface CodeEditorProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly readOnly?: boolean;
-  readonly editorRef?: React.MutableRefObject<CodeEditorAPI | null>;
+  readonly editorRef?: React.RefObject<CodeEditorAPI | null>;
 }
 
 /** Monaco's theme colors from their tokens (index.css, `--color-editor-*`); Monaco needs concrete hex values. */
