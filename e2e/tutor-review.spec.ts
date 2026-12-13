@@ -90,6 +90,11 @@ const setCode = (page: Page, code: string) => page.evaluate((value) => {
   ((globalThis as unknown as Record<string, unknown>).__MONACO_EDITOR__ as { setValue: (code: string) => void }).setValue(value);
 }, code);
 
+// A route callback can still be forwarding a request when the test ends; that must not fail the test.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("copies one complete, self-contained Tutor review independent of filters and the message buffer", async ({ page }, info) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1100, height: 900 });
