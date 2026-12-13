@@ -5,12 +5,11 @@
  * the [RaceCondition] marker introduced in LocalCompiler.  When the marker is
  * found the test is labelled STABILITY_WARNING regardless of its final outcome.
  *
- * At the end of the suite the reporter writes a summary JSON file consumed by
- * global-teardown.ts and prints a human-readable summary to the console.
- *
- * Severity threshold: if more than RACE_CONDITION_THRESHOLD race conditions
- * are detected the reporter overrides the suite exit code to 1, even when
- * every test nominally passed.
+ * At the end of the suite the reporter prints a summary and fails the run when
+ * more than the threshold of race conditions were detected, even when every
+ * test passed. Playwright runs the global teardown before onEnd, so only the
+ * reporter sees the result, and only the status onEnd returns decides the
+ * exit code.
  */
 
 import type {
@@ -21,8 +20,6 @@ import type {
   Suite,
   FullResult,
 } from "@playwright/test/reporter";
-import { writeFileSync, mkdirSync } from "node:fs";
-import { join, dirname } from "node:path";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -38,8 +35,9 @@ const RACE_MARKER = "[RaceCondition]";
  */
 const RACE_CONDITION_THRESHOLD = 5;
 
-/** Path of the JSON hand-off file read by global-teardown. */
-const SUMMARY_FILE = join(process.cwd(), "test-results", "race-condition-summary.json");
+interface RaceConditionReporterOptions {
+  readonly threshold?: number;
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -65,11 +63,16 @@ interface RaceDetection {
 
 class RaceConditionReporter implements Reporter {
   private readonly detections: RaceDetection[] = [];
+  private readonly threshold: number;
   /**
    * Map from test-id → array of all result statuses seen, so we can
    * determine "flakiness" (test passed on a retry after earlier failures).
    */
   private readonly testHistory = new Map<string, TestResult["status"][]>();
+
+  constructor(options: RaceConditionReporterOptions = {}) {
+    this.threshold = options.threshold ?? RACE_CONDITION_THRESHOLD;
+  }
 
   onBegin(_config: FullConfig, _suite: Suite): void {
     // nothing to do on begin
@@ -113,12 +116,10 @@ class RaceConditionReporter implements Reporter {
     });
   }
 
-  onEnd(_result: FullResult): void {
+  async onEnd(_result: FullResult): Promise<{ status: FullResult["status"] } | undefined> {
     const total = this.detections.length;
     const flaky = this.detections.filter((d) => d.wasFlaky).length;
     const suppressed = this.detections.filter((d) => d.finalStatus === "passed").length;
-
-    this._writeSummary({ total, flaky, suppressed, detections: this.detections });
 
     const HR = "─".repeat(60);
     console.log(`\n${HR}`);
@@ -139,10 +140,10 @@ class RaceConditionReporter implements Reporter {
       }
     }
 
-    if (total > RACE_CONDITION_THRESHOLD) {
+    if (total > this.threshold) {
       console.log("");
       console.log(
-        `  ❌  THRESHOLD EXCEEDED: ${total} race conditions > limit of ${RACE_CONDITION_THRESHOLD}.`,
+        `  ❌  THRESHOLD EXCEEDED: ${total} race conditions > limit of ${this.threshold}.`,
       );
       console.log(
         "      This indicates a structural performance problem in the CI environment.",
@@ -151,9 +152,8 @@ class RaceConditionReporter implements Reporter {
 
     console.log(HR + "\n");
 
-    if (total > RACE_CONDITION_THRESHOLD) {
-      process.exitCode = 1;
-    }
+    // process.exitCode would be overwritten by Playwright's own exit; the returned status is not.
+    return total > this.threshold ? { status: "failed" } : undefined;
   }
 
   private _getDetectionDisplay(d: RaceDetection): { icon: string; label: string } {
@@ -207,20 +207,6 @@ class RaceConditionReporter implements Reporter {
       if (line.includes(RACE_MARKER)) {
         out.push(line);
       }
-    }
-  }
-
-  private _writeSummary(data: {
-    total: number;
-    flaky: number;
-    suppressed: number;
-    detections: RaceDetection[];
-  }): void {
-    try {
-      mkdirSync(dirname(SUMMARY_FILE), { recursive: true });
-      writeFileSync(SUMMARY_FILE, JSON.stringify(data, null, 2), "utf8");
-    } catch (err) {
-      console.error("[RaceConditionReporter] Could not write summary file:", err);
     }
   }
 }
