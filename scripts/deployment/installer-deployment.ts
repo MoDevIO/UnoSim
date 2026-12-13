@@ -22,6 +22,8 @@ import {
   runAsScript,
   runCommand,
   waitFor,
+  waitForGatewayReadiness,
+  printGatewayDiagnostics,
 } from "./deployment-support";
 
 /**
@@ -340,6 +342,8 @@ async function printBackendLogTail(container: string): Promise<void> {
   console.error(`[installer-deployment] backend filesystem probe:\n${probe.stdout}${probe.stderr}`);
 }
 
+const gatewayService = "installer-gateway";
+
 async function main(): Promise<void> {
   const runId = `${Date.now()}-${process.pid}`;
   const projectName = `unosim-installer-test-${process.pid}`;
@@ -397,10 +401,7 @@ async function main(): Promise<void> {
     ], { timeoutMs: 20_000 })).stdout.trim();
     assert.equal(networkGateway, installerEnv.UNOSIM_DOCKER_GATEWAY, "Compose network must use the installer gateway");
 
-    await waitFor("installer gateway readiness", async () => {
-      const response = await httpsRequest(gateway, "/api/readiness", { timeoutMs: 5_000 });
-      return response.statusCode === 200;
-    }, 180_000);
+    await waitForGatewayReadiness(compose, gatewayService, gateway, "installer gateway readiness", 180_000);
     const standardPort = await httpsRequest({ port: 443, ca }, "/api/readiness");
     assert.equal(standardPort.statusCode, 200, "installer site must also serve HTTPS on port 443");
 
@@ -414,7 +415,10 @@ async function main(): Promise<void> {
     assert.doesNotMatch(logs, /subject attacker/, "client-supplied subject must not reach the backend");
     console.log("[installer-deployment] trust chain, gateway headers, origins and simulation verified");
   } catch (error) {
-    if (stackStarted) await printBackendLogTail(backendContainer);
+    if (stackStarted) {
+      await printBackendLogTail(backendContainer);
+      await printGatewayDiagnostics("installer-deployment", compose, gatewayService);
+    }
     throw error;
   } finally {
     cleanupError = await teardown({ sockets, stackStarted, compose, baselineContainers, images, projectDir });

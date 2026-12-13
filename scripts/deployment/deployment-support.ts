@@ -162,6 +162,69 @@ export async function waitFor(
   throw new Error(`Timed out waiting for ${description}${suffix}`);
 }
 
+type ComposeRunner = (args: string[], timeoutMs?: number) => Promise<CommandResult>;
+
+/** Prints what a failed gateway wait needs: container states, the gateway's own log and the listening sockets. */
+export async function printGatewayDiagnostics(label: string, compose: ComposeRunner, service: string): Promise<void> {
+  const section = async (title: string, collect: () => Promise<string>): Promise<void> => {
+    try {
+      console.error(`[${label}] ${title}:\n${await collect()}`);
+    } catch (error) {
+      console.error(`[${label}] ${title} unavailable: ${describeError(error)}`);
+    }
+  };
+  await section("compose ps -a", async () => (await compose(["ps", "-a"], 30_000)).stdout);
+  await section(`${service} log`, async () => {
+    const logs = await compose(["logs", "--no-color", "--tail", "200", service], 30_000);
+    return `${logs.stdout}${logs.stderr}`.trim() || "(empty)";
+  });
+  await section("listening sockets on 443, 8443 and 3000", async () => {
+    const sockets = await runCommand("ss", ["-ltnp"], { timeoutMs: 10_000 });
+    return sockets.stdout.split("\n").filter((line, index) => index === 0 || /:(443|8443|3000)\s/.test(line)).join("\n");
+  });
+}
+
+/**
+ * Throws at once when the gateway container is not running: it was never created, or it exited (with its exit code
+ * and log). Waiting on the readiness URL of a gateway that is gone only turns that into a timeout without a cause.
+ */
+export async function assertGatewayContainerRunning(compose: ComposeRunner, service: string): Promise<void> {
+  const id = (await compose(["ps", "-a", "-q", service], 30_000)).stdout.trim();
+  if (!id) throw new Error(`gateway container "${service}" was never created`);
+  const state = (await checked("docker", ["inspect", "-f", "{{.State.Status}} {{.State.ExitCode}}", id], { timeoutMs: 20_000 })).stdout.trim();
+  const [status, exitCode] = state.split(" ");
+  if (status === "exited" || status === "dead") {
+    const logs = await compose(["logs", "--no-color", "--tail", "100", service], 30_000);
+    throw new Error(`gateway container "${service}" is ${status} (exit code ${exitCode}):\n${logs.stdout}${logs.stderr}`);
+  }
+}
+
+/**
+ * Waits until the gateway answers its readiness URL, as long as its container runs. A container that is gone
+ * ends the wait at once with its exit code and log; `waitFor` itself would swallow that error as one more
+ * failed probe.
+ */
+export async function waitForGatewayReadiness(
+  compose: ComposeRunner,
+  service: string,
+  gateway: { port: number; ca: Buffer },
+  description: string,
+  timeoutMs: number,
+): Promise<void> {
+  let containerError: Error | undefined;
+  await waitFor(description, async () => {
+    try {
+      await assertGatewayContainerRunning(compose, service);
+    } catch (error) {
+      containerError = error instanceof Error ? error : new Error(String(error));
+      return true;
+    }
+    const response = await httpsRequest(gateway, "/api/readiness", { timeoutMs: 5_000 });
+    return response.statusCode === 200;
+  }, timeoutMs);
+  if (containerError) throw containerError;
+}
+
 export function parseJson(body: string): Record<string, any> {
   return JSON.parse(body) as Record<string, any>;
 }
