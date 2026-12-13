@@ -143,7 +143,7 @@
     "@vitest/ui": "^5.1.2",
     "concurrently": "^9.2.1",
     "dependency-cruiser": "^18.7.2",
-    "esbuild": "^0.27.7",
+    "esbuild": "^0.28.2",
     "eslint": "^10.0.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-unicorn": "^63.0.0",
