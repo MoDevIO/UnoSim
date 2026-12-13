@@ -5,13 +5,13 @@
 
 # Library packages of shared/library-catalog.json (SSOT Libraries §10): downloaded and checked
 # against the catalog SHA-256 at image build time; a compile never downloads anything.
-FROM node:24.20.0-slim AS libraries
+FROM node:24.20.0-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e AS libraries
 RUN apt-get update && apt-get install -y --no-install-recommends unzip ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY shared/library-catalog.json /work/shared/library-catalog.json
 COPY scripts/provision-libraries.mjs /work/scripts/provision-libraries.mjs
 RUN node /work/scripts/provision-libraries.mjs --root /opt/unosim/libraries --catalog /work/shared/library-catalog.json
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 ARG DEBIAN_FRONTEND=noninteractive
 COPY scripts/install-arduino-cli.sh scripts/arduino-avr-core-version scripts/check-arduino-avr-core-version.sh scripts/install-arduino-avr-core.sh \
      scripts/attinycore-version scripts/check-attinycore-version.sh scripts/install-attinycore.sh /usr/local/bin/

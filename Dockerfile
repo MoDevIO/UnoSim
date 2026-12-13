@@ -1,8 +1,8 @@
 # Pull Docker CLI binary from official image to avoid apt repo complexity
-FROM docker:27-cli AS docker-cli
+FROM docker:27-cli@sha256:851f91d241214e7c6db86513b270d58776379aacc5eb9c4a87e5b47115e3065c AS docker-cli
 
 # Multi-stage build using the repository's pinned Node LTS.
-FROM node:24.20.0 AS builder
+FROM node:24.20.0@sha256:be23f54a88d34e8824c741b19b91064094f92c1c97b194144bfc8b50d67258e2 AS builder
 WORKDIR /app
 # No .git in the build context; skip the husky `prepare` hook.
 ENV HUSKY=0
@@ -26,7 +26,7 @@ RUN npm run build
 
 ########################################
 # Production image
-FROM node:24.20.0-slim AS runner
+FROM node:24.20.0-slim@sha256:ba849c60be29959425b8734d57b8b4b7d56f98edd9504c9af091d5281095a71e AS runner
 WORKDIR /app
 # Build-time only (ARG, not ENV) so it does not persist in the runtime image.
 ARG DEBIAN_FRONTEND=noninteractive
