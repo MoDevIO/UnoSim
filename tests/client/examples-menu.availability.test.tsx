@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExamplesMenu } from "../../client/src/components/features/examples-menu";
 import { getExternalExamplesState, normalizeSelection, setExternalExamplesOverride } from "../../client/src/lib/external-examples";
@@ -20,7 +20,8 @@ const source = { selection: "default", mode: "builtin", repository: null, ref: n
 const response = (examples: unknown[], external = false) => new Response(JSON.stringify({ schemaVersion: 1, source: external ? { ...source, mode: "repository-ref", repository: "owner/repo", ref: "main", revision: "a".repeat(40), status: "remote" } : source, examples }));
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>(done => { resolve = done; }); return { promise, resolve }; }
 const open = () => fireEvent.click(screen.getByRole("button", { name: "Examples" }));
-afterEach(() => { vi.restoreAllMocks(); setExternalExamplesOverride(null); });
+// Unmount before the store changes: a mounted menu would update outside act.
+afterEach(() => { cleanup(); vi.restoreAllMocks(); setExternalExamplesOverride(null); });
 
 describe("independent examples menu availability", () => {
   it("does not write editor or Tutor context from a detail requested before a source change", async () => {
