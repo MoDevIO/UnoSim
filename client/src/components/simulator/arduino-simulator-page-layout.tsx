@@ -7,10 +7,9 @@ import { SimCockpit } from "@/components/features/sim-cockpit";
 import SimulatorOutputContainer from "@/components/simulator/sub-components/simulator-output-container";
 import { MobileLayout } from "@/components/features/mobile-layout";
 import type { MobilePanel } from "@/types/mobile-panel";
+import { Button } from "@/components/ui/button";
 import {
-  ExperimentalWorkspace,
   WorkspaceCodeColumn,
-  WorkspaceVisibilityControls,
   TutorWorkspacePlaceholder,
 } from "@/components/simulator/experimental-workspace";
 import { useExperimentalWorkspaceLayout } from "@/hooks/use-experimental-workspace-layout";
@@ -26,6 +25,25 @@ import {
 } from "@/components/simulator/arduino-simulator-page.styles";
 import type { ArduinoSimulatorPageState } from "@/components/simulator/use-arduino-simulator-page";
 import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
+
+// The experimental desktop workspace and its view buttons are only shown with the setting on; the page loads them then.
+const ExperimentalWorkspace = lazy(() =>
+  import("@/components/simulator/experimental-workspace-desktop").then((module) => ({ default: module.ExperimentalWorkspace })),
+);
+const WorkspaceVisibilityControls = lazy(() =>
+  import("@/components/simulator/experimental-workspace-desktop").then((module) => ({ default: module.WorkspaceVisibilityControls })),
+);
+
+/** Stands where the three view buttons will be, in their size, so the header does not move when they load. */
+function WorkspaceVisibilityControlsPlaceholder() {
+  return (
+    <div className="flex items-center gap-1" data-testid="experimental-workspace-controls-loading" aria-hidden="true">
+      {[0, 1, 2].map((index) => (
+        <Button key={index} type="button" variant="ghost" size="icon" disabled tabIndex={-1} />
+      ))}
+    </div>
+  );
+}
 
 // The Tutor is an optional panel: its hook and schemas load after the first render.
 const TutorStateHost = lazy(() =>
@@ -406,15 +424,17 @@ export function ArduinoSimulatorPageLayout(
         showCompilationOutput={showCompilationOutput}
         workspaceControls={
           showExperimentalDesktopWorkspace ? (
-            <WorkspaceVisibilityControls
-              visibility={experimentalWorkspace.visibility}
-              onColumnToggle={(column) =>
-                experimentalWorkspace.setColumnVisible(
-                  column,
-                  !experimentalWorkspace.visibility[column],
-                )
-              }
-            />
+            <Suspense fallback={<WorkspaceVisibilityControlsPlaceholder />}>
+              <WorkspaceVisibilityControls
+                visibility={experimentalWorkspace.visibility}
+                onColumnToggle={(column) =>
+                  experimentalWorkspace.setColumnVisible(
+                    column,
+                    !experimentalWorkspace.visibility[column],
+                  )
+                }
+              />
+            </Suspense>
           ) : undefined
         }
         rightSlot={
@@ -438,16 +458,18 @@ export function ArduinoSimulatorPageLayout(
       {/* Main Content Area */}
       <div className="flex-1 overflow-hidden relative z-0 workspace-layout" data-layout-mode={layoutMode}>
         {showExperimentalDesktopWorkspace ? (
-          <ExperimentalWorkspace
-            visibleColumns={experimentalWorkspace.visibleColumns}
-            sizes={experimentalWorkspace.sizes}
-            setColumnVisible={experimentalWorkspace.setColumnVisible}
-            restoreDefaultLayout={experimentalWorkspace.restoreDefaultLayout}
-            setSizes={experimentalWorkspace.setSizes}
-            codeColumn={experimentalCodeColumn}
-            simulationColumn={experimentalSimulationColumn}
-            tutorColumn={<TutorWorkspacePlaceholder code={props.tutor.code} sketch={props.tutor.sketch} tutor={tutorPanel} debugMode={debugMode} />}
-          />
+          <Suspense fallback={<div className="h-full w-full" data-testid="experimental-workspace-loading" />}>
+            <ExperimentalWorkspace
+              visibleColumns={experimentalWorkspace.visibleColumns}
+              sizes={experimentalWorkspace.sizes}
+              setColumnVisible={experimentalWorkspace.setColumnVisible}
+              restoreDefaultLayout={experimentalWorkspace.restoreDefaultLayout}
+              setSizes={experimentalWorkspace.setSizes}
+              codeColumn={experimentalCodeColumn}
+              simulationColumn={experimentalSimulationColumn}
+              tutorColumn={<TutorWorkspacePlaceholder code={props.tutor.code} sketch={props.tutor.sketch} tutor={tutorPanel} debugMode={debugMode} />}
+            />
+          </Suspense>
         ) : (
           <LegacyWorkspaceLayout
             isTablet={isTablet}
