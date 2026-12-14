@@ -558,7 +558,7 @@ für `QA-56` und `QA-59`):
 1. **Nichts ist flaky: erfüllt, mit einer offenen Beobachtung.** Behoben an der
    Ursache: die Docker-Flake T-FLOOD (Produktfehler: stderr-Zeilen vor dem
    Runtime-Marker gingen verloren, #522), der E2E-Test `tutor-classic-uml`
-   (#522), der Cleanup- und der Kostentest (#516), die `act()`-Warnungen (#518,
+   (zwei Ursachen: #522, #526; die zweite fand das neue CI-Gate), der Cleanup- und der Kostentest (#516), die `act()`-Warnungen (#518,
    dazu fünf Reihenfolge-Fehler aus `--sequence.shuffle`). Belege: die Unit-Suite
    fünfmal unter Dauerlast (Last bis 54), mit und ohne Coverage, ohne
    Fehlschlag; Chromium-E2E mit `--repeat-each=3 --retries=0`; je fünf grüne
