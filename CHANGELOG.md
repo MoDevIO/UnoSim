@@ -85,6 +85,12 @@ API errors have a new body (see Changed).
 
 ### Internal
 
+- Dependencies updated: helmet 9, commitlint 21, jest-dom 8,
+  @vitejs/plugin-react 6, concurrently 10, lint-staged 17,
+  eslint-plugin-unicorn 81 and the minor and patch versions.
+- The unit coverage of the examples menu keys and the process signals is
+  tested; the installer deployment test uses a LAN address that no runner
+  process holds; the toolchain tests get one compile slot each.
 - Major dependency updates: Express 5, React 19, recharts 3, lucide-react 1,
   react-resizable-panels 4, Vitest 5, TypeScript 7 (next to TypeScript 6 for
   tools without 7 support), jsdom 31, esbuild 0.28, eslint-plugin-unicorn 80;
