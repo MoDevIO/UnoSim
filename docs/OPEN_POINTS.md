@@ -11,7 +11,7 @@
 > Normative contracts remain ADRs and SSOTs.
 
 No item in the tables below is rated with risk "high". The findings of the
-second audit round (2026-12-13) and the final plan are in `QA-2026-12b` (rank 1).
+second audit round (2026-12-13) and the final plan are in `QA-2026-12b` (rank 1, only the open decisions remain).
 
 Status values: `BLOCKED_DECISION` (waiting for a decision) · `DEFERRED`
 (deliberately postponed) · `OPEN` (decided, not yet implemented) ·
@@ -24,14 +24,14 @@ suggestion, not a decision.
 
 | Rank | ID | What to do | Effort | Why now |
 |---|---|---|---|---|
-| 1 | QA-2026-12b | Final plan in [QUALITY_AUDIT.md](QUALITY_AUDIT.md) (6.0, 6.F), in three rounds for an agent session (start brief: [qa-final-agent-prompt.md](proposals/qa-final-agent-prompt.md)): A `QA-52` (tests under load), `QA-56` (gateway job), `QA-51` (`act()` warnings as a gate), `QA-58` (E2E without rebuild), `QA-49` (lazy loading); B `QA-59` (flake hunt, `failOnFlakyTests`); C `QA-60` (proof of readiness). Not autonomous: D-9, D-10 and the tasks for humans H-2 (private vulnerability reporting), H-3 (repository metadata) | ≈ 3–4 days of agent time plus merges | Afterwards nothing is flaky, a new flake fails CI at once, and the security reporting channel waits only for H-2 |
+| 1 | QA-2026-12b | Rest of the final plan, which is done (rounds A–C, #516–#522; acceptance in [QUALITY_AUDIT.md](QUALITY_AUDIT.md) 6.F): the decisions D-9 (new major updates) and D-10 (reporting channel for vulnerabilities), the tasks for humans H-2 (private vulnerability reporting), H-3 (repository metadata), H-4 (local clean-up) and H-5, and two observations: the owner of `127.0.0.2:443` in the rare gateway-job failure (read the artifact `installer-deployment-trace`), and Sonar coverage of 86.6 % against the 86.8 % of the audit | Decisions and a few hours | The security reporting channel waits only for H-2 |
 | 2 | P7.3-PILOT | After the tag `v2.0.0-beta.3`, update all instances to it (older ones reject the current Tutor content), and measure the capacity on the server beforehand ([human-tests.md, parts 7 and 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0.5 days + decision on the timing | Unlocks the semester window for `HOSTMOCK-REMOVAL` and all `EMU-*` decisions; without it, feedback from teaching is missing |
 | 3 | HW-RECORD | Measurements with devices: P0.3 on the weakest school device (part 1), 19 Uno cases with a measurement setup (part 2), P7.1 on the reference host (part 3), Nano/Mega/ATtiny85 with an ISP programmer (part 4), all in [human-tests.md](proposals/human-tests.md) | 0.5–2 days each | Turns "derived" into "hardware"; not a blocker for the beta |
 | 4 | TUTOR-PROVIDER | Define the credential model and the provider abstraction ([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Decision + several days | Largest strategic lever (Tutor outside NRW), but no urgency |
 | 5 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: only together with functional work in these areas | Days | Deliberately postponed, defects are fixed |
 | 6 | IDEEN | [Ideas](#ideas) and `HOSTMOCK-REMOVAL`: only after pilot feedback and `v2.0.0` | – | New features should build on experience from teaching |
 
-Completed since the audit of 2026-12-10: all 46 tasks of `QA-2026-12` (#442–#492, rest of `QA-40` in #506), the decisions D-1–D-8 and the tasks `QA-47`, `QA-48`, `QA-50`, `QA-53` and `QA-54` (#508–#512, merged with #513). `QA-41` step 3 is not needed (see the audit, 1.1). Bundle budget on 2026-12-13: 823,298 of 848,000 bytes on the initial load path (React 19 and react-resizable-panels 4).
+Completed since the audit of 2026-12-10: all 46 tasks of `QA-2026-12` (#442–#492, rest of `QA-40` in #506), the decisions D-1–D-8 and the tasks `QA-47`, `QA-48`, `QA-50`, `QA-53` and `QA-54` (#508–#512, merged with #513). `QA-41` step 3 is not needed (see the audit, 1.1). Final plan done on 2026-12-14 (`QA-49`, `QA-51`, `QA-52`, `QA-56`, `QA-58`, `QA-59`, `QA-60`). Bundle budget on 2026-12-14: 811,501 of 836,000 bytes on the initial load path.
 
 Completed since the audit of 2026-11-30 and therefore no longer open:
 `QA-STATE`/`RUNTIME-STATE-OWNER` (#406, #407), `R10-SSOTREF` (#423, #424), `PKG-NAME` (#422), `R10-HANDSHAKE` (#426), `D5` (#427), `T3` (#428), `D4` (#429), `D1` (#430), parser patterns of `PARSER-COST` (#425), `QA-PROXY`/`R10-PROXY` (#405),

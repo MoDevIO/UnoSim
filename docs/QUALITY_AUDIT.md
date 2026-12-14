@@ -13,7 +13,7 @@
 > (`git show 738d6f0f2:docs/QUALITY_AUDIT.md`).
 >
 > **Abschlussplan (Nachtrag 2026-12-13 abends, `main` @ `7dacfcc8a`;
-> Startauftrag: [qa-final-agent-prompt.md](proposals/qa-final-agent-prompt.md)):** Die
+> Startauftrag: `docs/proposals/qa-final-agent-prompt.md` (nach `QA-60` gelöscht)):** Die
 > offenen Aufgaben sind am Code und an den CI-Logs nachgeprüft und neu gefasst
 > (`QA-49`, `QA-51`, `QA-52`, `QA-56`), dazu kommen `QA-58`–`QA-60`. Ziel und
 > belegte Flakes stehen in 6.F, die Runden A–C in 5.1.
@@ -77,23 +77,23 @@ sich das Projekt verlässt:
 Gemessen am 2026-12-13 auf `738d6f0f2` (`main`); zum Vergleich die Werte vom
 2026-12-09/10 auf `dec4dce64`.
 
-| Prüfung | 2026-12-10 | 2026-12-13 |
-|---|---|---|
-| SonarQube (voller Scan mit Coverage) | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,8 %, Branch 83,8 %) · Duplikation 0,1 % · 70.003 NCLOC, 6.602 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,8 % (Line 89,0 %, Branch 84,0 %) · Duplikation 0,1 % · 70.646 NCLOC, 6.668 Funktionen |
-| Unit-Tests (`npm run test:unit`) | 539 Dateien, 5.765 Tests grün (41 s App, 8 s Emulator), 1 übersprungen | 558 Dateien, 5.893 Tests grün (57 s App, 8 s Emulator), 1 übersprungen |
-| `tsc` für Produktion, `tests/`, `e2e/` | 0 / **501** / 0; `tests/` und `e2e/` in keinem Gate | 0 / 0 / 0, alle in `npm run check` (TypeScript 7.0.2, 3 s) |
-| Lint, Knip (beide Profile), dependency-cruiser, `npm run check:docs` | je 0 Befunde (468 Module, 1.811 Abhängigkeiten; 108 Markdown-Dateien) | je 0 Befunde (477 Module, 1.861 Abhängigkeiten, keine Zyklen; 89 Markdown-Dateien) |
-| Bundle, initialer Ladepfad | 693.517 von 745.000 Byte | 697.684 von 715.000 Byte (Puffer 17 kB). Mit React 19 (#499) 789.030 Byte, Grenze dort 813.000 |
-| `npm audit` | Produktion 0 · Dev 7 (1 niedrig, 6 moderat) | Produktion 0 · Dev 1 niedrig (esbuild; behoben in #505) |
-| `npm outdated` | – | 56 Pakete: 19 Major (11 davon in den D-6-PRs), 2 Minor einer 0.x-Version (esbuild, monaco-editor 0.53 → 0.58), 35 Minor/Patch |
-| Testsuite | 572 Vitest-Dateien, davon 1 in keinem Projekt; 12.801 `expect()`, 1,9 % schwach; 7 Snapshot-Assertions | 590 Vitest-Dateien in 7 Projekten und 6 `node:test`-Skripte, alle in der CI; 13.048 `expect()`, 2,5 % schwach (`toBeDefined`, `toBeTruthy`, `toBeFalsy`, `not.toBeNull`); 7 Snapshot-Assertions; 4.879 Testdefinitionen; kein `.only` |
-| E2E | 126–128 Tests in Chromium, Smoke in Firefox und WebKit | 128 Tests in Chromium (1,5 min), davon 1 flaky (LC-04); Smoke in Firefox und WebKit in der CI |
-| Komplexität | – | 52 von 5.890 Funktionen mit zyklomatischer Komplexität über 15 (8,8 je 1.000), Mittel 2,87; Sonar (Cognitive Complexity) 0 Befunde |
-| `act()`-Warnungen der Client-Tests | – | 1 mit React 18; 582 in 12 Dateien mit React 19 (#499) |
-| Commits | 100 % Conventional Commits (letzte 300 ohne Merges) | 100 % (letzte 300 ohne Merges); 150 Commits und 57 PRs seit `dec4dce64` |
-| CI | – | 42 Läufe „CI (Quality Gate & Coverage)“, 1 rot (einmaliger Gateway-Fehler), im Mittel 5 min; Lasttest-Workflow: 1 Lauf, grün |
-| Repository | 169 MB, davon 148 MB im Branch `gh-pages`; `main` 20,7 MB | Klon von `main` 20 MB, von `gh-pages` 1,4 MB (1 Commit). Der lokale Arbeitsklon hält 206 MB, davon fast alles Altobjekte |
-| Abhängigkeitsgraph des Clients | – | 275 Module, 910 Kanten, 0 Zyklen (16.11.: 241, 761, 14 Module in Zyklen) |
+| Prüfung | 2026-12-10 | 2026-12-13 | nach Runde C (2026-12-14) |
+|---|---|---|---|
+| SonarQube (voller Scan mit Coverage) | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,8 %, Branch 83,8 %) · Duplikation 0,1 % · 70.003 NCLOC, 6.602 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,8 % (Line 89,0 %, Branch 84,0 %) · Duplikation 0,1 % · 70.646 NCLOC, 6.668 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,9 %, Branch 83,7 %) · Duplikation 0,1 % · 71.082 NCLOC, 6.751 Funktionen (frischer Scan 2026-12-14, 10:26 UTC, vorher 09:13) |
+| Unit-Tests (`npm run test:unit`) | 539 Dateien, 5.765 Tests grün (41 s App, 8 s Emulator), 1 übersprungen | 558 Dateien, 5.893 Tests grün (57 s App, 8 s Emulator), 1 übersprungen | 566 Dateien, 5.950 Tests grün (52 s App und Emulator zusammen), 1 übersprungen; fünfmal unter Dauerlast (Last bis 54) ohne Fehlschlag, mit und ohne Coverage |
+| `tsc` für Produktion, `tests/`, `e2e/` | 0 / **501** / 0; `tests/` und `e2e/` in keinem Gate | 0 / 0 / 0, alle in `npm run check` (TypeScript 7.0.2, 3 s) | 0 / 0 / 0, alle in `npm run check` |
+| Lint, Knip (beide Profile), dependency-cruiser, `npm run check:docs` | je 0 Befunde (468 Module, 1.811 Abhängigkeiten; 108 Markdown-Dateien) | je 0 Befunde (477 Module, 1.861 Abhängigkeiten, keine Zyklen; 89 Markdown-Dateien) | je 0 Befunde (480 Module, 1.876 Abhängigkeiten, keine Zyklen; 90 Markdown-Dateien) |
+| Bundle, initialer Ladepfad | 693.517 von 745.000 Byte | 697.684 von 715.000 Byte (Puffer 17 kB). Mit React 19 (#499) 789.030 Byte, Grenze dort 813.000 | 811.501 von 836.000 Byte (nach `QA-49`; vorher 823.298 von 848.000) |
+| `npm audit` | Produktion 0 · Dev 7 (1 niedrig, 6 moderat) | Produktion 0 · Dev 1 niedrig (esbuild; behoben in #505) | Produktion 0 |
+| `npm outdated` | – | 56 Pakete: 19 Major (11 davon in den D-6-PRs), 2 Minor einer 0.x-Version (esbuild, monaco-editor 0.53 → 0.58), 35 Minor/Patch | – |
+| Testsuite | 572 Vitest-Dateien, davon 1 in keinem Projekt; 12.801 `expect()`, 1,9 % schwach; 7 Snapshot-Assertions | 590 Vitest-Dateien in 7 Projekten und 6 `node:test`-Skripte, alle in der CI; 13.048 `expect()`, 2,5 % schwach (`toBeDefined`, `toBeTruthy`, `toBeFalsy`, `not.toBeNull`); 7 Snapshot-Assertions; 4.879 Testdefinitionen; kein `.only` | – |
+| E2E | 126–128 Tests in Chromium, Smoke in Firefox und WebKit | 128 Tests in Chromium (1,5 min), davon 1 flaky (LC-04); Smoke in Firefox und WebKit in der CI | 139 Tests in vier Projekten (Chromium, `server-runs`, Firefox- und WebKit-Smoke), alle grün; Chromium dreimal mit `--repeat-each=3 --retries=0`; die CI scheitert jetzt an jedem Test, der seinen Retry brauchte |
+| Komplexität | – | 52 von 5.890 Funktionen mit zyklomatischer Komplexität über 15 (8,8 je 1.000), Mittel 2,87; Sonar (Cognitive Complexity) 0 Befunde | – |
+| `act()`-Warnungen der Client-Tests | – | 1 mit React 18; 582 in 12 Dateien mit React 19 (#499) | 0; ein Client-Test scheitert bei einem Update außerhalb von `act()` |
+| Commits | 100 % Conventional Commits (letzte 300 ohne Merges) | 100 % (letzte 300 ohne Merges); 150 Commits und 57 PRs seit `dec4dce64` | – |
+| CI | – | 42 Läufe „CI (Quality Gate & Coverage)“, 1 rot (einmaliger Gateway-Fehler), im Mittel 5 min; Lasttest-Workflow: 1 Lauf, grün | die letzten drei Läufe auf `main` (`eaae22a4`, `d2a8514b`, `b9c2a664`) grün mit `attempt` 1; Lasttest-Workflow manuell grün (Lauf 49263736446) |
+| Repository | 169 MB, davon 148 MB im Branch `gh-pages`; `main` 20,7 MB | Klon von `main` 20 MB, von `gh-pages` 1,4 MB (1 Commit). Der lokale Arbeitsklon hält 206 MB, davon fast alles Altobjekte | – |
+| Abhängigkeitsgraph des Clients | – | 275 Module, 910 Kanten, 0 Zyklen (16.11.: 241, 761, 14 Module in Zyklen) | – |
 
 ## 3. Bewertung nach ISO/IEC 25010
 
@@ -498,7 +498,7 @@ Session, die das Limit reißt, blockiert auch den Maintainer. Deshalb:
 
 Aufwand: S < ½ Tag · M ½–1 Tag · L 1–2 Tage. „Reihe“ ist die
 Abarbeitungsreihenfolge (5.2); die Runden A–C stehen in 5.1. Der Status wurde
-am 2026-12-13 abends aus GitHub übernommen.
+am 2026-12-14 aus GitHub übernommen.
 
 | Reihe | ID | Runde | Aufgabe | Branch | Aufwand | Profile | Abhängig | Status |
 |---|---|---|---|---|---|---|---|---|
@@ -509,13 +509,13 @@ am 2026-12-13 abends aus GitHub übernommen.
 | – | QA-54 | – | Abhängigkeitsgraphen reproduzierbar | `chore/qa-54-dependency-graphs` | S | A, D | – | #512 merged (über #513) |
 | – | QA-55 | – | Abschluss der zweiten Runde | `docs/qa-55-close` | S | D | – | #514 merged |
 | – | QA-57 | – | Lokale E2E-Stufe ohne hängenden Firefox | `docs/qa-55-close` | S | E | – | #514 merged; Rest in `QA-58` |
-| 1 | QA-52 | A | Tests, die unter Last kippen | `test/qa-52-tests-under-load` | M | A, L | – | offen |
-| 2 | QA-56 | A | Gateway-Deployment-Job: Ursache finden und beheben | `ci/qa-56-gateway-flake` | M | A, K, L | – | offen |
-| 3 | QA-51 | A | `act()`-Warnungen beheben und als Gate sperren | `test/qa-51-act-warnings` | M | A | – | offen |
-| 4 | QA-58 | A | Lokale E2E-Stufe: kein Neubau bei aktuellem Build | `test/qa-58-e2e-no-rebuild` | S | A, E | – | offen |
-| 5 | QA-49 | A | Ladepfad entlasten: selten genutzte UI lazy laden | `perf/qa-49-lazy-ui` | M | A, C, E | – | offen |
-| 6 | QA-59 | B | Flake-Jagd und Null-Toleranz-Gate | `test/qa-59-zero-flake` | L | A, C, E, K, L | nach QA-56, QA-52, QA-51 | offen |
-| 7 | QA-60 | C | Startklar-Nachweis und Abschluss | `docs/qa-60-ready` | S | A, D, E, Q | nach allen anderen | offen |
+| 1 | QA-52 | A | Tests, die unter Last kippen | `test/qa-52-tests-under-load` | M | A, L | – | #516 merged |
+| 2 | QA-56 | A | Gateway-Deployment-Job: Ursache finden und beheben | `ci/qa-56-gateway-flake` | M | A, K, L | – | #517 merged; Ursache nur teilweise (siehe 6.F) |
+| 3 | QA-51 | A | `act()`-Warnungen beheben und als Gate sperren | `test/qa-51-act-warnings` | M | A | – | #518 merged |
+| 4 | QA-58 | A | Lokale E2E-Stufe: kein Neubau bei aktuellem Build | `test/qa-58-e2e-no-rebuild` | S | A, E | – | #519 merged |
+| 5 | QA-49 | A | Ladepfad entlasten: selten genutzte UI lazy laden | `perf/qa-49-lazy-ui` | M | A, C, E | – | #520 merged |
+| 6 | QA-59 | B | Flake-Jagd und Null-Toleranz-Gate | `test/qa-59-zero-flake` | L | A, C, E, K, L | nach QA-56, QA-52, QA-51 | #522 merged |
+| 7 | QA-60 | C | Startklar-Nachweis und Abschluss | `docs/qa-60-ready` | S | A, D, E, Q | nach allen anderen | dieser PR |
 
 Nicht autonom und deshalb **nicht** im Plan: die Entscheidungen D-9 und D-10
 (Abschnitt 7) und die Aufgaben für Menschen H-2–H-5 (Abschnitt 8). Eine
@@ -552,6 +552,44 @@ für `QA-56` und `QA-59`):
 | Client-Tests | 582 `act()`-Warnungen in rund 15 Dateien (gemessen am 13.12. abends auf `7dacfcc8a`) | jeder Lauf | `QA-51` |
 | `e2e/tutor-mocked-lifecycle.spec.ts` LC-04 und drei weitere Tutor-Specs | Route-Callback nach Testende | behoben in #508 | in `QA-59` nachweisen |
 | `e2e/scalability-many-clients.spec.ts` (33/40 getrennt), `tests/integration/library-catalog-packages.test.ts` (30-s-Timeout) | – | behoben (WebSocket-Limits im E2E-Profil, #480) | in `QA-59` nachweisen |
+
+**Abnahme nach Runde C (2026-12-14, `QA-60`)**
+
+1. **Nichts ist flaky: erfüllt, mit einer offenen Beobachtung.** Behoben an der
+   Ursache: die Docker-Flake T-FLOOD (Produktfehler: stderr-Zeilen vor dem
+   Runtime-Marker gingen verloren, #522), der E2E-Test `tutor-classic-uml`
+   (#522), der Cleanup- und der Kostentest (#516), die `act()`-Warnungen (#518,
+   dazu fünf Reihenfolge-Fehler aus `--sequence.shuffle`). Belege: die Unit-Suite
+   fünfmal unter Dauerlast (Last bis 54), mit und ohne Coverage, ohne
+   Fehlschlag; Chromium-E2E mit `--repeat-each=3 --retries=0`; je fünf grüne
+   Wiederholungen von „Playwright E2E“, „Docker Sandbox Integration“,
+   „Arduino Toolchain Integration“ und „Production Gateway Deployment“ auf #522.
+   Playwright bricht in der CI bei jedem Test ab, der seinen Retry brauchte.
+   **Offen:** Der Gateway-Ausfall (`bind() to 127.0.0.2:443 failed (98: Address
+   in use)`, 1 von 17 Läufen mit Diagnose) hat einen unbekannten Halter. Jeder
+   Lauf lädt jetzt den Zeitverlauf `installer-deployment-trace` hoch
+   ([TESTING_STANDARDS.md](TESTING_STANDARDS.md), „Deployment job failures
+   (gateway)“).
+2. **Die Kontrollen schlagen an: erfüllt.** Ein Update außerhalb von `act()`
+   lässt den Client-Test scheitern (#518); ein Gateway-Ausfall nennt Logs,
+   Sockets und Docker-Ports (#517); die Kostentests `parser-cost`,
+   `strip-comments-linear`, `sketch-facts-linear`, `aspect-detector` und
+   `tutor-mermaid-regressions` messen Wachstum, wenn ihr Zeitlimit überschritten
+   wird (#516, #522). Die übrigen Wanduhr-Tests (`bounded-array`,
+   `websocket-direction-order`, `core/sanity` u. a.) blieben, weil sie keine
+   Kostenentwicklung messen und unter Last nicht fehlschlugen.
+3. **Gates frisch belegt: erfüllt bis auf einen Wert.** `REQUIRE_RELEASE_GATE=1
+   ./run-tests.sh` ist vollständig grün (Sonar frisch: Analyse 09:13 → 10:26
+   UTC, 0 Befunde, Gate OK), `npm audit --omit=dev` 0, die E2E-Suite ohne
+   Flake, die letzten drei Läufe auf `main` grün mit `attempt` 1, der
+   Lasttest-Workflow manuell grün (Lauf 49263736446). **Nicht erfüllt:** Die
+   Coverage beträgt 86,6 % (Line 88,9 %, Branch 83,7 %) statt mindestens 86,8 %.
+   Das Quality Gate (80 %) hält. Die neuen Deployment-Skripte
+   (`scripts/deployment/*`) laufen nur in den CI-Jobs und zählen in Sonar mit
+   0 % mit; ihre Diagnose-Helfer sind jetzt unit-getestet.
+4. **Startklar: erfüllt.** Keine offenen QA-PRs, auf GitHub nur `main` und
+   `gh-pages`, lokal nur `main`; `OPEN_POINTS.md` und `CHANGELOG.md` sind
+   aktuell. Offen und nicht autonom: D-9, D-10, H-2–H-5.
 
 ### Aufgaben
 
