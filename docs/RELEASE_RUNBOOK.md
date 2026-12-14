@@ -169,7 +169,9 @@ npm audit --omit=dev
   gets the same system. For each, read the current digest of the tag
   (`docker buildx imagetools inspect node:24.20.0-slim --format '{{json .Manifest}}'`,
   field `digest`), replace it, and run the Docker gates (4, 4a) with the
-  rebuilt images. Change a Debian codename (`trixie`, `bookworm`) only on
+  rebuilt images. The two gateway test compose files in `tests/deployment/`
+  pin `nginx:1.27-alpine` the same way; refresh that digest with the same
+  command. Change a Debian codename (`trixie`, `bookworm`) only on
   purpose: the run sandbox and the compile sandbox build on different Debian
   releases.
 

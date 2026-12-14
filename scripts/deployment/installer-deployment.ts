@@ -22,6 +22,10 @@ import {
   runAsScript,
   runCommand,
   waitFor,
+  waitForGatewayReadiness,
+  printGatewayDiagnostics,
+  listeningGatewaySockets,
+  startTrace,
 } from "./deployment-support";
 
 /**
@@ -340,6 +344,8 @@ async function printBackendLogTail(container: string): Promise<void> {
   console.error(`[installer-deployment] backend filesystem probe:\n${probe.stdout}${probe.stderr}`);
 }
 
+const gatewayService = "installer-gateway";
+
 async function main(): Promise<void> {
   const runId = `${Date.now()}-${process.pid}`;
   const projectName = `unosim-installer-test-${process.pid}`;
@@ -351,6 +357,11 @@ async function main(): Promise<void> {
   let images: Awaited<ReturnType<typeof prepareImages>> | undefined;
   let composeEnv: Env = {};
   let stackStarted = false;
+  let socketsBefore: string | undefined;
+  // DEPLOYMENT_TRACE_FILE: CI uploads it; locally it stays in the temp directory.
+  const traceFile = process.env.DEPLOYMENT_TRACE_FILE ?? join(tmpdir(), `unosim-installer-trace-${process.pid}.log`);
+  const trace = startTrace(traceFile);
+  trace.event(`installer deployment run ${runId} started`);
   const sockets: WebSocket[] = [];
   let cleanupError: Error | undefined;
 
@@ -361,7 +372,11 @@ async function main(): Promise<void> {
   ], { cwd: projectDir, env: composeEnv, timeoutMs });
 
   try {
+    // The site also listens on the LAN address (127.0.0.2 here); a holder there stops nginx at startup.
     for (const port of [3000, 443, gatewayPort]) await assertPortFree(port);
+    for (const port of [443, gatewayPort]) await assertPortFree(port, lanIp);
+    trace.event("ports 3000, 443 and 8443 are free on 127.0.0.1, 443 and 8443 on the LAN address");
+    socketsBefore = await listeningGatewaySockets().catch(() => undefined);
     images = await prepareImages(runId);
 
     const { installerEnv, ca } = await renderInstallerProject(projectDir, nginxDir, tlsDir, images.server);
@@ -387,7 +402,9 @@ async function main(): Promise<void> {
 
     console.log(`[installer-deployment] starting ${projectName} (trusted proxy ${installerEnv.UNOSIM_TRUSTED_PROXY})`);
     stackStarted = true;
+    trace.event("compose up starts");
     await compose(["up", "-d", "--no-build"], 240_000);
+    trace.event("compose up returned");
 
     await assertRuntimeMounts(backendContainer, projectDir);
     await assertRuntimeDirectoriesWritable(backendContainer);
@@ -397,10 +414,9 @@ async function main(): Promise<void> {
     ], { timeoutMs: 20_000 })).stdout.trim();
     assert.equal(networkGateway, installerEnv.UNOSIM_DOCKER_GATEWAY, "Compose network must use the installer gateway");
 
-    await waitFor("installer gateway readiness", async () => {
-      const response = await httpsRequest(gateway, "/api/readiness", { timeoutMs: 5_000 });
-      return response.statusCode === 200;
-    }, 180_000);
+    trace.event("waiting for the gateway");
+    await waitForGatewayReadiness(compose, gatewayService, gateway, "installer gateway readiness", 180_000);
+    trace.event("gateway answers");
     const standardPort = await httpsRequest({ port: 443, ca }, "/api/readiness");
     assert.equal(standardPort.statusCode, 200, "installer site must also serve HTTPS on port 443");
 
@@ -414,9 +430,16 @@ async function main(): Promise<void> {
     assert.doesNotMatch(logs, /subject attacker/, "client-supplied subject must not reach the backend");
     console.log("[installer-deployment] trust chain, gateway headers, origins and simulation verified");
   } catch (error) {
-    if (stackStarted) await printBackendLogTail(backendContainer);
+    trace.event(`FAILED: ${String(error).split("\n")[0]}`);
+    if (stackStarted) {
+      await printBackendLogTail(backendContainer);
+      await printGatewayDiagnostics("installer-deployment", compose, gatewayService, socketsBefore);
+    }
     throw error;
   } finally {
+    trace.event("teardown starts");
+    await trace.stop();
+    console.log(`[installer-deployment] timeline written to ${traceFile}`);
     cleanupError = await teardown({ sockets, stackStarted, compose, baselineContainers, images, projectDir });
   }
 

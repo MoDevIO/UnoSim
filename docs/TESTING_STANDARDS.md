@@ -505,6 +505,16 @@ value.
   both slept in wall-clock time, a pause counted as waiting: the test failed
   in 3 of 3 Docker runs (`delay(500)` measured 16, 23 and 46 ms).
 
+### Deployment job failures (gateway)
+
+The CI job "Production Gateway Deployment" ran into `Timed out waiting for installer gateway readiness: ECONNREFUSED 127.0.0.1:8443` in about 7 of 47 runs. One run with diagnosis showed the cause of that run: the nginx of the installer topology exits at startup with `bind() to 127.0.0.2:443 failed (98: Address in use)`. The process holding `127.0.0.2:443` is **not identified yet**. When the job fails again:
+
+1. Open the artifact `installer-deployment-trace` of the run, not only the step log. It is a timeline: the test's own events and, every second, the listening sockets on 443, 8443 and 3000 (with the process, from `sudo ss -ltnp`) and `docker ps -a` with ports. It shows who held the port and since when.
+2. The step log of a failure now ends with the gateway container's log, the sockets before and after the stack started, the published Docker ports and the docker-proxy and nginx processes. The run fails within seconds when the gateway container has exited (`waitForGatewayReadiness`), not after 180 s.
+3. Write what the timeline shows (holder, process, time) into the pull request or the open points. Do not rerun the job until it turns green, and do not raise the 180 s wait.
+
+The code is in `scripts/deployment/deployment-support.ts` (`startTrace`, `printGatewayDiagnostics`, `waitForGatewayReadiness`) and `scripts/deployment/installer-deployment.ts`.
+
 ### Sandbox contract gate
 
 The current sandbox contract is defined in [`SECURITY.md`](SECURITY.md).

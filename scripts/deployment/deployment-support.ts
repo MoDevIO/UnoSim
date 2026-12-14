@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { IncomingHttpHeaders } from "node:http";
 import https from "node:https";
@@ -89,18 +89,18 @@ export async function findFreePort(): Promise<number> {
 }
 
 /** Fails fast when a fixed port the topology needs is already taken. */
-export async function assertPortFree(port: number): Promise<void> {
+export async function assertPortFree(port: number, host = "127.0.0.1"): Promise<void> {
   const server = createServer();
   try {
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
-      server.listen(port, "127.0.0.1", () => resolve());
+      server.listen(port, host, () => resolve());
     });
   } catch (error) {
     // Unprivileged runners may not bind low ports themselves; only a port that
     // is already in use is a definite conflict.
     if ((error as NodeJS.ErrnoException).code === "EACCES") return;
-    throw new Error(`127.0.0.1:${port} is required by the deployment topology but unavailable: ${String(error)}`);
+    throw new Error(`${host}:${port} is required by the deployment topology but unavailable: ${String(error)}`);
   }
   await new Promise<void>((resolve) => server.close(() => resolve()));
 }
@@ -160,6 +160,113 @@ export async function waitFor(
   }
   const suffix = lastError ? `: ${describeError(lastError)}` : "";
   throw new Error(`Timed out waiting for ${description}${suffix}`);
+}
+
+type ComposeRunner = (args: string[], timeoutMs?: number) => Promise<CommandResult>;
+
+/**
+ * A timeline of one deployment run in a file: events written by the test and, every `intervalMs`, the listening
+ * sockets on 443, 8443 and 3000 (with the process where sudo allows) and the Docker containers with their ports.
+ * It answers who held a port and since when, which a snapshot taken after the failure cannot. CI uploads the file.
+ */
+export function startTrace(file: string, intervalMs = 1_000): { event: (text: string) => void; stop: () => Promise<void> } {
+  let stopped = false;
+  let pending: Promise<void> = Promise.resolve();
+  const append = (text: string) => appendFile(file, `${new Date().toISOString()} ${text}\n`).catch(() => undefined);
+  const sample = async () => {
+    const sockets = await listeningGatewaySockets().catch((error) => `sockets unavailable: ${describeError(error)}`);
+    const containers = await runCommand("docker", ["ps", "-a", "--format", "{{.Names}} {{.Status}} {{.Ports}}"], { timeoutMs: 10_000 })
+      .then((result) => result.stdout.trim())
+      .catch((error) => `docker ps unavailable: ${describeError(error)}`);
+    await append(`SAMPLE\n${sockets}\n--\n${containers}`);
+  };
+  const loop = (async () => {
+    while (!stopped) {
+      pending = sample();
+      await pending;
+      await sleep(intervalMs);
+    }
+  })();
+  return {
+    event: (text) => { void append(`EVENT ${text}`); },
+    stop: async () => {
+      stopped = true;
+      await loop;
+    },
+  };
+}
+
+/** The listening TCP sockets on the ports of the gateway topology, with their process where `ss` may show it. */
+export async function listeningGatewaySockets(): Promise<string> {
+  // Without root `ss` leaves the process column empty; a CI runner has passwordless sudo.
+  let sockets = await runCommand("sudo", ["-n", "ss", "-ltnp"], { timeoutMs: 10_000 }).catch(() => undefined);
+  if (sockets?.code !== 0) sockets = await runCommand("ss", ["-ltnp"], { timeoutMs: 10_000 });
+  return sockets.stdout.split("\n").filter((line, index) => index === 0 || /:(443|8443|3000)\s/.test(line)).join("\n");
+}
+
+/**
+ * Prints what a failed gateway wait needs: container states, the gateway's own log, the listening sockets on its
+ * ports (with `before`, the same list taken before the stack started, to tell a holder that was there from one
+ * that arrived), published Docker ports and the docker-proxy and nginx processes of the host.
+ */
+export async function printGatewayDiagnostics(label: string, compose: ComposeRunner, service: string, before?: string): Promise<void> {
+  const section = async (title: string, collect: () => Promise<string>): Promise<void> => {
+    try {
+      console.error(`[${label}] ${title}:\n${await collect()}`);
+    } catch (error) {
+      console.error(`[${label}] ${title} unavailable: ${describeError(error)}`);
+    }
+  };
+  await section("compose ps -a", async () => (await compose(["ps", "-a"], 30_000)).stdout);
+  await section(`${service} log`, async () => {
+    const logs = await compose(["logs", "--no-color", "--tail", "200", service], 30_000);
+    return `${logs.stdout}${logs.stderr}`.trim() || "(empty)";
+  });
+  if (before !== undefined) await section("listening sockets on 443, 8443 and 3000 before the stack started", async () => before);
+  await section("listening sockets on 443, 8443 and 3000", listeningGatewaySockets);
+  await section("published Docker ports", async () => (await runCommand("docker", ["ps", "-a", "--format", "{{.Names}}\t{{.Status}}\t{{.Ports}}"], { timeoutMs: 20_000 })).stdout);
+  await section("docker-proxy and nginx processes", async () => (await runCommand("ps", ["-eo", "pid,etimes,args"], { timeoutMs: 10_000 })).stdout.split("\n").filter((line, index) => index === 0 || /docker-proxy|nginx/.test(line)).join("\n"));
+}
+
+/**
+ * Throws at once when the gateway container is not running: it was never created, or it exited (with its exit code
+ * and log). Waiting on the readiness URL of a gateway that is gone only turns that into a timeout without a cause.
+ */
+export async function assertGatewayContainerRunning(compose: ComposeRunner, service: string): Promise<void> {
+  const id = (await compose(["ps", "-a", "-q", service], 30_000)).stdout.trim();
+  if (!id) throw new Error(`gateway container "${service}" was never created`);
+  const state = (await checked("docker", ["inspect", "-f", "{{.State.Status}} {{.State.ExitCode}}", id], { timeoutMs: 20_000 })).stdout.trim();
+  const [status, exitCode] = state.split(" ");
+  if (status === "exited" || status === "dead") {
+    const logs = await compose(["logs", "--no-color", "--tail", "100", service], 30_000);
+    throw new Error(`gateway container "${service}" is ${status} (exit code ${exitCode}):\n${logs.stdout}${logs.stderr}`);
+  }
+}
+
+/**
+ * Waits until the gateway answers its readiness URL, as long as its container runs. A container that is gone
+ * ends the wait at once with its exit code and log; `waitFor` itself would swallow that error as one more
+ * failed probe.
+ */
+export async function waitForGatewayReadiness(
+  compose: ComposeRunner,
+  service: string,
+  gateway: { port: number; ca: Buffer },
+  description: string,
+  timeoutMs: number,
+): Promise<void> {
+  let containerError: Error | undefined;
+  await waitFor(description, async () => {
+    try {
+      await assertGatewayContainerRunning(compose, service);
+    } catch (error) {
+      containerError = error instanceof Error ? error : new Error(String(error));
+      return true;
+    }
+    const response = await httpsRequest(gateway, "/api/readiness", { timeoutMs: 5_000 });
+    return response.statusCode === 200;
+  }, timeoutMs);
+  if (containerError) throw containerError;
 }
 
 export function parseJson(body: string): Record<string, any> {
