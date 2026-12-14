@@ -239,6 +239,9 @@ jobs:
       # returned 403 on 2026-12-14 and turned main red). The cause is outside the project, so a bounded retry is allowed.
       - name: Install WebKit system dependencies
         run: |
+          # The job needs nothing from packages.microsoft.com, but its apt source on the runner image makes every
+          # `apt-get update` fail while that host answers 403 (2026-12-14: three tries over 90 s, all red).
+          grep -rl "packages.microsoft.com" /etc/apt/sources.list.d 2>/dev/null | xargs -r sudo rm -f
           for attempt in 1 2 3; do
             npx playwright install-deps webkit && exit 0
             echo "install-deps failed (attempt $attempt of 3)"
