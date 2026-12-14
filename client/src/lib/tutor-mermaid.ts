@@ -263,9 +263,3 @@ export function renderMermaidDiagram(source: string, markerId: string, labels: M
     : renderFlowDiagram(lines, markerId, direction, labels);
   return svg ? { status: "rendered", svg } : { status: "rejected", reason: lines.length ? "syntax-unsupported" : "no-renderable-graph" };
 }
-
-/** Compatibility for callers that only need a graphic or a text-only fallback. */
-export function renderMermaidSubset(source: string, markerId: string): string | null {
-  const result = renderMermaidDiagram(source, markerId);
-  return result.status === "rendered" ? result.svg : null;
-}
