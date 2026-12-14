@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { renderMermaidDiagram, renderMermaidSubset } from "@/lib/tutor-mermaid";
+import { renderMermaidDiagram } from "@/lib/tutor-mermaid";
+
+/** The graphic of a diagram, or null when it is rejected. */
+const renderMermaidSubset = (source: string, markerId: string): string | null => {
+  const result = renderMermaidDiagram(source, markerId);
+  return result.status === "rendered" ? result.svg : null;
+};
 
 describe("local Tutor Mermaid renderer", () => {
   it("renders the supported flowchart subset as escaped SVG", () => {

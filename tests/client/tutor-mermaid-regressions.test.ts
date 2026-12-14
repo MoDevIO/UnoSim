@@ -1,7 +1,13 @@
 import { expectFastOrLinear } from "../helpers/linear-cost";
 import { describe, expect, it } from "vitest";
-import { renderMermaidDiagram, renderMermaidSubset } from "@/lib/tutor-mermaid";
+import { renderMermaidDiagram } from "@/lib/tutor-mermaid";
 import { checkTutorMermaid, TUTOR_MERMAID_MAX_CHARS } from "@shared/tutor-mermaid-rules";
+
+/** The graphic of a diagram, or null when it is rejected. */
+const renderMermaidSubset = (source: string, markerId: string): string | null => {
+  const result = renderMermaidDiagram(source, markerId);
+  return result.status === "rendered" ? result.svg : null;
+};
 
 function diagram(source: string): Document {
   const svg = renderMermaidSubset(source, "regression-marker");
