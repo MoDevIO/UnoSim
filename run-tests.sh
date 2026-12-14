@@ -541,10 +541,11 @@ else
 fi
 
 # 7. Local-development E2E path. Playwright starts and stops npm run dev:e2e.
-# The Firefox and WebKit smoke projects run in CI; locally they run only with E2E_CROSS_BROWSER=1,
-# because Playwright's Firefox does not start on some macOS versions and then holds the run for minutes.
-E2E_PROJECTS="--project=browser --project=server-runs"
-if [ "${E2E_CROSS_BROWSER:-0}" = "1" ]; then E2E_PROJECTS=""; fi
+# All four projects run, including the Firefox and WebKit smoke tests. E2E_CROSS_BROWSER=0 limits a local run
+# to the two Chromium projects, for a machine whose Firefox build does not start (Playwright's Firefox 1509,
+# before 1.66, did not start on macOS 27 and held the run for minutes).
+E2E_PROJECTS=""
+if [ "${E2E_CROSS_BROWSER:-1}" = "0" ]; then E2E_PROJECTS="--project=browser --project=server-runs"; fi
 run_task "E2E-Tests (Playwright)" "npm run test:e2e -- --timeout 60000 $E2E_PROJECTS"
 parse_test_results "([0-9]+ passed|[0-9]+ failed|[0-9]+ skipped)"
 

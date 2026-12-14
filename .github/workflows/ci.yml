@@ -432,7 +432,17 @@ jobs:
           DEPLOYMENT_PREBUILT_SERVER_IMAGE: unosim-server:deployment-ci
           DEPLOYMENT_PREBUILT_SANDBOX_IMAGE: unosim-sandbox:deployment-ci
           DEPLOYMENT_PREBUILT_COMPILE_SANDBOX_IMAGE: unosim-compile-sandbox:deployment-ci
+          DEPLOYMENT_TRACE_FILE: ${{ runner.temp }}/installer-deployment-trace.log
         run: npm run test:deployment:installer
+
+      - name: Upload the installer topology timeline
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-deployment-trace
+          path: ${{ runner.temp }}/installer-deployment-trace.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Diagnostics and leftover cleanup
         if: always()

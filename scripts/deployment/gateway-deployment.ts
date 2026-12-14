@@ -25,6 +25,8 @@ import {
   runCommand,
   sleep,
   waitFor,
+  waitForGatewayReadiness,
+  printGatewayDiagnostics,
 } from "./deployment-support";
 
 /**
@@ -137,6 +139,8 @@ async function printBackendLogTail(projectName: string, env: NodeJS.ProcessEnv):
   ], { env, timeoutMs: 30_000 });
   console.error(`[deployment] backend log tail:\n${logs.stdout}${logs.stderr}`);
 }
+
+const gatewayService = "deployment-gateway";
 
 const toError = (error: unknown): Error => (error instanceof Error ? error : new Error(String(error)));
 
@@ -314,10 +318,7 @@ async function main(): Promise<void> {
     await compose(projectName, env, ["up", "-d"], 180_000);
     stackStarted = true;
 
-    await waitFor("gateway readiness", async () => {
-      const response = await httpsRequest(gateway, "/api/readiness", { timeoutMs: 5_000 });
-      return response.statusCode === 200;
-    }, 180_000);
+    await waitForGatewayReadiness((args, timeoutMs) => compose(projectName, env, args, timeoutMs), gatewayService, gateway, "gateway readiness", 180_000);
     await verifyGatewayContract(gateway, (args, timeoutMs) => compose(projectName, env, args, timeoutMs));
 
     await expectRejectedOrigin(gateway);
@@ -367,7 +368,10 @@ async function main(): Promise<void> {
     await verifyCrashRedeploySweep(lifecycle, images.sandbox, foreignOwner);
     backendLogs = await verifyGracefulShutdownWithActiveSimulations(lifecycle, sockets);
   } catch (error) {
-    if (stackStarted) await printBackendLogTail(projectName, env);
+    if (stackStarted) {
+      await printBackendLogTail(projectName, env);
+      await printGatewayDiagnostics("deployment", (args, timeoutMs) => compose(projectName, env, args, timeoutMs), gatewayService);
+    }
     throw error;
   } finally {
     cleanupError = await teardown({ projectName, env, sockets: [socket, ...sockets], foreignOwner, stackStarted, baselineContainers, images, tempRoot });

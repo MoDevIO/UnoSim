@@ -125,6 +125,21 @@ Some tests run on shared CI runners where system load, CPU scheduling, and conta
 
 `tests/client/act-gate.test.tsx` shows what the gate records. Run the client tests with `--sequence.shuffle` to find order dependence.
 
+### Tests under load
+
+A test that passes alone but fails while other test runs load the machine has a cause in the test or the code, not in the machine. Do not raise its timeout. Reproduce it first:
+
+```bash
+scripts/stress-repeat.sh 10 tests/path/to/file.test.ts --coverage
+```
+
+The script loops `npm run test:unit:app` in the background as load, runs the given vitest selection the given number of times, prints `uptime` before and after, and exits non-zero if any run failed. Quote its result in the pull request.
+
+Two patterns keep such tests stable:
+
+- **Measure growth, not wall-clock time.** `expectLinearGrowth` in `tests/helpers/linear-cost.ts` takes the fastest of three runs for the sizes `n` and `2n` and fails if the ratio exceeds 3 (linear is about 2, quadratic about 4). A load that slows both alike does not move the ratio.
+- **Isolate and finish.** Give each test its own mocks and directories (including `BUILD_CACHE_DIR` for anything that compiles), and wait for all work the test started before it ends. A test that times out otherwise leaves running work behind that fails the next one.
+
 ### Unit-suite wall-clock budget
 
 The local application pass (`test:unit:app`) warns at **75 seconds** and fails
@@ -499,6 +514,16 @@ value.
   to last at least its full simulated time and less than 300 ms more. While
   both slept in wall-clock time, a pause counted as waiting: the test failed
   in 3 of 3 Docker runs (`delay(500)` measured 16, 23 and 46 ms).
+
+### Deployment job failures (gateway)
+
+The CI job "Production Gateway Deployment" ran into `Timed out waiting for installer gateway readiness: ECONNREFUSED 127.0.0.1:8443` in about 7 of 47 runs. One run with diagnosis showed the cause of that run: the nginx of the installer topology exits at startup with `bind() to 127.0.0.2:443 failed (98: Address in use)`. The process holding `127.0.0.2:443` is **not identified yet**. When the job fails again:
+
+1. Open the artifact `installer-deployment-trace` of the run, not only the step log. It is a timeline: the test's own events and, every second, the listening sockets on 443, 8443 and 3000 (with the process, from `sudo ss -ltnp`) and `docker ps -a` with ports. It shows who held the port and since when.
+2. The step log of a failure now ends with the gateway container's log, the sockets before and after the stack started, the published Docker ports and the docker-proxy and nginx processes. The run fails within seconds when the gateway container has exited (`waitForGatewayReadiness`), not after 180 s.
+3. Write what the timeline shows (holder, process, time) into the pull request or the open points. Do not rerun the job until it turns green, and do not raise the 180 s wait.
+
+The code is in `scripts/deployment/deployment-support.ts` (`startTrace`, `printGatewayDiagnostics`, `waitForGatewayReadiness`) and `scripts/deployment/installer-deployment.ts`.
 
 ### Sandbox contract gate
 

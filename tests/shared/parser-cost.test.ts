@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CodeParser } from "../../shared/code-parser";
 import { analyzeStaticIO } from "../../shared/io-registry-parser";
 import { blankCommentsAndLiterals, stripComments } from "../../shared/parser-patterns";
+import { expectLinearGrowth } from "../helpers/linear-cost";
 import { DefaultSketchFactExtractor } from "../../server/services/tutor/curriculum/sketch-facts";
 
 /**
@@ -10,6 +11,10 @@ import { DefaultSketchFactExtractor } from "../../server/services/tutor/curricul
  * crooked text into seconds of a blocked server (OPEN_POINTS PARSER-COST). This test feeds every analysis the
  * pieces of the language, repeated up to the limit, and requires each to finish in a time a linear scan keeps
  * by a wide margin (milliseconds locally) and a quadratic one misses (1 to 10 s at the time of writing).
+ *
+ * A wall-clock limit alone depends on the load of the machine (coverage, parallel test runs). So the limit is
+ * only a pre-filter: an input over it is measured again for growth, and only a cost that more than triples when
+ * the text doubles fails the test.
  */
 const LIMIT_CHARS = 128 * 1024;
 const TIME_LIMIT_MS = 1_000;
@@ -41,6 +46,12 @@ const heads = ["int a[", "int a[]=", "for(", "void setup(", "void f(){", "pinMod
 const runs = [" ", "\t", "\n", "a", "1", ",", " a"];
 
 const repeated = (piece: string) => piece.repeat(Math.ceil(LIMIT_CHARS / piece.length)).slice(0, LIMIT_CHARS);
+/** The first `size` characters of a crooked input: the same pattern at a smaller size. */
+const crookedText = (label: string, size: number): string => {
+  const entry = crooked.find(([name]) => name === label);
+  if (!entry) throw new Error(`unknown input: ${label}`);
+  return entry[1].slice(0, size);
+};
 const crooked: Array<[string, string]> = [
   ...pieces.map((piece): [string, string] => [`${JSON.stringify(piece)} repeated`, repeated(piece)]),
   ...heads.flatMap((head) => runs.map((run): [string, string] => [`${JSON.stringify(head)} then ${JSON.stringify(run)} run`, (head + run.repeat(LIMIT_CHARS)).slice(0, LIMIT_CHARS)])),
@@ -54,7 +65,13 @@ describe("parser cost on crooked text of the size a request may carry", () => {
       const started = performance.now();
       analyze(code);
       const elapsed = performance.now() - started;
-      if (elapsed >= TIME_LIMIT_MS) slow.push(`${label}: ${Math.round(elapsed)} ms`);
+      if (elapsed < TIME_LIMIT_MS) continue;
+      // Over the limit: a loaded machine or a quadratic pattern. Only growth tells them apart.
+      try {
+        expectLinearGrowth(analyze, (size: number) => crookedText(label, size), LIMIT_CHARS / 4);
+      } catch (error) {
+        slow.push(`${label}: ${Math.round(elapsed)} ms, ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
 
     expect(slow).toEqual([]);
