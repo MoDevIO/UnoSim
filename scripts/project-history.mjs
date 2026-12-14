@@ -5,10 +5,10 @@
 // Every value comes from the Git snapshot of a measuring day, never from the working tree. A snapshot is
 // the newest commit (committer date) at or before 23:59:59 UTC of that day among the ancestors of --end.
 // Metrics:
-// - loc: non-empty lines of the .ts/.tsx production files (PRODUCTION_FILE, test files excluded),
+// - loc: ncloc-style lines in Sonar's source roots (comments and blank lines excluded),
 // - tests: static it(/test( definitions in *.test.* and *.spec.* files (an .each counts once),
 // - commits: ancestors of --end up to the day,
-// - complex / functions: functions with an ESLint cyclomatic complexity above 15, and all functions.
+// - complex / functions: TypeScript functions with ESLint cyclomatic complexity above 15, and all functions.
 // Options: --end <rev> (default HEAD), --svg <path>, --json <path>, --table (Markdown table on stdout).
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { ESLint } from "eslint";
 import tsParser from "@typescript-eslint/parser";
+import ts from "typescript";
 import { renderHistoryChart } from "./project-history-chart.mjs";
 
 const REPO = process.cwd();
@@ -32,8 +33,10 @@ const DAYS = [
   "2026-12-05", "2026-12-07", "2026-12-10", "2026-12-11", "2026-12-12",
 ];
 
-const PRODUCTION_FILE = /^(client\/src|server|shared|packages\/avr-emulator\/src)\/.*\.tsx?$/;
+const SONAR_SOURCE_FILE = /^(client\/src|server|shared|tools|scripts|packages\/avr-emulator\/src)\/.*\.(ts|tsx|js|jsx|mjs|cjs|css)$/;
+const TYPESCRIPT_FILE = /\.tsx?$/;
 const TEST_PATH = /(^|\/)(tests|e2e|__tests__)\/|\.(test|spec)\./;
+const SONAR_EXCLUDED_PATH = /^(server\/arduino-cache\/|.*\/(?:node_modules|dist)\/|(?:.*\/)?\.DS_Store$)/;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DEFINITION = /^(?:it|test)(?:\.(?:only|skip|todo|concurrent|fails|each))*(?:<[^>]*>)?\s*\(/;
 
@@ -80,7 +83,35 @@ function listFiles(commit) {
     });
 }
 
-const countLines = (text) => text.split("\n").filter((line) => line.trim() !== "").length;
+function countCodeLines(text, filePath) {
+  if (filePath.endsWith(".css")) {
+    const withoutComments = text.replace(/\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g, (match) =>
+      match.startsWith("/*") ? match.replace(/[^\r\n]/g, " ") : match
+    );
+    return withoutComments.split("\n").filter((line) => line.trim() !== "").length;
+  }
+
+  const lineStarts = [0];
+  for (let index = text.indexOf("\n"); index !== -1; index = text.indexOf("\n", index + 1)) {
+    lineStarts.push(index + 1);
+  }
+  const codeLines = new Uint8Array(lineStarts.length);
+  let currentLine = 0;
+  const markSpan = (start, end) => {
+    if (end <= start) return;
+    while (lineStarts[currentLine + 1] <= start) currentLine++;
+    let lastLine = currentLine;
+    while (lineStarts[lastLine + 1] < end) lastLine++;
+    codeLines.fill(1, currentLine, lastLine + 1);
+    currentLine = lastLine;
+  };
+  const languageVariant = /\.(tsx|jsx)$/.test(filePath) ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard;
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, languageVariant, text);
+  while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
+    markSpan(scanner.getTokenStart(), scanner.getTokenEnd());
+  }
+  return codeLines.reduce((total, isCode) => total + isCode, 0);
+}
 const countTests = (text) => text.split("\n").filter((line) => TEST_DEFINITION.test(line.trimStart())).length;
 
 const eslint = new ESLint({
@@ -115,14 +146,20 @@ function contentsOf(files) {
 
 async function measureSnapshot(commit) {
   const files = listFiles(commit);
-  const production = files.filter((file) => PRODUCTION_FILE.test(file.path) && !TEST_PATH.test(file.path));
+  const production = files.filter((file) =>
+    SONAR_SOURCE_FILE.test(file.path) && !TEST_PATH.test(file.path) && !SONAR_EXCLUDED_PATH.test(file.path)
+  );
+  const typescript = production.filter((file) => TYPESCRIPT_FILE.test(file.path));
   const tests = files.filter((file) => TEST_FILE.test(file.path));
   contentsOf([...production, ...tests]);
   const metrics = { loc: 0, tests: 0, functions: 0, complex: 0 };
   for (const file of production) {
     const text = blobCache.get(file.sha);
-    metrics.loc += countLines(text);
+    metrics.loc += countCodeLines(text, file.path);
+  }
+  for (const file of typescript) {
     if (file.path.endsWith(".d.ts")) continue;
+    const text = blobCache.get(file.sha);
     const values = await complexities(file.sha, file.path, text);
     metrics.functions += values.length;
     metrics.complex += values.filter((value) => value > COMPLEXITY_LIMIT).length;
@@ -146,7 +183,7 @@ function markdownTable(rows) {
   const de = (value, digits = 0) =>
     value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const lines = [
-    "| Stichtag | TS/TSX-Zeilen | Testdefinitionen | Commits kumuliert | Funktionen > 15 | Funktionen gesamt | je 1.000 Funktionen |",
+    "| Stichtag | Sonar-Bereich (Codezeilen-Proxy) | Testdefinitionen | Commits kumuliert | Funktionen > 15 | Funktionen gesamt | je 1.000 Funktionen |",
     "|---|---:|---:|---:|---:|---:|---:|",
   ];
   for (const row of rows) {
