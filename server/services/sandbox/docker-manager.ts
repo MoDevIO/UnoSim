@@ -17,6 +17,8 @@ import {
 } from "../compiler-diagnostics";
 
 const RUNTIME_START_MARKER = "[[RUNTIME_START]]";
+/** Stderr lines kept while the compile phase has not ended; the first lines of a program arrive in a window of a few. */
+const MAX_HELD_STDERR_LINES = 500;
 const IO_REGISTRY_MARKER = "[[IO_REGISTRY_START]]";
 /**
  * Compile output kept between chunks for the marker search: enough for a marker
@@ -99,6 +101,12 @@ type DockerRuntimeState = Pick<DockerHandlerState, "isCompilePhase" | "compileEr
 
 export class DockerManager {
   private readonly logger = new Logger("DockerManager");
+  /**
+   * Stderr lines of the run that arrived before the compile phase ended. The phase ends when the marker is read
+   * from stdout; stdout and stderr are two pipes without a common order, so the first lines the program wrote
+   * (its first serial output goes through stderr) can be read before the marker. They are replayed at its end.
+   */
+  private readonly heldStderr = new WeakMap<{ value: boolean }, string[]>();
   private readonly SANDBOX_CONFIG = {
     maxOutputBytes: config.sandbox.resources.maxOutputBytes, // Max 100MB output
     maxExecutionTimeSec: config.sandbox.resources.maxExecutionTimeSec, // Max 60 seconds runtime
@@ -189,6 +197,7 @@ export class DockerManager {
         const runtimeOutput = scanned.slice(markerMatch.end).replace(/^\r?\n/, "");
         keepDiagnosticsBeforeMarker(state.compileErrorBuffer, scanned, scanCarry.length, markerMatch.start);
         isCompilePhase.value = false;
+        this.releaseHeldStderr(isCompilePhase, state.processStartTime, callbacks);
         onRuntimeStart?.();
         if (!compileSuccessSent.value && onCompileSuccess) {
           compileSuccessSent.value = true;
@@ -230,6 +239,24 @@ export class DockerManager {
     this.forwardRuntimeStdout("\n", state, callbacks);
   }
 
+  private holdStderrLine(phase: { value: boolean }, line: string): void {
+    const held = this.heldStderr.get(phase) ?? [];
+    if (held.length < MAX_HELD_STDERR_LINES) held.push(line);
+    this.heldStderr.set(phase, held);
+  }
+
+  /** Replays the protocol lines (serial output, pin events, registry) that were read before the runtime start; plain text stays dropped as it was. */
+  private releaseHeldStderr(phase: { value: boolean }, processStartTime: number | null | undefined, callbacks: DockerManagerCallbacks): void {
+    const held = this.heldStderr.get(phase);
+    if (!held) return;
+    this.heldStderr.delete(phase);
+    for (const line of held) {
+      const parsed = this.stderrParser.parseStderrLine(line, processStartTime || 0);
+      if (parsed.type === "text") continue;
+      this.handleParsedLine(parsed, callbacks);
+    }
+  }
+
   /**
    * Setup Docker stderr handlers (raw + fallback + readline)
    */
@@ -255,19 +282,25 @@ export class DockerManager {
         const lines = state.stderrFallbackBuffer.split(/\r?\n/);
         state.stderrFallbackBuffer = lines.pop() || "";
 
-        if (!isCompilePhase.value) {
-          for (const line of lines) {
-            if (!line) continue;
-            const parsed = this.stderrParser.parseStderrLine(line, state.processStartTime || 0);
-            this.handleParsedLine(parsed, callbacks);
+        for (const line of lines) {
+          if (!line) continue;
+          if (isCompilePhase.value) {
+            this.holdStderrLine(isCompilePhase, line);
+            continue;
           }
+          const parsed = this.stderrParser.parseStderrLine(line, state.processStartTime || 0);
+          this.handleParsedLine(parsed, callbacks);
         }
       }
     });
 
     // Readline-based stderr line stream (preferred when available)
     this.processController.onStderrLine((line) => {
-      if (line.length === 0 || isCompilePhase.value) return;
+      if (line.length === 0) return;
+      if (isCompilePhase.value) {
+        this.holdStderrLine(isCompilePhase, line);
+        return;
+      }
       const parsed = this.stderrParser.parseStderrLine(line, state.processStartTime || 0);
       this.handleParsedLine(parsed, callbacks);
     });
