@@ -33,7 +33,7 @@ function giveElementsASize() {
   return vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
 }
 
-const press = (key: string) => act(() => { fireEvent.keyDown(document, { key }); });
+const press = (key: string) => fireEvent.keyDown(document, { key });
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); setExternalExamplesOverride(null); });
 
