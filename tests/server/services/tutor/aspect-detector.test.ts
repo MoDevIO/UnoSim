@@ -1,3 +1,4 @@
+import { expectFastOrLinear } from "../../../helpers/linear-cost";
 import { describe, expect, it } from "vitest";
 import { ASPECT_IDS, detectAspects, type AspectId } from "../../../../server/services/tutor/curriculum/aspect-detector";
 import { SITE_COMPLEXITY, TEMPERATURE_CONTROLLER } from "./support/aspect-fixtures";
@@ -121,9 +122,9 @@ describe("aspect detector", () => {
 
   it("yields nothing for text that is no sketch, and stays fast on a long one", () => {
     expect(detectAspects("")).toEqual([]);
-    const long = `void setup() {}\nvoid loop() {\n${"  if (digitalRead(2) == LOW) { digitalWrite(13, HIGH); }\n".repeat(2000)}}`;
-    const started = Date.now();
-    expect(detectAspects(long)[0]?.id).toBe("branching");
-    expect(Date.now() - started).toBeLessThan(2000);
+    const sketchOf = (lines: number) => `void setup() {}\nvoid loop() {\n${"  if (digitalRead(2) == LOW) { digitalWrite(13, HIGH); }\n".repeat(lines)}}`;
+    expect(detectAspects(sketchOf(2000))[0]?.id).toBe("branching");
+    // The limit is a pre-filter; over it (a loaded machine), only growth with the size decides.
+    expectFastOrLinear((code: string) => detectAspects(code), sketchOf, 1000, 2000);
   });
 });

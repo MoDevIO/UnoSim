@@ -1,3 +1,4 @@
+import { expectFastOrLinear } from "../helpers/linear-cost";
 import { describe, expect, it } from "vitest";
 import { renderMermaidDiagram, renderMermaidSubset } from "@/lib/tutor-mermaid";
 import { checkTutorMermaid, TUTOR_MERMAID_MAX_CHARS } from "@shared/tutor-mermaid-rules";
@@ -68,10 +69,10 @@ describe("Tutor graphic regressions", () => {
 describe("Tutor graphic rule cost", () => {
   // Before the fix, 12,000 blank lines took about 90 ms per check on a developer machine: quadratic backtracking.
   it("checks a maximum-length run of blank lines in linear time", () => {
-    const source = `flowchart LR\n${"\n".repeat(TUTOR_MERMAID_MAX_CHARS - 20)}`;
-    const started = performance.now();
-    expect(checkTutorMermaid(source)).toBeNull();
-    expect(performance.now() - started).toBeLessThan(50);
+    const sourceOf = (blankLines: number) => `flowchart LR\n${"\n".repeat(blankLines)}`;
+    expect(checkTutorMermaid(sourceOf(TUTOR_MERMAID_MAX_CHARS - 20))).toBeNull();
+    // The limit is a pre-filter; over it (a loaded machine), only growth with the size decides.
+    expectFastOrLinear((source: string) => checkTutorMermaid(source), sourceOf, (TUTOR_MERMAID_MAX_CHARS - 20) / 2, 50);
   });
 
   it.each([

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stripComments } from "@shared/parser-patterns";
+import { expectFastOrLinear, expectFastOrLinearAsync } from "../../../helpers/linear-cost";
 import { DefaultSketchFactExtractor } from "../../../../server/services/tutor/curriculum/sketch-facts";
 
 /**
@@ -51,16 +52,14 @@ describe("sketch facts: arrays", () => {
     }
   });
 
+  // The limit is a pre-filter; over it (a loaded machine), only growth with the size decides.
   it.each([
-    ["an array declaration without its closing bracket, repeated", "int a[".repeat(21_000)],
-    ["an initializer without its closing brace, repeated", "int a[]={".repeat(14_000)],
-    ["initializers with one closing brace at the end", "int a[]={".repeat(14_000) + "}"],
-    ["many ordinary arrays", "int a[1]={1,2};\n".repeat(8_000)],
-  ])("takes no noticeable time for %s (128 KiB)", (_label, code) => {
-    const started = performance.now();
-    extractor.extract(code);
-
-    expect(performance.now() - started).toBeLessThan(250);
+    ["an array declaration without its closing bracket, repeated", (n: number) => "int a[".repeat(n), 21_000],
+    ["an initializer without its closing brace, repeated", (n: number) => "int a[]={".repeat(n), 14_000],
+    ["initializers with one closing brace at the end", (n: number) => "int a[]={".repeat(n) + "}", 14_000],
+    ["many ordinary arrays", (n: number) => "int a[1]={1,2};\n".repeat(n), 8_000],
+  ])("takes no noticeable time for %s (128 KiB)", (_label, makeInput, count) => {
+    expectFastOrLinear((code: string) => extractor.extract(code), makeInput, count / 2, 250);
   });
 });
 
@@ -72,11 +71,13 @@ describe("the Tutor request with a pathological sketch", () => {
       listModels: vi.fn().mockResolvedValue(["pilot-model"]),
       generateLearningQuestion: vi.fn().mockResolvedValue({ model: "pilot-model", result: { question: "Was passiert hier?" } }),
     };
-    const started = performance.now();
+    await expectFastOrLinearAsync(
+      (code: string) => new TutorService(provider).generateQuestion(code, "key", undefined, 30),
+      (size) => "/*a".repeat(size),
+      20_000,
+      500,
+    );
 
-    await new TutorService(provider).generateQuestion("/*a".repeat(40_000), "key", undefined, 30);
-
-    expect(performance.now() - started).toBeLessThan(500);
-    expect(provider.generateLearningQuestion).toHaveBeenCalledOnce();
+    expect(provider.generateLearningQuestion).toHaveBeenCalled();
   });
 });

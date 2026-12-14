@@ -292,6 +292,56 @@ describe("DockerManager output budget", () => {
     expect(parsedLines).toEqual(["runtime output", "second runtime output"]);
   });
 
+  it("keeps the serial lines that stderr delivers before stdout shows the runtime sentinel", () => {
+    const processController = makeProcessController();
+    vi.mocked(processController.supportsStderrLineStreaming).mockReturnValue(true);
+    const stdoutHandlers: Array<(data: Buffer) => void> = [];
+    const stderrLineHandlers: Array<(line: string) => void> = [];
+    vi.mocked(processController.onStdout).mockImplementation((handler) => {
+      stdoutHandlers.push(handler as (data: Buffer) => void);
+    });
+    vi.mocked(processController.onStderrLine).mockImplementation((handler) => {
+      stderrLineHandlers.push(handler as (line: string) => void);
+    });
+    const handled: string[] = [];
+    const parser = {
+      parseStderrLine: vi.fn((line: string) =>
+        line.startsWith("[[SERIAL") ? { type: "serial_event", timestamp: 0, data: line } : { type: "text", line }),
+    } as unknown as ArduinoOutputParser;
+    const manager = new DockerManager(
+      processController,
+      parser,
+      makeTimeoutManager(),
+      (parsed) => {
+        handled.push(parsed.type === "serial_event" ? `serial:${parsed.data}` : `text:${(parsed as { line: string }).line}`);
+      },
+    );
+    const state = {
+      isCompilePhase: { value: true },
+      compileErrorBuffer: { value: "" },
+      compileSuccessSent: { value: false },
+      totalOutputBytes: { value: 0 },
+      processStartTime: 1000,
+      stderrFallbackBuffer: "",
+    };
+    manager.setupStdoutHandler({ ...mockCallbacks, onError: vi.fn() }, state);
+    manager.setupStderrHandlers({ ...mockCallbacks, onError: vi.fn() }, state);
+
+    // The program's first serial lines and a Docker warning arrive on stderr; the sentinel on stdout comes later.
+    stderrLineHandlers[0]?.("[[SERIAL_EVENT:000000]]");
+    stderrLineHandlers[0]?.("WARNING: Your kernel does not support swap limit capabilities");
+    stderrLineHandlers[0]?.("[[SERIAL_EVENT:000001]]");
+    expect(handled).toEqual([]);
+
+    stdoutHandlers[0]?.(Buffer.from("compiler noise\n[[RUNTIME_START]]\n"));
+
+    // Protocol lines are replayed in order; the plain text of the compile phase stays out, as before.
+    expect(handled).toEqual(["serial:[[SERIAL_EVENT:000000]]", "serial:[[SERIAL_EVENT:000001]]"]);
+
+    stderrLineHandlers[0]?.("[[SERIAL_EVENT:000002]]");
+    expect(handled.at(-1)).toBe("serial:[[SERIAL_EVENT:000002]]");
+  });
+
   it("does not switch on an embedded or indented marker-like compiler line", () => {
     const processController = makeProcessController();
     const stdoutHandlers: Array<(data: Buffer) => void> = [];

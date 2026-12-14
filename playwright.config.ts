@@ -51,7 +51,10 @@ export default defineConfig({
   ],
   // The default template adds the project name; the baselines predate the projects.
   snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{-snapshotSuffix}{ext}",
-  retries: 1, // 1 Retry für flaky Cold-Start-Timing-Probleme
+  // One retry only so that the report tells a flaky test from a failing one. CI fails on every test that needed
+  // the retry: a flake is fixed at its cause, not hidden by the retry.
+  retries: 1,
+  failOnFlakyTests: !!process.env.CI,
 
   expect: {
     timeout: 10000,         

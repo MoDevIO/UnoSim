@@ -360,6 +360,7 @@ export function openWebSocket(
 /** `ws` delivers text frames as Buffer, ArrayBuffer or fragment list depending on its options. */
 function rawDataToString(raw: WebSocket.RawData): string {
   if (Array.isArray(raw)) return Buffer.concat(raw).toString("utf8");
+  if (Buffer.isBuffer(raw)) return raw.toString("utf8");
   return Buffer.from(raw).toString("utf8");
 }
 
