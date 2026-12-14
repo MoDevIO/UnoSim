@@ -31,6 +31,8 @@ API errors have a new body (see Changed).
   minute); a Tutor request has one overall time limit.
 - Lower CPU load while a sketch runs; long serial output no longer slows the
   page down.
+- **The page** loads less code before it shows up: the examples menu and the
+  experimental desktop workspace load when they are used.
 
 ### Fixed
 
@@ -63,6 +65,8 @@ API errors have a new body (see Changed).
 - **Abandoned run directories** of a crashed backend are removed once they are
   older than the sandbox lifetime; stopping a run no longer waits for a failed
   directory removal.
+- **Docker runs** no longer lose the first serial output of a sketch when the
+  sandbox's two output streams arrive in the wrong order.
 
 ### Security
 
@@ -91,6 +95,15 @@ API errors have a new body (see Changed).
 - The E2E race-condition and leak checks can fail a run again; four Tutor
   specs end their route handlers before the page closes.
 - `npm run graphs` draws the dependency graphs.
+- **Flaky tests** are fixed at their cause: an update outside `act()` fails a
+  client test, linear-time tests decide by growth instead of seconds, unit tests
+  use an empty build cache, a failing gateway job prints the gateway's logs and
+  uploads a timeline, and CI fails on an end-to-end test that needed its retry.
+  The initial bundle limit is 836 kB. Local end-to-end runs skip the build when
+  `dist/` is current; Playwright 1.66 starts Firefox on macOS 27, so
+  `./run-tests.sh` runs the Firefox and WebKit smoke tests again
+  (`E2E_CROSS_BROWSER=0` leaves them out). The WebKit system dependencies are
+  installed with a bounded retry.
 - Dependencies updated (vitest 4.1.12, `postcss-selector-parser` 6.1.6,
   `@types/node` 24); CI publishes coverage from a separate write-only job to a
   history-free `gh-pages` branch, third-party actions are pinned to commit
