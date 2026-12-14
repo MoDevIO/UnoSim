@@ -24,7 +24,7 @@ import {
   writeBinaryToStorage,
   writeOutputToCache,
   writeHexToCache,
-  runHexCacheCleanup,
+  runHexCacheCleanupThrottled,
   checkCacheHits,
 } from "./compiler/cache-manager";
 import { processHeaderIncludes } from "./compiler/header-processor";
@@ -402,8 +402,8 @@ export class ArduinoCompiler {
           });
         }
       }
-      await runHexCacheCleanup(hexCacheDir);
-      await runHexCacheCleanup(this.defaultBinaryStorageDir);
+      await runHexCacheCleanupThrottled(hexCacheDir);
+      await runHexCacheCleanupThrottled(this.defaultBinaryStorageDir);
     }
 
     return { cliOutput, cliErrors, parsedErrors };

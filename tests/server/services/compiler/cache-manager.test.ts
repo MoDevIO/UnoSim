@@ -6,6 +6,7 @@ import {
   checkCacheHits,
   readOutputFromCache,
   runHexCacheCleanup,
+  runHexCacheCleanupThrottled,
   writeBinaryToStorage,
   writeHexToCache,
   writeOutputToCache,
@@ -301,6 +302,21 @@ describe("cache-manager cache cleanup", () => {
     await runHexCacheCleanup(hexCacheDir, 0);
 
     await expect(readdir(hexCacheDir)).resolves.toEqual(["directory.hex"]);
+  });
+
+  it("runs the throttled cleanup once per interval and directory", async () => {
+    const hexCacheDir = await createHexCacheDirectory();
+    const first = join(hexCacheDir, "first.hex");
+    await writeFile(first, Buffer.alloc(4, 1));
+    await runHexCacheCleanupThrottled(hexCacheDir, { maxBytes: 0, minIntervalMs: 1_000, now: 10_000 });
+    await expect(readdir(hexCacheDir)).resolves.toEqual([]);
+
+    await writeFile(first, Buffer.alloc(4, 1));
+    await runHexCacheCleanupThrottled(hexCacheDir, { maxBytes: 0, minIntervalMs: 1_000, now: 10_500 });
+    await expect(readdir(hexCacheDir)).resolves.toEqual(["first.hex"]);
+
+    await runHexCacheCleanupThrottled(hexCacheDir, { maxBytes: 0, minIntervalMs: 1_000, now: 11_000 });
+    await expect(readdir(hexCacheDir)).resolves.toEqual([]);
   });
 
   it("treats an absent cache directory as an already-clean cache", async () => {

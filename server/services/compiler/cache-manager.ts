@@ -161,6 +161,25 @@ export async function runHexCacheCleanup(
   }
 }
 
+const lastCleanupAt = new Map<string, number>();
+const DEFAULT_CLEANUP_INTERVAL_MS = 60_000;
+
+/**
+ * Runs the cleanup at most once per interval and directory. The cleanup reads the size of every cached
+ * HEX file, which costs hundreds of milliseconds for a cache of tens of thousands of entries; doing that
+ * after every compile would add it to each one. A cache may exceed its limit a little between two runs.
+ */
+export async function runHexCacheCleanupThrottled(
+  hexCacheDir: string,
+  options: { maxBytes?: number; minIntervalMs?: number; now?: number } = {},
+): Promise<void> {
+  const now = options.now ?? Date.now();
+  const last = lastCleanupAt.get(hexCacheDir);
+  if (last !== undefined && now - last < (options.minIntervalMs ?? DEFAULT_CLEANUP_INTERVAL_MS)) return;
+  lastCleanupAt.set(hexCacheDir, now);
+  await runHexCacheCleanup(hexCacheDir, options.maxBytes);
+}
+
 /**
  * Checks both instant binary cache and hex cache for a compiled sketch.
  * Returns cache hit info including output sidecar.

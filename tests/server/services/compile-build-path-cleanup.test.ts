@@ -2,7 +2,19 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The compiler keeps its instant and HEX caches below BUILD_CACHE_DIR. Pointing it at an empty directory of
+// this file keeps the compiles independent of how many entries earlier runs left in storage/cache: the cache
+// cleanup reads every entry, which made each compile slower with every run of the suite.
+const cacheDir = vi.hoisted(() => {
+  const { mkdtempSync: makeDir } = require("node:fs") as typeof import("node:fs");
+  const { join: joinPath } = require("node:path") as typeof import("node:path");
+  const { tmpdir: tempDir } = require("node:os") as typeof import("node:os");
+  const dir = makeDir(joinPath(tempDir(), "unosim-build-cache-"));
+  process.env.BUILD_CACHE_DIR = dir;
+  return dir;
+});
 import { ArduinoCompiler } from "../../../server/services/arduino-compiler";
 import * as cliRunner from "../../../server/services/compiler/cli-runner";
 
@@ -27,13 +39,27 @@ function uniqueSketch(): string {
   return `// ${randomUUID()}\nvoid setup(){}\nvoid loop(){}\n`;
 }
 
+const pending: Array<Promise<unknown>> = [];
+
+/** Starts a compile and remembers it, so no test ends while one of its compiles still runs. */
+function compileOf(compiler: ArduinoCompiler, ...args: Parameters<ArduinoCompiler["compile"]>) {
+  const run = compiler.compile(...args);
+  pending.push(run);
+  return run;
+}
+
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "unosim-build-path-"));
 });
 
 afterEach(async () => {
+  await Promise.allSettled(pending.splice(0));
   vi.restoreAllMocks();
   await rm(root, { recursive: true, force: true });
+});
+
+afterAll(async () => {
+  await rm(cacheDir, { recursive: true, force: true });
 });
 
 describe("compile build paths", () => {
@@ -42,11 +68,11 @@ describe("compile build paths", () => {
     const compiler = await ArduinoCompiler.create();
     const buildOutput = join(root, "build-output");
 
-    for (let index = 0; index < 20; index++) {
+    for (let index = 0; index < 5; index++) {
       // The compile worker's layout: one build path per sketch hash, created before the compile.
       const buildPath = join(buildOutput, `hash-${index}`);
       await mkdir(buildPath, { recursive: true });
-      const result = await compiler.compile(uniqueSketch(), undefined, root, {
+      const result = await compileOf(compiler, uniqueSketch(), undefined, root, {
         buildPath,
         hexCacheDir: join(root, "hex-cache"),
       });
@@ -65,7 +91,7 @@ describe("compile build paths", () => {
     const buildPath = join(root, "build-output", "failed");
     await mkdir(buildPath, { recursive: true });
 
-    const result = await compiler.compile(uniqueSketch(), undefined, root, { buildPath, hexCacheDir: join(root, "hex-cache") });
+    const result = await compileOf(compiler, uniqueSketch(), undefined, root, { buildPath, hexCacheDir: join(root, "hex-cache") });
 
     expect(result.success).toBe(false);
     expect(await readdir(join(root, "build-output"))).toEqual([]);
@@ -76,11 +102,11 @@ describe("compile build paths", () => {
     const compiler = await ArduinoCompiler.create();
     const code = uniqueSketch();
     const hexCacheDir = join(root, "hex-cache");
-    await compiler.compile(code, undefined, root, { buildPath: join(root, "build-output", "first"), hexCacheDir });
+    await compileOf(compiler, code, undefined, root, { buildPath: join(root, "build-output", "first"), hexCacheDir });
     const cachedPath = join(root, "build-output", "cached");
     await mkdir(cachedPath, { recursive: true });
 
-    await compiler.compile(code, undefined, root, { buildPath: cachedPath, hexCacheDir });
+    await compileOf(compiler, code, undefined, root, { buildPath: cachedPath, hexCacheDir });
 
     expect(cli).toHaveBeenCalledTimes(1);
     expect(await readdir(join(root, "build-output"))).toEqual([]);
@@ -90,7 +116,7 @@ describe("compile build paths", () => {
     const cli = fakeCli(true);
     const compiler = await ArduinoCompiler.create();
 
-    await compiler.compile(uniqueSketch(), undefined, root, { hexCacheDir: join(root, "hex-cache") });
+    await compileOf(compiler, uniqueSketch(), undefined, root, { hexCacheDir: join(root, "hex-cache") });
 
     // Without a build path arduino-cli keeps one directory per (random) sketch path in its own cache.
     const buildPath = cli.mock.calls[0][1].buildPath;

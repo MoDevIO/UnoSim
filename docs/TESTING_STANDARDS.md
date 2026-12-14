@@ -115,6 +115,21 @@ Some tests run on shared CI runners where system load, CPU scheduling, and conta
 
 > ✅ If you adjust timing tests, keep the ±250ms window in mind and ensure CI builds remain stable.
 
+### Tests under load
+
+A test that passes alone but fails while other test runs load the machine has a cause in the test or the code, not in the machine. Do not raise its timeout. Reproduce it first:
+
+```bash
+scripts/stress-repeat.sh 10 tests/path/to/file.test.ts --coverage
+```
+
+The script loops `npm run test:unit:app` in the background as load, runs the given vitest selection the given number of times, prints `uptime` before and after, and exits non-zero if any run failed. Quote its result in the pull request.
+
+Two patterns keep such tests stable:
+
+- **Measure growth, not wall-clock time.** `expectLinearGrowth` in `tests/helpers/linear-cost.ts` takes the fastest of three runs for the sizes `n` and `2n` and fails if the ratio exceeds 3 (linear is about 2, quadratic about 4). A load that slows both alike does not move the ratio.
+- **Isolate and finish.** Give each test its own mocks and directories (including `BUILD_CACHE_DIR` for anything that compiles), and wait for all work the test started before it ends. A test that times out otherwise leaves running work behind that fails the next one.
+
 ### Unit-suite wall-clock budget
 
 The local application pass (`test:unit:app`) warns at **75 seconds** and fails
