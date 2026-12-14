@@ -138,29 +138,39 @@ node scripts/project-history.mjs --end 738d6f0f2 --svg docs/PROJEKTBERICHT_ENTWI
 
 Alle Größen sind bewusst als **Proxys** definiert:
 
-- **LOC:** nichtleere Zeilen aller `.ts`/`.tsx`-Dateien unter `client/src`,
-  `server`, `shared` und `packages/avr-emulator/src`; Test-Dateien
-  (`tests/`, `e2e/`, `*.test.*`, `*.spec.*`) sind ausgeschlossen.
+- **LOC:** ncloc-ähnliche Codezeilen der von SonarQube erfassten Quellbereiche
+  (`client/src`, `shared`, `server`, `tools`, `scripts`,
+  `packages/avr-emulator/src`) für `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`,
+  `.cjs` und `.css`. Sonar-Ausschlüsse, Leerzeilen und Kommentare
+  werden nicht gezählt. Die Quellenauswahl entspricht damit dem Sonar-Bereich;
+  die Zählung ist ein pragmatischer `ncloc`-Proxy, kein Ersatz für Sonars
+  sprachspezifische Analyzer. Sonar-Historie ist erst ab 07.04.2026 verfügbar;
+  die volle Projektlaufzeit bleibt deshalb eine reproduzierbare Git-Snapshot-
+  Messung. Zum Vergleich: Eine SonarQube-Analyse von `main` meldete am
+  12.12.2026 um 18:44 UTC `ncloc=70.432`; der Git-Snapshot-Proxy desselben
+  Stichtags beträgt 76.617. Der Proxy bildet den Quellbereich ab, ist wegen
+  des anderen Analysezeitpunkts und der vereinfachten Zählung aber nicht
+  zahlenidentisch mit Sonars Messwert.
   *Definitionsänderung:* Das Paket `packages/avr-emulator/src` existiert erst
-  ab dem 18.10.2026; davor zählt der Pfad 0 Zeilen. *Verschiebung:* Am
-  10.12.2026 verlässt das Offline-Tooling der Tutor-Evaluation
-  (`server/services/tutor/evaluation`, 4.441 Zeilen) mit QA-43 den gezählten
-  Pfad und liegt seitdem unter `tools/`; der Rückgang an diesem Stichtag ist
-  eine Verschiebung, kein Abbau.
+  ab dem 18.10.2026; davor zählt der Pfad 0 Zeilen. *Verschiebung:* Das
+  Offline-Tooling der Tutor-Evaluation (`server/services/tutor/evaluation`,
+  4.441 Zeilen) wurde mit QA-43 am 10.12.2026 nach `tools/` verschoben. Da
+  beide Pfade zum Sonar-Quellbereich gehören, erzeugt die Verschiebung keinen
+  künstlichen LOC-Rückgang mehr.
 - **Testdefinitionen:** statische `it(`-/`test(`-Aufrufe (auch `.only`,
   `.skip`, `.each`; ein `.each` zählt einmal) in `*.test.*`- und
   `*.spec.*`-Dateien (Vitest und Playwright), auch in `packages/*/tests`. Das
   ist nicht die Zahl der beim Testlauf ausgeführten Fälle.
 - **Commits kumuliert:** alle Vorfahren von `738d6f0f2` mit Commit-Datum bis zum
   Stichtag, Merge-Commits eingeschlossen.
-- **Komplexität:** Funktionen und Methoden mit zyklomatischer Komplexität über
-  15 **je 1.000 Funktionen**. Die absolute Zahl wächst mit der Codegröße; erst
-  die Normierung zeigt, ob der Code anteilig komplexer wird. Gemessen mit der
-  ESLint-Regel `complexity` (Schwelle 0, `@typescript-eslint/parser`) an
-  denselben Dateien wie die LOC; je Stichtag aus dem Git-Snapshot. Das ist **nicht** die Cognitive Complexity, die SonarQube
+- **Komplexität:** TS/TSX-Funktionen und -Methoden mit zyklomatischer
+  Komplexität über 15 **je 1.000 TS/TSX-Funktionen** im Sonar-Quellbereich.
+  Die absolute Zahl wächst mit der Codegröße; erst die Normierung zeigt, ob
+  der Code anteilig komplexer wird. Gemessen mit der ESLint-Regel `complexity`
+  (Schwelle 0, `@typescript-eslint/parser`) je Stichtag aus dem Git-Snapshot.
+  Das ist **nicht** die Cognitive Complexity, die SonarQube
   prüft (S3776); Refactorings, die nur Verschachtelung abbauen, sind darin
-  kaum sichtbar. Die mittlere Komplexität je Funktion bleibt über das ganze
-  Jahr nahezu konstant (2,1–3,1; am 02.12. 2,91, am 12.12. 2,87).
+  kaum sichtbar.
 
 Den **Funktionsumfang** zeigen die datierten Feature-Ereignisse oberhalb der
 Grafik, nicht eine eigene Zeitreihe. Geprüft und verworfen wurden die Zahl der
@@ -175,55 +185,55 @@ um die Pause (letzter Commit 26.05., Zwischenstände 30.06. und 01.08., 01.09.,
 Wiederaufnahme 02.09.). Die Fortschreibung misst den 05. und 07.12. (Beta 2 und
 3) sowie den 10. bis 12.12. (Qualitätsaudit und seine Umsetzung) einzeln.
 
-| Stichtag | TS/TSX-Zeilen | Testdefinitionen | Commits kumuliert | Funktionen > 15 | Funktionen gesamt | je 1.000 Funktionen |
+| Stichtag | Sonar-Bereich (Codezeilen-Proxy) | Testdefinitionen | Commits kumuliert | Funktionen > 15 | Funktionen gesamt | je 1.000 Funktionen |
 |---|---:|---:|---:|---:|---:|---:|
-| 03.12.2025 | 6.652 | 42 | 4 | 4 | 407 | 9,8 |
-| 10.12.2025 | 7.579 | 52 | 19 | 4 | 474 | 8,4 |
-| 18.12.2025 | 9.582 | 74 | 62 | 5 | 598 | 8,4 |
-| 31.12.2025 | 11.332 | 84 | 90 | 11 | 712 | 15,4 |
-| 05.01.2026 | 11.454 | 84 | 117 | 11 | 720 | 15,3 |
-| 15.01.2026 | 13.629 | 171 | 140 | 15 | 856 | 17,5 |
-| 22.01.2026 | 14.877 | 296 | 166 | 17 | 825 | 20,6 |
-| 29.01.2026 | 15.806 | 309 | 198 | 20 | 902 | 22,2 |
-| 06.02.2026 | 17.216 | 783 | 289 | 18 | 1.051 | 17,1 |
-| 13.02.2026 | 18.001 | 886 | 349 | 19 | 1.119 | 17,0 |
-| 15.02.2026 | 18.005 | 913 | 355 | 19 | 1.123 | 16,9 |
-| 22.02.2026 | 18.542 | 909 | 433 | 18 | 1.204 | 15,0 |
-| 28.02.2026 | 19.587 | 888 | 460 | 20 | 1.280 | 15,6 |
-| 07.03.2026 | 22.640 | 964 | 504 | 24 | 1.533 | 15,7 |
-| 22.03.2026 | 22.640 | 964 | 504 | 24 | 1.533 | 15,7 |
-| 23.03.2026 | 26.474 | 1.034 | 510 | 9 | 1.737 | 5,2 |
-| 24.03.2026 | 26.435 | 1.045 | 525 | 8 | 1.739 | 4,6 |
-| 25.03.2026 | 24.909 | 1.316 | 543 | 7 | 1.683 | 4,2 |
-| 31.03.2026 | 25.497 | 1.399 | 581 | 8 | 1.732 | 4,6 |
-| 15.04.2026 | 26.847 | 1.518 | 670 | 12 | 1.828 | 6,6 |
-| 30.04.2026 | 27.267 | 1.526 | 685 | 12 | 1.848 | 6,5 |
-| 12.05.2026 | 27.323 | 1.545 | 692 | 12 | 1.853 | 6,5 |
-| 26.05.2026 | 27.920 | 1.548 | 731 | 12 | 1.874 | 6,4 |
-| 30.06.2026 | 27.920 | 1.548 | 731 | 12 | 1.874 | 6,4 |
-| 01.08.2026 | 27.920 | 1.548 | 731 | 12 | 1.874 | 6,4 |
-| 01.09.2026 | 27.920 | 1.548 | 731 | 12 | 1.874 | 6,4 |
-| 02.09.2026 | 28.292 | 1.532 | 746 | 12 | 1.888 | 6,4 |
-| 06.09.2026 | 30.247 | 1.714 | 936 | 12 | 2.013 | 6,0 |
-| 13.09.2026 | 38.137 | 2.114 | 1.066 | 20 | 2.776 | 7,2 |
-| 20.09.2026 | 38.080 | 2.165 | 1.120 | 21 | 2.784 | 7,5 |
-| 30.09.2026 | 43.493 | 2.489 | 1.271 | 30 | 3.259 | 9,2 |
-| 09.10.2026 | 46.299 | 2.908 | 1.571 | 27 | 3.540 | 7,6 |
-| 18.10.2026 | 49.272 | 3.113 | 1.693 | 27 | 3.895 | 6,9 |
-| 19.10.2026 | 51.818 | 3.420 | 1.796 | 32 | 4.240 | 7,5 |
-| 23.10.2026 | 52.760 | 3.570 | 1.878 | 33 | 4.326 | 7,6 |
-| 31.10.2026 | 56.043 | 3.903 | 1.974 | 33 | 4.667 | 7,1 |
-| 07.11.2026 | 59.141 | 4.063 | 2.026 | 39 | 4.948 | 7,9 |
-| 14.11.2026 | 67.183 | 4.585 | 2.088 | 54 | 5.676 | 9,5 |
-| 21.11.2026 | 68.775 | 4.661 | 2.119 | 54 | 5.953 | 9,1 |
-| 30.11.2026 | 69.815 | 4.698 | 2.162 | 51 | 6.112 | 8,3 |
-| 01.12.2026 | 70.198 | 4.761 | 2.175 | 53 | 6.169 | 8,6 |
-| 02.12.2026 | 70.236 | 4.765 | 2.181 | 53 | 6.176 | 8,6 |
-| 05.12.2026 | 70.279 | 4.782 | 2.218 | 53 | 6.176 | 8,6 |
-| 07.12.2026 | 70.161 | 4.762 | 2.246 | 53 | 6.164 | 8,6 |
-| 10.12.2026 | 66.412 | 4.830 | 2.332 | 53 | 5.859 | 9,0 |
-| 11.12.2026 | 66.564 | 4.861 | 2.362 | 52 | 5.868 | 8,9 |
-| 12.12.2026 | 66.812 | 4.879 | 2.396 | 52 | 5.890 | 8,8 |
+| 03.12.2025 | 6.921 | 42 | 4 | 4 | 407 | 9,8 |
+| 10.12.2025 | 7.886 | 52 | 19 | 4 | 474 | 8,4 |
+| 18.12.2025 | 10.105 | 74 | 62 | 5 | 598 | 8,4 |
+| 31.12.2025 | 11.755 | 84 | 90 | 11 | 712 | 15,4 |
+| 05.01.2026 | 11.887 | 84 | 117 | 11 | 720 | 15,3 |
+| 15.01.2026 | 14.168 | 171 | 140 | 15 | 856 | 17,5 |
+| 22.01.2026 | 15.561 | 296 | 166 | 17 | 825 | 20,6 |
+| 29.01.2026 | 16.536 | 309 | 198 | 20 | 902 | 22,2 |
+| 06.02.2026 | 17.709 | 783 | 289 | 18 | 1.051 | 17,1 |
+| 13.02.2026 | 18.319 | 886 | 349 | 19 | 1.119 | 17,0 |
+| 15.02.2026 | 18.309 | 913 | 355 | 19 | 1.123 | 16,9 |
+| 22.02.2026 | 18.839 | 909 | 433 | 18 | 1.204 | 15,0 |
+| 28.02.2026 | 19.938 | 888 | 460 | 20 | 1.287 | 15,5 |
+| 07.03.2026 | 22.708 | 964 | 504 | 24 | 1.533 | 15,7 |
+| 22.03.2026 | 22.708 | 964 | 504 | 24 | 1.533 | 15,7 |
+| 23.03.2026 | 26.595 | 1.034 | 510 | 9 | 1.737 | 5,2 |
+| 24.03.2026 | 26.554 | 1.045 | 525 | 8 | 1.739 | 4,6 |
+| 25.03.2026 | 25.252 | 1.316 | 543 | 7 | 1.683 | 4,2 |
+| 31.03.2026 | 25.676 | 1.399 | 581 | 8 | 1.732 | 4,6 |
+| 15.04.2026 | 26.908 | 1.518 | 670 | 12 | 1.828 | 6,6 |
+| 30.04.2026 | 27.202 | 1.526 | 685 | 12 | 1.848 | 6,5 |
+| 12.05.2026 | 27.254 | 1.545 | 692 | 12 | 1.853 | 6,5 |
+| 26.05.2026 | 27.790 | 1.548 | 731 | 12 | 1.874 | 6,4 |
+| 30.06.2026 | 27.790 | 1.548 | 731 | 12 | 1.874 | 6,4 |
+| 01.08.2026 | 27.790 | 1.548 | 731 | 12 | 1.874 | 6,4 |
+| 01.09.2026 | 27.790 | 1.548 | 731 | 12 | 1.874 | 6,4 |
+| 02.09.2026 | 28.141 | 1.532 | 746 | 12 | 1.888 | 6,4 |
+| 06.09.2026 | 30.538 | 1.714 | 936 | 12 | 2.013 | 6,0 |
+| 13.09.2026 | 38.900 | 2.114 | 1.066 | 20 | 2.776 | 7,2 |
+| 20.09.2026 | 38.876 | 2.165 | 1.120 | 21 | 2.837 | 7,4 |
+| 30.09.2026 | 47.347 | 2.489 | 1.271 | 42 | 3.545 | 11,8 |
+| 09.10.2026 | 51.399 | 2.908 | 1.571 | 42 | 3.942 | 10,7 |
+| 18.10.2026 | 54.349 | 3.113 | 1.693 | 42 | 4.318 | 9,7 |
+| 19.10.2026 | 56.944 | 3.420 | 1.796 | 47 | 4.683 | 10,0 |
+| 23.10.2026 | 58.163 | 3.570 | 1.878 | 48 | 4.789 | 10,0 |
+| 31.10.2026 | 61.432 | 3.903 | 1.974 | 48 | 5.132 | 9,4 |
+| 07.11.2026 | 64.757 | 4.063 | 2.026 | 54 | 5.461 | 9,9 |
+| 14.11.2026 | 72.655 | 4.585 | 2.088 | 69 | 6.195 | 11,1 |
+| 21.11.2026 | 74.174 | 4.661 | 2.119 | 69 | 6.472 | 10,7 |
+| 30.11.2026 | 75.157 | 4.698 | 2.162 | 66 | 6.631 | 10,0 |
+| 01.12.2026 | 75.426 | 4.761 | 2.175 | 68 | 6.688 | 10,2 |
+| 02.12.2026 | 75.448 | 4.765 | 2.181 | 68 | 6.695 | 10,2 |
+| 05.12.2026 | 76.113 | 4.782 | 2.218 | 68 | 6.695 | 10,2 |
+| 07.12.2026 | 75.966 | 4.762 | 2.246 | 68 | 6.683 | 10,2 |
+| 10.12.2026 | 76.293 | 4.830 | 2.332 | 70 | 6.724 | 10,4 |
+| 11.12.2026 | 76.397 | 4.861 | 2.362 | 69 | 6.733 | 10,2 |
+| 12.12.2026 | 76.617 | 4.879 | 2.396 | 69 | 6.755 | 10,2 |
 
 Alle vier Reihen stehen in derselben Grafik mit **vier farblich zugeordneten,
 unabhängig skalierten Y-Achsen links** (Skalen: 0–100.000 Zeilen, 0–5.000

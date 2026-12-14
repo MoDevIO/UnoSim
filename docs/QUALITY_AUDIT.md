@@ -173,15 +173,15 @@ Audit + Refactoring“ (die Marker liegen enger als eine Label-Breite).
   4.765 → 4.879 (+114). Der Anstieg liegt fast ganz am 10.–12.12. (+150
   Commits), getragen von der Umsetzung des Audits; steiler waren zuletzt
   30.09.–09.10. (+300 in neun Tagen) und der 19.10. (+103 an einem Tag).
-- **LOC** 70.236 → 66.812: Der Rückgang am 10.12. ist eine Verschiebung.
-  `QA-43` hat das Offline-Tooling der Tutor-Evaluation (4.441 Zeilen) von
-  `server/` nach `tools/` gelegt, das die LOC-Definition nicht zählt. Ohne
-  diese Verschiebung wuchs der Produktionscode vom 07. bis 12.12. um rund
-  1.100 Zeilen.
-- **Komplexität** je 1.000 Funktionen 8,6 → 8,8: Die absolute Zahl sank
-  (53 → 52), der Nenner stärker (6.164 → 5.890), weil mit dem Tooling rund 300
-  meist einfache Funktionen den Zählbereich verließen. Die QA-Arbeit hat den
-  Anteil komplexer Funktionen nicht erhöht.
+- **LOC-Proxy** 75.966 → 76.617 (+651): Die Grafik zählt jetzt auch `tools/`
+  und `scripts/`, wie SonarQube. Daher bleibt das Tutor-Evaluationstooling
+  (QA-43, 4.441 Zeilen) beim Umzug aus `server/` nach `tools/` im Zählbereich;
+  der künstliche Rückgang am 10.12. entfällt. Der Wert ist weiterhin ein
+  Git-Snapshot-Proxy und nicht Sonars exaktes `ncloc`.
+- **Komplexität** je 1.000 TS/TSX-Funktionen 10,2 → 10,2: Die absolute Zahl
+  stieg leicht (68 → 69), ebenso der Nenner (6.683 → 6.755); die Erweiterung
+  des Zählbereichs auf Tutor-Evaluation und weitere Werkzeuge ist damit
+  sichtbar.
 - Hinweis für die nächste Fortschreibung: Die Y-Achsen von Tests (5.000) und
   Commits (2.500) sind zu 98 % und 96 % ausgeschöpft; die Skalen in
   `scripts/project-history-chart.mjs` dann anheben.

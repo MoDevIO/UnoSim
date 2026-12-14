@@ -14,7 +14,7 @@ const INK = "#374151";
 const MUTED = "#52606d";
 
 const SERIES = [
-  { key: "loc", color: "#1f5fa8", dash: "", max: 100_000, axisX: 280, digits: 0, end: "LOC", legend: "LOC (nichtleere TS/TSX-Zeilen ohne Tests)" },
+  { key: "loc", color: "#1f5fa8", dash: "", max: 100_000, axisX: 280, digits: 0, end: "LOC", legend: "LOC (Sonar-Quellbereich, Proxy)" },
   { key: "tests", color: "#c2570c", dash: "8 4", max: 5000, axisX: 218, digits: 0, end: "Tests", legend: "Testdefinitionen (it/test)" },
   { key: "commits", color: "#14795a", dash: "1.5 4.5", max: 2500, axisX: 156, digits: 0, end: "Commits", legend: "Commits kumuliert" },
   { key: "complexPerThousand", color: "#b42318", dash: "5 2 1 2", max: 25, axisX: 94, digits: 1, end: "je 1.000 Fkt.", legend: "Komplexe Funktionen je 1.000 (zykl. > 15)" },
@@ -43,9 +43,9 @@ const EVENTS = [
 
 const NOTES = [
   "Methode: Messpunkt = letzter Commit (Commit-Datum) bis 23:59 UTC des Stichtags; Werte aus dem jeweiligen Git-Snapshot. Linien verbinden nur die Messpunkte (Kreise).",
-  "LOC: nichtleere Zeilen aller .ts/.tsx-Dateien unter client/src, server, shared und packages/avr-emulator/src (Paket erst ab 18.10.2026) ohne Test-Dateien.",
+  "LOC: Dateien im Sonar-Quellbereich; Leer-/Kommentarzeilen ausgenommen. Sprachparser weichen von Sonars ncloc im Detail ab.",
   "Tests: statische it(/test(-Aufrufe in *.test.*/*.spec.* (Vitest, Playwright); .each zählt einmal. Commits: alle Vorfahren von {end} bis zum Stichtag.",
-  "Komplexität: Funktionen mit zyklomatischer Komplexität > 15 je 1.000 Funktionen (ESLint-Regel complexity, dieselben Dateien wie LOC); nicht Sonars Cognitive Complexity.",
+  "Komplexität: TS/TSX-Funktionen mit zyklomatischer Komplexität > 15 je 1.000 TS/TSX-Funktionen (ESLint-Regel complexity); nicht Sonars Cognitive Complexity.",
   "Refactoring: Häufung von refactor-Commits bzw. nummerierte Serie. Erzeugt mit scripts/project-history.mjs.",
 ];
 
@@ -258,7 +258,7 @@ function description(history) {
   const pauses = history.pauses.map((pause) => `zwischen dem ${longDate(utcDay(new Date(pause.last)) + DAY_MS)} und dem ${longDate(utcDay(new Date(pause.next)) - DAY_MS)}`);
   const from = (key, digits = 0) => `${german(first[key], digits)} auf ${german(last[key], digits)}`;
   const pauseText = pauses.length ? ` Keine Commits ${pauses.join(", ")}; alle Reihen bleiben dort konstant.` : "";
-  return `Liniendiagramm über den gesamten Git-Zeitraum vom ${longDate(history.first)} bis ${longDate(history.last)} (${history.end}) mit gemeinsamer Zeitachse und vier getrennt skalierten Y-Achsen: nichtleere TypeScript-Quellzeilen (${from("loc")}), statische Testdefinitionen (${from("tests")}), kumulierte Commits (${from("commits")}) und Funktionen mit zyklomatischer Komplexität über 15 je 1.000 Funktionen (${from("complexPerThousand", 1)}, Höchststand ${german(peak.complexPerThousand, 1)} am ${dayMonth(Date.parse(peak.day))}). Oberhalb des Plots stehen Feature-, Refactoring- und Tooling-Ereignisse.${pauseText}`;
+  return `Liniendiagramm über den gesamten Git-Zeitraum vom ${longDate(history.first)} bis ${longDate(history.last)} (${history.end}) mit gemeinsamer Zeitachse und vier getrennt skalierten Y-Achsen: Codezeilen-Proxy im Sonar-Quellbereich (${from("loc")}), statische Testdefinitionen (${from("tests")}), kumulierte Commits (${from("commits")}) und TS/TSX-Funktionen mit zyklomatischer Komplexität über 15 je 1.000 Funktionen (${from("complexPerThousand", 1)}, Höchststand ${german(peak.complexPerThousand, 1)} am ${dayMonth(Date.parse(peak.day))}). Oberhalb des Plots stehen Feature-, Refactoring- und Tooling-Ereignisse.${pauseText}`;
 }
 
 export function renderHistoryChart(history) {
