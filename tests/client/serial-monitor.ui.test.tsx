@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { SerialMonitor, applyBackspaceAcrossLines } from "@/components/features/serial-monitor";
+import { SerialMonitor } from "@/components/features/serial-monitor";
 import { SerialMonitorView } from "@/components/simulator/serial-monitor-view";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
@@ -125,6 +125,31 @@ describe("SerialMonitor UI", () => {
 
     expect(screen.queryByText("Line 1")).toBeNull();
     expect(await screen.findByText("After clear")).not.toBeNull();
+  });
+
+  it("redraws in place when frames start with cursor home", async () => {
+    render(
+      <SerialMonitor
+        {...baseProps}
+        showMonitor
+        output={[
+          { text: "\x1b[2J\x1b[Hframe 1", complete: true },
+          { text: "", complete: true },
+          { text: "end 1", complete: true },
+          { text: "\x1b[Hframe 2", complete: true },
+          { text: "", complete: true },
+          { text: "end 2", complete: true },
+          { text: "", complete: false },
+        ]}
+      />,
+    );
+
+    expect(await screen.findByText("frame 2")).not.toBeNull();
+    expect(screen.queryByText("frame 1")).toBeNull();
+    // The empty line of the frame stays visible with the height of a text line.
+    const rows = screen.getByTestId("serial-output").querySelectorAll("div.whitespace-pre");
+    expect([...rows].map((row) => row.textContent)).toEqual(["frame 2", "", "end 2"]);
+    expect((rows[1] as HTMLElement).style.minHeight).toBe("var(--lh-code-base)");
   });
 
   it("expands tab characters to 4 spaces", async () => {
@@ -456,112 +481,5 @@ describe("SerialMonitor UI", () => {
       expect(button).toHaveClass("bg-transparent", "h-[var(--ui-button-height)]", "w-[var(--ui-button-height)]");
       expect(button).not.toHaveClass("border-border/70");
     }
-  });
-});
-
-describe("applyBackspaceAcrossLines", () => {
-  it("returns text unchanged when no backspace present", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [];
-    const result = applyBackspaceAcrossLines(lines, "Hello", true);
-    expect(result).toBe("Hello");
-  });
-
-  it("removes characters from previous incomplete line with leading backspace and appends rest", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "Hello", incomplete: true },
-    ];
-    const result = applyBackspaceAcrossLines(lines, "\b\bWorld", true);
-    expect(lines[0].text).toBe("HelWorld");
-    expect(lines[0].incomplete).toBe(false);
-    expect(result).toBeNull();
-  });
-
-  it("appends to last incomplete line when text remains", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "Hello", incomplete: true },
-    ];
-    const result = applyBackspaceAcrossLines(lines, " World", true);
-    expect(result).toBeNull();
-    expect(lines[0].text).toContain("Hello World");
-  });
-
-  it("returns null when all text consumed by backspace", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "Hello", incomplete: true },
-    ];
-    const result = applyBackspaceAcrossLines(lines, "\b\b\b\b\b", true);
-    expect(lines[0].text).toBe("");
-    expect(result).toBeNull();
-  });
-
-  it("returns text when no incomplete line to append to", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "Complete line", incomplete: false },
-    ];
-    const result = applyBackspaceAcrossLines(lines, "New text", true);
-    expect(result).toBe("New text");
-  });
-
-  it("handles multiple leading backspaces and appends rest", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "ABCDEF", incomplete: true },
-    ];
-    const result = applyBackspaceAcrossLines(lines, "\b\b\b\bXY", true);
-    expect(lines[0].text).toBe("ABXY");
-    expect(lines[0].incomplete).toBe(false);
-    expect(result).toBeNull();
-  });
-
-  it("marks line as complete when isComplete is true", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "Hello", incomplete: true },
-    ];
-    applyBackspaceAcrossLines(lines, " World", true);
-    expect(lines[0].incomplete).toBe(false);
-  });
-
-  it("marks line as incomplete when isComplete is false", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "Hello", incomplete: true },
-    ];
-    applyBackspaceAcrossLines(lines, " World", false);
-    expect(lines[0].incomplete).toBe(true);
-  });
-
-  it("strips ANSI codes when appending to incomplete line", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "Hello", incomplete: true },
-    ];
-    const result = applyBackspaceAcrossLines(lines, "\x1b[31m World\x1b[0m", true);
-    expect(result).toBeNull();
-    expect(lines[0].text).toContain(" World");
-    expect(lines[0].text).not.toContain("\x1b");
-  });
-
-  it("returns text with backspaces when no incomplete line exists", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [];
-    const result = applyBackspaceAcrossLines(lines, "\b\bHello", true);
-    expect(result).toBe("\b\bHello");
-    expect(lines).toHaveLength(0);
-  });
-
-  it("processes backspaces in middle of text via processAnsiCodes", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "ABC", incomplete: true },
-    ];
-    const result = applyBackspaceAcrossLines(lines, "\bX\bY", true);
-    // First backspace removes C → "AB", then "X\bY" is processed by processAnsiCodes
-    // processAnsiCodes handles \b within text: "X" + "\b" removes one char, then "Y" → result is "Y"
-    expect(lines[0].text).toBe("ABY");
-    expect(result).toBeNull();
-  });
-
-  it("handles empty text after backspace removal", () => {
-    const lines: Array<{ text: string; incomplete: boolean }> = [
-      { text: "AB", incomplete: true },
-    ];
-    const result = applyBackspaceAcrossLines(lines, "\b\b", true);
-    expect(lines[0].text).toBe("");
-    expect(result).toBeNull();
   });
 });

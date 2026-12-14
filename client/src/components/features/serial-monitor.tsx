@@ -4,6 +4,7 @@ import { PanelHeader } from "@/components/ui/panel-header";
 import { Button } from "@/components/ui/button";
 import { Trash2, Monitor } from "lucide-react";
 import type { OutputLine } from "@shared/schema";
+import { renderSerialScreen } from "@/utils/serial-screen";
 
 interface SerialMonitorProps {
   readonly output: OutputLine[];
@@ -15,11 +16,6 @@ interface SerialMonitorProps {
   readonly autoScrollEnabled?: boolean;
   readonly headerActions?: ReactNode;
   readonly showHeader?: boolean;
-}
-
-interface ProcessedLine {
-  text: string;
-  incomplete: boolean;
 }
 
 function createAudioContext(): AudioContext | null {
@@ -36,176 +32,6 @@ const ROW_HEIGHT = 20; // Exact line height in pixels (matches Monaco editor: 14
 const OVERSCAN_COUNT = 10; // Extra lines above/below viewport for smooth scrolling
 const ENABLE_VIRTUAL_SCROLL = true; // Feature flag for virtual scrolling
 const ENABLE_RAF_BATCHING = import.meta.env.MODE !== "test"; // Disable rAF in tests
-
-// Simple ANSI escape code processor
-// NOTE: Backspace (\b) is handled separately in applyBackspaceAcrossLines for cross-line support
-/** Text without any of these characters needs none of the processing below. */
-const CONTROL_MARKERS = ["\x1b", "\b", "\t", "\x07", "\f", "\v"];
-
-function processAnsiCodes(text: string): string {
-  if (!CONTROL_MARKERS.some((marker) => text.includes(marker))) return text;
-  const ESC = String.fromCodePoint(0x1b);
-  const ESC_2J = `${ESC}[2J`;
-  const ESC_H = `${ESC}[H`;
-  const ESC_K = `${ESC}[K`;
-
-  const ANSI_COLOR_RE = new RegExp(String.raw`${ESC}\[[0-9;]*m`, "g");
-
-  let processed = text.replaceAll(ESC_2J, "").replaceAll(ESC_H, "");
-  processed = processed.replaceAll(ESC_K, "").replaceAll(ANSI_COLOR_RE, "");
-
-  // Backspace within the SAME chunk: apply locally
-  // (Cross-chunk backspaces are handled in applyBackspaceAcrossLines)
-  if (processed.includes("\b")) {
-    let out = "";
-    for (const ch of processed) {
-      if (ch === "\b") {
-        out = out.slice(0, -1);
-      } else {
-        out += ch;
-      }
-    }
-    processed = out;
-  }
-
-  // Expand tabs to 4 spaces
-  if (processed.includes("\t")) {
-    processed = processed.replaceAll("\t", "    ");
-  }
-
-  // Bell character: remove from visible output.
-  // Actual sound is emitted by the SerialMonitor component itself.
-  if (processed.includes("\x07")) {
-    processed = processed.replaceAll("\x07", "");
-  }
-
-  // Form feed and vertical tab => normalize to newline
-  if (processed.includes("\f") || processed.includes("\v")) {
-    processed = processed.replaceAll("\f", "\n").replaceAll("\v", "\n");
-  }
-
-  return processed;
-}
-
-/**
- * Strips leading backspace characters from text and removes corresponding
- * characters from the last incomplete line.
- */
-function consumeLeadingBackspaces(
-  lines: Array<{ text: string; incomplete: boolean }>,
-  text: string,
-): string {
-  let idx = 0;
-  while (idx < text.length && text[idx] === "\b") {
-    idx++;
-  }
-  if (idx === 0) return text;
-
-  const lastLine = lines.at(-1);
-  if (!lastLine?.incomplete) return text;
-
-  lastLine.text = lastLine.text.slice(
-    0,
-    Math.max(0, lastLine.text.length - idx),
-  );
-  return text.slice(idx);
-}
-
-// Exported for unit testing and reuse inside the hook
-export function applyBackspaceAcrossLines(
-  lines: Array<{ text: string; incomplete: boolean }>,
-  text: string,
-  isComplete: boolean,
-): string | null {
-  // Handle backspaces at the start of text
-  if (text.includes("\b")) {
-    text = consumeLeadingBackspaces(lines, text);
-  }
-
-  // If there's still text to process and we have an incomplete line, append to it
-  if (text) {
-    const lastLine = lines.at(-1);
-    if (lastLine?.incomplete) {
-      const cleanText = processAnsiCodes(text);
-      if (cleanText) {
-        lastLine.text += cleanText;
-        lastLine.incomplete = !isComplete;
-      }
-      return null; // already handled
-    }
-  }
-
-  // No text left after backspace processing, or no incomplete line to append to
-  if (!text) {
-    return null;
-  }
-
-  // Text remains: caller should handle it (new line or other processing)
-  return text;
-}
-
-function hasControlChars(text: string) {
-  return {
-    hasClearScreen: text.includes("\x1b[2J") || text.includes("\u001b[2J"),
-    hasCursorHome: text.includes("\x1b[H") || text.includes("\u001b[H"),
-    hasCarriageReturn: text.includes("\r"),
-  };
-}
-
-/**
- * Handles carriage-return overwrite logic for a single output line.
- * Returns true if the line was fully handled (caller should skip normal processing).
- */
-function processCarriageReturnLine(
-  lines: ProcessedLine[],
-  text: string,
-  lineComplete: boolean,
-): boolean {
-  const parts = text.split("\r");
-  const cleanParts = parts.map((p) => processAnsiCodes(p));
-  if (cleanParts.length <= 1) return false;
-  const finalText = cleanParts.at(-1) ?? "";
-  const lastLine = lines.at(-1);
-  if (lastLine?.incomplete) {
-    lines[lines.length - 1] = { text: finalText, incomplete: !lineComplete };
-  } else {
-    lines.push({ text: finalText, incomplete: !lineComplete });
-  }
-  return true;
-}
-
-function processLineWithControls(
-  lines: ProcessedLine[],
-  text: string,
-  controls: ReturnType<typeof hasControlChars>,
-  shouldClear: boolean,
-  lineComplete: boolean,
-): { text: string; shouldClear: boolean; handled: boolean } {
-  let newShouldClear = shouldClear;
-  let newText = text;
-
-  if (controls.hasClearScreen) {
-    newShouldClear = true;
-    lines.length = 0;
-  }
-
-  if (controls.hasCursorHome && newShouldClear) {
-    lines.length = 0;
-    newShouldClear = false;
-  }
-
-  const backspaceResult = applyBackspaceAcrossLines(lines, newText, lineComplete);
-  if (backspaceResult === null) {
-    return { text: "", shouldClear: newShouldClear, handled: true };
-  }
-
-  newText = backspaceResult;
-  if (controls.hasCarriageReturn && processCarriageReturnLine(lines, newText, lineComplete)) {
-    return { text: "", shouldClear: newShouldClear, handled: true };
-  }
-
-  return { text: newText, shouldClear: newShouldClear, handled: false };
-}
 
 export function SerialMonitor({
   output,
@@ -312,34 +138,8 @@ export function SerialMonitor({
     return () => observer.disconnect();
   }, []);
 
-  // Process output lines with rAF batching
-  const processedLines = useMemo(() => {
-    const lines: ProcessedLine[] = [];
-    let shouldClear = false;
-
-    output.forEach((line) => {
-      let text = line.text;
-      const controls = hasControlChars(text);
-
-      const { text: processedText, shouldClear: newShouldClear, handled } = processLineWithControls(
-        lines,
-        text,
-        controls,
-        shouldClear,
-        line.complete ?? true,
-      );
-      shouldClear = newShouldClear;
-
-      if (!handled && processedText) {
-        const cleanText = processAnsiCodes(processedText);
-        if (cleanText) {
-          lines.push({ text: cleanText, incomplete: !line.complete });
-        }
-      }
-    });
-
-    return lines;
-  }, [output]);
+  // The screen the serial text draws (cursor, overwriting, ANSI sequences: see serial-screen)
+  const processedLines = useMemo(() => renderSerialScreen(output), [output]);
 
   // Calculate visible range for virtual scrolling
   const { visibleLines, visibleStart, totalHeight, offsetY } = useMemo(() => {
@@ -398,7 +198,7 @@ export function SerialMonitor({
           div.style.lineHeight = `${ROW_HEIGHT}px`;
           div.style.fontSize = "var(--fs-code-base)"; // Scales with global --ui-font-scale
           div.style.width = "max-content";
-          div.textContent = ln.text;
+          div.textContent = ln;
           content.appendChild(div);
         });
 
@@ -411,8 +211,9 @@ export function SerialMonitor({
           div.className = "text-foreground whitespace-pre";
           div.style.fontSize = "var(--fs-code-base)"; // Scales with global --ui-font-scale
           div.style.lineHeight = "var(--lh-code-base)"; // Scales with global --ui-font-scale
+          div.style.minHeight = "var(--lh-code-base)"; // An empty line of the screen keeps its height
           div.style.width = "max-content";
-          div.textContent = ln.text;
+          div.textContent = ln;
           el.appendChild(div);
         });
       }

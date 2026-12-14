@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { ARDUINO_MOCK_CODE } from "../../server/services/arduino-mock";
+import { renderSerialScreen } from "../../client/src/utils/serial-screen";
 
 describe("Carriage Return Integration Test", () => {
   it(String.raw`should verify arduino-mock.ts preserves \r in serial buffer`, () => {
@@ -114,29 +115,9 @@ describe("Carriage Return Integration Test", () => {
     expect(simulatorCode.includes("serial_output") || hookCode.includes("serial_output")).toBe(true);
   });
 
-  it(String.raw`should verify SerialMonitor handles \r correctly`, () => {
-    /**
-     * Test that serial-monitor.tsx has the logic to handle \r:
-     * - Split on \r
-     * - Take the last part (after final \r)
-     * - Overwrite previous line
-     */
-
-    const fs = require("node:fs");
-    const path = require("node:path");
-
-    const monitorPath = path.join(
-      __dirname,
-      "../../client/src/components/features/serial-monitor.tsx",
-    );
-    const monitorCode = fs.readFileSync(monitorPath, "utf8");
-
-    // Should check for carriage return
-    expect(monitorCode).toContain("hasCarriageReturn");
-    // Match either single- or double-quoted split("\\r") or split('\r')
-    expect(monitorCode).toMatch(/split\(["']\\r["']\)/);
-
-    // Should handle the split result
-    expect(monitorCode).toContain("cleanParts");
+  it(String.raw`should show only the text after \r in the serial monitor`, () => {
+    // The monitor draws the lines with the serial screen model: text after \r replaces the line.
+    expect(renderSerialScreen([{ text: "Progress: 100%\rDone", complete: true }])).toEqual(["Done"]);
+    expect(renderSerialScreen([{ text: "Value: 9\r", complete: false }])).toEqual(["Value: 9"]);
   });
 });
