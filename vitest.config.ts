@@ -169,7 +169,7 @@ export default defineConfig({
             ...serializedHttpUnitTests,
           ],
           environment: "node",
-          setupFiles: ["./tests/setup.node.ts"],
+          setupFiles: ["./tests/setup.node.ts", "./tests/setup.isolated-cache.ts"],
         },
       },
       {
@@ -189,7 +189,7 @@ export default defineConfig({
           pool: unitPool,
           include: [...serializedHttpUnitTests],
           environment: "node",
-          setupFiles: ["./tests/setup.node.ts"],
+          setupFiles: ["./tests/setup.node.ts", "./tests/setup.isolated-cache.ts"],
           fileParallelism: false,
           maxWorkers: 1,
         },
