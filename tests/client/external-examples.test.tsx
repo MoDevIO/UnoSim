@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExternalExamplesSettings } from "../../client/src/components/features/external-examples-settings";
 import { getServerCapabilities } from "@/lib/server-capabilities";
@@ -24,7 +24,9 @@ const source = {
   stale: false,
 } as const;
 
+// Unmount before the store changes: a mounted settings view would update outside act.
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
   localStorage.removeItem(EXTERNAL_EXAMPLES_STORAGE_KEY);
   setExternalExamplesOverride(null);

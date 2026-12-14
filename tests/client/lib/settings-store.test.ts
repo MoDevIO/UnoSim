@@ -14,6 +14,8 @@ describe("settings store", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     vi.restoreAllMocks();
+    // A write that succeeds hands reading back to storage after the blocked write of the test below.
+    writeSetting(TOAST_DURATION_SETTING, undefined);
     localStorage.clear();
   });
 

@@ -19,6 +19,15 @@ vi.mock("../../../client/src/hooks/use-websocket", () => ({
   useWebSocket: () => mockUseWebSocket(),
 }));
 
+/** Renders the hook and lets its first health and status requests finish inside `act`. */
+async function renderSettled() {
+  const rendered = renderHook(() => useBackendHealth(mockQueryClient));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  return rendered;
+}
+
 describe("useBackendHealth", () => {
   let fetchSpy: ReturnType<typeof vi.spyOn>;
 
@@ -48,8 +57,8 @@ describe("useBackendHealth", () => {
     vi.useRealTimers();
   });
 
-  it("should initialize with backend reachable", () => {
-    const { result } = renderHook(() => useBackendHealth(mockQueryClient));
+  it("should initialize with backend reachable", async () => {
+    const { result } = await renderSettled();
 
     expect(result.current.backendReachable).toBe(true);
     expect(result.current.backendPingError).toBeNull();
@@ -342,14 +351,14 @@ describe("useBackendHealth", () => {
     );
   });
 
-  it("ensureBackendConnected should return false when WebSocket disconnected", () => {
+  it("ensureBackendConnected should return false when WebSocket disconnected", async () => {
     mockUseWebSocket.mockReturnValue({
       isConnected: false,
       connectionError: "WS error",
       hasEverConnected: true,
     });
 
-    const { result } = renderHook(() => useBackendHealth(mockQueryClient));
+    const { result } = await renderSettled();
 
     const isConnected = result.current.ensureBackendConnected("Compile");
 
@@ -363,16 +372,16 @@ describe("useBackendHealth", () => {
     );
   });
 
-  it("ensureBackendConnected should return true when backend reachable", () => {
-    const { result } = renderHook(() => useBackendHealth(mockQueryClient));
+  it("ensureBackendConnected should return true when backend reachable", async () => {
+    const { result } = await renderSettled();
 
     const isConnected = result.current.ensureBackendConnected("Test");
 
     expect(isConnected).toBe(true);
   });
 
-  it("isBackendUnreachableError should detect network errors", () => {
-    const { result } = renderHook(() => useBackendHealth(mockQueryClient));
+  it("isBackendUnreachableError should detect network errors", async () => {
+    const { result } = await renderSettled();
 
     expect(
       result.current.isBackendUnreachableError(new Error("Failed to fetch")),

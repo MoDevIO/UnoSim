@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import SettingsDialog from "@/components/features/settings-dialog";
 
@@ -27,7 +27,7 @@ describe("SettingsDialog layout", () => {
     expect(document.querySelector('[data-scrollbar-visibility="always"]')).toBeInTheDocument();
   });
 
-  it("keeps existing setting persistence interactions intact", () => {
+  it("keeps existing setting persistence interactions intact", async () => {
     render(<SettingsDialog open onOpenChange={vi.fn()} />);
 
     fireEvent.change(screen.getByLabelText("ui font scale"), { target: { value: "1.125" } });
@@ -38,6 +38,8 @@ describe("SettingsDialog layout", () => {
 
     fireEvent.change(screen.getByLabelText("toast duration"), { target: { value: "4" } });
     expect(localStorage.getItem("unoToastDuration")).toBe("2000");
+    // The scroll area reads its size from a MutationObserver callback, which runs after the last change.
+    await act(async () => {});
   });
 });
 

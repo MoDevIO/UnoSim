@@ -38,6 +38,8 @@ describe("Font Scale Utils", () => {
   });
 
   beforeEach(() => {
+    // The store remembers the last written value for blocked storage; start every test from the default.
+    setFontScale(DEFAULT_FONT_SCALE);
     // Clear localStorage before each test
     localStorage.clear();
     // Reset CSS variable

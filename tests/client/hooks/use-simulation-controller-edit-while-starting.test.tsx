@@ -63,9 +63,11 @@ function setup(initial: { code: string; sourceSignature?: string } = { code: "vo
       useSimulationController({ ...params, code, ...(sourceSignature === undefined ? {} : { sourceSignature }) } as never),
     { wrapper: wrapper(), initialProps: initial },
   );
-  // What the WebSocket handler does with the runtime's status events.
+  // What the WebSocket handler does with the runtime's status events. No act() here: an event can arrive while
+  // React flushes the effect that stops the run, and a nested act() would end that flush's act scope early. The
+  // tests wrap the events they emit themselves in act().
   runtime.subscribe((event) => {
-    if (event.type === "simulation_status") act(() => { hook.result.current.run.report(event.status, true); });
+    if (event.type === "simulation_status") hook.result.current.run.report(event.status, true);
   });
   const start = async () => {
     act(() => {
@@ -76,9 +78,9 @@ function setup(initial: { code: string; sourceSignature?: string } = { code: "vo
   };
   const confirmRun = () => {
     const load = worker.last("load");
-    worker.emit({ type: "ready", runId: load.runId, protocolVersion: 1, board: "uno", buildId: artifact.buildId });
+    act(() => worker.emit({ type: "ready", runId: load.runId, protocolVersion: 1, board: "uno", buildId: artifact.buildId }));
     const startCommand = worker.sent.find((command) => command.type === "start");
-    if (startCommand) worker.emit({ type: "status", runId: startCommand.runId, state: "running" });
+    if (startCommand) act(() => worker.emit({ type: "status", runId: startCommand.runId, state: "running" }));
   };
   return { worker, hook, start, confirmRun, hub };
 }
@@ -136,12 +138,12 @@ describe("an edit while the browser run is starting", () => {
     const { worker, hook, start } = setup();
     await start();
     const load = worker.last("load");
-    worker.emit({ type: "ready", runId: load.runId, protocolVersion: 1, board: "uno", buildId: artifact.buildId });
+    act(() => worker.emit({ type: "ready", runId: load.runId, protocolVersion: 1, board: "uno", buildId: artifact.buildId }));
     expect(worker.last("start")).toBeDefined(); // started, not confirmed
 
     hook.rerender({ code: "void loop() { /* edited */ }" });
     await waitFor(() => expect(hook.result.current.simulationStatus).toBe("idle"));
-    worker.emit({ type: "status", runId: worker.last("start").runId, state: "running" }); // the late confirmation
+    act(() => worker.emit({ type: "status", runId: worker.last("start").runId, state: "running" })); // the late confirmation
 
     expect(hook.result.current.simulationStatus).toBe("idle");
   });

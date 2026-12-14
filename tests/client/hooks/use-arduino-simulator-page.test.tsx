@@ -257,7 +257,7 @@ describe("useArduinoSimulatorPage", () => {
   });
 
   it("exposes worker state and registers external API callbacks", () => {
-    const { result } = renderHook(() => useArduinoSimulatorPage());
+    const { result, unmount } = renderHook(() => useArduinoSimulatorPage());
 
     expect(result.current.connection).not.toHaveProperty("sandboxMode");
     expect(result.current.connection.workerIndex).toBeUndefined();
@@ -274,11 +274,13 @@ describe("useArduinoSimulatorPage", () => {
     expect(typeof params.onSetPinState).toBe("function");
     expect(typeof params.getPinState).toBe("function");
     expect(params.getPinState(0)).toBe(0);
+    // The page starts requests on mount; unmounting ends them before they update state outside act.
+    unmount();
   });
 
   it("keeps the page root from collecting WebSocket messages", () => {
     useWebSocketMock.mockClear();
-    renderHook(() => useArduinoSimulatorPage());
+    const { unmount } = renderHook(() => useArduinoSimulatorPage());
 
     const receivers = useWebSocketMock.mock.calls.filter(
       ([options]) => options?.receiveMessages !== false,
@@ -288,5 +290,7 @@ describe("useArduinoSimulatorPage", () => {
     const silent = useWebSocketMock.mock.calls.length - receivers.length;
     expect(silent).toBeGreaterThan(0);
     expect(receivers).toHaveLength(silent);
+    // The page starts requests on mount; unmounting ends them before they update state outside act.
+    unmount();
   });
 });

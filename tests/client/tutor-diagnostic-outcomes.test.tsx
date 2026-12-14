@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useTutor } from "@/hooks/use-tutor";
 import { setActiveExternalExampleContext } from "@/lib/external-examples";
@@ -6,7 +6,8 @@ import { setActiveExternalExampleContext } from "@/lib/external-examples";
 const code = "void setup() {} void loop() {}";
 const id = "11111111-1111-4111-8111-111111111111";
 const initial = { provider: "kiconnect", model: "m", question: "Was passiert zuerst?", support: { session: id, questionHandle: id, answerAttempts: 0, clarifications: 0, canRevealReference: false, canSkip: false, referenceAvailable: false, referenceShown: false, outcome: "open" } };
-afterEach(() => { localStorage.clear(); setActiveExternalExampleContext(null); vi.restoreAllMocks(); });
+// Unmount before the store changes: a mounted hook would update outside act.
+afterEach(() => { cleanup(); localStorage.clear(); setActiveExternalExampleContext(null); vi.restoreAllMocks(); });
 
 it.each([
   ["question", null], ["question", { foo: "bar" }], ["models", { foo: "bar" }], ["dialog", { foo: "bar" }], ["support", { foo: "bar" }],

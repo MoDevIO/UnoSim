@@ -53,6 +53,8 @@ describe("board selection (plan P4.5)", () => {
     } finally {
       unsubscribe();
       vi.restoreAllMocks();
+      // The blocked write left "uno" in the store's memory; a write that succeeds hands reading back to storage.
+      storeBoardPreference(undefined);
     }
 
     expect(heard).toEqual(["nano", undefined, "uno"]);

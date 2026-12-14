@@ -1,38 +1,13 @@
 import { afterEach, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { initializeGlobalErrorHandlers, markTestAsFailed, setLogLevel } from "@shared/logger";
+import { recordActWarnings, takeActWarnings } from "./support/act-gate";
 
-// ============ REACT ACT WARNING SUPPRESSION ============
-// Suppress act() warnings from child component internal effects
-// These are from ArduinoSimulatorPage and SerialMonitorView, which have
-// expected async effects that fire outside of our test act() scopes
-const originalError = console.error;
-const originalWarn = console.warn;
-
-console.error = (...args: any[]) => {
-  const message = args[0]?.toString?.();
-  if (
-    message?.includes?.('Warning: An update to') &&
-    (message?.includes?.('ArduinoSimulatorPage') ||
-     message?.includes?.('SerialMonitorView') ||
-     message?.includes?.('inside a test was not wrapped in act'))
-  ) {
-    return; // Suppress child component effect warnings
-  }
-  originalError.apply(console, args);
-};
-
-console.warn = (...args: any[]) => {
-  const message = args[0]?.toString?.();
-  if (
-    message?.includes?.('Warning: An update to') &&
-    (message?.includes?.('ArduinoSimulatorPage') ||
-     message?.includes?.('SerialMonitorView'))
-  ) {
-    return; // Suppress
-  }
-  originalWarn.apply(console, args);
-};
+// ============ REACT ACT() GATE ============
+// An update outside act() makes a test depend on the order of its asynchronous work, so it fails the test
+// (afterEach below). The recorder sits below the console spy of this file: it keeps recording after a test
+// calls vi.restoreAllMocks().
+console.error = recordActWarnings(console.error.bind(console));
 
 // ============ WARNING SUPPRESSION ============
 // Suppress Node.js deprecation warnings about localstorage-file
@@ -109,6 +84,15 @@ vi.spyOn(console, "warn").mockImplementation((..._args) => {
 afterEach(() => {
   // Clear spies and mocks
   vi.clearAllMocks();
+});
+
+// Fails the test during which React reported an update outside act(); the first line of each report is quoted.
+// A leak from an earlier test (work that ended after it) fails the test running at that moment.
+afterEach(() => {
+  const warnings = takeActWarnings();
+  if (warnings.length > 0) {
+    throw new Error(`React reported ${warnings.length} update(s) outside act():\n${warnings.join("\n")}`);
+  }
 });
 
 // ============ FLUSH-ON-FAILURE INTEGRATION ============

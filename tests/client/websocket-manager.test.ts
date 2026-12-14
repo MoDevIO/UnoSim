@@ -103,6 +103,8 @@ beforeEach(async () => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  // A doMock of one test must not decide how the next one imports the manager.
+  vi.doUnmock("@/types/websocket");
 });
 
 describe("WebSocketManager", () => {

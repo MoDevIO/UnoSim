@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTutor } from "@/hooks/use-tutor";
 import { getServerCapabilities } from "@/lib/server-capabilities";
@@ -12,6 +12,8 @@ describe("useTutor", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     localStorage.clear();
+    // Unmount before the store changes: a mounted hook would update outside act.
+    cleanup();
     setActiveExternalExampleContext(null);
     vi.restoreAllMocks();
   });
@@ -256,6 +258,8 @@ describe("useTutor", () => {
       tutor: { provider: "kiconnect" },
     }), { status: 200 }));
     const { result } = renderHook(() => useTutor());
+    // The configuration request of the mount ends inside act.
+    await act(async () => { await new Promise<void>((resolve) => setTimeout(resolve, 0)); });
 
     act(() => result.current.setConfiguredDifficulty(101));
     expect(result.current.configuredDifficulty).toBe(100);
