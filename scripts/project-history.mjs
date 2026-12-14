@@ -84,6 +84,13 @@ function listFiles(commit) {
 }
 
 function countCodeLines(text, filePath) {
+  if (filePath.endsWith(".css")) {
+    const withoutComments = text.replace(/\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g, (match) =>
+      match.startsWith("/*") ? match.replace(/[^\r\n]/g, " ") : match
+    );
+    return withoutComments.split("\n").filter((line) => line.trim() !== "").length;
+  }
+
   const lineStarts = [0];
   for (let index = text.indexOf("\n"); index !== -1; index = text.indexOf("\n", index + 1)) {
     lineStarts.push(index + 1);
@@ -98,49 +105,10 @@ function countCodeLines(text, filePath) {
     codeLines.fill(1, currentLine, lastLine + 1);
     currentLine = lastLine;
   };
-  const extension = filePath.slice(filePath.lastIndexOf("."));
-
-  if (/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(filePath)) {
-    const languageVariant = /\.(tsx|jsx)$/.test(filePath) ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard;
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, languageVariant, text);
-    while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
-      markSpan(scanner.getTokenPos(), scanner.getTextPos());
-    }
-  } else if (extension === ".css") {
-    let inComment = false;
-    let quote = "";
-    let escaped = false;
-    for (let index = 0; index < text.length; index++) {
-      const character = text[index];
-      if (character === "\n") {
-        currentLine++;
-        escaped = false;
-        continue;
-      }
-      if (inComment) {
-        if (character === "*" && text[index + 1] === "/") {
-          inComment = false;
-          index++;
-        }
-        continue;
-      }
-      if (quote) {
-        codeLines[currentLine] = 1;
-        if (escaped) escaped = false;
-        else if (character === "\\") escaped = true;
-        else if (character === quote) quote = "";
-        continue;
-      }
-      if (character === "/" && text[index + 1] === "*") {
-        inComment = true;
-        index++;
-      } else if (character === "'" || character === '"') {
-        codeLines[currentLine] = 1;
-        quote = character;
-      } else if (!/\s/.test(character)) {
-        codeLines[currentLine] = 1;
-      }
-    }
+  const languageVariant = /\.(tsx|jsx)$/.test(filePath) ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard;
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, languageVariant, text);
+  while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
+    markSpan(scanner.getTokenStart(), scanner.getTokenEnd());
   }
   return codeLines.reduce((total, isCode) => total + isCode, 0);
 }
