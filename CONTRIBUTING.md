@@ -57,7 +57,7 @@ Run the profiles that match your change before you push:
 | client | `npm run build` (includes the bundle budget); for UI behaviour build the client and run the matching Playwright spec: `npm run build:client`, `npx playwright test <spec>` |
 | server, compile, sandbox | `npm run build`, start the server once and call `/api/health`; with `arduino-cli`: `npm run test:integration` |
 | Dockerfile, Compose, sandbox images, CI | `npm run build:sandbox && npm run test:docker`; `npm run test:deployment` for deployment changes |
-| larger client changes | `npm run build && npm run test:e2e` (`./run-tests.sh` runs Chromium only; `E2E_CROSS_BROWSER=1` adds the Firefox and WebKit smoke tests that CI always runs) |
+| larger client changes | `npm run build && npm run test:e2e` (`./run-tests.sh` also runs the Firefox and WebKit smoke tests; `E2E_CROSS_BROWSER=0` leaves them out where a browser does not start; `E2E_SKIP_BUILD=1` reuses `dist/` without checking the sources) |
 
 Add or change tests together with the code. Change an existing test only with a
 reason you state in the pull request (the tested code is removed, the test pins

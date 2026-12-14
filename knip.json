@@ -27,6 +27,7 @@
         "scripts/generate-nano-svg.mjs!",
         "scripts/build-bundles.mjs!",
         "scripts/check-bundle-budget.mjs!",
+        "scripts/e2e-build-current.mjs!",
         "scripts/check-docs.mjs!",
         "scripts/dependency-graphs.mjs!",
         "scripts/check-node-version.mjs!",
