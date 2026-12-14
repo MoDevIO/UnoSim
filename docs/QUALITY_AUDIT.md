@@ -79,7 +79,7 @@ Gemessen am 2026-12-13 auf `738d6f0f2` (`main`); zum Vergleich die Werte vom
 
 | Prüfung | 2026-12-10 | 2026-12-13 | nach Runde C (2026-12-14) |
 |---|---|---|---|
-| SonarQube (voller Scan mit Coverage) | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,8 %, Branch 83,8 %) · Duplikation 0,1 % · 70.003 NCLOC, 6.602 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,8 % (Line 89,0 %, Branch 84,0 %) · Duplikation 0,1 % · 70.646 NCLOC, 6.668 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,9 %, Branch 83,7 %) · Duplikation 0,1 % · 71.082 NCLOC, 6.751 Funktionen (frischer Scan 2026-12-14, 10:26 UTC, vorher 09:13) |
+| SonarQube (voller Scan mit Coverage) | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,6 % (Line 88,8 %, Branch 83,8 %) · Duplikation 0,1 % · 70.003 NCLOC, 6.602 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,8 % (Line 89,0 %, Branch 84,0 %) · Duplikation 0,1 % · 70.646 NCLOC, 6.668 Funktionen | Gate OK · 0 Bugs, 0 Vulnerabilities, 0 Code Smells, 0 offene Hotspots · Coverage 86,9 % (Line 89,2 %, Branch 83,9 %; nach den Tests dieses PR, vorher 86,6 %) · Duplikation 0,1 % · 71.082 NCLOC, 6.751 Funktionen (Gate-Lauf 2026-12-14, 10:26 UTC, vorher 09:13) |
 | Unit-Tests (`npm run test:unit`) | 539 Dateien, 5.765 Tests grün (41 s App, 8 s Emulator), 1 übersprungen | 558 Dateien, 5.893 Tests grün (57 s App, 8 s Emulator), 1 übersprungen | 566 Dateien, 5.950 Tests grün (52 s App und Emulator zusammen), 1 übersprungen; fünfmal unter Dauerlast (Last bis 54) ohne Fehlschlag, mit und ohne Coverage |
 | `tsc` für Produktion, `tests/`, `e2e/` | 0 / **501** / 0; `tests/` und `e2e/` in keinem Gate | 0 / 0 / 0, alle in `npm run check` (TypeScript 7.0.2, 3 s) | 0 / 0 / 0, alle in `npm run check` |
 | Lint, Knip (beide Profile), dependency-cruiser, `npm run check:docs` | je 0 Befunde (468 Module, 1.811 Abhängigkeiten; 108 Markdown-Dateien) | je 0 Befunde (477 Module, 1.861 Abhängigkeiten, keine Zyklen; 89 Markdown-Dateien) | je 0 Befunde (480 Module, 1.876 Abhängigkeiten, keine Zyklen; 90 Markdown-Dateien) |
@@ -578,15 +578,15 @@ für `QA-56` und `QA-59`):
    wird (#516, #522). Die übrigen Wanduhr-Tests (`bounded-array`,
    `websocket-direction-order`, `core/sanity` u. a.) blieben, weil sie keine
    Kostenentwicklung messen und unter Last nicht fehlschlugen.
-3. **Gates frisch belegt: erfüllt bis auf einen Wert.** `REQUIRE_RELEASE_GATE=1
+3. **Gates frisch belegt: erfüllt.** `REQUIRE_RELEASE_GATE=1
    ./run-tests.sh` ist vollständig grün (Sonar frisch: Analyse 09:13 → 10:26
    UTC, 0 Befunde, Gate OK), `npm audit --omit=dev` 0, die E2E-Suite ohne
    Flake, die letzten drei Läufe auf `main` grün mit `attempt` 1, der
-   Lasttest-Workflow manuell grün (Lauf 49263736446). **Nicht erfüllt:** Die
-   Coverage beträgt 86,6 % (Line 88,9 %, Branch 83,7 %) statt mindestens 86,8 %.
-   Das Quality Gate (80 %) hält. Die neuen Deployment-Skripte
-   (`scripts/deployment/*`) laufen nur in den CI-Jobs und zählen in Sonar mit
-   0 % mit; ihre Diagnose-Helfer sind jetzt unit-getestet.
+   Lasttest-Workflow manuell grün (Lauf 49263736446). Die Coverage lag nach dem
+   Gate-Lauf bei 86,6 %, knapp unter den geforderten 86,8 % (Ursache: die neuen
+   Deployment-Skripte laufen nur in der CI und zählen in Sonar mit 0 %). Mit
+   Tests für die Tastaturbedienung des Beispielmenüs und die Signale des
+   `ProcessController` steht sie bei 86,9 % (Line 89,2 %, Branch 83,9 %).
 4. **Startklar: erfüllt.** Keine offenen QA-PRs, auf GitHub nur `main` und
    `gh-pages`, lokal nur `main`; `OPEN_POINTS.md` und `CHANGELOG.md` sind
    aktuell. Offen und nicht autonom: D-9, D-10, H-2–H-5.
