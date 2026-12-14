@@ -1080,7 +1080,19 @@ umgesetzt (1.1).
 - **Optionen:** wie D-6 jetzt, oder gesammelt nach dem Pilot.
 - **Empfehlung:** nach den D-6-Merges wie D-6 (je Update ein PR mit vollem
   Gate-Lauf), helmet zuerst; die Minor/Patch-Updates als ein PR.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-14) Empfehlung. Umgesetzt: helmet 9 (#528),
+  commitlint 21 (#529), jest-dom 8 (#530), @vitejs/plugin-react 6 (#531),
+  concurrently 10 (#533), lint-staged 17 (#535), eslint-plugin-unicorn 81
+  (#536), Minor/Patch als ein PR (#537). **Zurückgestellt:** `monaco-editor`
+  0.58. Ab 0.54 nennt Monaco `dompurify` als Abhängigkeit (3.4.17);
+  `npm audit` meldet sie als „high“, die Release-Stufe
+  `npm audit --audit-level=high --omit=dev` würde rot. Die Lücke betrifft
+  `SAFE_FOR_TEMPLATES`, das weder Monaco noch UnoSim setzt. Das heute genutzte
+  0.53 liefert eine ältere Kopie (DOMPurify 3.1.7) mit, die `npm audit` nicht
+  sieht. Ein `override` änderte den mitgelieferten Code nicht. Nächster Schritt:
+  auf eine Monaco-Version mit korrigiertem DOMPurify warten; die Umstellung
+  braucht dann nur neue Importpfade (`monaco-editor/editor/….js`) und entfernt
+  die eigene Deklaration von `MonacoEnvironment`. `@types/node` bleibt bei 24.
 
 **D-10 · Meldeweg für Sicherheitslücken**
 - **Lage:** `docs/SECURITY.md:10` nennt GitHub Private Vulnerability Reporting
