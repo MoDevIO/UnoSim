@@ -1,10 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, beforeEach, vi } from "vitest";
-import {
-  ExperimentalWorkspace,
-  TutorWorkspacePlaceholder,
-  WorkspaceVisibilityControls,
-} from "@/components/simulator/experimental-workspace";
+import { TutorWorkspacePlaceholder } from "@/components/simulator/experimental-workspace";
+import { ExperimentalWorkspace, WorkspaceVisibilityControls } from "@/components/simulator/experimental-workspace-desktop";
 import type { TutorPanelState } from "@/hooks/use-tutor";
 import { useTutor } from "@/hooks/use-tutor";
 import type { TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
