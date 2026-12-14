@@ -565,6 +565,48 @@ für `QA-56` und `QA-59`):
    Wiederholungen von „Playwright E2E“, „Docker Sandbox Integration“,
    „Arduino Toolchain Integration“ und „Production Gateway Deployment“ auf #522.
    Playwright bricht in der CI bei jedem Test ab, der seinen Retry brauchte.
+   Der Gateway-Ausfall (`bind() to 127.0.0.2:443 failed (98: Address in use)`)
+   ist aufgeklärt: Auf manchen GitHub-Runnern lauscht der Prozess
+   `outbound-proxy` des Runner-Images schon vor dem Test auf `127.0.0.2:443`
+   (Zeitverlauf `installer-deployment-trace`, Lauf 49302634295,
+   [TESTING_STANDARDS.md](TESTING_STANDARDS.md), „Deployment job failures
+   (gateway)“). Der Test nutzt jetzt `127.0.0.77`.
+2. **Die Kontrollen schlagen an, statt zu schweigen.** `act()`-Warnungen lassen
+   einen Client-Test scheitern; ein Gateway-Ausfall nennt die Logs des
+   Gateways; Kostentests messen Wachstum statt Wanduhrzeit.
+3. **Alle Gates grün und frisch belegt:** `./run-tests.sh` mit
+   `REQUIRE_RELEASE_GATE=1` vollständig grün (frischer Sonar-Scan, 0 neue
+   Befunde), drei aufeinanderfolgende CI-Läufe auf `main` ohne Neustart eines
+   Jobs, der wöchentliche Lasttest-Workflow einmal manuell grün.
+4. **Startklar:** keine offenen QA-PRs, keine verwaisten Branches der Runde,
+   `OPEN_POINTS.md` und `CHANGELOG.md` aktuell, der Arbeitsbaum sauber auf
+   `main`.
+
+**Belegte Flakes am 2026-12-13** (aus `gh run list` und den Job-Logs, Grundlage
+für `QA-56` und `QA-59`):
+
+| Ort | Fehlerbild | Häufigkeit | Stand |
+|---|---|---|---|
+| Job „Production Gateway Deployment“, Schritt Installer-Topologie | `Timed out waiting for installer gateway readiness: connect ECONNREFUSED 127.0.0.1:8443` nach 180 s; das Backend antwortet, Logs des Nginx-Containers fehlen | 7 von rund 47 CI-Läufen seit 11.12. (Läufe 48786702981, 48776321092, 49121816014, 49129858184, 49132972643, 49137554861, 49155380430, jeweils Versuch 1; der letzte am PR dieses Plans) | `QA-56` |
+| `tests/integration/serial-flooding.test.ts` (T-FLOOD-01), Job „Docker Sandbox Integration“ | `Counter 0 expected at position 0, got 1 (113 of 114 received)`: die erste Zeile fehlt | 1× auf `main` (Lauf 48760418364, 11.12.) | `QA-59` |
+| `tests/server/services/compile-build-path-cleanup.test.ts` | scheitert im pre-push unter paralleler Last | mehrfach lokal (11./12.12.) | `QA-52` |
+| `tests/shared/parser-cost.test.ts` | Wanduhr-Grenze 1 s unter Coverage und Last | 1× lokal (13.12.) | `QA-52` |
+| Client-Tests | 582 `act()`-Warnungen in rund 15 Dateien (gemessen am 13.12. abends auf `7dacfcc8a`) | jeder Lauf | `QA-51` |
+| `e2e/tutor-mocked-lifecycle.spec.ts` LC-04 und drei weitere Tutor-Specs | Route-Callback nach Testende | behoben in #508 | in `QA-59` nachweisen |
+| `e2e/scalability-many-clients.spec.ts` (33/40 getrennt), `tests/integration/library-catalog-packages.test.ts` (30-s-Timeout) | – | behoben (WebSocket-Limits im E2E-Profil, #480) | in `QA-59` nachweisen |
+
+**Abnahme nach Runde C (2026-12-14, `QA-60`)**
+
+1. **Nichts ist flaky: erfüllt, mit einer offenen Beobachtung.** Behoben an der
+   Ursache: die Docker-Flake T-FLOOD (Produktfehler: stderr-Zeilen vor dem
+   Runtime-Marker gingen verloren, #522), der E2E-Test `tutor-classic-uml`
+   (zwei Ursachen: #522, #526; die zweite fand das neue CI-Gate), der Cleanup- und der Kostentest (#516), die `act()`-Warnungen (#518,
+   dazu fünf Reihenfolge-Fehler aus `--sequence.shuffle`). Belege: die Unit-Suite
+   fünfmal unter Dauerlast (Last bis 54), mit und ohne Coverage, ohne
+   Fehlschlag; Chromium-E2E mit `--repeat-each=3 --retries=0`; je fünf grüne
+   Wiederholungen von „Playwright E2E“, „Docker Sandbox Integration“,
+   „Arduino Toolchain Integration“ und „Production Gateway Deployment“ auf #522.
+   Playwright bricht in der CI bei jedem Test ab, der seinen Retry brauchte.
    **Offen:** Der Gateway-Ausfall (`bind() to 127.0.0.2:443 failed (98: Address
    in use)`, 1 von 17 Läufen mit Diagnose) hat einen unbekannten Halter. Jeder
    Lauf lädt jetzt den Zeitverlauf `installer-deployment-trace` hoch
