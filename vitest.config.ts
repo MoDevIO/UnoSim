@@ -210,6 +210,11 @@ export default defineConfig({
           // A real compile takes 20-25 s on a CI runner; with six of them sharing the CPU the shared 30 s limit
           // is reached by load alone (library-catalog-packages on main). The limit covers waiting for the CPU.
           testTimeout: 120_000,
+          // Up to 12 compiles are in flight (2 files x 6 tests), but the compile gate lets only CPUs - 1 through
+          // (3 on a 4-core runner), and a request waits at most 30 s for a slot. The rest of the 12 waited behind
+          // real compiles and failed with "Compile slot timeout after 30000ms" on a slow runner (PR #520, #533).
+          // One slot per test in flight leaves no queue; the CPU is shared and the test timeout above covers that.
+          env: { COMPILE_MAX_CONCURRENT: "12" },
         },
       },
       {
