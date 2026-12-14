@@ -24,7 +24,7 @@ suggestion, not a decision.
 
 | Rank | ID | What to do | Effort | Why now |
 |---|---|---|---|---|
-| 1 | QA-2026-12b | Rest of the final plan, which is done (rounds A–C, #516–#526; acceptance in [QUALITY_AUDIT.md](QUALITY_AUDIT.md) 6.F): `monaco-editor` 0.58 from D-9 (waits for a release with a fixed DOMPurify, see the audit), the decision D-10 (reporting channel for vulnerabilities), the tasks for humans H-2 (private vulnerability reporting), H-3 (repository metadata), H-4 (local clean-up) and H-5 | Decisions and a few hours | The security reporting channel waits only for H-2 |
+| 1 | QA-2026-12b | Rest of the final plan, which is done (rounds A–C and D-9; acceptance in [QUALITY_AUDIT.md](QUALITY_AUDIT.md) 6.F): `monaco-editor` 0.58 (waits for a release with a fixed DOMPurify, see D-9) and the tasks for humans H-4 (local clean-up) and H-5 | Little | Nothing blocks other work |
 | 2 | P7.3-PILOT | After the tag `v2.0.0-beta.3`, update all instances to it (older ones reject the current Tutor content), and measure the capacity on the server beforehand ([human-tests.md, parts 7 and 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | 0.5 days + decision on the timing | Unlocks the semester window for `HOSTMOCK-REMOVAL` and all `EMU-*` decisions; without it, feedback from teaching is missing |
 | 3 | HW-RECORD | Measurements with devices: P0.3 on the weakest school device (part 1), 19 Uno cases with a measurement setup (part 2), P7.1 on the reference host (part 3), Nano/Mega/ATtiny85 with an ISP programmer (part 4), all in [human-tests.md](proposals/human-tests.md) | 0.5–2 days each | Turns "derived" into "hardware"; not a blocker for the beta |
 | 4 | TUTOR-PROVIDER | Define the credential model and the provider abstraction ([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Decision + several days | Largest strategic lever (Tutor outside NRW), but no urgency |
@@ -41,7 +41,7 @@ Completed since the audit of 2026-11-30 and therefore no longer open:
 
 ## Security and contracts
 
-The hardening items of the audit of 2026-12-10 are merged (`QA-06`, `QA-10`, `QA-28`, `QA-29`); the Docker flag list per call is in #506. The documented channel for vulnerability reports waits for private vulnerability reporting to be enabled (audit D-10, H-2). The residual risk of the local profile (compile without a sandbox, ADR 0010) is in [SECURITY.md](SECURITY.md).
+The hardening items of the audit of 2026-12-10 are merged (`QA-06`, `QA-10`, `QA-28`, `QA-29`); the Docker flag list per call is in #506. The documented channel for vulnerability reports, GitHub private vulnerability reporting, is enabled since 2026-12-14. The residual risk of the local profile (compile without a sandbox, ADR 0010) is in [SECURITY.md](SECURITY.md).
 
 ## Product decisions
 
