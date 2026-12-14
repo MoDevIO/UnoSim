@@ -72,8 +72,11 @@ async function open(page: Page, code: string) {
     sourceFile = typeof body.entryFile === "string" ? body.entryFile : "sketch.ino";
     if (!incoming.url().endsWith("/models")) expect(body.graphicsProfile).toBe("uml1-classic-v1");
     const response = await page.request.post(`${apiUrl}${new URL(incoming.url()).pathname}`, { data: body });
-    lastResponse = await response.json();
-    await route.fulfill({ status: response.status(), contentType: "application/json", body: JSON.stringify(lastResponse) });
+    const json = await response.json();
+    // Only the answers that carry a question: a model list or aspect lookup that arrives later must not replace it
+    // before the test has read it (a flake seen in CI: `lastResponse.question` was undefined).
+    if (/\/(question|dialog|support)$/.test(new URL(incoming.url()).pathname)) lastResponse = json;
+    await route.fulfill({ status: response.status(), contentType: "application/json", body: JSON.stringify(json) });
   });
   // The Tutor negotiates the UML profile from /api/config; a question asked before that goes out without it.
   const configServed = page.waitForResponse("**/api/config");
