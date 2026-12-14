@@ -235,8 +235,16 @@ jobs:
       - name: Install Playwright Browsers
         run: npx playwright install chromium firefox webkit
 
+      # apt-get update inside install-deps fails when one package source answers with an error (packages.microsoft.com
+      # returned 403 on 2026-12-14 and turned main red). The cause is outside the project, so a bounded retry is allowed.
       - name: Install WebKit system dependencies
-        run: npx playwright install-deps webkit
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install-deps webkit && exit 0
+            echo "install-deps failed (attempt $attempt of 3)"
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Run E2E Tests
         env:
