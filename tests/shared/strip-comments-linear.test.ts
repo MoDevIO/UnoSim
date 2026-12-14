@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { blankCommentsAndLiterals, stripComments } from "../../shared/parser-patterns";
 import { analyzeStaticIO } from "../../shared/io-registry-parser";
+import { expectFastOrLinear } from "../helpers/linear-cost";
 
 /**
  * The comment regex rescanned the rest of the text for every opener of an unterminated comment: 48 KB of
@@ -62,17 +63,22 @@ describe("blankCommentsAndLiterals", () => {
     expect(blankCommentsAndLiterals("a /* never closed\nb")).toBe("a /* never closed\nb");
   });
 
+  // The limit is a pre-filter (a loaded coverage run is slower); over it, only growth with the size decides.
   it.each([
-    ["unterminated block comment openers", "/*a".repeat(40_000)],
-    ["unterminated raw string openers", 'R"x('.repeat(30_000)],
-    ["unterminated strings", '"a'.repeat(60_000)],
-    ["quotes only", "'".repeat(120_000)],
-    ["digit separators", "1'".repeat(60_000)],
-  ])("takes no noticeable time for %s (up to the 128 KiB a request may carry)", (_label, code) => {
-    const started = performance.now();
-    blankCommentsAndLiterals(code);
-    analyzeStaticIO(code);
-
-    expect(performance.now() - started).toBeLessThan(LINEAR_TIME_LIMIT_MS);
+    ["unterminated block comment openers", "/*a", 40_000],
+    ["unterminated raw string openers", 'R"x(', 30_000],
+    ["unterminated strings", '"a', 60_000],
+    ["quotes only", "'", 120_000],
+    ["digit separators", "1'", 60_000],
+  ])("takes no noticeable time for %s (up to the 128 KiB a request may carry)", (_label, piece, count) => {
+    expectFastOrLinear(
+      (code: string) => {
+        blankCommentsAndLiterals(code);
+        analyzeStaticIO(code);
+      },
+      (size) => piece.repeat(size),
+      count / 2,
+      LINEAR_TIME_LIMIT_MS,
+    );
   });
 });
