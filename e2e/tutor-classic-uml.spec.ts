@@ -121,10 +121,16 @@ for (const fixture of [
     await expect(page.getByTestId("mobile-layout")).toContainText("tutor");
     await expect(img).toBeVisible();
     await page.evaluate((value) => document.documentElement.style.setProperty("--ui-font-scale", String(value)), scale);
-    const metrics = await img.evaluate((node: HTMLImageElement) => ({ rendered: node.getBoundingClientRect().width, natural: node.naturalWidth, parentWidth: node.parentElement!.clientWidth, scrollWidth: node.parentElement!.scrollWidth, overflow: getComputedStyle(node.parentElement!).overflowX }));
+    const measure = () => img.evaluate((node: HTMLImageElement) => ({ rendered: node.getBoundingClientRect().width, natural: node.naturalWidth, parentWidth: node.parentElement!.clientWidth, scrollWidth: node.parentElement!.scrollWidth, overflow: getComputedStyle(node.parentElement!).overflowX }));
     // The preview fills the panel when that keeps at least 70 % of the full size; a wider diagram scrolls at 70 %.
-    const full = metrics.natural * scale;
-    expect(metrics.rendered).toBeCloseTo(Math.max(Math.min(full, metrics.parentWidth), full * 0.7), 0);
+    // The panel follows the viewport and the font scale a moment after both change, so wait for the layout to
+    // reach the expected width instead of reading it at once (it was read 243 px off in a mid-change state).
+    const expectedWidth = (metrics: Awaited<ReturnType<typeof measure>>) => {
+      const full = metrics.natural * scale;
+      return Math.max(Math.min(full, metrics.parentWidth), full * 0.7);
+    };
+    await expect.poll(async () => { const m = await measure(); return Math.abs(m.rendered - expectedWidth(m)) < 0.5; }, { message: `rendered width at ${width} px and scale ${scale}` }).toBe(true);
+    const metrics = await measure();
     expect(metrics.scrollWidth).toBeGreaterThanOrEqual(metrics.rendered - 1);
     expect(metrics.overflow).toBe("auto");
     expect(metrics.parentWidth).toBeLessThanOrEqual(width);
