@@ -30,6 +30,7 @@ vi.mock("node:child_process", () => ({
 import {
   assertGatewayContainerRunning,
   assertPortFree,
+  isPortAnswering,
   listeningGatewaySockets,
   printGatewayDiagnostics,
   startTrace,
@@ -174,5 +175,18 @@ describe("assertPortFree", () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
     await expect(assertPortFree(taken)).resolves.toBeUndefined();
+  });
+});
+
+describe("isPortAnswering", () => {
+  it("is true while something listens and false after it stopped", async () => {
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as { port: number }).port;
+
+    expect(await isPortAnswering(port)).toBe(true);
+
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    expect(await isPortAnswering(port)).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { appendFile, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { connect } from "node:net";
 import type { IncomingHttpHeaders } from "node:http";
 import https from "node:https";
 import WebSocket from "ws";
@@ -88,9 +89,28 @@ export async function findFreePort(): Promise<number> {
   return port;
 }
 
-/** Fails fast when a fixed port the topology needs is already taken. */
+/** Whether something accepts connections at `host:port`; a refused connection means the port is free. */
+export function isPortAnswering(port: number, host = "127.0.0.1", timeoutMs = 1_000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ port, host });
+    const done = (answering: boolean) => {
+      socket.destroy();
+      resolve(answering);
+    };
+    socket.setTimeout(timeoutMs, () => done(false));
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+  });
+}
+
+/**
+ * Fails fast when a fixed port the topology needs is already taken. A process that may not bind low ports cannot
+ * try (EACCES), and a listener on a low port of another address would go unseen; so the port is also probed with a
+ * connection, which needs no privilege.
+ */
 export async function assertPortFree(port: number, host = "127.0.0.1"): Promise<void> {
   const server = createServer();
+  let bound = true;
   try {
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
@@ -99,10 +119,15 @@ export async function assertPortFree(port: number, host = "127.0.0.1"): Promise<
   } catch (error) {
     // Unprivileged runners may not bind low ports themselves; only a port that
     // is already in use is a definite conflict.
-    if ((error as NodeJS.ErrnoException).code === "EACCES") return;
-    throw new Error(`${host}:${port} is required by the deployment topology but unavailable: ${String(error)}`);
+    if ((error as NodeJS.ErrnoException).code !== "EACCES") {
+      throw new Error(`${host}:${port} is required by the deployment topology but unavailable: ${String(error)}`);
+    }
+    bound = false;
   }
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  if (bound) await new Promise<void>((resolve) => server.close(() => resolve()));
+  if (await isPortAnswering(port, host)) {
+    throw new Error(`${host}:${port} is required by the deployment topology but something already listens there`);
+  }
 }
 
 export async function httpsRequest(

@@ -49,7 +49,9 @@ const productionComposeFile = join(repoRoot, "docker-compose.yml");
 const installerOverrideFile = join(repoRoot, "tests/deployment/docker-compose.installer.yml");
 const renderer = join(repoRoot, "scripts/ubuntu-vbox-render.sh");
 // A second loopback address stands in for the LAN address the installer gets.
-const lanIp = "127.0.0.2";
+// The LAN address of the installer site. Not 127.0.0.2: on some GitHub runners a process of the runner image
+// ("outbound-proxy") already listens on 127.0.0.2:443, which stopped nginx at startup (2026-12-14, run 49302634295).
+const lanIp = "127.0.0.77";
 const gatewayPort = 8443;
 const gatewayOrigin = `https://127.0.0.1:${gatewayPort}`;
 const testCredential = "deployment-test-credential";
@@ -372,7 +374,7 @@ async function main(): Promise<void> {
   ], { cwd: projectDir, env: composeEnv, timeoutMs });
 
   try {
-    // The site also listens on the LAN address (127.0.0.2 here); a holder there stops nginx at startup.
+    // The site also listens on the LAN address (127.0.0.77 here); a holder there stops nginx at startup.
     for (const port of [3000, 443, gatewayPort]) await assertPortFree(port);
     for (const port of [443, gatewayPort]) await assertPortFree(port, lanIp);
     trace.event("ports 3000, 443 and 8443 are free on 127.0.0.1, 443 and 8443 on the LAN address");
