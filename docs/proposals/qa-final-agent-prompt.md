@@ -128,6 +128,13 @@ zwischen den Runden.
   oder einen Fix zu belegen, nie um einen roten Check grün zu würfeln.
 - **PR-Titel:** Nur die eigene Aufgaben-ID. Eine fremde ID im Titel ließe eine
   spätere Session diese Aufgabe überspringen (5.2).
+- **Ausfall des Jobs „Production Gateway Deployment“:** Erst das Artefakt
+  `installer-deployment-trace` des Laufs lesen (Zeitverlauf mit Sockets samt
+  Prozess und Docker-Ports), nicht nur das Step-Log. Bisher belegt: nginx
+  scheitert mit `bind() to 127.0.0.2:443 failed (98: Address in use)`; der
+  Halter ist unbekannt. Was der Zeitverlauf zeigt, in den PR schreiben.
+  Einzelheiten in `docs/TESTING_STANDARDS.md`, Abschnitt „Deployment job
+  failures (gateway)“.
 - **Nutzungslimit:** keine Subagenten starten; höchstens zwei, falls du sie
   wirklich brauchst. Lange Läufe (Coverage, E2E, Docker) im Hintergrund
   starten und solange die nächste Prüfung vorbereiten. Ist das Limit
