@@ -631,7 +631,8 @@ für `QA-56` und `QA-59`):
    `ProcessController` steht sie bei 86,9 % (Line 89,2 %, Branch 83,9 %).
 4. **Startklar: erfüllt.** Keine offenen QA-PRs, auf GitHub nur `main` und
    `gh-pages`, lokal nur `main`; `OPEN_POINTS.md` und `CHANGELOG.md` sind
-   aktuell. Offen und nicht autonom: D-9, D-10, H-2–H-5.
+   aktuell. Offen und nicht autonom waren D-9, D-10, H-2–H-5 (D-9, D-10, H-2
+   und H-3 sind seit dem 2026-12-14 erledigt).
 
 ### Aufgaben
 
@@ -1101,7 +1102,8 @@ umgesetzt (1.1).
 - **Optionen:** Private Vulnerability Reporting aktivieren (H-2, braucht
   MoDevIO); oder bis dahin eine Kontaktadresse in SECURITY.md.
 - **Empfehlung:** aktivieren; keine persönliche Adresse im Repository.
-- **Entschieden:** –
+- **Entschieden:** (2026-12-14) Aktiviert: Private Vulnerability Reporting ist
+  eingeschaltet (H-2), `docs/SECURITY.md` bleibt unverändert.
 
 ## 8. Aufgaben für Menschen
 
@@ -1111,11 +1113,11 @@ umgesetzt (1.1).
   Einzel-PRs dann als gemergt). Lehre: Löscht man den Branch eines PR, auf
   dem ein anderer aufbaut, schließt GitHub den Folge-PR; vorher dessen Basis
   auf `main` ändern.
-- **H-2 · GitHub Private Vulnerability Reporting aktivieren** (Settings → Code
-  security; braucht MoDevIO). Dringend: SECURITY.md verweist darauf (D-10).
-- **H-3 · Repository-Metadaten** (MoDevIO), unverändert offen: Beschreibung
-  „A browser-based simulator for Arduino Uno“ um die weiteren Boards ergänzen,
-  Topics und Homepage setzen, das Wiki abschalten, falls ungenutzt.
+- **H-2 · GitHub Private Vulnerability Reporting aktivieren:** erledigt am
+  2026-12-14 (MoDevIO).
+- **H-3 · Repository-Metadaten:** erledigt am 2026-12-14 (MoDevIO):
+  Beschreibung mit allen Boards, Topics, Wiki abgeschaltet. Eine Homepage ist
+  nicht gesetzt.
 - **H-4 · Lokal:** `git gc --prune=now` im Arbeitsklon (206 MB, ein frischer
   Klon hat 20 MB); `tutor_reviews/` (Antworten von Lernenden) löschen, sobald
   es nicht mehr gebraucht wird; `local-temp/`, `temp/`,
