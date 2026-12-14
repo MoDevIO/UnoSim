@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { IncomingHttpHeaders } from "node:http";
 import https from "node:https";
@@ -89,18 +89,18 @@ export async function findFreePort(): Promise<number> {
 }
 
 /** Fails fast when a fixed port the topology needs is already taken. */
-export async function assertPortFree(port: number): Promise<void> {
+export async function assertPortFree(port: number, host = "127.0.0.1"): Promise<void> {
   const server = createServer();
   try {
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
-      server.listen(port, "127.0.0.1", () => resolve());
+      server.listen(port, host, () => resolve());
     });
   } catch (error) {
     // Unprivileged runners may not bind low ports themselves; only a port that
     // is already in use is a definite conflict.
     if ((error as NodeJS.ErrnoException).code === "EACCES") return;
-    throw new Error(`127.0.0.1:${port} is required by the deployment topology but unavailable: ${String(error)}`);
+    throw new Error(`${host}:${port} is required by the deployment topology but unavailable: ${String(error)}`);
   }
   await new Promise<void>((resolve) => server.close(() => resolve()));
 }
@@ -163,6 +163,38 @@ export async function waitFor(
 }
 
 type ComposeRunner = (args: string[], timeoutMs?: number) => Promise<CommandResult>;
+
+/**
+ * A timeline of one deployment run in a file: events written by the test and, every `intervalMs`, the listening
+ * sockets on 443, 8443 and 3000 (with the process where sudo allows) and the Docker containers with their ports.
+ * It answers who held a port and since when, which a snapshot taken after the failure cannot. CI uploads the file.
+ */
+export function startTrace(file: string, intervalMs = 1_000): { event: (text: string) => void; stop: () => Promise<void> } {
+  let stopped = false;
+  let pending: Promise<void> = Promise.resolve();
+  const append = (text: string) => appendFile(file, `${new Date().toISOString()} ${text}\n`).catch(() => undefined);
+  const sample = async () => {
+    const sockets = await listeningGatewaySockets().catch((error) => `sockets unavailable: ${describeError(error)}`);
+    const containers = await runCommand("docker", ["ps", "-a", "--format", "{{.Names}} {{.Status}} {{.Ports}}"], { timeoutMs: 10_000 })
+      .then((result) => result.stdout.trim())
+      .catch((error) => `docker ps unavailable: ${describeError(error)}`);
+    await append(`SAMPLE\n${sockets}\n--\n${containers}`);
+  };
+  const loop = (async () => {
+    while (!stopped) {
+      pending = sample();
+      await pending;
+      await sleep(intervalMs);
+    }
+  })();
+  return {
+    event: (text) => { void append(`EVENT ${text}`); },
+    stop: async () => {
+      stopped = true;
+      await loop;
+    },
+  };
+}
 
 /** The listening TCP sockets on the ports of the gateway topology, with their process where `ss` may show it. */
 export async function listeningGatewaySockets(): Promise<string> {
