@@ -5,6 +5,9 @@ import { resolvePathWithinRoot } from "../../security/safe-paths";
 import type { ExampleRecord } from "./examples-schema";
 import { attachCatalogLibraries } from "../libraries/library-service";
 
+/** The folder of the library examples below public/examples; its subfolders are packages, not examples. */
+const LIBRARY_EXAMPLES_DIRECTORY = "libraries";
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export class BuiltInProvider {
@@ -50,9 +53,9 @@ export class BuiltInProvider {
         content: await readFile(resolvePathWithinRoot(examplesRoot, file), "utf8"),
       })));
       const name = path.basename(relativePath);
-      const category = relativeDirectory === "."
-        ? "Built-in"
-        : relativePath.split(path.sep)[0] ?? "Built-in";
+      // A general example is a single sketch or a sketch folder of its own; only `libraries/` holds library examples.
+      const general = relativePath.split(path.sep)[0] !== LIBRARY_EXAMPLES_DIRECTORY;
+      const category = general ? "Built-in" : LIBRARY_EXAMPLES_DIRECTORY;
       return {
         id: `builtin-${relativePath.replaceAll(path.sep, "-").replaceAll(/[^A-Za-z0-9_-]/g, "-").replaceAll(/-+/g, "-").replaceAll(/(?:^-|-$)/g, "")}`,
         title: name.replaceAll(/\.(?:ino|h)$/gi, "").replaceAll(/[-_]+/g, " "),
@@ -61,7 +64,7 @@ export class BuiltInProvider {
         main: name,
         source: "builtin" as const,
         // The general sketches use Uno pins and rates; a library example states its boards in the catalog.
-        ...(relativeDirectory === "." ? { board: "uno" as const } : {}),
+        ...(general ? { board: "uno" as const } : {}),
       };
     }));
     return attachCatalogLibraries(examples);

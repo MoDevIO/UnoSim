@@ -548,7 +548,10 @@ The examples menu loads `/api/examples/builtin/catalog` (local
 files from `public/examples`, BuiltInProvider) and `/api/examples` (the existing
 shared catalog with external source resolution) in parallel. From the second
 result it takes only external entries. Each group has its own loading, error, and
-retry states; local examples do not wait for GitHub. The local response
+retry states; local examples do not wait for GitHub. A general example is a
+single `<name>.ino` or a folder `<name>/` with `<name>.ino` and its `.h` files
+(multi-file project, as in the Arduino IDE); only `libraries/` holds library
+examples. The local response
 changes neither the external selection nor the Tutor context. External
 ref resolution uses the bounded SHA representation of GitHub, not
 the full commit response.
