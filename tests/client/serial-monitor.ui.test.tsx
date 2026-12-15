@@ -78,6 +78,22 @@ describe("SerialMonitor UI", () => {
     expect(await screen.findByText("Red Text")).not.toBeNull();
   });
 
+  it("shows ANSI colors as styled spans", async () => {
+    render(
+      <SerialMonitor
+        {...baseProps}
+        showMonitor
+        output={[{ text: "ok \x1b[1;31mERROR\x1b[0m done", complete: true }]}
+      />,
+    );
+
+    const error = await screen.findByText("ERROR");
+    expect(error.tagName).toBe("SPAN");
+    expect(error.style.color).toBe("var(--ansi-1)");
+    expect(error.style.fontWeight).toBe("bold");
+    expect(error.parentElement?.textContent).toBe("ok ERROR done");
+  });
+
   it("processes clear screen ANSI code", async () => {
     const { rerender } = render(
       <SerialMonitor

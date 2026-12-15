@@ -13,7 +13,7 @@ function simulateSerialOutput(chunks: string[]): { snapshots: string[] } {
   const snapshots: string[] = [];
   for (const chunk of chunks) {
     model = appendSerialText(model, chunk);
-    snapshots.push(renderSerialScreen(model.lines).join("\n"));
+    snapshots.push(renderSerialScreen(model.lines).map((line) => line.text).join("\n"));
   }
   return { snapshots };
 }

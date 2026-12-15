@@ -416,6 +416,20 @@ Text sent in the Serial Monitor ends with the line ending you choose there:
 “Newline” (code 10, default), “Carriage return” (code 13), “Both NL & CR”
 (13 and 10) or “No line ending”.
 
+Unlike the Arduino IDE, the Serial Monitor understands the control sequences of
+a terminal such as PuTTY or screen:
+
+- `\r` returns to the start of the line, `\b` removes the last character.
+- `ESC[H` (`Serial.print("\033[H")`) moves the cursor to the top left, so the
+  next lines overwrite the old ones: an animation stays in place instead of
+  scrolling. `ESC[2J` clears the monitor, `ESC[K` the rest of the line;
+  `ESC[row;columnH` and `ESC[nA` … `ESC[nD` move the cursor.
+- `ESC[…m` colors the text: `ESC[31m` red, `ESC[1m` bold, `ESC[0m` back to
+  normal; the 16 terminal colors, 256 colors (`ESC[38;5;nm`) and RGB
+  (`ESC[38;2;r;g;bm`) work, for the background too.
+
+The built-in example **11 vector star** shows an animation that stays in place.
+
 ### Legacy: Simulation on the Server
 
 If you choose “Legacy” or the server does not offer the emulation, the
