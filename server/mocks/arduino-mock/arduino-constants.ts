@@ -23,6 +23,9 @@ typedef bool boolean;
 #define INPUT_PULLUP 0x2
 #define LED_BUILTIN 13
 
+// Flash strings: the host has no separate flash memory, so F("text") is the text itself
+#define F(string_literal) (string_literal)
+
 // Analog pins
 #define A0 14
 #define A1 15

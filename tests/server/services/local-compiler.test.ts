@@ -12,6 +12,26 @@ interface LocalCompilerCacheInternals {
   updateCliCache(buildDir: string): Promise<void>;
 }
 
+/** Runs a compiled sketch to its end and returns its exit code and stderr (where the serial events go). */
+function runExecutable(exeFile: string): Promise<{ code: number | null; stderr: string }> {
+return new Promise<{ code: number | null; stderr: string }>((resolve, reject) => {
+    const process = spawn(exeFile, [], { stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    // The run takes about 200 ms; under the coverage pass it took more than 5 s, so the bound only
+    // catches a hang and stays below the 30 s test timeout.
+    const timer = setTimeout(() => {
+      process.kill("SIGKILL");
+      reject(new Error("simulation timed out"));
+    }, 20_000);
+    process.stderr?.on("data", (data: Buffer) => { stderr += data.toString(); });
+    process.once("error", reject);
+    process.once("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stderr });
+    });
+  });
+}
+
 describe("LocalCompiler public compile behavior", () => {
   const temporaryDirectories: string[] = [];
   const originalCliCachePath = Reflect.get(LocalCompiler, "CLI_CACHE_PATH");
@@ -193,25 +213,33 @@ describe("LocalCompiler public compile behavior", () => {
 
     await new LocalCompiler().compile(files.sketchFile, files.exeFile);
 
-    const simulation = await new Promise<{ code: number | null; stderr: string }>((resolve, reject) => {
-      const process = spawn(files.exeFile, [], { stdio: ["ignore", "ignore", "pipe"] });
-      let stderr = "";
-      // The run takes about 200 ms; under the coverage pass it took more than 5 s, so the bound only
-      // catches a hang and stays below the 30 s test timeout.
-      const timer = setTimeout(() => {
-        process.kill("SIGKILL");
-        reject(new Error("simulation timed out"));
-      }, 20_000);
-      process.stderr?.on("data", (data: Buffer) => { stderr += data.toString(); });
-      process.once("error", reject);
-      process.once("close", (code) => {
-        clearTimeout(timer);
-        resolve({ code, stderr });
-      });
-    });
+    const simulation = await runExecutable(files.exeFile);
 
     expect(simulation.code).toBe(0);
     expect(simulation.stderr).toContain("[[SERIAL_EVENT:");
+  });
+
+  it("compiles and runs a sketch that prints flash strings with F()", async () => {
+    const root = await mkdtemp(join(tmpdir(), "unosim-flash-string-"));
+    temporaryDirectories.push(root);
+    const files = await new SketchFileBuilder(root).build(
+      'void setup() { Serial.begin(115200); Serial.print(F("flash ")); Serial.println(F("ok")); }',
+      "flash-string-sketch",
+    );
+    const originalExecute = ProcessExecutor.prototype.execute;
+    vi.spyOn(ProcessExecutor.prototype, "execute").mockImplementation(
+      function (this: ProcessExecutor, command, args, options) {
+        if (command === "arduino-cli") return Promise.resolve({ code: 0, stdout: "", stderr: "" });
+        return originalExecute.call(this, command, args, options);
+      },
+    );
+
+    await new LocalCompiler().compile(files.sketchFile, files.exeFile);
+    const simulation = await runExecutable(files.exeFile);
+
+    expect(simulation.code).toBe(0);
+    // Serial events carry the text as Base64; the first 8 characters stand for "flash ", whatever follows.
+    expect(simulation.stderr).toContain(Buffer.from("flash ok").toString("base64").slice(0, 8));
   });
 
   it("reports a missing sketch before invoking the compiler process", async () => {
