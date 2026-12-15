@@ -1,47 +1,21 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { applyBackspaceAcrossLines } from "../../client/src/components/features/serial-monitor";
-
-type DisplayLine = { text: string; incomplete: boolean };
-
-/** Returns the last display line; fails the test if there is none. */
-function lastLine(lines: DisplayLine[]): DisplayLine {
-  const line = lines.at(-1);
-  if (!line) throw new Error("expected at least one display line");
-  return line;
-}
+import { renderSerialScreen } from "../../client/src/utils/serial-screen";
+import { appendSerialText, EMPTY_SERIAL_LINES, type SerialLines } from "../../client/src/utils/serial-line-model";
 
 /**
- * Simulates what the serial monitor does: processes incoming serial chunks
- * and builds up the display lines.
+ * Feeds the chunks through what the serial monitor uses (line model, then screen model) and returns what the
+ * user sees after each chunk.
  */
-function simulateSerialOutput(
-  chunks: Array<{ text: string; complete: boolean }>,
-) {
-  const lines: Array<{ text: string; incomplete: boolean }> = [];
+function simulateSerialOutput(chunks: string[]): { snapshots: string[] } {
+  let model: SerialLines = EMPTY_SERIAL_LINES;
   const snapshots: string[] = [];
-
   for (const chunk of chunks) {
-    const result = applyBackspaceAcrossLines(
-      lines,
-      chunk.text,
-      chunk.complete,
-    );
-    if (result !== null) {
-      // No backspace handling was needed, add as new line or append
-      if (lines.length > 0 && lastLine(lines).incomplete) {
-        lastLine(lines).text += result;
-        lastLine(lines).incomplete = !chunk.complete;
-      } else {
-        lines.push({ text: result, incomplete: !chunk.complete });
-      }
-    }
-    // Snapshot what user sees after each chunk
-    snapshots.push(lines.map((l) => l.text).join(""));
+    model = appendSerialText(model, chunk);
+    snapshots.push(renderSerialScreen(model.lines).join("\n"));
   }
-
-  return { lines, snapshots };
+  return { snapshots };
 }
 
 describe("Control Characters Examples and Handling", () => {
@@ -49,9 +23,9 @@ describe("Control Characters Examples and Handling", () => {
     __dirname,
     "../../tests/fixtures/examples/04-control-characters",
   );
-  const monitorPath = path.join(
+  const screenPath = path.join(
     __dirname,
-    "../../client/src/components/features/serial-monitor.tsx",
+    "../../client/src/utils/serial-screen.ts",
   );
   const simulatorPath = path.join(
     __dirname,
@@ -96,8 +70,8 @@ describe("Control Characters Examples and Handling", () => {
     }
   });
 
-  it("serial-monitor contains handlers for control chars", () => {
-    const monitorCode = fs.readFileSync(monitorPath, "utf8");
+  it("serial screen contains handlers for control chars", () => {
+    const monitorCode = fs.readFileSync(screenPath, "utf8");
     // Backspace handling
     expect(monitorCode).toContain(String.raw`\b`);
     // Tab expansion
@@ -127,133 +101,30 @@ describe("Control Characters Examples and Handling", () => {
   });
 
   describe(String.raw`backspace (\b) behavior`, () => {
-    it("Phase 1: character X is displayed initially", () => {
-      const { snapshots } = simulateSerialOutput([
-        { text: "X", complete: false },
-      ]);
-      expect(snapshots[0]).toBe("X");
+    it("character X is displayed and stays until new input arrives", () => {
+      const { snapshots } = simulateSerialOutput(["X"]);
+      expect(snapshots).toEqual(["X"]);
     });
 
-    it("Phase 2: character X remains visible (no change without new input)", () => {
-      const { snapshots } = simulateSerialOutput([
-        { text: "X", complete: false },
-      ]);
-      // After first chunk, X is still there
-      expect(snapshots[0]).toBe("X");
-      // Simulate "waiting" - snapshots don't change without new chunks
-      expect(snapshots).toHaveLength(1);
-    });
-
-    it("Phase 3: backspace+Y replaces X with Y at same position", () => {
-      const { snapshots } = simulateSerialOutput([
-        { text: "X", complete: false },
-        { text: "\bY", complete: true },
-      ]);
-      // After first chunk: X visible
-      expect(snapshots[0]).toBe("X");
-      // After second chunk: Y replaces X
-      expect(snapshots[1]).toBe("Y");
-    });
-
-    it("all 3 phases in sequence: X shown, persists, then becomes Y", () => {
-      const lines: Array<{ text: string; incomplete: boolean }> = [];
-
-      // Phase 1: Send 'X' incomplete
-      let result = applyBackspaceAcrossLines(lines, "X", false);
-      if (result !== null) {
-        lines.push({ text: result, incomplete: true });
-      }
-      const phase1Display = lines.map((l) => l.text).join("");
-      expect(phase1Display).toBe("X");
-
-      // Phase 2: Nothing changes (simulate time passing)
-      const phase2Display = lines.map((l) => l.text).join("");
-      expect(phase2Display).toBe("X");
-
-      // Phase 3: Send backspace + Y
-      result = applyBackspaceAcrossLines(lines, "\bY", true);
-      if (result !== null) {
-        if (lines.length > 0 && lastLine(lines).incomplete) {
-          lastLine(lines).text += result;
-          lastLine(lines).incomplete = false;
-        } else {
-          lines.push({ text: result, incomplete: false });
-        }
-      }
-      const phase3Display = lines.map((l) => l.text).join("");
-      expect(phase3Display).toBe("Y");
+    it("backspace+Y replaces X with Y at same position", () => {
+      const { snapshots } = simulateSerialOutput(["X", "\bY\n"]);
+      expect(snapshots).toEqual(["X", "Y"]);
     });
 
     it("multiple backspaces remove multiple characters", () => {
-      const { snapshots } = simulateSerialOutput([
-        { text: "ABC", complete: false },
-        { text: "\b\b\bXYZ", complete: true },
-      ]);
-      expect(snapshots[0]).toBe("ABC");
-      expect(snapshots[1]).toBe("XYZ");
+      const { snapshots } = simulateSerialOutput(["ABC", "\b\b\bXYZ\n"]);
+      expect(snapshots).toEqual(["ABC", "XYZ"]);
     });
 
     it("backspace at start of line does not crash", () => {
-      const { snapshots } = simulateSerialOutput([
-        { text: "A", complete: false },
-        { text: "\b\b\bX", complete: true }, // More backspaces than chars
-      ]);
-      expect(snapshots[0]).toBe("A");
-      expect(snapshots[1]).toBe("X");
+      const { snapshots } = simulateSerialOutput(["A", "\b\b\bX\n"]);
+      expect(snapshots).toEqual(["A", "X"]);
     });
 
     it("real Arduino: separate print calls with backspace-only chunk", () => {
-      // Arduino code sends these as separate Serial.print() calls:
-      // Serial.print("Counting: 1");       -> chunk 1
-      // Serial.print("\b");                 -> chunk 2 (backspace alone)
-      // Serial.print("2");                  -> chunk 3
-      // Serial.print("\b");                 -> chunk 4 (backspace alone)
-      // Serial.print("3\n");                -> chunk 5
-      // Expected display:
-      //   after chunk 1: "Counting: 1"
-      //   after chunk 3: "Counting: 2"
-      //   after chunk 5: "Counting: 3"
-      const lines: Array<{ text: string; incomplete: boolean }> = [];
-
-      // Chunk 1: "Counting: 1" incomplete
-      let result = applyBackspaceAcrossLines(lines, "Counting: 1", false);
-      if (result !== null) {
-        lines.push({ text: result, incomplete: true });
-      }
-      expect(lines.map((l) => l.text).join("")).toBe("Counting: 1");
-      expect(lastLine(lines).incomplete).toBe(true);
-
-      // Chunk 2: "\b" alone (must not mark as complete!)
-      result = applyBackspaceAcrossLines(lines, "\b", false); // Still incomplete
-      if (result !== null) {
-        lines.push({ text: result, incomplete: true });
-      }
-      // After backspace: last char removed, still incomplete
-      expect(lines.map((l) => l.text).join("")).toBe("Counting: ");
-      expect(lastLine(lines).incomplete).toBe(true);
-
-      // Chunk 3: "2"
-      result = applyBackspaceAcrossLines(lines, "2", false);
-      if (result !== null) {
-        lastLine(lines).text += result;
-        lastLine(lines).incomplete = true;
-      }
-      expect(lines.map((l) => l.text).join("")).toBe("Counting: 2");
-
-      // Chunk 4: "\b" alone
-      result = applyBackspaceAcrossLines(lines, "\b", false);
-      if (result !== null) {
-        lines.push({ text: result, incomplete: true });
-      }
-      expect(lines.map((l) => l.text).join("")).toBe("Counting: ");
-
-      // Chunk 5: "3\n" complete
-      result = applyBackspaceAcrossLines(lines, "3\n", true);
-      if (result !== null) {
-        lastLine(lines).text += result;
-        lastLine(lines).incomplete = false;
-      }
-      expect(lines.map((l) => l.text).join("")).toBe("Counting: 3\n");
+      // Serial.print("Counting: 1"); Serial.print("\b"); Serial.print("2"); Serial.print("\b"); Serial.print("3\n");
+      const { snapshots } = simulateSerialOutput(["Counting: 1", "\b", "2", "\b", "3\n"]);
+      expect(snapshots).toEqual(["Counting: 1", "Counting: ", "Counting: 2", "Counting: ", "Counting: 3"]);
     });
   });
 });
