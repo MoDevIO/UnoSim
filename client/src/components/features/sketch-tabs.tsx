@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { readSelectedFiles } from "@/lib/selected-sketch-files";
 import { TabBar } from "@/components/ui/tab-bar";
 import { AppTab, AppTabMain } from "@/components/ui/app-tab";
 import {
@@ -234,53 +235,23 @@ export function SketchTabs({
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
+    const selected = Array.from(event.target.files ?? []);
+    if (selected.length === 0) return;
 
     try {
-      const loadedFiles: Array<{ name: string; path?: string; content: string }> = [];
-      let inoCount = 0;
-
-      // Read all files
-      for (const file of files) {
-        const extension = file.name.slice(Math.max(0, file.name.lastIndexOf(".")));
-
-        // Only allow .ino and .h files
-        if (![".ino", ".h"].includes(extension)) {
+      const result = await readSelectedFiles(selected);
+      if (result.status === "error") {
+        toast({ title: result.title, description: result.description, variant: "destructive" });
+      } else {
+        if (result.files.some((file) => file.name.endsWith(".ino"))) openSketch(result.files);
+        else addHeaders(result.files);
+        if (result.skipped > 0) {
           toast({
-            title: "Unsupported File Type",
-            description: `"${file.name}" is not supported. Please only upload .ino and .h files.`,
-            variant: "destructive",
+            title: "Some files were skipped",
+            description: `${result.skipped} file(s) in the ZIP are not .ino or .h files and were not loaded.`,
           });
-          return;
         }
-
-        if (extension === ".ino") {
-          inoCount++;
-        }
-
-        // Read file content
-        const content = await file.text();
-
-        loadedFiles.push({
-          name: file.name,
-          path: file.webkitRelativePath || file.name,
-          content: content,
-        });
       }
-
-      // Multiple .ino files not allowed
-      if (inoCount > 1) {
-        toast({
-          title: "Too many .ino files",
-          description: "Only one .ino file can be loaded.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (inoCount === 1) openSketch(loadedFiles);
-      else addHeaders(loadedFiles);
     } catch (error) {
       toast({
         title: "Error Loading",
@@ -499,7 +470,7 @@ export function SketchTabs({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".ino,.h"
+          accept=".ino,.h,.zip"
           onChange={handleFileUpload}
           style={{ display: "none" }}
         />

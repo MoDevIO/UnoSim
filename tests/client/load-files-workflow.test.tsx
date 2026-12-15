@@ -268,4 +268,10 @@ describe("Load Files workflow", () => {
     );
     inputClick.mockRestore();
   });
+
+  it("accepts one sketch ZIP besides .ino and .h files", () => {
+    const { inputClick } = renderWorkflow();
+    expect(document.querySelector('input[type="file"]')?.getAttribute("accept")).toBe(".ino,.h,.zip");
+    inputClick.mockRestore();
+  });
 });
