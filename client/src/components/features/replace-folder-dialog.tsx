@@ -1,11 +1,7 @@
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
-export interface ReplacePrompt {
-  readonly folder: string;
-  readonly names: readonly string[];
-}
+import type { ReplacePrompt } from "@/lib/save-sketch-folder";
 
 interface ReplaceFolderDialogProps {
   readonly prompt: ReplacePrompt | undefined;

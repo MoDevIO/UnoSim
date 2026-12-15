@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReplacePrompt } from "@/components/features/replace-folder-dialog";
 import {
   existingNames,
   pickSketchbookFolder,
   sketchFolder,
   writeFiles,
   type DirectoryLike,
+  type ReplacePrompt,
 } from "@/lib/save-sketch-folder";
 import { projectFiles, type ProjectFile } from "@/lib/sketch-project";
 import { downloadBlob, sketchZip } from "@/lib/sketch-zip";

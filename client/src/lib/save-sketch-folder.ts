@@ -1,5 +1,11 @@
 import type { ProjectFile } from "./sketch-project";
 
+/** The files a save would replace, and the folder they sit in. */
+export interface ReplacePrompt {
+  readonly folder: string;
+  readonly names: readonly string[];
+}
+
 export interface FileLike {
   createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
 }
