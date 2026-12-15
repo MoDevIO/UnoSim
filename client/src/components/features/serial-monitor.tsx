@@ -4,7 +4,7 @@ import { PanelHeader } from "@/components/ui/panel-header";
 import { Button } from "@/components/ui/button";
 import { Trash2, Monitor } from "lucide-react";
 import type { OutputLine } from "@shared/schema";
-import { renderSerialScreen } from "@/utils/serial-screen";
+import { renderSerialScreen, serialStyleCss, type SerialScreenLine } from "@/utils/serial-screen";
 
 interface SerialMonitorProps {
   readonly output: OutputLine[];
@@ -16,6 +16,20 @@ interface SerialMonitorProps {
   readonly autoScrollEnabled?: boolean;
   readonly headerActions?: ReactNode;
   readonly showHeader?: boolean;
+}
+
+/** Puts the line's text into `div`, styled parts (ANSI colors) as spans. */
+function fillLine(div: HTMLElement, line: SerialScreenLine): void {
+  if (!line.spans) {
+    div.textContent = line.text;
+    return;
+  }
+  for (const part of line.spans) {
+    const span = document.createElement("span");
+    Object.assign(span.style, serialStyleCss(part.style));
+    span.textContent = part.text;
+    div.appendChild(span);
+  }
 }
 
 function createAudioContext(): AudioContext | null {
@@ -198,7 +212,7 @@ export function SerialMonitor({
           div.style.lineHeight = `${ROW_HEIGHT}px`;
           div.style.fontSize = "var(--fs-code-base)"; // Scales with global --ui-font-scale
           div.style.width = "max-content";
-          div.textContent = ln;
+          fillLine(div, ln);
           content.appendChild(div);
         });
 
@@ -213,7 +227,7 @@ export function SerialMonitor({
           div.style.lineHeight = "var(--lh-code-base)"; // Scales with global --ui-font-scale
           div.style.minHeight = "var(--lh-code-base)"; // An empty line of the screen keeps its height
           div.style.width = "max-content";
-          div.textContent = ln;
+          fillLine(div, ln);
           el.appendChild(div);
         });
       }

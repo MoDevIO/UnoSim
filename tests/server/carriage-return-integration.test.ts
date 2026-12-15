@@ -117,7 +117,7 @@ describe("Carriage Return Integration Test", () => {
 
   it(String.raw`should show only the text after \r in the serial monitor`, () => {
     // The monitor draws the lines with the serial screen model: text after \r replaces the line.
-    expect(renderSerialScreen([{ text: "Progress: 100%\rDone", complete: true }])).toEqual(["Done"]);
-    expect(renderSerialScreen([{ text: "Value: 9\r", complete: false }])).toEqual(["Value: 9"]);
+    expect(renderSerialScreen([{ text: "Progress: 100%\rDone", complete: true }])).toEqual([{ text: "Done" }]);
+    expect(renderSerialScreen([{ text: "Value: 9\r", complete: false }])).toEqual([{ text: "Value: 9" }]);
   });
 });

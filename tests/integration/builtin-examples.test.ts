@@ -63,7 +63,7 @@ describe.concurrent("built-in examples on the Uno + browser emulation (real tool
     expect(lines.slice(1)).toHaveLength(3);
   });
 
-  it("11-vector-star clears the screen once and redraws every frame from the top left", async () => {
+  it("11-vector-star clears the screen once and redraws every frame in color from the top left", async () => {
     const result = await run("11-vector-star", { simMs: 3000 });
     const serial = result.serial.get(0) ?? "";
     const frames = serial.split("\x1b[H").slice(1);
@@ -72,8 +72,10 @@ describe.concurrent("built-in examples on the Uno + browser emulation (real tool
     expect(serial.startsWith("\x1b[2J\x1b[H")).toBe(true);
     expect(frames.length).toBeGreaterThanOrEqual(2);
     const firstFrame = frames[0].split(/\r?\n/);
-    expect(firstFrame.slice(0, 25).every((row) => row.length === 50)).toBe(true);
-    expect(firstFrame.join("\n")).toContain("+");
-    expect(firstFrame[25]).toBe("Winkel: 0.0 Grad   Abstand Mond-Spitze: 14.21\x1b[K");
+    const visible = firstFrame.map((row) => row.replaceAll(/\x1b\[[0-9;]*m/g, ""));
+    expect(visible.slice(0, 25).every((row) => row.length === 50)).toBe(true);
+    expect(firstFrame.join("\n")).toContain("\x1b[97m+");
+    expect(firstFrame.join("\n")).toContain("\x1b[93m*");
+    expect(visible[25]).toBe("Winkel: 0.0 Grad   Abstand Mond-Spitze: 14.21\x1b[K");
   });
 });

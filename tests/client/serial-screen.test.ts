@@ -1,12 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { renderSerialScreen } from "@/utils/serial-screen";
+import { renderSerialScreen, serialStyleCss, type SerialScreenLine } from "@/utils/serial-screen";
 import { appendSerialText, EMPTY_SERIAL_LINES, type SerialLines } from "@/utils/serial-line-model";
 
 /** Feeds the chunks through the real line model, as the serial hook does, and renders the screen. */
-function screenOf(...chunks: string[]): string[] {
+function linesOf(...chunks: string[]): SerialScreenLine[] {
   let model: SerialLines = EMPTY_SERIAL_LINES;
   for (const chunk of chunks) model = appendSerialText(model, chunk);
   return renderSerialScreen(model.lines);
+}
+
+/** The text of the screen's lines. */
+function screenOf(...chunks: string[]): string[] {
+  return linesOf(...chunks).map((line) => line.text);
+}
+
+/** The spans of one line as [text, style] pairs. */
+function spansOf(...chunks: string[]): Array<[string, object]> {
+  const line = linesOf(...chunks).at(-1);
+  return (line?.spans ?? [{ text: line?.text ?? "", style: {} }]).map((span) => [span.text, span.style]);
 }
 
 /** The screen after each chunk. */
@@ -87,7 +98,7 @@ describe("renderSerialScreen: backspace and carriage return", () => {
 });
 
 describe("renderSerialScreen: ANSI sequences", () => {
-  it("removes colors and private modes", () => {
+  it("removes the color sequences from the text and private modes", () => {
     expect(screenOf(`${ESC}[31mRed Text${ESC}[0m`, `${ESC}[?25l`)).toEqual(["Red Text"]);
   });
 
@@ -180,5 +191,92 @@ describe("renderSerialScreen: animation", () => {
     const screen = screenOf(...chunks);
     expect(screen).toHaveLength(26);
     expect(screen[25]).toBe("Frame 59");
+  });
+});
+
+describe("renderSerialScreen: colors and text attributes", () => {
+  it("has no spans while no text has a style", () => {
+    expect(linesOf("plain", `${ESC}[0m text`)[0].spans).toBeUndefined();
+    expect(linesOf(`${ESC}[31m${ESC}[0mplain`)[0].spans).toBeUndefined();
+  });
+
+  it("colors text with the 16 colors, foreground and background", () => {
+    expect(spansOf(`A${ESC}[31mB${ESC}[0mC`)).toEqual([["A", {}], ["B", { fg: 1 }], ["C", {}]]);
+    expect(spansOf(`${ESC}[92;44mX${ESC}[39mY${ESC}[49mZ`)).toEqual([
+      ["X", { fg: 10, bg: 4 }],
+      ["Y", { fg: undefined, bg: 4 }],
+      ["Z", { fg: undefined, bg: undefined }],
+    ]);
+    expect(spansOf(`${ESC}[107mW`)).toEqual([["W", { bg: 15 }]]);
+  });
+
+  it("treats ESC[m like ESC[0m", () => {
+    expect(spansOf(`${ESC}[31mA${ESC}[mB`)).toEqual([["A", { fg: 1 }], ["B", {}]]);
+  });
+
+  it("keeps the style across prints and lines until it is reset", () => {
+    expect(linesOf(`${ESC}[33m`, "warn\n", "still\n", `${ESC}[0mok`).map((line) => line.spans?.length ?? 0)).toEqual([1, 1, 0]);
+  });
+
+  it("supports 256 colors and RGB", () => {
+    expect(spansOf(`${ESC}[38;5;9mA${ESC}[38;5;196mB${ESC}[48;5;232mC${ESC}[38;5;255mD`)).toEqual([
+      ["A", { fg: 9 }],
+      ["B", { fg: "#ff0000" }],
+      ["C", { fg: "#ff0000", bg: "#080808" }],
+      ["D", { fg: "#eeeeee", bg: "#080808" }],
+    ]);
+    expect(spansOf(`${ESC}[38;5;16mE${ESC}[38;5;110mF`)).toEqual([["E", { fg: "#000000" }], ["F", { fg: "#87afd7" }]]);
+    expect(spansOf(`${ESC}[38;2;255;128;0;1mG`)).toEqual([["G", { fg: "#ff8000", bold: true }]]);
+  });
+
+  it("ignores broken extended colors", () => {
+    expect(spansOf(`${ESC}[38;5;300mA${ESC}[38;2;1;2mB${ESC}[38;7mC`)).toEqual([["ABC", {}]]);
+  });
+
+  it("switches text attributes on and off", () => {
+    expect(spansOf(`${ESC}[1mA${ESC}[2mB${ESC}[22;3;4mC${ESC}[23;24;7;9mD${ESC}[27;29mE`)).toEqual([
+      ["A", { bold: true, dim: undefined }],
+      ["B", { bold: undefined, dim: true }],
+      ["C", { bold: undefined, dim: undefined, italic: true, underline: true }],
+      ["D", { bold: undefined, dim: undefined, italic: undefined, underline: undefined, inverse: true, strike: true }],
+      ["E", { bold: undefined, dim: undefined, italic: undefined, underline: undefined, inverse: undefined, strike: undefined }],
+    ]);
+  });
+
+  it("overwrites the style together with the text when redrawing in place", () => {
+    expect(spansOf(`${ESC}[31mAAAA${ESC}[0m`, `${ESC}[1;2H${ESC}[32mB`)).toEqual([["A", { fg: 1 }], ["B", { fg: 2 }], ["AA", { fg: 1 }]]);
+  });
+
+  it("leaves padded and erased cells plain", () => {
+    expect(spansOf(`${ESC}[31m${ESC}[1;3HX`)).toEqual([["  ", {}], ["X", { fg: 1 }]]);
+    expect(spansOf(`${ESC}[31mABCD${ESC}[3G${ESC}[1K`)).toEqual([["   ", {}], ["D", { fg: 1 }]]);
+    expect(spansOf(`${ESC}[31mABCD${ESC}[3G${ESC}[K`)).toEqual([["AB", { fg: 1 }]]);
+    expect(spansOf(`${ESC}[31mABC${ESC}[0m\b`)).toEqual([["AB", { fg: 1 }]]);
+  });
+
+  it("drops the style of a line that is replaced after a carriage return", () => {
+    expect(linesOf(`${ESC}[31mred${ESC}[0m\rplain`)[0]).toEqual({ text: "plain" });
+  });
+});
+
+describe("serialStyleCss", () => {
+  it("maps the 16 colors to theme variables and RGB to itself", () => {
+    expect(serialStyleCss({ fg: 1, bg: "#102030" })).toEqual({ color: "var(--ansi-1)", backgroundColor: "#102030" });
+  });
+
+  it("swaps foreground and background for inverse, also with default colors", () => {
+    expect(serialStyleCss({ fg: 2, inverse: true })).toEqual({ color: "var(--background)", backgroundColor: "var(--ansi-2)" });
+    expect(serialStyleCss({ bg: 4, inverse: true })).toEqual({ color: "var(--ansi-4)", backgroundColor: "var(--foreground)" });
+  });
+
+  it("maps the text attributes", () => {
+    expect(serialStyleCss({ bold: true, dim: true, italic: true, underline: true, strike: true })).toEqual({
+      fontWeight: "bold",
+      opacity: "0.6",
+      fontStyle: "italic",
+      textDecoration: "underline line-through",
+    });
+    expect(serialStyleCss({ strike: true })).toEqual({ textDecoration: "line-through" });
+    expect(serialStyleCss({})).toEqual({});
   });
 });
