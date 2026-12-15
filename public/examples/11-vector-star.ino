@@ -6,9 +6,10 @@
  * ASCII-Animation an derselben Stelle neu zeichnen.
  *
  * Beobachtung:
- * Im Seriellen Monitor dreht sich ein Stern, ein Mond umkreist ihn. Das Bild
- * bleibt stehen, weil ESC[H den Cursor vor jedem Bild nach oben links setzt.
- * Mit USE_ANSI = false scrollen die Bilder stattdessen untereinander weg.
+ * Im Seriellen Monitor dreht sich ein gelber Stern, ein Mond umkreist ihn auf
+ * einer blauen Bahn. Das Bild bleibt stehen, weil ESC[H den Cursor vor jedem
+ * Bild nach oben links setzt; Farbcodes wie ESC[93m färben die Zeichen.
+ * Mit USE_ANSI = false scrollen die Bilder stattdessen einfarbig untereinander weg.
  *
  * Benötigt keine zusätzliche Hardware. Auch ein echtes Terminal (PuTTY,
  * screen, minicom ...) mit 115200 Baud zeigt die Animation.
@@ -67,7 +68,7 @@ Vector rot(Vector v, float r)
 // ------------------------------------------------------------
 //  Einstellungen
 // ------------------------------------------------------------
-const bool USE_ANSI = true;       // false: Bilder scrollen statt an derselben Stelle zu bleiben
+const bool USE_ANSI = true;       // false: ohne Farben, Bilder scrollen statt stehen zu bleiben
 const int  W = 50;                // Breite der Zeichenfläche in Zeichen
 const int  H = 25;                // Höhe der Zeichenfläche in Zeilen
 const float CX = W / 2.0;         // Bildmitte (Spalte)
@@ -162,25 +163,74 @@ void zeichneSzene()
   punkt(mitte, '+');
 }
 
+// Farbnummer (ANSI) für ein Zeichen der Zeichenfläche; 0: Leerzeichen, keine Farbe nötig
+byte farbe(char c)
+{
+  switch (c)
+  {
+    case '*': return 93;                    // Sternlinien: hellgelb
+    case ':': return 33;                    // Strahlen: gelb
+    case '+': return 97;                    // Mitte: weiß
+    case 'O': return 96;                    // Mond: hellcyan
+    case '.': return 34;                    // Umlaufbahn: blau
+    default:  return 0;
+  }
+}
+
+// ESC[<n>m setzt die Farbe n, ESC[0m stellt die normale Farbe wieder her.
+// F("...") legt einen Text in den Flash-Speicher statt in das knappe RAM.
+void setzeFarbe(byte n)
+{
+  Serial.print(F("\033["));
+  Serial.print(n);
+  Serial.print('m');
+}
+
+// Eine Zeile ausgeben. Ein Farbcode wird nur gesendet, wenn sich die Farbe
+// ändert: jedes Byte kostet bei 115200 Baud fast 0,1 ms.
+void zeileAusgeben(const char* zeile)
+{
+  byte aktuell = 0;
+  for (int x = 0; x < W; x++)
+  {
+    byte f = USE_ANSI ? farbe(zeile[x]) : 0;
+    if (f != 0 && f != aktuell)
+    {
+      setzeFarbe(f);
+      aktuell = f;
+    }
+    Serial.print(zeile[x]);
+  }
+  if (aktuell != 0)
+    setzeFarbe(0);
+  Serial.println();
+}
+
 void ausgeben()
 {
   if (USE_ANSI)
-    Serial.print("\033[H");                 // Cursor nach oben links
+    Serial.print(F("\033[H"));              // Cursor nach oben links
   else
     for (int i = 0; i < 8; i++) Serial.println();
 
   for (int y = 0; y < H; y++)
-    Serial.println(canvas[y]);
+    zeileAusgeben(canvas[y]);
 
   // Ein bisschen Statistik mit len(): Abstand Mond <-> erste Sternspitze
   Vector spitze = rot((Vector){ 0, R_AUSSEN }, winkel);
   Vector mond   = rot((Vector){ R_UMLAUF, 0 }, -2.0 * winkel);
-  Serial.print("Winkel: ");
+  Serial.print(F("Winkel: "));
+  if (USE_ANSI) setzeFarbe(92);             // Zahlen hellgrün
   Serial.print(winkel, 1);
-  Serial.print(" Grad   Abstand Mond-Spitze: ");
+  if (USE_ANSI) setzeFarbe(0);
+  Serial.print(F(" Grad   Abstand Mond-Spitze: "));
+  if (USE_ANSI) setzeFarbe(92);
   Serial.print(len(sub(mond, spitze)), 2);
   if (USE_ANSI)
-    Serial.print("\033[K");                 // Rest einer längeren alten Zeile löschen
+  {
+    setzeFarbe(0);
+    Serial.print(F("\033[K"));             // Rest einer längeren alten Zeile löschen
+  }
   Serial.println();
 }
 
@@ -189,7 +239,7 @@ void setup()
 {
   Serial.begin(115200);
   while (!Serial) {}                        // für Boards mit nativem USB
-  if (USE_ANSI) Serial.print("\033[2J");    // Bildschirm einmal leeren
+  if (USE_ANSI) Serial.print(F("\033[2J")); // Bildschirm einmal leeren
 }
 
 void loop()
