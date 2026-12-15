@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -35,8 +35,14 @@ describe.concurrent("built-in examples on the Uno + browser emulation (real tool
   });
 
   async function run(name: string, options: { simMs: number; events?: unknown[]; expectState?: unknown[] }) {
-    const code = readFileSync(resolve(__dirname, `../../public/examples/${name}.ino`), "utf8");
-    const result = await compiler.compile(`// ${randomUUID()}\n${code}`, undefined, undefined, {
+    // A general example is a single `<name>.ino` or the folder `<name>/` holding `<name>.ino` and its headers.
+    const folder = resolve(__dirname, `../../public/examples/${name}`);
+    const folderExample = existsSync(folder);
+    const code = readFileSync(folderExample ? join(folder, `${name}.ino`) : `${folder}.ino`, "utf8");
+    const headers = folderExample
+      ? readdirSync(folder).filter((file) => file.endsWith(".h")).map((file) => ({ name: file, content: readFileSync(join(folder, file), "utf8") }))
+      : undefined;
+    const result = await compiler.compile(`// ${randomUUID()}\n${code}`, headers, undefined, {
       board: "uno",
       fqbn: getBoard("uno").fqbn,
       buildPath: join(root, randomUUID()),
