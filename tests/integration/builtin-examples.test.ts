@@ -8,7 +8,7 @@ import { buildSimulationImage, loadSimulationImage, runHeadless } from "../../pa
 import { ArduinoCompiler } from "../../server/services/arduino-compiler";
 import { getBoard } from "../../shared/boards";
 
-/** The ten general built-in examples on the Uno, with the stimuli their "Beobachtung" comments name. */
+/** The general built-in examples on the Uno, with the stimuli their "Beobachtung" comments name. */
 const CASES: readonly { name: string; simMs: number; events?: unknown[]; expectState?: unknown[]; output?: string[] }[] = [
   { name: "01-blink", simMs: 1200, expectState: [[250, "pin", 13, "OUTPUT", 1], [750, "pin", 13, "OUTPUT", 0], [1100, "pin", 13, "OUTPUT", 1]] },
   { name: "02-digital-input", simMs: 1200, events: [[250, "pin", 2, 0], [750, "pin", 2, 1]], output: ["released", "pressed", "released"] },
@@ -61,5 +61,19 @@ describe.concurrent("built-in examples on the Uno + browser emulation (real tool
 
     expect(lines[0]).toBe("UnoSim serial monitor demo");
     expect(lines.slice(1)).toHaveLength(3);
+  });
+
+  it("11-vector-star clears the screen once and redraws every frame from the top left", async () => {
+    const result = await run("11-vector-star", { simMs: 3000 });
+    const serial = result.serial.get(0) ?? "";
+    const frames = serial.split("\x1b[H").slice(1);
+
+    expect(result.diagnostics).toEqual([]);
+    expect(serial.startsWith("\x1b[2J\x1b[H")).toBe(true);
+    expect(frames.length).toBeGreaterThanOrEqual(2);
+    const firstFrame = frames[0].split(/\r?\n/);
+    expect(firstFrame.slice(0, 25).every((row) => row.length === 50)).toBe(true);
+    expect(firstFrame.join("\n")).toContain("+");
+    expect(firstFrame[25]).toBe("Winkel: 0.0 Grad   Abstand Mond-Spitze: 14.21\x1b[K");
   });
 });
