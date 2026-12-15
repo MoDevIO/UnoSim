@@ -14,7 +14,6 @@
 import { useState, useCallback, useEffect, useRef, Dispatch, SetStateAction } from "react";
 import type { Sketch } from "@shared/schema";
 import { useSketchTabs } from "./use-sketch-tabs";
-import { useFileManager } from "./use-file-manager";
 import { generateUuidV4 } from "@/lib/uuid";
 
 /**
@@ -73,11 +72,6 @@ interface UseFileSystemResult extends FileSystemState, FileSystemOperations {
   activeTabId: ReturnType<typeof useSketchTabs>["activeTabId"];
   setActiveTabId: ReturnType<typeof useSketchTabs>["setActiveTabId"];
   setTabs: ReturnType<typeof useSketchTabs>["setTabs"];
-  /** Access to file manager operations */
-  fileInputRef: ReturnType<typeof useFileManager>["fileInputRef"];
-  onLoadFiles: ReturnType<typeof useFileManager>["onLoadFiles"];
-  downloadAllFiles: ReturnType<typeof useFileManager>["downloadAllFiles"];
-  handleHiddenFileInput: ReturnType<typeof useFileManager>["handleHiddenFileInput"];
 }
 
 /**
@@ -116,12 +110,6 @@ export function useFileSystem(params: UseFileSystemParams): UseFileSystemResult 
 
   // Get sketch tabs management
   const { tabs, setTabs, activeTabId, setActiveTabId } = useSketchTabs();
-
-  // Get file manager for I/O operations
-  // Pass minimal required params: tabs (empty array if not available)
-  const fileManager = useFileManager({
-    tabs: tabs || [],
-  });
 
   // Initialize default sketch when sketches become available
   const initializeDefaultSketch = useCallback(
@@ -196,7 +184,5 @@ export function useFileSystem(params: UseFileSystemParams): UseFileSystemResult 
     activeTabId,
     setActiveTabId,
     setTabs,
-    // File manager integration
-    ...fileManager,
   };
 }

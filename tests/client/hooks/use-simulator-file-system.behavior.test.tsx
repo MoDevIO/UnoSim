@@ -5,17 +5,12 @@ import { useSimulatorFileSystem } from "../../../client/src/hooks/use-simulator-
 const downloadTabs = vi.fn();
 let mainFileSaved: ((name: string) => void) | undefined;
 vi.mock("@/hooks/use-file-manager", () => ({
-  useFileManager: ({ onFilesLoaded, onMainFileSaved }: {
-    onFilesLoaded: (files: Array<{ name: string; content: string }>, replaceAll: boolean) => void;
+  useFileManager: ({ onMainFileSaved }: {
     onMainFileSaved?: (name: string) => void;
   }) => {
     mainFileSaved = onMainFileSaved;
     return {
-      fileInputRef: { current: null },
-      onLoadFiles: vi.fn(),
       downloadAllFiles: downloadTabs,
-      handleHiddenFileInput: vi.fn(),
-      triggerFilesLoaded: onFilesLoaded,
     };
   },
 }));

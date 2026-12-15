@@ -195,10 +195,9 @@ export function useSimulatorFileSystem({
     [handleTabRename, tabs],
   );
 
-  const { fileInputRef, onLoadFiles, downloadAllFiles: downloadTabs, handleHiddenFileInput } =
+  const { downloadAllFiles: downloadTabs } =
     useFileManager({
       tabs,
-      onFilesLoaded: handleUserFilesLoaded,
       toast: toastAdapter,
       onMainFileSaved: handleMainFileSaved,
     });
@@ -231,10 +230,7 @@ export function useSimulatorFileSystem({
     tabs,
     activeTabId,
     initializeDefaultSketch,
-    fileInputRef,
-    onLoadFiles,
     downloadAllFiles,
-    handleHiddenFileInput,
     handleTabClick,
     handleTabAdd,
     handleTabClose,

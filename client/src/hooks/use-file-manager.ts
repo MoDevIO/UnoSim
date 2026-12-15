@@ -1,10 +1,7 @@
-import { useRef, useCallback, useState } from "react";
-
-type FileEntry = { name: string; path?: string; content: string };
+import { useCallback } from "react";
 
 interface UseFileManagerOptions {
   tabs?: Array<{ name: string; path?: string; content: string }>;
-  onFilesLoaded?: (files: FileEntry[], replaceAll: boolean) => void;
   toast?: (params: { title: string; description?: string; variant?: string }) => void;
   /** The name the learner gave the sketch file in the browser's save dialog, when it differs from the tab's. */
   onMainFileSaved?: (name: string) => void;
@@ -50,14 +47,7 @@ async function saveSketchWithPicker(main: { name: string; content: string }): Pr
   return { status: "saved", name: handle.name.endsWith(".ino") ? handle.name : main.name };
 }
 
-export function useFileManager({ tabs = [], onFilesLoaded, toast, onMainFileSaved }: UseFileManagerOptions = {}) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [lastLoadedFiles, setLastLoadedFiles] = useState<FileEntry[] | null>(null);
-
-  const onLoadFiles = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
-
+export function useFileManager({ tabs = [], toast, onMainFileSaved }: UseFileManagerOptions = {}) {
   const downloadAllFiles = useCallback(async (providedTabs?: Array<{ name: string; path?: string; content: string }>) => {
     const which = providedTabs ?? tabs ?? [];
     if (!which || which.length === 0) {
@@ -90,30 +80,5 @@ export function useFileManager({ tabs = [], onFilesLoaded, toast, onMainFileSave
     }, downloads.length * 200 + 100);
   }, [onMainFileSaved, tabs, toast]);
 
-  const handleHiddenFileInput = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fl = e.target.files;
-    if (!fl || fl.length === 0) return;
-    const files: FileEntry[] = [];
-    for (const f of Array.from(fl)) {
-      if (!f.name.endsWith(".ino") && !f.name.endsWith(".h")) continue;
-      try {
-        const txt = await f.text();
-        files.push({ name: f.name, path: f.name, content: txt });
-      } catch {}
-    }
-    if (files.length > 0) {
-      setLastLoadedFiles(files);
-      onFilesLoaded?.(files, false);
-    }
-    // clear input value to allow re-upload of same file
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }, [onFilesLoaded]);
-
-  return {
-    fileInputRef,
-    onLoadFiles,
-    downloadAllFiles,
-    handleHiddenFileInput,
-    lastLoadedFiles,
-  } as const;
+  return { downloadAllFiles } as const;
 }

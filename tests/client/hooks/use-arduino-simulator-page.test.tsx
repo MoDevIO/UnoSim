@@ -210,10 +210,7 @@ vi.mock("@/hooks/use-editor-commands", () => ({
 
 vi.mock("@/hooks/use-simulator-file-system", () => ({
   useSimulatorFileSystem: () => ({
-    fileInputRef: { current: null },
-    onLoadFiles: noop,
     downloadAllFiles: noop,
-    handleHiddenFileInput: noop,
     handleTabClick: noop,
     handleTabAdd: noop,
     handleTabClose: noop,
