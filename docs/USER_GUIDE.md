@@ -86,6 +86,30 @@ therefore does not promise a simulation of a sensor.
 The server does not store sketches. Save your files with
 **File → Save All Files** and load them again later with **File → Load Files**.
 
+**Save All Files** opens one dialog and stores the project the way the Arduino
+IDE does: a folder named like the sketch, with the sketch file and the headers
+inside (`Blink/Blink.ino`, `Blink/pins.h`).
+
+- In Chrome, Edge and Opera you choose a folder; UnoSim creates the sketch
+  folder in it and writes all files. If the chosen folder already has the
+  sketch's name, the files go straight into it. If the sketch folder already
+  contains files of the same names, UnoSim asks once before replacing them;
+  other files in the folder are kept. Saving again into the same folder does not
+  ask again.
+- In Firefox and Safari, and when UnoSim is embedded in another page, the
+  browser downloads one `Blink.zip` that contains the sketch folder. Unzip it
+  to open it in the Arduino IDE.
+- Closing the dialog saves nothing.
+
+The folder and file name come from the main tab. To save under another name,
+rename the main tab first (**File → Rename**). Names the Arduino IDE would
+reject (spaces, umlauts, a leading underscore) are corrected, for example
+`Mein Sketch.ino` becomes `Mein_Sketch.ino`, and the main tab is renamed to
+match.
+
+**Load Files** accepts `.ino` and `.h` files, or one `.zip` file on its own, such
+as one saved by Save All Files. In a ZIP, only `.ino` and `.h` files are loaded.
+
 ## Loading Examples
 
 **Examples** in the header (or `Cmd/Ctrl+E`) opens the example collection.

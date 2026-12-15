@@ -15,6 +15,9 @@ API errors have a new body (see Changed).
 
 ### Added
 
+- **Save All Files** asks once for a folder and stores the project as an Arduino
+  sketch folder (`Blink/Blink.ino` plus headers); browsers without a folder
+  picker download one `Blink.zip` instead. **Load Files** also reads such a ZIP.
 - **Operators** find data flows and privacy notes in the server guide, which
   also lists every configuration variable (a test keeps the list complete);
   security reports have a private channel. The capacity model starts with a

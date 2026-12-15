@@ -25,6 +25,7 @@ import {
 } from "@/components/simulator/arduino-simulator-page.styles";
 import type { ArduinoSimulatorPageState } from "@/components/simulator/use-arduino-simulator-page";
 import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
+import { ReplaceFolderDialog } from "@/components/features/replace-folder-dialog";
 
 // The experimental desktop workspace and its view buttons are only shown with the setting on; the page loads them then.
 const ExperimentalWorkspace = lazy(() =>
@@ -212,6 +213,8 @@ export function ArduinoSimulatorPageLayout(
     formatCode,
     onLoadFiles,
     downloadAllFiles,
+    replacePrompt,
+    answerReplace,
     openLibraries,
     undo,
     redo,
@@ -509,6 +512,7 @@ export function ArduinoSimulatorPageLayout(
           overlayZ={overlayZ}
         />
       </div>
+      <ReplaceFolderDialog prompt={replacePrompt} onAnswer={answerReplace} />
     </div>
   );
 }

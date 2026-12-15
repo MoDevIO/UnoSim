@@ -366,8 +366,10 @@ die Toolchain. Insbesondere gilt:
 
 Der aktuelle Code hält die eigenen Quelltextdateien im flüchtigen
 Clientzustand. Einstellungen in `localStorage` sind keine Projekt-Persistenz.
-[Download all files](../client/src/hooks/use-file-manager.ts) lädt die Tabs als
-einzelne Dateien herunter; der Dateilader akzeptiert `.ino` und `.h`.
+[Save All Files](../client/src/hooks/use-file-manager.ts) speichert die Tabs mit
+einem Dialog als Sketch-Ordner `<Name>/<Name>.ino` samt Headern (Ordnerauswahl
+in Chromium) oder als eine ZIP-Datei `<Name>.zip` mit diesem Ordner; der
+Dateilader akzeptiert `.ino`, `.h` und eine einzelne `.zip`-Datei.
 Vollständigen Projekt-Import/-Export und die Wiederherstellung eines Projekts
 nach einem Browserneustart gibt es derzeit nicht.
 
@@ -378,10 +380,10 @@ gespeichert. Ein Reload stellt weder den bearbeiteten Sketch noch dessen
 Auswahl wieder her. Projekt-Persistenz und ein neues Projektdateiformat sind
 kein Teil dieses Features.
 
-**Download all files** bleibt ein Quelltext-Download. Sind direkte
+**Save All Files** bleibt ein Quelltext-Download. Sind direkte
 Projektbibliotheken ausgewählt, MUSS vor oder beim Download sichtbar sein:
 
-> Der Download enthält nur Quelltextdateien. Bibliotheksauswahl und Versionen
+> Das gespeicherte Projekt enthält nur Quelltextdateien. Bibliotheksauswahl und Versionen
 > sind nicht enthalten und müssen beim erneuten Laden wieder hinzugefügt werden.
 
 Der Hinweis nennt die direkten Paketnamen und exakten Versionen in kopierbarer

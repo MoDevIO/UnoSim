@@ -1,9 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { useExternalApi } from "@/hooks/use-external-api";
 import { useArduinoSimulatorPage } from "@/components/simulator/use-arduino-simulator-page";
 
 const noop = vi.fn();
+const saveProject = vi.hoisted(() => vi.fn());
+const selectedLibraries = vi.hoisted(() => ({ list: [] as Array<{ name: string; version: string }> }));
+
+vi.mock("@/hooks/use-project-libraries", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/hooks/use-project-libraries")>();
+  return {
+    ...original,
+    useProjectLibraries: (...args: Parameters<typeof original.useProjectLibraries>) => ({
+      ...original.useProjectLibraries(...args),
+      libraries: selectedLibraries.list as never,
+    }),
+  };
+});
 
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({}),
@@ -210,10 +223,7 @@ vi.mock("@/hooks/use-editor-commands", () => ({
 
 vi.mock("@/hooks/use-simulator-file-system", () => ({
   useSimulatorFileSystem: () => ({
-    fileInputRef: { current: null },
-    onLoadFiles: noop,
-    downloadAllFiles: noop,
-    handleHiddenFileInput: noop,
+    downloadAllFiles: (...args: unknown[]) => saveProject(...args),
     handleTabClick: noop,
     handleTabAdd: noop,
     handleTabClose: noop,
@@ -292,5 +302,32 @@ describe("useArduinoSimulatorPage", () => {
     expect(receivers).toHaveLength(silent);
     // The page starts requests on mount; unmounting ends them before they update state outside act.
     unmount();
+  });
+
+  describe("Save All Files with selected libraries", () => {
+    const save = async (saved: boolean) => {
+      saveProject.mockResolvedValue(saved);
+      selectedLibraries.list = [{ name: "AUnit", version: "1.7.1" }];
+      const { result, unmount } = renderHook(() => useArduinoSimulatorPage());
+      await act(async () => {
+        result.current.files.downloadAllFiles();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      unmount();
+    };
+
+    afterEach(() => {
+      selectedLibraries.list = [];
+    });
+
+    it("names the libraries once the project is saved", async () => {
+      await save(true);
+      expect(noop).toHaveBeenCalledWith(expect.objectContaining({ title: "Source files only" }));
+    });
+
+    it("stays silent when the learner cancelled", async () => {
+      await save(false);
+      expect(noop).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Source files only" }));
+    });
   });
 });

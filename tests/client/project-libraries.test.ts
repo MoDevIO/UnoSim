@@ -108,7 +108,7 @@ describe("startBlockReason (SSOT Libraries §9)", () => {
 describe("downloadNotice (SSOT Libraries §8.1)", () => {
   it("names the selected packages with exact versions, and is absent without any", () => {
     expect(downloadNotice([AUNIT, { name: "Zeta", version: "1.0.0" }])).toBe(
-      "The download contains only source files. The library selection and versions are not included and must be added again after loading. Libraries: AUnit 1.7.1, Zeta 1.0.0",
+      "The saved project contains only source files. The library selection and versions are not included and must be added again after loading. Libraries: AUnit 1.7.1, Zeta 1.0.0",
     );
     expect(downloadNotice([])).toBeUndefined();
   });
