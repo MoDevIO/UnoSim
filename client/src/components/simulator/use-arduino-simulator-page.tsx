@@ -470,6 +470,8 @@ export function useArduinoSimulatorPage() {
 
   const {
     downloadAllFiles,
+    replacePrompt,
+    answerReplace,
     handleTabClick,
     handleTabAdd,
     handleTabClose,
@@ -491,9 +493,9 @@ export function useArduinoSimulatorPage() {
     onLoadExample: loadExampleFiles,
   });
 
-  // "Download all files" stays a source download; the selected libraries are named, not exported (SSOT Libraries §8.1).
+  // "Save All Files" stays a source download; the selected libraries are named, not exported (SSOT Libraries §8.1).
   const downloadAllFilesWithNotice = useCallback(async () => {
-    await downloadAllFiles();
+    if (!(await downloadAllFiles())) return;
     const notice = downloadNotice(projectLibraries.libraries);
     if (notice) toast({ title: "Source files only", description: notice });
   }, [downloadAllFiles, projectLibraries.libraries, toast]);
@@ -888,6 +890,8 @@ export function useArduinoSimulatorPage() {
       formatCode,
       onLoadFiles: openLoadFiles,
       downloadAllFiles: downloadAllFilesWithNotice,
+      replacePrompt,
+      answerReplace,
       openLibraries: librariesDialog.openDialog,
       undo,
       redo,

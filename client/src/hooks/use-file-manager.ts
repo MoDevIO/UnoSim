@@ -1,84 +1,114 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReplacePrompt } from "@/components/features/replace-folder-dialog";
+import {
+  existingNames,
+  pickSketchbookFolder,
+  sketchFolder,
+  writeFiles,
+  type DirectoryLike,
+} from "@/lib/save-sketch-folder";
+import { projectFiles, type ProjectFile } from "@/lib/sketch-project";
+import { downloadBlob, sketchZip } from "@/lib/sketch-zip";
+
+type Tab = { name: string; path?: string; content: string };
+type Toast = (params: { title: string; description?: string; variant?: string }) => void;
 
 interface UseFileManagerOptions {
-  tabs?: Array<{ name: string; path?: string; content: string }>;
-  toast?: (params: { title: string; description?: string; variant?: string }) => void;
-  /** The name the learner gave the sketch file in the browser's save dialog, when it differs from the tab's. */
-  onMainFileSaved?: (name: string) => void;
+  tabs?: Tab[];
+  toast?: Toast;
+  /** The sketch was saved under another name than its main tab has (the Arduino IDE needs `<folder>/<folder>.ino`). */
+  onSketchRenamed?: (name: string) => void;
 }
 
-type SaveFilePicker = (options: {
-  suggestedName: string;
-  types: Array<{ description: string; accept: Record<string, string[]> }>;
-}) => Promise<{ name: string; createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }>;
+type SavedProject = { sketchName: string; files: ProjectFile[] };
 
-function downloadFile(tab: { name: string; content: string }): void {
-  const element = document.createElement("a");
-  element.setAttribute("href", "data:text/plain;charset=utf-8," + encodeURIComponent(tab.content));
-  element.setAttribute("download", tab.name);
-  element.style.display = "none";
-  document.body.appendChild(element);
-  element.click();
-  element.remove();
-}
+const failure = (error: unknown) => ({
+  title: "Save failed",
+  description: error instanceof Error ? error.message : String(error),
+  variant: "destructive",
+});
 
-/**
- * A plain download never tells the page the name chosen in the save dialog. Where the browser has a save
- * picker (Chrome, Edge), the sketch file is saved through it and its chosen name returned; "cancelled" when
- * the learner closes the dialog, "unsupported" when there is no picker or it may not be used here.
- */
-type PickerSave = { status: "saved"; name: string } | { status: "cancelled" } | { status: "unsupported" };
+export function useFileManager({ tabs = [], toast, onSketchRenamed }: UseFileManagerOptions = {}) {
+  const [replacePrompt, setReplacePrompt] = useState<ReplacePrompt | undefined>();
+  const resolveReplace = useRef<((replace: boolean) => void) | undefined>(undefined);
+  const lastFolder = useRef<{ folder: DirectoryLike; sketchName: string } | undefined>(undefined);
 
-async function saveSketchWithPicker(main: { name: string; content: string }): Promise<PickerSave> {
-  const picker = (globalThis as { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
-  if (typeof picker !== "function" || !main.name.endsWith(".ino")) return { status: "unsupported" };
-  let handle: Awaited<ReturnType<SaveFilePicker>>;
-  try {
-    handle = await picker({
-      suggestedName: main.name,
-      types: [{ description: "Arduino sketch", accept: { "text/plain": [".ino"] } }],
-    });
-  } catch (error) {
-    return { status: error instanceof DOMException && error.name === "AbortError" ? "cancelled" : "unsupported" };
-  }
-  const writable = await handle.createWritable();
-  await writable.write(main.content);
-  await writable.close();
-  return { status: "saved", name: handle.name.endsWith(".ino") ? handle.name : main.name };
-}
+  const answerReplace = useCallback((replace: boolean) => {
+    const resolve = resolveReplace.current;
+    resolveReplace.current = undefined;
+    setReplacePrompt(undefined);
+    resolve?.(replace);
+  }, []);
 
-export function useFileManager({ tabs = [], toast, onMainFileSaved }: UseFileManagerOptions = {}) {
-  const downloadAllFiles = useCallback(async (providedTabs?: Array<{ name: string; path?: string; content: string }>) => {
-    const which = providedTabs ?? tabs ?? [];
-    if (!which || which.length === 0) {
+  useEffect(() => () => resolveReplace.current?.(false), []);
+
+  const askReplace = useCallback(
+    (prompt: ReplacePrompt) =>
+      new Promise<boolean>((resolve) => {
+        resolveReplace.current = resolve;
+        setReplacePrompt(prompt);
+      }),
+    [],
+  );
+
+  /** Writes into the sketch folder; true when written, false when the learner declined to replace files. */
+  const saveToFolder = useCallback(
+    async (chosen: DirectoryLike, { sketchName, files }: SavedProject): Promise<boolean> => {
+      const folder = await sketchFolder(chosen, sketchName);
+      const last = lastFolder.current;
+      const sameAsBefore = last?.sketchName === sketchName && (await folder.isSameEntry?.(last.folder)) === true;
+      const names = sameAsBefore ? [] : await existingNames(folder, files.map((file) => file.name));
+      if (names.length > 0 && !(await askReplace({ folder: folder.name, names }))) return false;
+      await writeFiles(folder, files);
+      lastFolder.current = { folder, sketchName };
+      return true;
+    },
+    [askReplace],
+  );
+
+  /**
+   * Saves the project as the sketch folder `<sketchName>/` with one dialog: into a folder the learner picks,
+   * or, where the browser has no folder picker, as `<sketchName>.zip`. True when saved.
+   */
+  const downloadAllFiles = useCallback(
+    async (providedTabs?: Tab[]): Promise<boolean> => {
+      const which = providedTabs ?? tabs;
+      if (which.length === 0) {
+        toast?.({ title: "Nothing to save", description: "There are no open files to save." });
+        return false;
+      }
+      const project = projectFiles(which);
+      if ("error" in project) {
+        toast?.(failure(project.error));
+        return false;
+      }
+      // The first await of the click: the folder dialog needs the user gesture.
+      const picked = await pickSketchbookFolder();
+      if (picked.status === "cancelled") return false;
+      const { sketchName, files, renamed } = project;
+      const count = files.length;
+      let description: string;
       try {
-        toast?.({ title: "Nothing to download", description: "There are no open files to download" });
-      } catch {}
-      return;
-    }
+        if (picked.status === "picked") {
+          if (!(await saveToFolder(picked.directory, project))) return false;
+          description = `Saved ${count} file(s) to the folder "${sketchName}".`;
+        } else {
+          downloadBlob(await sketchZip(sketchName, files), `${sketchName}.zip`);
+          description = `${sketchName}.zip contains the folder "${sketchName}" with ${count} file(s).`;
+        }
+      } catch (error) {
+        toast?.(failure(error));
+        return false;
+      }
+      if (renamed) {
+        onSketchRenamed?.(`${sketchName}.ino`);
+        description += ` The sketch was renamed to ${sketchName}.ino so the Arduino IDE can open it.`;
+      }
+      toast?.({ title: picked.status === "picked" ? "Project saved" : "Project downloaded", description });
+      return true;
+    },
+    [onSketchRenamed, saveToFolder, tabs, toast],
+  );
 
-    const [main, ...rest] = which;
-    let saved: PickerSave;
-    try {
-      saved = await saveSketchWithPicker(main!);
-    } catch (error) {
-      toast?.({ title: "Save failed", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
-      return;
-    }
-    if (saved.status === "cancelled") return;
-    const downloads = saved.status === "unsupported" ? which : rest;
-    if (saved.status === "saved" && saved.name !== main!.name) onMainFileSaved?.(saved.name);
-
-    downloads.forEach((tab, index) => {
-      setTimeout(() => downloadFile(tab), index * 200);
-    });
-
-    setTimeout(() => {
-      try {
-        toast?.({ title: "Download started", description: `${which.length} file(s) will be downloaded` });
-      } catch {}
-    }, downloads.length * 200 + 100);
-  }, [onMainFileSaved, tabs, toast]);
-
-  return { downloadAllFiles } as const;
+  return { downloadAllFiles, replacePrompt, answerReplace } as const;
 }

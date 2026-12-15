@@ -186,8 +186,8 @@ export function useSimulatorFileSystem({
     [toast],
   );
 
-  // The sketch was saved under another name: the main tab takes it, as after opening that file.
-  const handleMainFileSaved = useCallback(
+  // The sketch was saved under an Arduino-valid name: the main tab takes it, as after opening that file.
+  const handleSketchRenamed = useCallback(
     (name: string) => {
       const mainTab = tabs[0];
       if (mainTab) handleTabRename(mainTab.id, name);
@@ -195,11 +195,11 @@ export function useSimulatorFileSystem({
     [handleTabRename, tabs],
   );
 
-  const { downloadAllFiles: downloadTabs } =
+  const { downloadAllFiles: downloadTabs, replacePrompt, answerReplace } =
     useFileManager({
       tabs,
       toast: toastAdapter,
-      onMainFileSaved: handleMainFileSaved,
+      onSketchRenamed: handleSketchRenamed,
     });
 
   // The editor holds the active file: edits, and code loaded from outside, reach its tab only on a tab change.
@@ -231,6 +231,8 @@ export function useSimulatorFileSystem({
     activeTabId,
     initializeDefaultSketch,
     downloadAllFiles,
+    replacePrompt,
+    answerReplace,
     handleTabClick,
     handleTabAdd,
     handleTabClose,

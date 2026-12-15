@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { useSimulatorFileSystem } from "../../../client/src/hooks/use-simulator-file-system";
 
 const downloadTabs = vi.fn();
-let mainFileSaved: ((name: string) => void) | undefined;
+let sketchRenamed: ((name: string) => void) | undefined;
 vi.mock("@/hooks/use-file-manager", () => ({
-  useFileManager: ({ onMainFileSaved }: {
-    onMainFileSaved?: (name: string) => void;
+  useFileManager: ({ onSketchRenamed }: {
+    onSketchRenamed?: (name: string) => void;
   }) => {
-    mainFileSaved = onMainFileSaved;
+    sketchRenamed = onSketchRenamed;
     return {
       downloadAllFiles: downloadTabs,
     };
@@ -159,9 +159,9 @@ describe("useSimulatorFileSystem behavior", () => {
     ]);
   });
 
-  it("names the main tab after the file the sketch was saved as", () => {
+  it("names the main tab after the Arduino-valid name the sketch was saved under", () => {
     const { state } = setup();
-    act(() => mainFileSaved?.("blink.ino"));
+    act(() => sketchRenamed?.("blink.ino"));
     expect(state.setTabs).toHaveBeenLastCalledWith([
       expect.objectContaining({ id: "main", name: "blink.ino" }),
       state.tabs[1],
