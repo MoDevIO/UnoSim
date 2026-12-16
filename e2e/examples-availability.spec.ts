@@ -26,7 +26,7 @@ test.describe("independent built-in examples", () => {
     await expect(page.getByText("Loading external examples...")).toBeVisible();
     await page.getByRole("button", { name: "Built-in", exact: true }).click();
     const detail = page.waitForResponse(response => response.url().endsWith("/api/examples/builtin-01-blink-ino"));
-    await page.getByRole("button", { name: /01-blink\.ino/ }).click();
+    await page.getByRole("button", { name: "01 Blink" }).click();
     expect((await detail).status()).toBe(200);
     await expect.poll(() => editorValue(page)).toContain("const byte PIN_LED = LED_BUILTIN");
     await held?.abort();

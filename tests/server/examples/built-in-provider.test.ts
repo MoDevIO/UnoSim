@@ -21,4 +21,18 @@ describe("BuiltInProvider", () => {
     expect(library?.category).toBe("libraries");
     expect(library?.board).toBeUndefined();
   });
+
+  it("names a general example by its header and a library example by the library catalog", async () => {
+    const examples = await new BuiltInProvider().getExamples();
+    const titleOf = (main: string) => examples.find((entry) => entry.main === main)?.title;
+
+    expect(titleOf("01-blink.ino")).toBe("01 Blink");
+    expect(titleOf("11-eeprom-boot-counter.ino")).toBe("11 EEPROM boot counter");
+    expect(titleOf("14-vector-star.ino")).toBe("14 Vector star");
+    expect(titleOf("AUnitMinimal.ino")).toBe("AUnit minimal example");
+    // Every general example starts with its number, so the menu keeps the tour in order.
+    for (const example of examples.filter((entry) => entry.category === "Built-in")) {
+      expect(example.title.slice(0, 3)).toBe(`${example.main.slice(0, 2)} `);
+    }
+  });
 });

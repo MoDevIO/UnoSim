@@ -69,7 +69,7 @@ describe("ExamplesMenu behavior", () => {
           examples: [
             {
               id: "blink",
-              title: "Blink example",
+              title: "01 Blink",
               category: "Built-in",
               source: "builtin",
               files: [{ name: "01-blink.ino", path: "01-blink.ino" }],
@@ -118,15 +118,15 @@ describe("ExamplesMenu behavior", () => {
     expect(
       screen.queryByRole("button", { name: "Other" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /01-blink\.ino/ })).toHaveClass(
+    expect(screen.getByRole("button", { name: "01 Blink" })).toHaveClass(
       "ui-type-menu-item",
     );
-    fireEvent.click(screen.getByRole("button", { name: /01-blink\.ino/ }));
+    fireEvent.click(screen.getByRole("button", { name: "01 Blink" }));
 
     await waitFor(() =>
       expect(onLoadExample).toHaveBeenCalledWith(
         [{ name: "01-blink.ino", content: "blink code" }],
-        "01-blink.ino",
+        "01 Blink",
       ),
     );
     expect(toast).toHaveBeenCalledWith(
@@ -165,23 +165,23 @@ describe("ExamplesMenu behavior", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
-  it("keeps built-in filenames aligned in compact non-wrapping rows", async () => {
+  it("keeps built-in titles aligned in compact non-wrapping rows", async () => {
     const names = [
-      "01-blink.ino",
-      "02-button.ino",
-      "03-dimmer.ino",
-      "04-serial-chat.ino",
-      "05-plotter-waves.ino",
-      "06-terminal-dashboard.ino",
-      "07-data-types.ino",
-      "08-speed-test.ino",
-      "09-interrupt-counter.ino",
-      "10-timer-blink.ino",
-      "11-eeprom-boot-counter.ino",
-      "12-stack-overflow.ino",
-      "13-traffic-light.ino",
-      "14-vector-star.ino",
-      "15-meteor-dodge.ino",
+      "01 Blink",
+      "02 Button",
+      "03 Dimmer",
+      "04 Serial chat",
+      "05 Plotter waves",
+      "06 Terminal dashboard",
+      "07 Data types",
+      "08 Speed test",
+      "09 Interrupt counter",
+      "10 Timer blink",
+      "11 EEPROM boot counter",
+      "12 Stack overflow",
+      "13 Traffic light",
+      "14 Vector star",
+      "15 Meteor dodge",
     ];
     vi.spyOn(globalThis, "fetch").mockImplementation(exampleResponses({
       ok: true,
@@ -198,10 +198,10 @@ describe("ExamplesMenu behavior", () => {
         },
         examples: names.map((name) => ({
           id: name,
-          title: name.replace(".ino", ""),
+          title: name,
           category: "Built-in",
           source: "builtin",
-          files: [{ name, path: name }],
+          files: [{ name: `${name}.ino`, path: `${name}.ino` }],
         })),
       }),
     } as Response));
@@ -215,7 +215,7 @@ describe("ExamplesMenu behavior", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Built-in" }));
 
-    const items = screen.getAllByRole("button", { name: /\.ino/ });
+    const items = screen.getAllByRole("button", { name: /^\d\d / });
     expect(items).toHaveLength(names.length);
     expect(items.map((item) => item.className)).toEqual(
       Array(names.length).fill(items[0]?.className),
@@ -344,7 +344,7 @@ describe("ExamplesMenu behavior", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Built-in" }));
     expect(
-      screen.getByRole("button", { name: /blink\.ino/ }),
+      screen.getByRole("button", { name: "Built-in Blink" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "basic" }),

@@ -106,7 +106,7 @@ test.describe("Tutor learning flow", () => {
       await askQuestion(page);
       await answerField(page).fill("Alter Entwurf");
       await openBuiltIn(page);
-      await page.getByRole("button", { name: /01-blink\.ino/ }).click();
+      await page.getByRole("button", { name: "01 Blink" }).click();
       await expect.poll(() => editorValue(page)).toContain("PIN_LED");
 
       await expect(page.getByTestId("tutor-question")).toHaveCount(0);
@@ -123,7 +123,7 @@ test.describe("Tutor learning flow", () => {
       await route.continue();
     });
     await openBuiltIn(page);
-    await page.getByRole("button", { name: /01-blink\.ino/ }).click();
+    await page.getByRole("button", { name: "01 Blink" }).click();
     await page.keyboard.press("Escape");
     await page.evaluate(() => ((globalThis as unknown as Record<string, unknown>).__MONACO_EDITOR__ as { setValue(value: string): void }).setValue("// meine Aenderung\nvoid setup() {}\nvoid loop() {}\n"));
     await expect.poll(() => editorValue(page)).toContain("meine Aenderung");

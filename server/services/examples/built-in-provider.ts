@@ -11,6 +11,12 @@ const LIBRARY_EXAMPLES_DIRECTORY = "libraries";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/** A general example names itself in the first line of its leading block comment, e.g. "01 Blink". */
+function headerTitle(content: string): string | undefined {
+  const title = /^\/\*[ \t]*\r?\n[ \t]*\*[ \t]+([^\r\n]+)/.exec(content)?.[1]?.trim();
+  return title || undefined;
+}
+
 export class BuiltInProvider {
   private snapshotPromise: Promise<ExampleRecord[]> | null = null;
 
@@ -59,7 +65,7 @@ export class BuiltInProvider {
       const category = general ? "Built-in" : BUILTIN_LIBRARY_EXAMPLES_CATEGORY;
       return {
         id: `builtin-${relativePath.replaceAll(path.sep, "-").replaceAll(/[^A-Za-z0-9_-]/g, "-").replaceAll(/-+/g, "-").replaceAll(/(?:^-|-$)/g, "")}`,
-        title: name.replaceAll(/\.(?:ino|h)$/gi, "").replaceAll(/[-_]+/g, " "),
+        title: headerTitle(loadedFiles[0].content) ?? name.replaceAll(/\.(?:ino|h)$/gi, "").replaceAll(/[-_]+/g, " "),
         category,
         files: loadedFiles,
         main: name,

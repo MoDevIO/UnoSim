@@ -311,7 +311,7 @@ test("LC-02: a late answer after a context switch does not overwrite the current
   // A context switch: another Example is loaded; the Tutor dialog is reset and the pending request aborted.
   await page.getByRole("button", { name: "Examples", exact: true }).click();
   await page.getByRole("button", { name: "Built-in", exact: true }).click();
-  await page.getByRole("button", { name: /01-blink\.ino/ }).click();
+  await page.getByRole("button", { name: "01 Blink" }).click();
   await expect(page.getByTestId("tutor-start-question")).toBeVisible();
   await expect(page.getByTestId("tutor-question")).toHaveCount(0);
   // The browser gave the request up at the switch, before the provider answered: a failed, not a finished request.

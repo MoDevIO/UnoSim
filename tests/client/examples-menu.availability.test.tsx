@@ -14,7 +14,7 @@ vi.mock("@/components/ui/dropdown-menu", async () => {
 });
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-const local = { id: "builtin-blink", title: "Blink", category: "Built-in", source: "builtin", main: "01-blink.ino", files: [{ name: "01-blink.ino", path: "01-blink.ino" }] };
+const local = { id: "builtin-blink", title: "01 Blink", category: "Built-in", source: "builtin", main: "01-blink.ino", files: [{ name: "01-blink.ino", path: "01-blink.ino" }] };
 const remote = { id: "remote", title: "Remote example", category: "Basics", source: "external", main: "remote.ino", files: [{ name: "remote.ino", path: "remote.ino" }] };
 const source = { selection: "default", mode: "builtin", repository: null, ref: null, revision: null, status: "builtin", stale: false };
 const response = (examples: unknown[], external = false) => new Response(JSON.stringify({ schemaVersion: 1, source: external ? { ...source, mode: "repository-ref", repository: "owner/repo", ref: "main", revision: "a".repeat(40), status: "remote" } : source, examples }));
@@ -79,8 +79,8 @@ describe("independent examples menu availability", () => {
     });
     render(<ExamplesMenu onLoadExample={onLoad} />); open();
     fireEvent.click(await screen.findByRole("button", { name: "Built-in" }));
-    fireEvent.click(screen.getByRole("button", { name: /01-blink.ino/ }));
-    await waitFor(() => expect(onLoad).toHaveBeenCalledWith([{ name: "01-blink.ino", content: "blink code" }], "01-blink.ino"));
+    fireEvent.click(screen.getByRole("button", { name: "01 Blink" }));
+    await waitFor(() => expect(onLoad).toHaveBeenCalledWith([{ name: "01-blink.ino", content: "blink code" }], "01 Blink"));
     await act(async () => pending.resolve(response([local, remote], true)));
   });
 

@@ -107,26 +107,26 @@ export function resolveCompileLibraries(
 
 /**
  * Built-in examples get the package the catalog maps them to as direct requirement (SSOT Libraries
- * §8.2); the directory scan alone has no such metadata. A mapping to no example or to one example
- * from two packages is an error, never an empty selection.
+ * §8.2), and the catalog's title for the example; the directory scan alone has no such metadata.
+ * A mapping to no example or to one example from two packages is an error, never an empty selection.
  */
-export function attachCatalogLibraries<T extends { files: ReadonlyArray<{ path: string }>; libraries?: LibraryRequirement[] }>(
+export function attachCatalogLibraries<T extends { title: string; files: ReadonlyArray<{ path: string }>; libraries?: LibraryRequirement[] }>(
   examples: readonly T[],
   catalog: readonly CatalogPackage[] = LIBRARY_CATALOG,
 ): T[] {
-  const byPath = new Map<string, LibraryRequirement>();
+  const byPath = new Map<string, { title: string; requirement: LibraryRequirement }>();
   for (const entry of catalog) {
     for (const example of entry.examples) {
       if (byPath.has(example.path)) throw new Error(`Library example ${example.path} is mapped to more than one package`);
       if (!examples.some((candidate) => candidate.files[0]?.path === example.path)) {
         throw new Error(`Library example ${example.path} of ${entry.name} ${entry.version} is not a built-in example`);
       }
-      byPath.set(example.path, { name: entry.name, version: entry.version });
+      byPath.set(example.path, { title: example.title, requirement: { name: entry.name, version: entry.version } });
     }
   }
   return examples.map((example) => {
-    const requirement = byPath.get(example.files[0]?.path ?? "");
-    return requirement ? { ...example, libraries: [requirement] } : example;
+    const mapped = byPath.get(example.files[0]?.path ?? "");
+    return mapped ? { ...example, title: mapped.title, libraries: [mapped.requirement] } : example;
   });
 }
 
