@@ -41,6 +41,31 @@ A run ends automatically after its run time, which you choose under
 **Tools → Timeout** between 5 seconds and 5 minutes. A paused simulation ends
 after 10 minutes of total pause time at the latest.
 
+## Activity Diagram of Your Code
+
+The **Activity diagram** button in the tab bar of the editor, left of the
+options menu, shows the code of your project as a UML activity diagram. It is
+drawn exactly like the Tutor's diagrams, by the server and without any AI. It
+needs a reachable server and is disabled otherwise.
+
+- The first view shows `setup()` once and `loop()` again and again, with the
+  way back marked `[immer]` (`[always]` in English).
+- **Show** lists the functions of your project; choose one to see its flow with
+  its own end. A `return` in a branch ends that path.
+- **Redraw** draws the current content of the editor again, **Save SVG** stores
+  the picture, **Close** or Escape closes the dialog.
+- The labels in the diagram (`[sonst]`/`[else]`, the title) follow the Tutor
+  language in the Tutor settings.
+- Constants such as `#define LED 13` and library includes such as
+  `#include <Servo.h>` are drawn as written. Macros with parameters,
+  `#if`/`#ifdef` and `#include "..."` of a file that is not part of the project
+  are not.
+
+When the code cannot be drawn, the dialog names the line and the construct, for
+example `line 12: switch cannot be shown in an activity diagram yet.` Not yet
+supported are `switch`, `do ... while`, `break`, `continue`, a `return` inside a
+loop or inside a branch of `setup()` or `loop()`, and macros with parameters.
+
 ## I/O Registry: Usage and Pin Properties
 
 You open the **I/O Registry** in the Output Panel below the editor. Double-clicking

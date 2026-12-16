@@ -197,7 +197,7 @@ export type UmlDiagramProposal =
   | UmlClassProposal
   | UmlSequenceProposal;
 declare const validated: unique symbol;
-/** Produced only by server validation; never supplied by a provider. */
+/** Produced only on the server: by validation or by an app-owned builder; never supplied by a provider. */
 export type ValidUmlProposal = UmlDiagramProposal & {
   readonly [validated]: true;
 };

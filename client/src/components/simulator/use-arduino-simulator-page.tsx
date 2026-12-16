@@ -60,6 +60,7 @@ import type { BoardId } from "@shared/boards";
 import { holdsServerSimulation } from "@shared/types/arduino.types";
 import { isMac } from "@/lib/platform";
 import { detectParentOrigin } from "@/lib/parent-origin";
+import { LazyCodeActivityDialog } from "@/components/features/lazy-code-activity-dialog";
 import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 /** Run commands the simulation controller already writes to the debug log when it issues them. */
@@ -308,6 +309,7 @@ export function useArduinoSimulatorPage() {
   });
   const { replaceLibraries } = projectLibraries;
   const librariesDialog = useLibrariesDialog(editorRef);
+  const [activityDiagramOpen, setActivityDiagramOpen] = useState(false);
 
   const {
     compilationStatus,
@@ -691,6 +693,12 @@ export function useArduinoSimulatorPage() {
     onBeginExampleLoad: markProject,
     librariesCount: projectLibraries.libraries.length,
     onOpenLibraries: librariesDialog.openDialog,
+    onShowActivityDiagram: () => setActivityDiagramOpen(true),
+    activityDiagramDisabled: !capabilities.canCompile,
+    // Loaded on first opening, like the libraries dialog.
+    activityDiagramDialog: activityDiagramOpen && (
+      <LazyCodeActivityDialog open={activityDiagramOpen} onOpenChange={setActivityDiagramOpen} sketch={tutorSketch} />
+    ),
     libraryHints: <LibraryHintsBar hints={projectLibraries.hints} onAdd={projectLibraries.addRequirement} />,
     // Loaded on first opening: the dialog is not part of the initial load path.
     librariesDialog: librariesDialog.open && (

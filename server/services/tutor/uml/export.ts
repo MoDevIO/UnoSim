@@ -1,3 +1,4 @@
+import type { TutorLanguage } from "@shared/tutor-language";
 import type {
   UmlActivityStep,
   UmlClassProposal,
@@ -13,6 +14,41 @@ function literalCharacter(char: string): string {
 }
 function literal(value: string): string {
   return [...value].map(literalCharacter).join("");
+}
+/** The fixed texts of an activity diagram. German is the Tutor's; English is for the editor's diagrams. */
+const ACTIVITY_LABELS = {
+  de: {
+    otherwise: "sonst",
+    always: "immer",
+    arduinoTitle: "Ausschnitt: Arduino setup/loop",
+    excerptTitle: "Ausschnitt",
+    errorTitle: "Ausschnitt mit einem eingebauten Fehler",
+    line: (line: number) => `Zeile ${line}`,
+    lines: (from: number, to: number) => `Zeilen ${from} bis ${to}`,
+    goesOn: (line: number) => `weiter nach Zeile ${line}`,
+  },
+  en: {
+    otherwise: "else",
+    always: "always",
+    arduinoTitle: "Excerpt: Arduino setup/loop",
+    excerptTitle: "Excerpt",
+    errorTitle: "Excerpt with one built-in error",
+    line: (line: number) => `Line ${line}`,
+    lines: (from: number, to: number) => `Lines ${from} to ${to}`,
+    goesOn: (line: number) => `continues after line ${line}`,
+  },
+} as const;
+type ActivityLabels = (typeof ACTIVITY_LABELS)[TutorLanguage];
+export interface UmlExportOptions {
+  /** Replaces the variant's title (the Arduino view's "Ausschnitt: …"; a function has none). Only the editor sets it. */
+  readonly title?: string;
+  /** Language of the fixed labels; German when not set, as the Tutor's graphics are. */
+  readonly language?: TutorLanguage;
+  /**
+   * A function's return ends its path, as in an excerpt: own final node while sibling paths go on, merge
+   * diamonds into one final node when every branch of the last decision returns. Only the editor sets it.
+   */
+  readonly returnsEndPaths?: boolean;
 }
 const preamble = [
   "@startuml",
@@ -41,7 +77,7 @@ function containsReturn(steps: readonly UmlActivityStep[]): boolean {
   });
 }
 /** Whether a path through `steps` can reach their end, i.e. not every path leaves by a return. */
-function reachesEnd(steps: readonly UmlActivityStep[]): boolean {
+export function reachesEnd(steps: readonly UmlActivityStep[]): boolean {
   return steps.every((step) => {
     if (step.type === "decision") return reachesEnd(step.whenTrue) || reachesEnd(step.whenFalse);
     return !isReturn(step);
@@ -57,9 +93,9 @@ function endsInReturn(steps: readonly UmlActivityStep[]): boolean {
   if (last.type === "action") return isReturn(last);
   return last.type === "decision" && endsInReturn(last.whenTrue) && endsInReturn(last.whenFalse);
 }
-function activity(steps: readonly UmlActivityStep[], excerpt = false): string[] {
+function activity(steps: readonly UmlActivityStep[], excerpt: boolean, labels: ActivityLabels): string[] {
   // Returns that end a decision's branches join in merge nodes and leave through one final node.
-  if (excerpt && steps.at(-1)?.type === "decision" && endsInReturn(steps)) return [...activity(steps), "stop"];
+  if (excerpt && steps.at(-1)?.type === "decision" && endsInReturn(steps)) return [...activity(steps, false, labels), "stop"];
   return steps.flatMap((step) => {
     if (step.type === "action")
       // In an excerpt a return leaves the enclosing function: its path ends here and does not join the others.
@@ -69,32 +105,32 @@ function activity(steps: readonly UmlActivityStep[], excerpt = false): string[] 
     if (step.type === "decision" && excerpt && !(reachesEnd(step.whenTrue) && reachesEnd(step.whenFalse)))
       return [
         `if () then ([${literal(step.condition)}])`,
-        ...activity(step.whenTrue, excerpt),
-        "else ([sonst])",
-        ...activity(step.whenFalse, excerpt),
+        ...activity(step.whenTrue, excerpt, labels),
+        `else ([${labels.otherwise}])`,
+        ...activity(step.whenFalse, excerpt, labels),
         "endif",
       ];
     if (step.type === "decision")
       return [
         "switch ()",
         `case ([${literal(step.condition)}])`,
-        ...activity(step.whenTrue, excerpt),
-        "case ([sonst])",
-        ...activity(step.whenFalse, excerpt),
+        ...activity(step.whenTrue, excerpt, labels),
+        `case ([${labels.otherwise}])`,
+        ...activity(step.whenFalse, excerpt, labels),
         "endswitch",
       ];
     return [
       `while () is ([${literal(step.condition)}])`,
-      ...activity(step.body, excerpt),
-      "endwhile ([sonst])",
+      ...activity(step.body, excerpt, labels),
+      `endwhile ([${labels.otherwise}])`,
     ];
   });
 }
-const lines = ({ startLine, endLine }: { readonly startLine: number; readonly endLine: number }): string =>
-  startLine === endLine ? `Zeile ${startLine}` : `Zeilen ${startLine} bis ${endLine}`;
+const lines = ({ startLine, endLine }: { readonly startLine: number; readonly endLine: number }, labels: ActivityLabels): string =>
+  startLine === endLine ? labels.line(startLine) : labels.lines(startLine, endLine);
 /** The regular path of an excerpt goes on after its last line: a connector, not the program's end. */
-function goesOn(proposal: UmlExcerptActivityProposal): string[] {
-  const note = literal(`weiter nach Zeile ${proposal.scope.endLine}`);
+function goesOn(proposal: UmlExcerptActivityProposal, labels: ActivityLabels): string[] {
+  const note = literal(labels.goesOn(proposal.scope.endLine));
   return ["(A)", `note right: ${note}`, "detach"];
 }
 /**
@@ -115,12 +151,12 @@ function wideEnough(text: string, guard: string): string {
  * node, so no node without a choice is drawn; PlantUML allows a single node on that way back, which holds
  * the whole branch. Line numbers stand in notes. Undefined for any other excerpt.
  */
-function loopBack(proposal: UmlExcerptActivityProposal): string[] | undefined {
+function loopBack(proposal: UmlExcerptActivityProposal, labels: ActivityLabels): string[] | undefined {
   const [decision, ...rest] = proposal.body;
   if (!proposal.enclosing || rest.length > 0 || decision?.type !== "decision") return undefined;
   const branches = [
-    [decision.whenTrue, decision.whenFalse, decision.condition, "sonst"],
-    [decision.whenFalse, decision.whenTrue, "sonst", decision.condition],
+    [decision.whenTrue, decision.whenFalse, decision.condition, labels.otherwise],
+    [decision.whenFalse, decision.whenTrue, labels.otherwise, decision.condition],
   ] as const;
   for (const [back, onward, backGuard, onwardGuard] of branches) {
     const last = back.at(-1);
@@ -129,18 +165,25 @@ function loopBack(proposal: UmlExcerptActivityProposal): string[] | undefined {
     if (!guardClause || containsReturn(onward)) continue;
     return [
       "repeat",
-      ...proposal.enclosing.inputs.flatMap((input) => [`:${literal(input.code)};`, `note right: ${literal(lines(input.ref))}`]),
+      ...proposal.enclosing.inputs.flatMap((input) => [`:${literal(input.code)};`, `note right: ${literal(lines(input.ref, labels))}`]),
       `backward :${literal(wideEnough(back.map((step) => (step.type === "action" ? step.code : "")).join("\n"), backGuard))};`,
       `repeat while () is ([${literal(backGuard)}]) not ([${literal(onwardGuard)}])`,
-      ...activity(onward, true),
-      ...goesOn(proposal),
+      ...activity(onward, true, labels),
+      ...goesOn(proposal, labels),
     ];
   }
   return undefined;
 }
+/** `title` lines of the variant; the editor's own title replaces the Tutor's, and is written as literal text. */
+const titleLine = (options: UmlExportOptions, tutorTitle: string | undefined): string[] => {
+  if (options.title !== undefined) return [`title ${literal(options.title)}`];
+  return tutorTitle === undefined ? [] : [`title ${tutorTitle}`];
+};
 function activityDiagram(
   proposal: Extract<ValidUmlProposal, { kind: "activity" }>,
+  options: UmlExportOptions,
 ): string[] {
+  const labels = ACTIVITY_LABELS[options.language ?? "de"];
   const output = [
     "skinparam conditionEndStyle diamond",
     "skinparam activityBackgroundColor #FFFFFF",
@@ -149,24 +192,33 @@ function activityDiagram(
   ];
   if ("runtime" in proposal)
     output.push(
-      "title Ausschnitt: Arduino setup/loop",
+      ...titleLine(options, labels.arduinoTitle),
       `:${literal("setup()")};`,
-      ...activity(proposal.setup.body),
+      ...activity(proposal.setup.body, false, labels),
       "repeat",
       `:${literal("loop()")};`,
-      ...activity(proposal.loop.body),
-      "repeat while () is ([immer])",
+      ...activity(proposal.loop.body, false, labels),
+      `repeat while () is ([${labels.always}])`,
       "detach",
     );
   else if ("excerpt" in proposal)
     output.push(
-      `title ${proposal.excerpt === "statement-with-error" ? "Ausschnitt mit einem eingebauten Fehler" : "Ausschnitt"}: Zeilen ${proposal.scope.startLine} bis ${proposal.scope.endLine}`,
+      ...titleLine(
+        options,
+        `${proposal.excerpt === "statement-with-error" ? labels.errorTitle : labels.excerptTitle}: ${labels.lines(proposal.scope.startLine, proposal.scope.endLine)}`,
+      ),
       // The excerpt is not the end of the program: its regular path leaves through a connector and goes on
       // after its last line. (An arrow label after `endswitch` is a PlantUML syntax error.) When every path
       // returns, none goes on.
-      ...(loopBack(proposal) ?? [...activity(proposal.body, true), ...(reachesEnd(proposal.body) ? goesOn(proposal) : [])]),
+      ...(loopBack(proposal, labels) ?? [...activity(proposal.body, true, labels), ...(reachesEnd(proposal.body) ? goesOn(proposal, labels) : [])]),
     );
-  else output.push(...activity(proposal.body), "stop");
+  else
+    output.push(
+      ...titleLine(options, undefined),
+      ...(options.returnsEndPaths
+        ? [...activity(proposal.body, true, labels), ...(reachesEnd(proposal.body) ? ["stop"] : [])]
+        : [...activity(proposal.body, false, labels), "stop"]),
+    );
   return output;
 }
 function visibility(value: string): string {
@@ -222,9 +274,9 @@ function sequenceDiagram(proposal: UmlSequenceProposal): string[] {
   return output;
 }
 /** Closed templates: the validated proposal contributes text only, never PlantUML statements or IDs. */
-export function exportTutorUml(proposal: ValidUmlProposal): string {
+export function exportTutorUml(proposal: ValidUmlProposal, options: UmlExportOptions = {}): string {
   let content: string[];
-  if (proposal.kind === "activity") content = activityDiagram(proposal);
+  if (proposal.kind === "activity") content = activityDiagram(proposal, options);
   else if (proposal.kind === "class") content = classDiagram(proposal);
   else content = sequenceDiagram(proposal);
   return [...preamble, ...content, "@enduml"].join("\n");

@@ -194,3 +194,20 @@ export class TutorAspectsRateLimiter extends IdentityRateLimiter {
 
 export const getTutorAspectsRateLimiter = (): TutorAspectsRateLimiter =>
   TutorAspectsRateLimiter.getInstance();
+
+/** Drawing an activity diagram starts a renderer process; no provider is asked. */
+export class CodeActivityRateLimiter extends IdentityRateLimiter {
+  private static instance: CodeActivityRateLimiter | null = null;
+
+  private constructor(config: Partial<RateLimitConfig> = {}) {
+    super("Code activity diagram", { maxRequests: 20, windowMs: 60_000, blockDurationMs: 30_000, ...config });
+  }
+
+  static getInstance(config?: Partial<RateLimitConfig>): CodeActivityRateLimiter {
+    CodeActivityRateLimiter.instance ??= new CodeActivityRateLimiter(config);
+    return CodeActivityRateLimiter.instance;
+  }
+}
+
+export const getCodeActivityRateLimiter = (): CodeActivityRateLimiter =>
+  CodeActivityRateLimiter.getInstance();

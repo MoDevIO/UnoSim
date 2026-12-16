@@ -15,6 +15,7 @@ import type { SyntaxNode } from "@lezer/common";
 import {
   readUmlSources,
   hasArduinoRuntimeFacts,
+  ARDUINO_RUNTIME_OVERRIDE,
   ARDUINO_UML_RUNTIME_FACTS,
   hasParticipantShadow,
   hasUnsupportedSequenceDefaults,
@@ -392,8 +393,8 @@ function proveSequence(
 const arduinoCallbacks = new Set(["setup", "loop"]);
 /** A callback may be declared, but using its value can hide reentry behind an alias,
  * helper or cast. Do not pretend to resolve such indirect dispatch. */
-function hasCallbackValueReference(doc: UmlSourceDocument): boolean {
-  return doc.nodes.some((node) => {
+export function callbackValueReference(doc: UmlSourceDocument): SyntaxNode | undefined {
+  return doc.nodes.find((node) => {
     if (
       node.name !== "Identifier" ||
       !arduinoCallbacks.has(codeText(doc, node))
@@ -501,15 +502,13 @@ function proveArduinoActivity(
   // Overrides and custom hooks could alter the catalog's projected callback path.
   if (
     globals.some((f) =>
-      /^(?:main|init|initVariant|setupUSB|yield|serialEvent(?:Run|\d+)?)$/.test(
-        f.name ?? "",
-      ),
+      ARDUINO_RUNTIME_OVERRIDE.test(f.name ?? ""),
     )
   )
     return false;
   if (
     proposal.setup.body.length + proposal.loop.body.length === 0 ||
-    docs.some(hasCallbackValueReference)
+    docs.some((doc) => callbackValueReference(doc) !== undefined)
   )
     return false;
   const values = runtimeValueBindings(docs);
@@ -546,7 +545,7 @@ function proveArduinoActivity(
       Math.max(proposal.setup.ref.endLine, proposal.loop.ref.endLine)
   );
 }
-function diagramCounts(proposal: UmlDiagramProposal): {
+export function diagramCounts(proposal: UmlDiagramProposal): {
   nodes: number;
   edges: number;
   members: number;

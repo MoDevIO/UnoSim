@@ -10,6 +10,8 @@ interface Props {
   readonly name: string;
   /** Shown instead of the default message; `null` hides a failed panel that has no visible area of its own. */
   readonly fallback?: ReactNode;
+  /** Called once when the panel fails, for a panel that wants to close itself or tell the learner. */
+  readonly onError?: (error: Error) => void;
 }
 
 interface State {
@@ -29,6 +31,7 @@ export class PanelErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     logger.error(`[${this.props.name}] ${error.message}${info.componentStack ?? ""}`);
+    this.props.onError?.(error);
   }
 
   private readonly retry = (): void => {
