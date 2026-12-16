@@ -5,6 +5,7 @@ import { resolvePathWithinRoot } from "../../security/safe-paths";
 import type { ExampleRecord } from "./examples-schema";
 import { attachCatalogLibraries } from "../libraries/library-service";
 import { BUILTIN_LIBRARY_EXAMPLES_CATEGORY } from "@shared/examples";
+import { BOARD_CATALOG, type BoardId } from "@shared/boards";
 
 /** The folder of the library examples below public/examples; its subfolders are packages, not examples. */
 const LIBRARY_EXAMPLES_DIRECTORY = "libraries";
@@ -15,6 +16,21 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function headerTitle(content: string): string | undefined {
   const title = /^\/\*[ \t]*\r?\n[ \t]*\*[ \t]+([^\r\n]+)/.exec(content)?.[1]?.trim();
   return title || undefined;
+}
+
+/**
+ * The board a general example is written for: a `Board:` line in its leading block comment names it by its
+ * display name (`* Board:   Arduino Mega 2560`); without one it is the Uno, whose pins and rates the tour uses.
+ */
+function headerBoard(content: string): BoardId {
+  const header = content.startsWith("/*") ? content.slice(0, content.indexOf("*/") + 1) : "";
+  const BOARD_LINE = "* Board:";
+  const line = header.split("\n").map((text) => text.trim()).find((text) => text.startsWith(BOARD_LINE));
+  if (line === undefined) return "uno";
+  const name = line.slice(BOARD_LINE.length).trim();
+  const board = BOARD_CATALOG.find(({ displayName }) => displayName === name);
+  if (!board) throw new Error(`Built-in example names an unknown board: ${name}`);
+  return board.id;
 }
 
 export class BuiltInProvider {
@@ -70,8 +86,8 @@ export class BuiltInProvider {
         files: loadedFiles,
         main: name,
         source: "builtin" as const,
-        // The general sketches use Uno pins and rates; a library example states its boards in the catalog.
-        ...(general ? { board: "uno" as const } : {}),
+        // A general sketch names its board in its header (default Uno); a library example states its boards in the catalog.
+        ...(general ? { board: headerBoard(loadedFiles[0].content) } : {}),
       };
     }));
     return attachCatalogLibraries(examples);
