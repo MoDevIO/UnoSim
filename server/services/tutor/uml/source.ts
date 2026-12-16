@@ -453,6 +453,8 @@ export const ARDUINO_UML_RUNTIME_FACTS = Object.freeze({
   loopCalls: "repeat-forever",
   end: false,
 } as const);
+/** Functions that replace or extend the Arduino core's own startup, so the setup/loop callback view no longer holds. */
+export const ARDUINO_RUNTIME_OVERRIDE = /^(?:main|init|initVariant|setupUSB|yield|serialEvent(?:Run|\d+)?)$/;
 export function hasArduinoRuntimeFacts(context: UmlCodeContext): boolean {
   const board = BOARD_CATALOG.find((b) => b.id === context.board);
   return (
