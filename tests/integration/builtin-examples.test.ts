@@ -179,3 +179,35 @@ describe.concurrent("built-in examples on the Uno + browser emulation (real tool
     expect(result.eeprom[11] | (result.eeprom[12] << 8)).toBe(score);
   });
 });
+
+describe("built-in example 16 on the Mega 2560 + browser emulation (real toolchain)", () => {
+  let root: string;
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), "unosim-builtin-mega-it-"));
+  });
+
+  afterAll(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("16-mega-four-ports sends on all four ports and answers Serial2 in capitals", async () => {
+    const code = readFileSync(resolve(__dirname, "../../public/examples/16-mega-four-ports/16-mega-four-ports.ino"), "utf8");
+    const result = await new ArduinoCompiler().compile(`// ${randomUUID()}\n${code}`, undefined, undefined, {
+      board: "mega2560",
+      fqbn: getBoard("mega2560").fqbn,
+      buildPath: join(root, randomUUID()),
+      hexCacheDir: join(root, "hex-cache"),
+    });
+    expect(result.errors).toEqual([]);
+    const image = loadSimulationImage(result.artifact ?? buildSimulationImage({ board: "mega2560", hex: result.binary!.toString("utf8") }));
+    const run = runHeadless(image, { simMs: 2200, events: [[500, "serial", "hello\n", 2]] } as Parameters<typeof runHeadless>[1]);
+    const port = (index: number) => lines(run.serial.get(index) ?? "");
+
+    expect(run.diagnostics).toEqual([]);
+    expect(port(0)).toEqual(["Serial: the USB port. Click Serial1 to Serial3 above.", "Serial2 received: HELLO"]);
+    expect(port(1)).toEqual(["Serial1: TX on pin 18, RX on pin 19"]);
+    expect(port(2)).toEqual(["Serial2: send me a word, I answer in capitals", "HELLO"]);
+    expect(port(3)).toEqual(["Serial3: I count the seconds", "seconds: 1", "seconds: 2"]);
+  });
+});

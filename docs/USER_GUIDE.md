@@ -149,12 +149,15 @@ comment line. Each one introduces one feature of the simulator and says at the
 top what to try: 01 to 03 the board, 04 to 06 the Serial Monitor,
 the plotter and terminal codes, 07 to 12 how closely the emulation follows the
 real Uno (data types, timing, interrupts, timers, EEPROM, stack), 13 the
-Activity diagram and the I/O Registry, 14 and 15 everything together. The
+Activity diagram and the I/O Registry, 14 and 15 everything together.
+**16 Mega four ports** closes the tour on the Mega 2560 with its four serial
+ports, which the Serial Monitor switches between. The
 minimal examples of the provided libraries follow the tour in the folder
 **Libraries** under **Built-in**.
 
-The general built-in examples and those of the external collection are written
-for the **Uno**. If another board is selected, UnoSim asks before loading.
+The general built-in examples (except 16, written for the Mega 2560) and those
+of the external collection are written for the **Uno**. If another board is
+selected, UnoSim asks before loading and offers to switch to the example's board.
 They also run on Nano and Mega 2560; on the ATtiny85 their pins are missing, and
 their 115200 baud produce no readable output there. The measured numbers of
 **08 Speed test** and **12 Stack overflow** describe the Uno and differ on other

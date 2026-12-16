@@ -13,6 +13,8 @@
  *   the chip. Without randomSeed() a real Uno and UnoSim drop exactly the
  *   same meteors, because UnoSim computes random() like the board. This
  *   sketch seeds it with micros() at your click, so every game differs.
+ *
+ * Next: 16 Mega four ports
  */
 
 #include <EEPROM.h>

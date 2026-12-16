@@ -35,4 +35,13 @@ describe("BuiltInProvider", () => {
       expect(example.title.slice(0, 3)).toBe(`${example.main.slice(0, 2)} `);
     }
   });
+
+  it("takes the board of a general example from the Board line of its header, the Uno without one", async () => {
+    const examples = await new BuiltInProvider().getExamples();
+    const boardOf = (main: string) => examples.find((entry) => entry.main === main)?.board;
+
+    expect(boardOf("16-mega-four-ports.ino")).toBe("mega2560");
+    expect(boardOf("15-meteor-dodge.ino")).toBe("uno");
+    expect(examples.filter((entry) => entry.category === "Built-in" && entry.board !== "uno").map((entry) => entry.main)).toEqual(["16-mega-four-ports.ino"]);
+  });
 });

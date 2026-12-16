@@ -426,6 +426,11 @@ im zentralen Bibliothekskatalog:
   zeigt sie mit dem Titel ihres Eintrags im zentralen Bibliothekskatalog (etwa
   „AUnit minimal example“), die allgemeinen Beispiele mit der ersten Zeile
   ihres Kopfkommentars (etwa „01 Blink“).
+- Ein allgemeines eingebautes Beispiel gilt für den Uno (`board: "uno"`), es
+  sei denn, sein Kopfkommentar nennt in einer Zeile `Board:` den Anzeigenamen
+  eines Boards aus dem Board-Katalog (etwa `Board:   Arduino Mega 2560`); dann
+  trägt der Katalogeintrag dessen Kennung. Ein unbekannter Name ist ein Fehler
+  des ausgelieferten Inhalts, kein stiller Rückfall auf den Uno.
 - Die Ableitung erfolgt aus der Katalogdefinition, unabhängig davon, ob das
   Paket tatsächlich bereitgestellt ist. Bei fehlender Paketversion bleibt
   die Anforderung sichtbar. Die Oberfläche erfindet keine eigene
