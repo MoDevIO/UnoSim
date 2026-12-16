@@ -30,13 +30,6 @@ API errors have a new body (see Changed).
 
 ### Changed
 
-- **Built-in examples** are now a tour of the simulator in 15 steps, with the
-  same header everywhere (Shows, Try it, Did you know?) and English code and
-  output. New are the serial chat, a terminal dashboard, data types, a speed
-  test, interrupt and timer examples, an EEPROM counter, a stack overflow, a
-  traffic light for the Activity diagram and the game meteor dodge. The former
-  input and output examples are merged into 02 button and 03 dimmer, and the
-  former showcase gives way to the dashboard and the game.
 - **All API errors use one format** `{ error: { code, message,
   retryAfterSeconds? } }`, with `Retry-After` as a header.
 - **`LOG_LEVEL=DEBUG`** prints debug lines; WebSocket connection events log at
