@@ -60,13 +60,13 @@ import type { BoardId } from "@shared/boards";
 import { holdsServerSimulation } from "@shared/types/arduino.types";
 import { isMac } from "@/lib/platform";
 import { detectParentOrigin } from "@/lib/parent-origin";
+import { LazyCodeActivityDialog } from "@/components/features/lazy-code-activity-dialog";
 import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 
 /** Run commands the simulation controller already writes to the debug log when it issues them. */
 const LOGGED_ELSEWHERE: ReadonlySet<string> = new Set(["start_simulation", "stop_simulation", "pause_simulation", "resume_simulation"]);
 
 const LibrariesDialog = lazy(() => import("@/components/features/libraries-dialog").then((module) => ({ default: module.LibrariesDialog })));
-const CodeActivityDiagramDialog = lazy(() => import("@/components/features/code-activity-diagram-dialog").then((module) => ({ default: module.CodeActivityDiagramDialog })));
 
 export function useArduinoSimulatorPage() {
   const editorRef = useRef<{
@@ -697,11 +697,7 @@ export function useArduinoSimulatorPage() {
     activityDiagramDisabled: !capabilities.canCompile,
     // Loaded on first opening, like the libraries dialog.
     activityDiagramDialog: activityDiagramOpen && (
-      <PanelErrorBoundary name="Activity diagram dialog" fallback={null}>
-        <Suspense fallback={null}>
-          <CodeActivityDiagramDialog open={activityDiagramOpen} onOpenChange={setActivityDiagramOpen} sketch={tutorSketch} />
-        </Suspense>
-      </PanelErrorBoundary>
+      <LazyCodeActivityDialog open={activityDiagramOpen} onOpenChange={setActivityDiagramOpen} sketch={tutorSketch} />
     ),
     libraryHints: <LibraryHintsBar hints={projectLibraries.hints} onAdd={projectLibraries.addRequirement} />,
     // Loaded on first opening: the dialog is not part of the initial load path.
