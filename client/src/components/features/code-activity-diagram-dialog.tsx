@@ -55,6 +55,7 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
   const url = useSvgObjectUrl(image?.svg);
   useEffect(() => setFailedImage(null), [image]);
   const label = targets[selected].label;
+  const imageFailed = failedImage !== null && failedImage === image?.svg;
 
   const save = () => {
     if (image) downloadBlob(new Blob([image.svg], { type: "image/svg+xml" }), fileNameOf(sketch.entryFile ?? DEFAULT_ENTRY_FILE, target, label));
@@ -74,7 +75,7 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
           <DialogDescription>UML activity diagram of the code in the editor, drawn like the Tutor's diagrams.</DialogDescription>
         </DialogHeader>
         <label className="flex items-center gap-2 text-ui-sm">
-          Show
+          Show{" "}
           <select
             aria-label="Diagram target"
             value={String(selected)}
@@ -85,7 +86,7 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
           </select>
         </label>
         <div data-testid="code-activity-content" className="min-h-24 min-w-0">
-          {state.phase === "loading" && <output role="status" className="block text-ui-sm text-muted-foreground">Drawing diagram…</output>}
+          {state.phase === "loading" && <output className="block text-ui-sm text-muted-foreground">Drawing diagram…</output>}
           {result?.kind === "unsupported" && <output className="block text-ui-sm">{result.message}</output>}
           {result?.kind === "error" && (
             <div className="flex flex-col items-start gap-2 text-ui-sm">
@@ -93,9 +94,14 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
               <Button type="button" variant="outline" onClick={() => draw()}>Try again</Button>
             </div>
           )}
-          {image && failedImage === image.svg && <output className="block text-ui-sm">The diagram could not be shown.</output>}
-          {image && url && failedImage !== image.svg && (
-            <section tabIndex={0} aria-label="Diagram, scrollable" className="max-h-[70vh] overflow-auto rounded border bg-white">
+          {imageFailed && <output className="block text-ui-sm">The diagram could not be shown.</output>}
+          {image && url && !imageFailed && (
+            // A scrollable region must take focus, or keyboard users cannot scroll a diagram wider than the dialog.
+            <section
+              tabIndex={0} // NOSONAR S6845
+              aria-label="Diagram, scrollable"
+              className="max-h-[70vh] overflow-auto rounded border bg-white"
+            >
               <img
                 src={url}
                 alt={`Activity diagram of ${subjectOf(label, target)}`}
@@ -109,7 +115,7 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={() => draw()} data-testid="button-activity-redraw">Redraw</Button>
-          <Button type="button" variant="outline" disabled={!image || failedImage === image.svg} onClick={save} data-testid="button-activity-save">Save SVG</Button>
+          <Button type="button" variant="outline" disabled={!image || imageFailed} onClick={save} data-testid="button-activity-save">Save SVG</Button>
           <Button type="button" onClick={() => onOpenChange(false)} data-testid="button-activity-close">Close</Button>
         </DialogFooter>
       </DialogContent>

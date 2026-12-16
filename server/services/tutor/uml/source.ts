@@ -106,7 +106,13 @@ const NOT_A_MACRO_NAME = new Set(
   "if else while for do switch case default break continue return goto void bool char short int long float double unsigned signed const static true false nullptr class struct new delete setup loop".split(" "),
 );
 const DEFINE_CONSTANT = /^#\s*define\s+([A-Za-z_]\w*)\s+(\S.*)$/;
-const NUMBER_LITERAL = /^-?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)[uUlLfF]*$/;
+const NUMBER_LITERALS = [
+  /^-?0[xX][\da-fA-F]+[uUlL]*$/,
+  /^-?0[bB][01]+[uUlL]*$/,
+  /^-?\d+[uUlL]*$/,
+  /^-?\d+\.\d+[fFlL]?$/,
+  /^-?\d+(?:\.\d+)?[eE][+-]?\d+[fFlL]?$/,
+];
 const QUOTED_LITERAL = /^(?:'(?:[^'\\\n]|\\.)+'|"(?:[^"\\\n]|\\.)*")$/;
 const usableMacroWord = (word: string): boolean => !NOT_A_MACRO_NAME.has(word) && !ARDUINO_RUNTIME_OVERRIDE.test(word);
 /**
@@ -119,7 +125,7 @@ function isSketchDirective(directive: string): boolean {
   const define = DEFINE_CONSTANT.exec(directive);
   if (!define || !usableMacroWord(define[1])) return false;
   const value = define[2].trim();
-  if (NUMBER_LITERAL.test(value) || QUOTED_LITERAL.test(value)) return true;
+  if (NUMBER_LITERALS.some((pattern) => pattern.test(value)) || QUOTED_LITERAL.test(value)) return true;
   return /^[A-Za-z_]\w*$/.test(value) && usableMacroWord(value);
 }
 /**
