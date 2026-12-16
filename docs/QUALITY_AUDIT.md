@@ -1118,11 +1118,10 @@ umgesetzt (1.1).
 - **H-3 · Repository-Metadaten:** erledigt am 2026-12-14 (MoDevIO):
   Beschreibung mit allen Boards, Topics, Wiki abgeschaltet. Eine Homepage ist
   nicht gesetzt.
-- **H-4 · Lokal:** `git gc --prune=now` im Arbeitsklon (206 MB, ein frischer
-  Klon hat 20 MB); `tutor_reviews/` (Antworten von Lernenden) löschen, sobald
-  es nicht mehr gebraucht wird; `local-temp/`, `temp/`,
-  `run-tests_output.log`, `.superpowers/`. Die Graphen `graph*.svg` sind
-  gewollt (4.5) und bleiben.
+- **H-4 · Lokal:** erledigt (geprüft am 2026-12-16): `.git` hat 34 MB ohne lose
+  Objekte, `tutor_reviews/`, `local-temp/`, `run-tests_output.log` und
+  `.superpowers/` gibt es nicht mehr, `temp/` ist leer. Die Graphen
+  `graph*.svg` sind gewollt (4.5) und bleiben.
 - **H-5:** Die HUMAN-Punkte in [OPEN_POINTS.md](OPEN_POINTS.md)
   (`P7.3-PILOT`, `HW-RECORD`) und die markenrechtliche Prüfung von „Arduino“
   als Plattformbezeichnung (aus D-4).
