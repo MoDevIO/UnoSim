@@ -46,6 +46,10 @@ interface UseSimulatorUIStateParams {
   onOpenLibraries?: () => void;
   libraryHints?: React.ReactNode;
   librariesDialog?: React.ReactNode;
+  /** The tab bar's "Activity diagram" button and its dialog. */
+  onShowActivityDiagram?: () => void;
+  activityDiagramDisabled?: boolean;
+  activityDiagramDialog?: React.ReactNode;
   formatCode: () => void;
   editorRef: React.RefObject<{
     getValue: () => string;
@@ -141,6 +145,9 @@ export function useSimulatorUIState({
   onOpenLibraries,
   libraryHints,
   librariesDialog,
+  onShowActivityDiagram,
+  activityDiagramDisabled,
+  activityDiagramDialog,
   formatCode,
   editorRef,
   capabilities,
@@ -248,9 +255,11 @@ export function useSimulatorUIState({
             />
           }
           {...(onOpenLibraries ? { onOpenLibraries, librariesCount } : {})}
+          {...(onShowActivityDiagram ? { onShowActivityDiagram, activityDiagramDisabled: activityDiagramDisabled === true } : {})}
         />
         {libraryHints}
         {librariesDialog}
+        {activityDiagramDialog}
         <div className="flex-1 min-h-0 w-full">
           <PanelErrorBoundary name="Code editor">
             <Suspense fallback={<LoadingPlaceholder />}>
@@ -276,6 +285,9 @@ export function useSimulatorUIState({
       onOpenLibraries,
       libraryHints,
       librariesDialog,
+      onShowActivityDiagram,
+      activityDiagramDisabled,
+      activityDiagramDialog,
       capabilities,
       code,
       setCode,

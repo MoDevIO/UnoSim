@@ -66,6 +66,7 @@ import { PanelErrorBoundary } from "@/components/ui/panel-error-boundary";
 const LOGGED_ELSEWHERE: ReadonlySet<string> = new Set(["start_simulation", "stop_simulation", "pause_simulation", "resume_simulation"]);
 
 const LibrariesDialog = lazy(() => import("@/components/features/libraries-dialog").then((module) => ({ default: module.LibrariesDialog })));
+const CodeActivityDiagramDialog = lazy(() => import("@/components/features/code-activity-diagram-dialog").then((module) => ({ default: module.CodeActivityDiagramDialog })));
 
 export function useArduinoSimulatorPage() {
   const editorRef = useRef<{
@@ -308,6 +309,7 @@ export function useArduinoSimulatorPage() {
   });
   const { replaceLibraries } = projectLibraries;
   const librariesDialog = useLibrariesDialog(editorRef);
+  const [activityDiagramOpen, setActivityDiagramOpen] = useState(false);
 
   const {
     compilationStatus,
@@ -691,6 +693,16 @@ export function useArduinoSimulatorPage() {
     onBeginExampleLoad: markProject,
     librariesCount: projectLibraries.libraries.length,
     onOpenLibraries: librariesDialog.openDialog,
+    onShowActivityDiagram: () => setActivityDiagramOpen(true),
+    activityDiagramDisabled: !capabilities.canCompile,
+    // Loaded on first opening, like the libraries dialog.
+    activityDiagramDialog: activityDiagramOpen && (
+      <PanelErrorBoundary name="Activity diagram dialog" fallback={null}>
+        <Suspense fallback={null}>
+          <CodeActivityDiagramDialog open={activityDiagramOpen} onOpenChange={setActivityDiagramOpen} sketch={tutorSketch} />
+        </Suspense>
+      </PanelErrorBoundary>
+    ),
     libraryHints: <LibraryHintsBar hints={projectLibraries.hints} onAdd={projectLibraries.addRequirement} />,
     // Loaded on first opening: the dialog is not part of the initial load path.
     librariesDialog: librariesDialog.open && (

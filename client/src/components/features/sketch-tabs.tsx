@@ -11,6 +11,7 @@ import {
   FileCode2,
   Code2,
   Library,
+  Workflow,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +71,9 @@ interface SketchTabsProps {
   /** "Libraries (n)" in the options menu: n counts the direct selection (SSOT Libraries §5.1). */
   readonly librariesCount?: number;
   readonly onOpenLibraries?: () => void;
+  /** Opens the activity diagram of the project; the button is shown only with this handler. */
+  readonly onShowActivityDiagram?: () => void;
+  readonly activityDiagramDisabled?: boolean;
   readonly loadFilesTriggerRef?: React.RefObject<(() => void) | null>;
   readonly renameTriggerRef?: React.RefObject<(() => void) | null>;
   /** False while replacing the open files loses nothing (the untouched start sketch): a sketch then opens without asking. */
@@ -94,6 +98,8 @@ export function SketchTabs({
   examplesMenu,
   librariesCount,
   onOpenLibraries,
+  onShowActivityDiagram,
+  activityDiagramDisabled,
   loadFilesTriggerRef,
   renameTriggerRef,
   confirmReplace = true,
@@ -399,7 +405,20 @@ export function SketchTabs({
         ))}
 
         {/* Context Menu Button */}
-        <div className="flex items-center px-2 shrink-0">
+        <div className="flex items-center gap-2 px-2 shrink-0">
+          {onShowActivityDiagram && (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Activity diagram"
+              title="Activity diagram (UML)"
+              data-testid="button-activity-diagram"
+              disabled={activityDiagramDisabled}
+              onClick={onShowActivityDiagram}
+            >
+              <Workflow className="h-4 w-4" />
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
