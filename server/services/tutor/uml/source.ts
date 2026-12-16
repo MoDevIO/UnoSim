@@ -100,6 +100,28 @@ function isIncludeGuard(text: string, root: SyntaxNode, directives: readonly Syn
 function includedFile(includer: string, target: string): string {
   return posix.normalize(posix.join(posix.dirname(includer), target));
 }
+/** Functions that replace or extend the Arduino core's own startup, so the setup/loop callback view no longer holds. */
+export const ARDUINO_RUNTIME_OVERRIDE = /^(?:main|init|initVariant|setupUSB|yield|serialEvent(?:Run|\d+)?)$/;
+const NOT_A_MACRO_NAME = new Set(
+  "if else while for do switch case default break continue return goto void bool char short int long float double unsigned signed const static true false nullptr class struct new delete setup loop".split(" "),
+);
+const DEFINE_CONSTANT = /^#\s*define\s+([A-Za-z_]\w*)\s+(\S.*)$/;
+const NUMBER_LITERAL = /^-?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)[uUlLfF]*$/;
+const QUOTED_LITERAL = /^(?:'(?:[^'\\\n]|\\.)+'|"(?:[^"\\\n]|\\.)*")$/;
+const usableMacroWord = (word: string): boolean => !NOT_A_MACRO_NAME.has(word) && !ARDUINO_RUNTIME_OVERRIDE.test(word);
+/**
+ * What the editor's diagram accepts besides the Tutor's rules (decision E13): `#include <…>` of a library and
+ * `#define NAME VALUE` where VALUE is one literal or one identifier. Such a constant does not change the
+ * control flow, and the diagram shows the code as written.
+ */
+function isSketchDirective(directive: string): boolean {
+  if (/^#\s*include\s*<[^>\n]+>$/.test(directive)) return true;
+  const define = DEFINE_CONSTANT.exec(directive);
+  if (!define || !usableMacroWord(define[1])) return false;
+  const value = define[2].trim();
+  if (NUMBER_LITERAL.test(value) || QUOTED_LITERAL.test(value)) return true;
+  return /^[A-Za-z_]\w*$/.test(value) && usableMacroWord(value);
+}
 /**
  * Preprocessing that cannot change the code the parser sees: `#include "…"` of a file that was sent
  * along (looked up next to the including file) and, in a header, `#pragma once` or an include guard.
@@ -112,6 +134,7 @@ function firstHarmfulDirective(
   nodes: readonly SyntaxNode[],
   header: boolean,
   headers: UmlCodeContext["headers"],
+  sketchPreprocessing: boolean,
 ): SyntaxNode | undefined {
   const all = nodes.filter((node) => /Preproc/.test(node.name));
   const directives = all.filter((node) => node.name === "PreprocDirective" && same(node.parent, root));
@@ -124,9 +147,17 @@ function firstHarmfulDirective(
   return rest.find((node) => {
     const directive = directiveText(text, node);
     if (header && /^#\s*pragma\s+once$/.test(directive)) return false;
+    if (sketchPreprocessing && isSketchDirective(directive)) return false;
     const include = /^#\s*include\s*"([^"\n]+)"$/.exec(directive);
     return include === null || !hasOwn(headers, includedFile(file, include[1]));
   });
+}
+export interface UmlSourceOptions {
+  /**
+   * The editor's diagram also accepts constant `#define NAME VALUE` and `#include <…>` (decision E13);
+   * the Tutor never sets this, its evidence rule stays strict.
+   */
+  readonly sketchPreprocessing?: boolean;
 }
 export interface UmlSourceProblem {
   readonly reason: "syntax" | "preprocessor";
@@ -136,6 +167,7 @@ export interface UmlSourceProblem {
 /** Like {@link readUmlSources}, but says which file and line made the sources unreadable. `problem: null`: invalid context. */
 export function readUmlSourcesDetailed(
   context: UmlCodeContext,
+  options: UmlSourceOptions = {},
 ): { readonly docs: UmlSourceDocument[] } | { readonly problem: UmlSourceProblem | null } {
   if (!context.entryFile || !context.board || !context.question.trim())
     return { problem: null };
@@ -158,7 +190,7 @@ export function readUmlSourcesDetailed(
     // only accepted when their exact target is among the files sent to the provider.
     const broken = nodes.find((node) => node.type.isError);
     if (broken) return { problem: { reason: "syntax", file, line: sourceLine(doc, broken.from) } };
-    const harmful = firstHarmfulDirective(file, text, root, nodes, file !== context.entryFile, context.headers);
+    const harmful = firstHarmfulDirective(file, text, root, nodes, file !== context.entryFile, context.headers, options.sketchPreprocessing === true);
     if (harmful) return { problem: { reason: "preprocessor", file, line: sourceLine(doc, harmful.from) } };
     docs.push(doc);
   }
@@ -453,8 +485,6 @@ export const ARDUINO_UML_RUNTIME_FACTS = Object.freeze({
   loopCalls: "repeat-forever",
   end: false,
 } as const);
-/** Functions that replace or extend the Arduino core's own startup, so the setup/loop callback view no longer holds. */
-export const ARDUINO_RUNTIME_OVERRIDE = /^(?:main|init|initVariant|setupUSB|yield|serialEvent(?:Run|\d+)?)$/;
 export function hasArduinoRuntimeFacts(context: UmlCodeContext): boolean {
   const board = BOARD_CATALOG.find((b) => b.id === context.board);
   return (

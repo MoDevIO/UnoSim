@@ -74,3 +74,50 @@ describe("readUmlSourcesDetailed", () => {
     }
   });
 });
+
+describe("readUmlSourcesDetailed with sketchPreprocessing", () => {
+  const read = (directive: string, options: { sketchPreprocessing?: boolean }) =>
+    readUmlSourcesDetailed(context(`void setup() {}\n${directive}\nvoid loop() {}`), options);
+  const accepted = [
+    "#define LED 13",
+    "#define LED LED_BUILTIN",
+    "#define LIMIT -5",
+    "#define F 2.5f",
+    "#define MASK 0xFFUL",
+    '#define NAME "Uno"',
+    "#define C 'x'",
+    "#define LED 13 // pin of the LED",
+    "#include <Servo.h>",
+  ];
+  const rejected = [
+    "#define MAX(a,b) ((a)>(b)?(a):(b))",
+    "#define BEGIN {",
+    "#define X (A+1)",
+    "#define DEBUG",
+    "#define loop myLoop",
+    "#define LED loop",
+    "#define main x",
+    "#ifdef X",
+    "#undef X",
+    '#include "fehlt.h"',
+  ];
+
+  it.each(accepted)("accepts %s", (directive) => {
+    expect("docs" in read(directive, { sketchPreprocessing: true })).toBe(true);
+  });
+
+  it.each(rejected)("rejects %s with its line", (directive) => {
+    expect(read(directive, { sketchPreprocessing: true })).toMatchObject({
+      problem: { reason: "preprocessor", file: "main.ino", line: 2 },
+    });
+  });
+
+  it("rejects a macro named like a type, which the parser already reads as a syntax error", () => {
+    expect("problem" in read("#define int long", { sketchPreprocessing: true })).toBe(true);
+  });
+
+  it.each(accepted)("still rejects %s without the option (the Tutor stays strict)", (directive) => {
+    expect(read(directive, {})).toMatchObject({ problem: { reason: "preprocessor" } });
+    expect(readUmlSources(context(`void setup() {}\n${directive}\nvoid loop() {}`))).toBeNull();
+  });
+});
