@@ -285,15 +285,9 @@ Erledigt: README und Manifest von `UnoSim-Examples` nennen das Feld `board`.
 
 Ablauf und Abnahmekriterien stehen im
 [Release-Runbook](../RELEASE_RUNBOOK.md#pre-releases-and-v200-browser-emulation).
-Version, CHANGELOG und Tag `v2.0.0-beta.3` sind erledigt. Ein Mensch
-entscheidet und erledigt:
+Version, CHANGELOG und Tag `v2.0.0-beta.3` sind erledigt, ebenso der Rollout
+auf alle Instanzen (2026-12-16, mit `UNOSIM_DEFAULT_RUNTIME=browser`). Die
+Kapazitätsmessung (Teil 3) davor wurde übersprungen. Offen:
 
-1. **Wann:** Zeitpunkt des Rollouts (Semesterplanung).
-2. **Rollout:** Images aus dem Tag bauen und alle Instanzen nach
-   [INSTALL_SERVER.md, Pilot](../INSTALL_SERVER.md#browser-emulation-in-the-docker-profile-pilot)
-   darauf aktualisieren, mit `UNOSIM_DEFAULT_RUNTIME=browser`. Vor dem
-   Unterricht: Teil 3 (Kapazität) auf dem Server. Ohne `UNOSIM_EXAMPLES_REF`
-   folgen die Instanzen `main` von UnoSim-Examples, dessen Tutor-Inhalte ein
-   Server vor `beta.3` ablehnt.
-3. **Rückmeldungen** aus dem Unterricht als Issues; der Agent behebt sie in
+1. **Rückmeldungen** aus dem Unterricht als Issues; der Agent behebt sie in
    PRs gegen `main`.
