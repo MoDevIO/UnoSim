@@ -380,3 +380,33 @@ describe("buildCodeActivity: review findings", () => {
     expect(problem(sketchOf("", "  a: b();"))).toMatchObject({ statement: "label" });
   });
 });
+
+describe("buildCodeActivity: operators and declarators the C++ grammar misreads", () => {
+  it("reads ~ before a name as the bitwise NOT and keeps it as written", () => {
+    const loop = "  x = ~y;\n  PORTB &= ~_BV(5);\n  z = a & ~mask;\n  f(~y);\n  if (~y) { g(); }\n  w = ~y + ~z;";
+    const body = proposalOf(build(sketchOf("", loop))).loop.body;
+    const code = JSON.stringify(body);
+    for (const part of ["x = ~y;", "PORTB &= ~_BV(5);", "z = a & ~mask;", "f(~y);", "w = ~y + ~z;"]) expect(code).toContain(part);
+    expect(code).not.toContain("!");
+  });
+
+  it("parses the ~ of a call argument as an expression, not as a declaration", () => {
+    const [doc] = readUmlSources({ question: "q", code: sketchOf("", "  f(~y);"), entryFile: "main.ino", board: "uno", headers: {} })!;
+    expect(nodesNamed(doc, "Declaration")).toHaveLength(0);
+    expect(nodesNamed(doc, "UnaryExpression")).toHaveLength(1);
+  });
+
+  it("leaves real destructors, scoped and as member calls, as destructors", () => {
+    const code = "class A {\n  ~A();\n};\nA::~A() {}\nvoid setup() {\n  a.~A();\n}\nvoid loop() {}";
+    const [doc] = readUmlSources({ question: "q", code, entryFile: "main.ino", board: "uno", headers: {} })!;
+    expect(nodesNamed(doc, "DestructorName")).toHaveLength(3);
+  });
+
+  it("lists and draws functions that return a pointer or a reference", () => {
+    const code = sketchOf("", "", 'const char *phaseName() {\n  return "red";\n}\nint &counter() {\n  return n;\n}\nchar **table() {\n  return 0;\n}\n');
+    const result = build(code);
+    expect(result.targets.map(({ label }) => label)).toEqual(["setup() / loop()", "phaseName()", "counter()", "table()"]);
+    expect(build(code, fnTarget(1, "main.ino", "phaseName")).ok).toBe(true);
+    expect(build(code, fnTarget(4, "main.ino", "counter")).ok).toBe(true);
+  });
+});
