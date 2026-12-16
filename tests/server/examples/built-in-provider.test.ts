@@ -3,12 +3,12 @@ import { BuiltInProvider } from "../../../server/services/examples/built-in-prov
 
 describe("BuiltInProvider", () => {
   it("offers a sketch folder as one general example with its headers", async () => {
-    const example = (await new BuiltInProvider().getExamples()).find((entry) => entry.main === "11-vector-star.ino");
+    const example = (await new BuiltInProvider().getExamples()).find((entry) => entry.main === "14-vector-star.ino");
 
     expect(example).toMatchObject({ category: "Built-in", board: "uno", source: "builtin" });
     expect(example?.files.map((file) => file.path)).toEqual([
-      "11-vector-star/11-vector-star.ino",
-      "11-vector-star/vector.h",
+      "14-vector-star/14-vector-star.ino",
+      "14-vector-star/vector.h",
     ]);
     expect(example?.files[0]?.content).toContain('#include "vector.h"');
   });

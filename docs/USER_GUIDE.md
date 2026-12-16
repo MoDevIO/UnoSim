@@ -143,10 +143,19 @@ If you edit the sketch while an example is still loading, your change is kept
 and the example is not applied. Merely viewing the collection changes nothing
 about the sketch and the Tutor dialog.
 
+The general built-in examples form a tour of UnoSim, from **01 blink** to the
+game **15 meteor dodge**. Each one introduces one feature of the simulator and
+says at the top what to try: 01 to 03 the board, 04 to 06 the Serial Monitor,
+the plotter and terminal codes, 07 to 12 how closely the emulation follows the
+real Uno (data types, timing, interrupts, timers, EEPROM, stack), 13 the
+Activity diagram and the I/O Registry, 14 and 15 everything together.
+
 The general built-in examples and those of the external collection are written
 for the **Uno**. If another board is selected, UnoSim asks before loading.
 They also run on Nano and Mega 2560; on the ATtiny85 their pins are missing, and
-their 115200 baud produce no readable output there. Examples from the library
+their 115200 baud produce no readable output there. The measured numbers of
+**08 speed test** and **12 stack overflow** describe the Uno and differ on other
+boards. Examples from the library
 dialog name their verified boards there themselves.
 
 **Built-in** contains the built-in examples. This list is loaded independently
@@ -477,7 +486,8 @@ a terminal such as PuTTY or screen:
   normal; the 16 terminal colors, 256 colors (`ESC[38;5;nm`) and RGB
   (`ESC[38;2;r;g;bm`) work, for the background too.
 
-The built-in example **11 vector star** shows an animation that stays in place.
+The built-in examples **06 terminal dashboard**, **14 vector star** and
+**15 meteor dodge** use these codes.
 
 ### Legacy: Simulation on the Server
 

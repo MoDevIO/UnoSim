@@ -287,6 +287,24 @@ describe("buildCodeActivity: robustness over the bundled examples", () => {
     expect(build(readFileSync("public/examples/01-blink.ino", "utf8")).ok).toBe(true);
   });
 
+  // The tour of the built-in examples points to the Activity diagram (13 traffic light); none of them may fail there.
+  it("draws every general built-in example and each of its functions", () => {
+    const general = all.filter((file) => file.endsWith(".ino") && !file.includes("libraries"));
+    expect(general.length).toBeGreaterThanOrEqual(15);
+    for (const path of general) {
+      const headers = all
+        .filter((file) => file.endsWith(".h") && dirname(file) === dirname(path))
+        .map((file) => ({ name: file.slice(dirname(file).length + 1), content: readFileSync(file, "utf8") }));
+      const input = { code: readFileSync(path, "utf8"), entryFile: "main.ino", headers };
+      const sketch = buildCodeActivity(input, SKETCH);
+      expect(sketch.ok ? "ok" : sketch.problem, path).toBe("ok");
+      for (const { target, label } of sketch.targets) {
+        const result = buildCodeActivity(input, target);
+        expect(result.ok ? "ok" : result.problem, `${path} ${label}`).toBe("ok");
+      }
+    }
+  });
+
   it("keeps the Lezer node names the keyword table relies on", () => {
     const doc = readUmlSources({
       question: "q",
