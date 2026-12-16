@@ -84,6 +84,9 @@ export interface ExampleFile {
   content: string;
 }
 
+/** The category of the built-in library examples; the menu shows them in their own folder after the tour. */
+export const BUILTIN_LIBRARY_EXAMPLES_CATEGORY = "libraries";
+
 export interface ExampleCatalogItem {
   id: string;
   title: string;

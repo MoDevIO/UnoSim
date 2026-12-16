@@ -420,6 +420,9 @@ im zentralen Bibliothekskatalog:
   Katalog- und Detailantwort sowie der aktive Projektzustand erhalten diese
   Liste unverändert. Das gilt sowohl beim Aufruf aus dem allgemeinen
   Beispiele-Menü als auch bei **Open minimal example** im Bibliotheksdialog.
+- Im Beispiele-Menü stehen die eingebauten Paketbeispiele unter **Built-in**
+  in einem eigenen, zunächst geschlossenen Ordner **Libraries** nach den
+  allgemeinen Beispielen; ihre Kategorie im Katalog ist `libraries`.
 - Die Ableitung erfolgt aus der Katalogdefinition, unabhängig davon, ob das
   Paket tatsächlich bereitgestellt ist. Bei fehlender Paketversion bleibt
   die Anforderung sichtbar. Die Oberfläche erfindet keine eigene

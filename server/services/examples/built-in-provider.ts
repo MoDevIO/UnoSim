@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { resolvePathWithinRoot } from "../../security/safe-paths";
 import type { ExampleRecord } from "./examples-schema";
 import { attachCatalogLibraries } from "../libraries/library-service";
+import { BUILTIN_LIBRARY_EXAMPLES_CATEGORY } from "@shared/examples";
 
 /** The folder of the library examples below public/examples; its subfolders are packages, not examples. */
 const LIBRARY_EXAMPLES_DIRECTORY = "libraries";
@@ -55,7 +56,7 @@ export class BuiltInProvider {
       const name = path.basename(relativePath);
       // A general example is a single sketch or a sketch folder of its own; only `libraries/` holds library examples.
       const general = relativePath.split(path.sep)[0] !== LIBRARY_EXAMPLES_DIRECTORY;
-      const category = general ? "Built-in" : LIBRARY_EXAMPLES_DIRECTORY;
+      const category = general ? "Built-in" : BUILTIN_LIBRARY_EXAMPLES_CATEGORY;
       return {
         id: `builtin-${relativePath.replaceAll(path.sep, "-").replaceAll(/[^A-Za-z0-9_-]/g, "-").replaceAll(/-+/g, "-").replaceAll(/(?:^-|-$)/g, "")}`,
         title: name.replaceAll(/\.(?:ino|h)$/gi, "").replaceAll(/[-_]+/g, " "),

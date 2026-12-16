@@ -82,3 +82,30 @@ describe("ExamplesMenu and library requirements (SSOT Libraries §8.2)", () => {
     expect(onExampleLibraries).not.toHaveBeenCalled();
   });
 });
+
+describe("ExamplesMenu built-in library folder", () => {
+  it("lists the tour first and keeps the library examples in a Libraries folder after it", async () => {
+    const tour = { id: "builtin-01-blink-ino", title: "01 blink", category: "Built-in", source: "builtin", main: "01-blink.ino", files: [{ name: "01-blink.ino", path: "01-blink.ino" }] };
+    const library = { ...EXAMPLE, category: "libraries" };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => (
+      { ok: true, json: async () => ({ schemaVersion: 1, source: SOURCE, examples: [library, tour] }) } as Response
+    ));
+
+    render(<ExamplesMenu onLoadExample={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Examples" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Built-in" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Built-in" }));
+
+    const blink = screen.getByRole("button", { name: /01-blink\.ino/ });
+    const folder = screen.getByRole("button", { name: "Libraries" });
+    expect(folder).toHaveAttribute("data-folder", "builtin:libraries");
+    expect(blink.compareDocumentPosition(folder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /AUnitMinimal\.ino/ })).not.toBeInTheDocument();
+
+    fireEvent.click(folder);
+    expect(screen.getByRole("button", { name: /AUnitMinimal\.ino/ })).toBeInTheDocument();
+
+    fireEvent.click(folder);
+    expect(screen.queryByRole("button", { name: /AUnitMinimal\.ino/ })).not.toBeInTheDocument();
+  });
+});

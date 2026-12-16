@@ -148,7 +148,9 @@ game **15 meteor dodge**. Each one introduces one feature of the simulator and
 says at the top what to try: 01 to 03 the board, 04 to 06 the Serial Monitor,
 the plotter and terminal codes, 07 to 12 how closely the emulation follows the
 real Uno (data types, timing, interrupts, timers, EEPROM, stack), 13 the
-Activity diagram and the I/O Registry, 14 and 15 everything together.
+Activity diagram and the I/O Registry, 14 and 15 everything together. The
+minimal examples of the provided libraries follow the tour in the folder
+**Libraries** under **Built-in**.
 
 The general built-in examples and those of the external collection are written
 for the **Uno**. If another board is selected, UnoSim asks before loading.
