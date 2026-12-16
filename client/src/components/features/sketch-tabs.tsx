@@ -405,20 +405,7 @@ export function SketchTabs({
         ))}
 
         {/* Context Menu Button */}
-        <div className="flex items-center gap-2 px-2 shrink-0">
-          {onShowActivityDiagram && (
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Activity diagram"
-              title="Activity diagram (UML)"
-              data-testid="button-activity-diagram"
-              disabled={activityDiagramDisabled}
-              onClick={onShowActivityDiagram}
-            >
-              <Workflow className="h-4 w-4" />
-            </Button>
-          )}
+        <div className="flex items-center px-2 shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -494,8 +481,21 @@ export function SketchTabs({
           style={{ display: "none" }}
         />
 
-        {/* Examples Menu - Right-aligned */}
-        <div className="ml-auto flex items-center px-2 shrink-0">
+        {/* Tools - Right-aligned: activity diagram, then examples */}
+        <div className="ml-auto flex items-center gap-2 px-2 shrink-0">
+          {onShowActivityDiagram && (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Activity diagram"
+              title="Activity diagram (UML)"
+              data-testid="button-activity-diagram"
+              disabled={activityDiagramDisabled}
+              onClick={onShowActivityDiagram}
+            >
+              <Workflow className="h-4 w-4" />
+            </Button>
+          )}
           {examplesMenu}
         </div>
       </UnifiedScrollArea>

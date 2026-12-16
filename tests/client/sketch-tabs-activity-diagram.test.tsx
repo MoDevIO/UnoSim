@@ -23,3 +23,15 @@ it("disables the button when asked to", () => {
   render(<SketchTabs {...base} onShowActivityDiagram={vi.fn()} activityDiagramDisabled />);
   expect(screen.getByRole("button", { name: "Activity diagram" })).toBeDisabled();
 });
+
+it("puts the button with the tools on the right: after the options menu, right before the examples", () => {
+  render(<SketchTabs {...base} onShowActivityDiagram={vi.fn()} examplesMenu={<button type="button">Examples</button>} />);
+  const options = screen.getByTitle("Options");
+  const diagram = screen.getByRole("button", { name: "Activity diagram" });
+  const examples = screen.getByRole("button", { name: "Examples" });
+  expect(options.compareDocumentPosition(diagram) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // One right-aligned group: the diagram button and the examples menu share it, in this order.
+  expect(diagram.parentElement).toBe(examples.parentElement);
+  expect(diagram.nextElementSibling).toBe(examples);
+  expect(diagram.parentElement?.className).toContain("ml-auto");
+});
