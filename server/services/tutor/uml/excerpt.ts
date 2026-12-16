@@ -16,7 +16,16 @@ const IGNORED = new Set(["{", "}", "Comment", "LineComment", "BlockComment"]);
 const MAX_ACTION_LINES = 6;
 const MAX_ACTION_CHARS = 320;
 
-class Unsupported extends Error {}
+/** Why a statement cannot be shown: it is long, ends early, is an empty loop, or is not supported at all. */
+export type UnsupportedDetail = "statement" | "return-not-last" | "too-long" | "empty-loop";
+class Unsupported extends Error {
+  constructor(
+    readonly node?: SyntaxNode,
+    readonly detail: UnsupportedDetail = "statement",
+  ) {
+    super("unsupported");
+  }
+}
 
 function refOf(doc: UmlSourceDocument, from: SyntaxNode, to: SyntaxNode = from): UmlSourceRef {
   return { file: doc.file, startLine: sourceLine(doc, from.from), endLine: sourceLine(doc, Math.max(to.from, to.to - 1)) };
@@ -31,7 +40,7 @@ function actions(doc: UmlSourceDocument, run: readonly SyntaxNode[]): UmlActivit
     group = [];
   };
   for (const statement of run) {
-    if (text([statement]).length > MAX_ACTION_CHARS) throw new Unsupported();
+    if (text([statement]).length > MAX_ACTION_CHARS) throw new Unsupported(statement, "too-long");
     if (group.length >= MAX_ACTION_LINES || text([...group, statement]).length > MAX_ACTION_CHARS) flush();
     group.push(statement);
   }
@@ -47,7 +56,7 @@ function bodySteps(doc: UmlSourceDocument, body: SyntaxNode | undefined): UmlAct
   statements.forEach((statement, index) => {
     if (SIMPLE_STATEMENTS.has(statement.name)) {
       // Code after a return never runs; a diagram of it would show a path that does not exist.
-      if (statement.name === "ReturnStatement" && index !== statements.length - 1) throw new Unsupported();
+      if (statement.name === "ReturnStatement" && index !== statements.length - 1) throw new Unsupported(statement, "return-not-last");
       // A return leaves the function: its own node, so that the diagram can end its path there.
       if (statement.name === "ReturnStatement") {
         steps.push(...actions(doc, run), ...actions(doc, [statement]));
@@ -70,9 +79,9 @@ function withoutComments(nodes: readonly SyntaxNode[]): SyntaxNode[] {
 function decision(doc: UmlSourceDocument, statement: SyntaxNode): UmlActivityStep {
   const parts = withoutComments(children(statement));
   const clause = parts.find(({ name }) => name === "ConditionClause");
-  if (!clause) throw new Unsupported();
+  if (!clause) throw new Unsupported(statement);
   const [whenTrue, keyword, whenFalse] = parts.slice(parts.indexOf(clause) + 1);
-  if (keyword && keyword.name !== "else") throw new Unsupported();
+  if (keyword && keyword.name !== "else") throw new Unsupported(statement);
   return {
     type: "decision",
     condition: codeText(doc, clause).trim().slice(1, -1).trim(),
@@ -83,14 +92,14 @@ function decision(doc: UmlSourceDocument, statement: SyntaxNode): UmlActivitySte
 }
 
 function loopStep(doc: UmlSourceDocument, statement: SyntaxNode, condition: string, body: UmlActivityStep[]): UmlActivityStep {
-  if (body.length === 0 || condition === "") throw new Unsupported();
+  if (body.length === 0 || condition === "") throw new Unsupported(statement, "empty-loop");
   return { type: "loop", condition, ref: refOf(doc, statement), body };
 }
 
 /** `for (init; condition; update) body` runs as: init, then while (condition) { body; update }. */
 function forSteps(doc: UmlSourceDocument, statement: SyntaxNode): UmlActivityStep[] {
   const head = forHeader(doc, statement);
-  if (!head) throw new Unsupported();
+  if (!head) throw new Unsupported(statement);
   const { init, condition, update, ref } = head;
   const action = (code: string): UmlActivityStep[] => (code ? [{ type: "action", code: `${code};`, ref }] : []);
   return [...action(init), loopStep(doc, statement, condition, [...bodySteps(doc, head.body), ...action(update)])];
@@ -99,11 +108,26 @@ function forSteps(doc: UmlSourceDocument, statement: SyntaxNode): UmlActivitySte
 function controlSteps(doc: UmlSourceDocument, statement: SyntaxNode): UmlActivityStep[] {
   if (statement.name === "IfStatement") return [decision(doc, statement)];
   if (statement.name === "ForStatement") return forSteps(doc, statement);
-  if (statement.name !== "WhileStatement") throw new Unsupported();
+  if (statement.name !== "WhileStatement") throw new Unsupported(statement);
   const parts = withoutComments(children(statement));
   const clause = parts.find(({ name }) => name === "ConditionClause");
-  if (!clause) throw new Unsupported();
+  if (!clause) throw new Unsupported(statement);
   return [loopStep(doc, statement, codeText(doc, clause).trim().slice(1, -1).trim(), bodySteps(doc, parts[parts.indexOf(clause) + 1]))];
+}
+
+/** The steps of a function body, as the Tutor's excerpts build them; or the statement that cannot be shown. */
+export function buildActivityBody(
+  doc: UmlSourceDocument,
+  block: SyntaxNode,
+):
+  | { readonly ok: true; readonly steps: UmlActivityStep[] }
+  | { readonly ok: false; readonly node?: SyntaxNode; readonly detail: UnsupportedDetail } {
+  try {
+    return { ok: true, steps: bodySteps(doc, block) };
+  } catch (error) {
+    if (error instanceof Unsupported) return { ok: false, node: error.node, detail: error.detail };
+    throw error;
+  }
 }
 
 /** The steps of one control statement; null when it holds something the profile cannot show. */
