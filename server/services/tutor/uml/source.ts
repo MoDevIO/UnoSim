@@ -40,13 +40,20 @@ export function matchesRef(
 export function nodesNamed(doc: UmlSourceDocument, name: string): SyntaxNode[] {
   return doc.nodes.filter((node) => node.name === name);
 }
+/** `char *f()`, `int &f()`: the function declarator sits inside the pointer or reference declarator. */
+const RETURN_DECLARATORS = new Set(["PointerDeclarator", "ReferenceDeclarator"]);
+function functionDeclarator(node: SyntaxNode): SyntaxNode | undefined {
+  for (const child of children(node)) {
+    if (child.name === "FunctionDeclarator") return child;
+    if (RETURN_DECLARATORS.has(child.name)) return functionDeclarator(child);
+  }
+  return undefined;
+}
 export function functionName(
   doc: UmlSourceDocument,
   node: SyntaxNode,
 ): string | undefined {
-  const declarator = children(node).find(
-    (child) => child.name === "FunctionDeclarator",
-  );
+  const declarator = functionDeclarator(node);
   const name =
     declarator &&
     children(declarator).find(
@@ -170,6 +177,38 @@ export interface UmlSourceProblem {
   readonly file: string;
   readonly line: number;
 }
+/**
+ * A `~name` that the grammar reads as a destructor name although it is the bitwise NOT of an expression:
+ * inside a function body, not scoped (`A::~A`) and no member access (`obj.~T()`).
+ */
+function isBitwiseNot(node: SyntaxNode): boolean {
+  const parent = node.parent;
+  if (!parent || parent.name === "FieldExpression") return false;
+  if (parent.name === "ScopedIdentifier" && !parent.firstChild?.type.isError) return false;
+  for (let up: SyntaxNode | null = parent; up; up = up.parent) {
+    if (up.name === "CompoundStatement") return true;
+    if (up.name === "FieldDeclarationList") return false;
+  }
+  return false;
+}
+/**
+ * The C++ grammar reads `~y` as a destructor name also where it is an operator (`x = ~y;` is then a syntax
+ * error, `f(~y);` a declaration). Such a `~` is parsed as `!`: same length and precedence, so offsets and
+ * the tree's shape stay, and every label still shows the original text. Each pass removes at least one `~`.
+ */
+function parseCpp(text: string): SyntaxNode {
+  let parsed = text;
+  for (;;) {
+    const root = parser.parse(parsed).topNode;
+    const offsets: number[] = [];
+    root.cursor().iterate((ref) => {
+      if (ref.name === "DestructorName" && isBitwiseNot(ref.node)) offsets.push(ref.from);
+    });
+    if (offsets.length === 0) return root;
+    // Offsets count UTF-16 code units, as string slicing does.
+    for (const offset of offsets) parsed = `${parsed.slice(0, offset)}!${parsed.slice(offset + 1)}`;
+  }
+}
 /** Like {@link readUmlSources}, but says which file and line made the sources unreadable. `problem: null`: invalid context. */
 export function readUmlSourcesDetailed(
   context: UmlCodeContext,
@@ -184,7 +223,7 @@ export function readUmlSourcesDetailed(
   if (hasOwn(context.headers, context.entryFile)) return { problem: null };
   const docs: UmlSourceDocument[] = [];
   for (const [file, text] of Object.entries(files)) {
-    const root = parser.parse(text).topNode;
+    const root = parseCpp(text);
     const nodes: SyntaxNode[] = [];
     const walk = (node: SyntaxNode): void => {
       nodes.push(node);
