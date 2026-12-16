@@ -58,7 +58,7 @@ afterEach(() => {
 async function chooseExample() {
   fireEvent.click(screen.getByRole("button", { name: "Examples" }));
   fireEvent.click(await screen.findByRole("button", { name: "Built-in" }));
-  fireEvent.click(screen.getByRole("button", { name: /demo\.ino/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Demo" }));
   await waitFor(() => expect(releaseDetail).toBeTypeOf("function"));
 }
 

@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 const SOURCE = { selection: "default", mode: "builtin", repository: null, ref: null, revision: null, status: "builtin", stale: false };
-const EXAMPLE = { id: "builtin-aunit", title: "AUnitMinimal", category: "Built-in", source: "builtin", main: "AUnitMinimal.ino", files: [{ name: "AUnitMinimal.ino", path: "libraries/AUnit/AUnitMinimal/AUnitMinimal.ino" }] };
+const EXAMPLE = { id: "builtin-aunit", title: "AUnit minimal example", category: "Built-in", source: "builtin", main: "AUnitMinimal.ino", files: [{ name: "AUnitMinimal.ino", path: "libraries/AUnit/AUnitMinimal/AUnitMinimal.ino" }] };
 
 function serve(detail: unknown) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -44,7 +44,7 @@ async function load(onLoadExample: Mock<(files: { name: string; content: string 
   fireEvent.click(screen.getByRole("button", { name: "Examples" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Built-in" })).toBeInTheDocument());
   fireEvent.click(screen.getByRole("button", { name: "Built-in" }));
-  fireEvent.click(screen.getByRole("button", { name: /AUnitMinimal\.ino/ }));
+  fireEvent.click(screen.getByRole("button", { name: "AUnit minimal example" }));
 }
 
 describe("ExamplesMenu and library requirements (SSOT Libraries §8.2)", () => {
@@ -80,5 +80,32 @@ describe("ExamplesMenu and library requirements (SSOT Libraries §8.2)", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Failed to Load Example" })));
     expect(onLoadExample).not.toHaveBeenCalled();
     expect(onExampleLibraries).not.toHaveBeenCalled();
+  });
+});
+
+describe("ExamplesMenu built-in library folder", () => {
+  it("lists the tour first and keeps the library examples in a Libraries folder after it", async () => {
+    const tour = { id: "builtin-01-blink-ino", title: "01 Blink", category: "Built-in", source: "builtin", main: "01-blink.ino", files: [{ name: "01-blink.ino", path: "01-blink.ino" }] };
+    const library = { ...EXAMPLE, category: "libraries" };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => (
+      { ok: true, json: async () => ({ schemaVersion: 1, source: SOURCE, examples: [library, tour] }) } as Response
+    ));
+
+    render(<ExamplesMenu onLoadExample={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Examples" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Built-in" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Built-in" }));
+
+    const blink = screen.getByRole("button", { name: "01 Blink" });
+    const folder = screen.getByRole("button", { name: "Libraries" });
+    expect(folder).toHaveAttribute("data-folder", "builtin:libraries");
+    expect(blink.compareDocumentPosition(folder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "AUnit minimal example" })).not.toBeInTheDocument();
+
+    fireEvent.click(folder);
+    expect(screen.getByRole("button", { name: "AUnit minimal example" })).toBeInTheDocument();
+
+    fireEvent.click(folder);
+    expect(screen.queryByRole("button", { name: "AUnit minimal example" })).not.toBeInTheDocument();
   });
 });

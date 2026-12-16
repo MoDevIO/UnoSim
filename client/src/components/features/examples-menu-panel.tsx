@@ -21,6 +21,7 @@ import {
 } from "@/lib/external-examples";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { type LibraryRequirement, projectLibrariesSchema } from "@shared/library-requirements";
+import { BUILTIN_LIBRARY_EXAMPLES_CATEGORY } from "@shared/examples";
 import { Logger } from "@shared/logger";
 
 const logger = new Logger("ExamplesMenu");
@@ -293,7 +294,7 @@ export function ExamplesMenuPanel({
         toast({ title: "Example not loaded: edit kept" });
         return;
       }
-      const displayName = getExampleDisplayName(example);
+      const displayName = example.title;
       setActiveExternalExampleContext(example.source === "external" && example.repository && example.ref && example.revision
         ? { repository: example.repository, ref: example.ref, revision: example.revision, exampleId: example.id }
         : null);
@@ -427,14 +428,6 @@ function groupExamplesByCategory(items: Example[]): Record<string, Example[]> {
   return grouped;
 }
 
-function getExampleDisplayName(example: Example): string {
-  if (example.source !== "builtin") return example.title;
-  return (
-    example.files.find((file) => file.name.toLowerCase().endsWith(".ino"))
-      ?.name ?? example.title
-  );
-}
-
 async function loadExampleDetail(example: Example): Promise<ExampleDetail> {
   let query = "";
   if (example.source === "external") {
@@ -482,9 +475,10 @@ function ExampleItem({
           ? "ui-type-menu-item w-full h-7 min-h-7 px-4 py-1 text-left flex items-center justify-start gap-2 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
           : "ui-type-menu-item w-full px-8 py-1 text-left flex items-center justify-start gap-2 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
       }
-      title={getExampleDisplayName(example)}
+      title={example.title}
     >
       <span
+        aria-hidden="true"
         className={
           compact
             ? "flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground"
@@ -498,9 +492,65 @@ function ExampleItem({
           compact ? "min-w-0 flex-1 truncate whitespace-nowrap" : "w-full"
         }
       >
-        {getExampleDisplayName(example)}
+        {example.title}
       </span>
     </Button>
+  );
+}
+
+function isBuiltInLibraryExample(example: Example): boolean {
+  return example.category === BUILTIN_LIBRARY_EXAMPLES_CATEGORY;
+}
+
+interface ExampleFolderProps {
+  readonly folderKey: string;
+  readonly label: string;
+  readonly items: readonly Example[];
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+  readonly onLoadExample: (example: Example) => void;
+  readonly canUseServerExamples: boolean;
+}
+
+function ExampleFolder({
+  folderKey,
+  label,
+  items,
+  expanded,
+  onToggle,
+  onLoadExample,
+  canUseServerExamples,
+}: ExampleFolderProps) {
+  return (
+    <div>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onToggle}
+        data-role="example-folder"
+        data-folder={folderKey}
+        tabIndex={0}
+        className="w-full px-4 py-1.5 ui-type-section-header text-left flex items-center justify-start gap-1 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
+      >
+        <ChevronRight
+          className={`h-4 w-4 transition-transform ${expanded ? "rotate-90" : ""}`}
+        />
+        <span className="font-normal w-full">{label}</span>
+      </Button>
+
+      {expanded && (
+        <div>
+          {items.map((example) => (
+            <ExampleItem
+              key={example.id}
+              example={example}
+              onLoadExample={onLoadExample}
+              canUseServerExamples={canUseServerExamples}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -524,6 +574,40 @@ function ExamplesTree({ examples, onLoadExample, canUseServerExamples }: Example
     const categoryKey = `${source}:${category}`;
     setExpandedCategory((current) =>
       current === categoryKey ? null : categoryKey,
+    );
+  }
+
+  // The tour comes first as a flat list; the library examples follow in a folder of their own.
+  function renderBuiltInExamples(items: Example[]) {
+    const byName = (a: Example, b: Example) =>
+      a.title.localeCompare(b.title);
+    const libraryExamples = items.filter(isBuiltInLibraryExample).toSorted(byName);
+    return (
+      <>
+        {items
+          .filter((example) => !isBuiltInLibraryExample(example))
+          .toSorted(byName)
+          .map((example) => (
+            <ExampleItem
+              key={example.id}
+              example={example}
+              onLoadExample={onLoadExample}
+              canUseServerExamples={canUseServerExamples}
+              compact
+            />
+          ))}
+        {libraryExamples.length > 0 && (
+          <ExampleFolder
+            folderKey={`builtin:${BUILTIN_LIBRARY_EXAMPLES_CATEGORY}`}
+            label="Libraries"
+            items={libraryExamples}
+            expanded={expandedCategory === `builtin:${BUILTIN_LIBRARY_EXAMPLES_CATEGORY}`}
+            onToggle={() => toggleCategory("builtin", BUILTIN_LIBRARY_EXAMPLES_CATEGORY)}
+            onLoadExample={onLoadExample}
+            canUseServerExamples={canUseServerExamples}
+          />
+        )}
+      </>
     );
   }
 
@@ -565,70 +649,21 @@ function ExamplesTree({ examples, onLoadExample, canUseServerExamples }: Example
               {isSourceExpanded && (
                 <div>
                   {source === "builtin"
-                    ? groupedBySource[source]
-                        .toSorted((a, b) =>
-                          getExampleDisplayName(a).localeCompare(
-                            getExampleDisplayName(b),
-                          ),
-                        )
-                        .map((example) => (
-                          <ExampleItem
-                            key={example.id}
-                            example={example}
-                            onLoadExample={onLoadExample}
-                            canUseServerExamples={canUseServerExamples}
-                            compact
-                          />
-                        ))
+                    ? renderBuiltInExamples(groupedBySource.builtin)
                     : Object.entries(groupedByCategory)
                         .toSorted(([a], [b]) => a.localeCompare(b))
-                        .map(([category, items]) => {
-                          const categoryKey = `${source}:${category}`;
-                          const isCategoryExpanded =
-                            expandedCategory === categoryKey;
-                          const cleanCategoryName = category.replace(
-                            /^\d+-/,
-                            "",
-                          );
-
-                          return (
-                            <div key={categoryKey}>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => toggleCategory(source, category)}
-                                data-role="example-folder"
-                                data-folder={categoryKey}
-                                tabIndex={0}
-                                className="w-full px-4 py-1.5 ui-type-section-header text-left flex items-center justify-start gap-1 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
-                              >
-                                <ChevronRight
-                                  className={`h-4 w-4 transition-transform ${isCategoryExpanded ? "rotate-90" : ""}`}
-                                />
-                                <span className="font-normal w-full">
-                                  {cleanCategoryName}
-                                </span>
-                              </Button>
-
-                              {isCategoryExpanded && (
-                                <div>
-                                  {items
-                                    .toSorted((a, b) =>
-                                      a.title.localeCompare(b.title),
-                                    )
-                                    .map((example) => (
-                                      <ExampleItem
-                                        key={example.id}
-                                        example={example}
-                                        onLoadExample={onLoadExample}
-                                        canUseServerExamples={canUseServerExamples}
-                                      />
-                                    ))}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                        .map(([category, items]) => (
+                          <ExampleFolder
+                            key={`${source}:${category}`}
+                            folderKey={`${source}:${category}`}
+                            label={category.replace(/^\d+-/, "")}
+                            items={items.toSorted((a, b) => a.title.localeCompare(b.title))}
+                            expanded={expandedCategory === `${source}:${category}`}
+                            onToggle={() => toggleCategory(source, category)}
+                            onLoadExample={onLoadExample}
+                            canUseServerExamples={canUseServerExamples}
+                          />
+                        ))}
                 </div>
               )}
             </div>

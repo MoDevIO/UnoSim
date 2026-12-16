@@ -1,7 +1,7 @@
 #include <math.h>
 
 // ------------------------------------------------------------
-//  Vektoren
+//  Vectors
 // ------------------------------------------------------------
 typedef struct vector
 {
@@ -35,7 +35,7 @@ float len(Vector v)
   return sqrt(pow(v.x, 2) + pow(v.y, 2));
 }
 
-// Dreht v um r Grad gegen den Uhrzeigersinn
+// Turns v by r degrees counterclockwise
 Vector rot(Vector v, float r)
 {
   float rad = 2.0 * PI * r / 360;

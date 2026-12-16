@@ -158,6 +158,13 @@ describe("built-in package examples (SSOT Libraries §8.2)", () => {
     expect(blink).not.toHaveProperty("libraries");
   });
 
+  it("give the mapped example the catalog's title and leave the others their own", () => {
+    const [aunit, blink] = attachCatalogLibraries([record("libraries/AUnit/AUnitMinimal/AUnitMinimal.ino"), record("01-blink.ino")], [LIBRARY_CATALOG[0]]);
+
+    expect(aunit.title).toBe(LIBRARY_CATALOG[0].examples[0].title);
+    expect(blink.title).toBe("01-blink.ino");
+  });
+
   it("refuse a mapping to a missing example or to one example from two packages", () => {
     expect(() => attachCatalogLibraries([record("01-blink.ino")])).toThrow(/libraries\/AUnit\/AUnitMinimal\/AUnitMinimal.ino.*not a built-in example/);
     const twice = catalogWith({})[0];
