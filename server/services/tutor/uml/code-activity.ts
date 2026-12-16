@@ -184,7 +184,7 @@ function callbackFunction(project: Project, name: "setup" | "loop"): FunctionInf
 
 /** The text between two offsets without the comments in it (a comment may stand between `)` and `{`). */
 function textWithoutComments(doc: UmlSourceDocument, from: number, to: number): string {
-  const comments = doc.nodes.filter(({ name, from: start, to: end }) => /Comment$/.test(name) && start >= from && end <= to).sort((a, b) => a.from - b.from);
+  const comments = doc.nodes.filter(({ name, from: start, to: end }) => name.endsWith("Comment") && start >= from && end <= to).sort((a, b) => a.from - b.from);
   let text = "";
   let at = from;
   for (const comment of comments) {
