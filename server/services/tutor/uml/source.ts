@@ -102,41 +102,48 @@ function includedFile(includer: string, target: string): string {
 }
 /**
  * Preprocessing that cannot change the code the parser sees: `#include "…"` of a file that was sent
- * along (looked up next to the including file) and, in a header, `#pragma once` or an include guard. Every other directive rejects the file.
+ * along (looked up next to the including file) and, in a header, `#pragma once` or an include guard.
+ * Every other directive rejects the file; this is the first one that does, `undefined` when all are harmless.
  */
-function harmlessPreprocessing(
+function firstHarmfulDirective(
   file: string,
   text: string,
   root: SyntaxNode,
   nodes: readonly SyntaxNode[],
   header: boolean,
   headers: UmlCodeContext["headers"],
-): boolean {
+): SyntaxNode | undefined {
   const all = nodes.filter((node) => /Preproc/.test(node.name));
   const directives = all.filter((node) => node.name === "PreprocDirective" && same(node.parent, root));
   const known = (node: SyntaxNode | null) => directives.some((directive) => same(directive, node));
   // A directive anywhere else than at file level (or not recognized as one) stays unexplained.
-  if (all.some((node) => !known(node) && !known(node.parent))) return false;
+  const stray = all.find((node) => !known(node) && !known(node.parent));
+  if (stray) return stray;
   const guarded = header && isIncludeGuard(text, root, directives);
   const rest = guarded ? directives.slice(2, -1) : directives;
-  return rest.every((node) => {
+  return rest.find((node) => {
     const directive = directiveText(text, node);
-    if (header && /^#\s*pragma\s+once$/.test(directive)) return true;
+    if (header && /^#\s*pragma\s+once$/.test(directive)) return false;
     const include = /^#\s*include\s*"([^"\n]+)"$/.exec(directive);
-    return include !== null && hasOwn(headers, includedFile(file, include[1]));
+    return include === null || !hasOwn(headers, includedFile(file, include[1]));
   });
 }
-/** No macro expansion or compiler claim: ambiguous preprocessing and any parse error reject the evidence. */
-export function readUmlSources(
+export interface UmlSourceProblem {
+  readonly reason: "syntax" | "preprocessor";
+  readonly file: string;
+  readonly line: number;
+}
+/** Like {@link readUmlSources}, but says which file and line made the sources unreadable. `problem: null`: invalid context. */
+export function readUmlSourcesDetailed(
   context: UmlCodeContext,
-): UmlSourceDocument[] | null {
+): { readonly docs: UmlSourceDocument[] } | { readonly problem: UmlSourceProblem | null } {
   if (!context.entryFile || !context.board || !context.question.trim())
-    return null;
+    return { problem: null };
   const files = {
     ...context.headers,
     [context.entryFile]: context.code,
   };
-  if (hasOwn(context.headers, context.entryFile)) return null;
+  if (hasOwn(context.headers, context.entryFile)) return { problem: null };
   const docs: UmlSourceDocument[] = [];
   for (const [file, text] of Object.entries(files)) {
     const root = parser.parse(text).topNode;
@@ -146,13 +153,23 @@ export function readUmlSources(
       children(node).forEach(walk);
     };
     walk(root);
+    const doc = { file, text, root, nodes };
     // Preprocessor directives must not silently change the apparent tree. Includes are
     // only accepted when their exact target is among the files sent to the provider.
-    if (nodes.some((node) => node.type.isError)) return null;
-    if (!harmlessPreprocessing(file, text, root, nodes, file !== context.entryFile, context.headers)) return null;
-    docs.push({ file, text, root, nodes });
+    const broken = nodes.find((node) => node.type.isError);
+    if (broken) return { problem: { reason: "syntax", file, line: sourceLine(doc, broken.from) } };
+    const harmful = firstHarmfulDirective(file, text, root, nodes, file !== context.entryFile, context.headers);
+    if (harmful) return { problem: { reason: "preprocessor", file, line: sourceLine(doc, harmful.from) } };
+    docs.push(doc);
   }
-  return docs;
+  return { docs };
+}
+/** No macro expansion or compiler claim: ambiguous preprocessing and any parse error reject the evidence. */
+export function readUmlSources(
+  context: UmlCodeContext,
+): UmlSourceDocument[] | null {
+  const read = readUmlSourcesDetailed(context);
+  return "docs" in read ? read.docs : null;
 }
 function statementChildren(node: SyntaxNode): SyntaxNode[] {
   return children(node).filter(
