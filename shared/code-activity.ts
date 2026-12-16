@@ -13,17 +13,16 @@ export const codeActivityTargetSchema = z.union([
 ]);
 export type CodeActivityTarget = z.infer<typeof codeActivityTargetSchema>;
 
-export const CODE_ACTIVITY_REASONS = [
+const CODE_ACTIVITY_REASONS = [
   "syntax", "preprocessor", "missing-callbacks", "runtime-override", "callback-reference",
   "unsupported-board", "unsupported-statement", "nested-return", "too-large", "target-missing",
 ] as const;
-export type CodeActivityReason = (typeof CODE_ACTIVITY_REASONS)[number];
 
 /**
  * Why one statement cannot be drawn. For `unsupported-statement`: statement, return-not-last, too-long,
  * empty-loop, unreachable. For `nested-return`: in-callback (setup/loop), in-loop (body of a while/for).
  */
-export const CODE_ACTIVITY_DETAILS = [
+const CODE_ACTIVITY_DETAILS = [
   "statement", "return-not-last", "too-long", "empty-loop", "unreachable", "in-callback", "in-loop",
 ] as const;
 

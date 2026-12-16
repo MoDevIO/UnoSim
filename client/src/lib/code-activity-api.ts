@@ -6,7 +6,7 @@ import {
   type CodeActivityTargetInfo,
 } from "@shared/code-activity";
 import type { TutorUmlImage } from "@shared/tutor-uml";
-import type { TutorSketch } from "@/hooks/use-tutor";
+import type { BoardId } from "@shared/boards";
 import { tutorLanguageRequestField } from "@/lib/tutor-language";
 import { acceptTutorUmlImage } from "@/lib/tutor-uml-image";
 
@@ -15,12 +15,20 @@ export type CodeActivityResult =
   | { readonly kind: "unsupported"; readonly message: string; readonly targets: readonly CodeActivityTargetInfo[] }
   | { readonly kind: "error"; readonly message: string; readonly retryAfterSeconds?: number };
 
+/** The project a diagram is drawn for; the same fields as the Tutor's sketch. */
+interface ProjectSketch {
+  readonly code: string;
+  readonly headers?: readonly { readonly name: string; readonly content: string }[];
+  readonly entryFile?: string;
+  readonly board?: BoardId;
+}
+
 const UNREACHABLE = "The server could not be reached.";
 const INVALID_DIAGRAM = "The server sent an invalid diagram.";
 const GENERIC_FAILURE = "The diagram could not be drawn.";
 
 /** The request body: only the fields that are set, like the Tutor's sketch fields, and the Tutor language. */
-function requestBody({ code, headers, entryFile, board }: TutorSketch, target: CodeActivityTarget): string {
+function requestBody({ code, headers, entryFile, board }: ProjectSketch, target: CodeActivityTarget): string {
   return JSON.stringify({
     code,
     ...(headers?.length ? { headers } : {}),
@@ -85,7 +93,7 @@ async function failure(response: Response): Promise<CodeActivityResult> {
 }
 
 /** Asks the server to draw `target` of the sketch. Null when the request was aborted. */
-export async function fetchCodeActivityDiagram(sketch: TutorSketch, target: CodeActivityTarget, signal: AbortSignal): Promise<CodeActivityResult | null> {
+export async function fetchCodeActivityDiagram(sketch: ProjectSketch, target: CodeActivityTarget, signal: AbortSignal): Promise<CodeActivityResult | null> {
   let response: Response;
   try {
     response = await fetch("/api/uml/activity", {

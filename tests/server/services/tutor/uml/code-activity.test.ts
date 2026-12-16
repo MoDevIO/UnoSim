@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CODE_ACTIVITY_REASONS, type CodeActivityTarget } from "../../../../../shared/code-activity";
+import { codeActivityProblemSchema, type CodeActivityTarget } from "../../../../../shared/code-activity";
 import { buildCodeActivity, type CodeActivityInput } from "../../../../../server/services/tutor/uml/code-activity";
 import { children, nodesNamed, readUmlSources } from "../../../../../server/services/tutor/uml/source";
 
@@ -278,7 +278,7 @@ describe("buildCodeActivity: robustness over the bundled examples", () => {
         .map((file) => ({ name: file.slice(dirname(file).length + 1), content: readFileSync(file, "utf8") }));
       const input = { code: readFileSync(path, "utf8"), entryFile: "main.ino", headers };
       const result = buildCodeActivity(input, SKETCH);
-      if (!result.ok) expect(CODE_ACTIVITY_REASONS, path).toContain(result.problem.reason);
+      if (!result.ok) expect(codeActivityProblemSchema.safeParse(result.problem).success, path).toBe(true);
       for (const { target } of result.targets) expect(() => buildCodeActivity(input, target), path).not.toThrow();
     }
   });
