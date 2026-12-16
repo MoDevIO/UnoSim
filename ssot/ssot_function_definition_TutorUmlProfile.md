@@ -17,6 +17,8 @@ Das Profil heißt `uml1-classic-v1`. Es implementiert den hier vereinbarten klas
 - Erster Umfang: Sequenz, Entscheidung, Zusammenführung und Schleife. Synchronisationsbalken, echte Nebenläufigkeit und Swimlanes sind spätere Profilerweiterungen; sie dürfen nicht als sequentielle Ersatzzeichnung ausgegeben werden.
 - Kein Objekt-/Datenfluss als unbeschrifteter Kontrollfluss. Eine globale Variable, ein Kommentar oder ein Soll-Wert wird nicht zu einer ausgeführten Aktion.
 
+Der Editor-Button „Activity diagram“ nutzt dasselbe Profil mit eigenem Titel, eigener Sprache und eigener Return-Darstellung, siehe [CodeActivityDiagram-SSOT](ssot_function_definition_CodeActivityDiagram.md).
+
 ### 1.2 Klasse
 
 - Rechteck mit Klassenname sowie getrennten Bereichen für gezeigte Attribute und Operationen. Sichtbarkeit, Typen und Signaturen folgen belegten Deklarationen.

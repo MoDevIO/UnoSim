@@ -15,6 +15,10 @@ API errors have a new body (see Changed).
 
 ### Added
 
+- **Activity diagram** button in the editor's tab bar shows the code as a UML
+  activity diagram (`setup()` and `loop()`, or one chosen function), drawn like
+  the Tutor's diagrams by the server without any AI call. Labels follow the Tutor
+  language; the picture can be saved as SVG.
 - **Save All Files** asks once for a folder and stores the project as an Arduino
   sketch folder (`Blink/Blink.ino` plus headers); browsers without a folder
   picker download one `Blink.zip` instead. **Load Files** also reads such a ZIP.
