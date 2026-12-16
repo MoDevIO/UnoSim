@@ -19,7 +19,7 @@ const within = (image: { width: number; height: number }) => {
   expect(image.width).toBeLessThanOrEqual(2400);
   expect(image.height).toBeLessThanOrEqual(4000);
 };
-const FIRST_FUNCTION: CodeActivityTarget = { kind: "function", file: "main.ino", line: 1 };
+const FIRST_FUNCTION: CodeActivityTarget = { kind: "function", file: "main.ino", line: 1, name: "f" };
 
 describe("the editor's diagrams with the real pinned renderer", () => {
   it("renders blink within the limits", async () => {

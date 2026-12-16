@@ -52,7 +52,7 @@ describe("the editor's diagram equals the Tutor's", () => {
   });
 
   it("builds a function like the Tutor's function fixture", () => {
-    const result = built(activityCode, { kind: "function", file: "main.ino", line: 1 });
+    const result = built(activityCode, { kind: "function", file: "main.ino", line: 1, name: "run" });
     expect(view(result.proposal).body).toEqual(activity.body);
     const tutor = checked(activity, activityCode);
     expect(exportTutorUml(result.proposal)).toBe(exportTutorUml(tutor));
@@ -65,7 +65,7 @@ describe("the editor's diagram equals the Tutor's", () => {
 
   it("draws an early return as the Tutor's excerpt of the same if statement", () => {
     const code = "void f() {\n  if (ready) {\n    return;\n  }\n}\nvoid setup() {}\nvoid loop() {}";
-    const result = built(code, { kind: "function", file: "main.ino", line: 1 });
+    const result = built(code, { kind: "function", file: "main.ino", line: 1, name: "f" });
     const own = exportTutorUml(result.proposal, result.exportOptions).split("\n");
     const excerpt = activityExcerptProposal(context(code), "(ready)");
     const tutor = exportTutorUml(checked(excerpt, code)).split("\n");

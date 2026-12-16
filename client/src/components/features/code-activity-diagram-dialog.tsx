@@ -5,14 +5,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useCodeActivityDiagram } from "@/hooks/use-code-activity-diagram";
 import { useSvgObjectUrl } from "@/hooks/use-svg-object-url";
 import type { TutorSketch } from "@/hooks/use-tutor";
+import { sameCodeActivityTarget } from "@/lib/code-activity-target";
 import { downloadBlob } from "@/lib/sketch-zip";
 
 const SKETCH_TARGET: CodeActivityTarget = { kind: "sketch" };
 const SKETCH_INFO: CodeActivityTargetInfo = { target: SKETCH_TARGET, label: "setup() / loop()" };
 const DEFAULT_ENTRY_FILE = "sketch.ino";
-
-const sameTarget = (left: CodeActivityTarget, right: CodeActivityTarget): boolean =>
-  left.kind === "sketch" ? right.kind === "sketch" : right.kind === "function" && left.file === right.file && left.line === right.line;
 
 const safePart = (value: string): string => value.replaceAll(/[^A-Za-z0-9_-]/g, "");
 
@@ -49,12 +47,13 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
 
   const targets = state.phase === "idle" || state.targets.length === 0 ? [SKETCH_INFO] : state.targets;
   const target = state.phase === "idle" ? SKETCH_TARGET : state.target;
-  const selected = Math.max(0, targets.findIndex((info) => sameTarget(info.target, target)));
+  // -1: the chosen function is no longer there; a placeholder is shown so that every real option can be chosen.
+  const selected = targets.findIndex((info) => sameCodeActivityTarget(info.target, target));
   const result = state.phase === "done" ? state.result : undefined;
   const image = result?.kind === "diagram" ? result.image : undefined;
   const url = useSvgObjectUrl(image?.svg);
   useEffect(() => setFailedImage(null), [image]);
-  const label = targets[selected].label;
+  const label = targets[selected]?.label ?? "";
   const imageFailed = failedImage !== null && failedImage === image?.svg;
 
   const save = () => {
@@ -78,10 +77,11 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
           Show{" "}
           <select
             aria-label="Diagram target"
-            value={String(selected)}
+            value={selected < 0 ? "" : String(selected)}
             onChange={(event) => draw(targets[Number(event.target.value)].target)}
             className="min-w-0 max-w-xs flex-1 rounded border bg-background px-2 py-1 text-ui-sm text-foreground"
           >
+            {selected < 0 && <option value="" disabled>Choose a function</option>}
             {targets.map((info, index) => <option key={`${info.label}-${index}`} value={String(index)}>{info.label}</option>)}
           </select>
         </label>

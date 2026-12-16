@@ -50,6 +50,7 @@ const UNSUPPORTED_STATEMENT: Readonly<Record<string, Wording>> = {
   "return-not-last": () => "code after this return never runs. Remove it and draw again.",
   "too-long": () => "this statement is too long for one diagram node.",
   "empty-loop": () => "a loop without a condition or without a body cannot be shown.",
+  "empty-statement": () => "an empty statement (;) cannot be shown.",
   unreachable: () => "this code never runs, because every path before it returns.",
 };
 const NESTED_RETURN: Readonly<Record<string, string>> = {

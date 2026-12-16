@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { codeActivityProblemSchema, type CodeActivityTarget } from "../../../../../shared/code-activity";
+import { codeActivityProblemSchema, codeActivityResponseSchema, type CodeActivityTarget } from "../../../../../shared/code-activity";
 import { buildCodeActivity, type CodeActivityInput } from "../../../../../server/services/tutor/uml/code-activity";
 import { children, nodesNamed, readUmlSources } from "../../../../../server/services/tutor/uml/source";
 
@@ -9,7 +9,7 @@ const SKETCH: CodeActivityTarget = { kind: "sketch" };
 const build = (code: string, target: CodeActivityTarget = SKETCH, extra: Partial<CodeActivityInput> = {}) =>
   buildCodeActivity({ code, entryFile: "main.ino", ...extra }, target);
 const sketchOf = (setup: string, loop: string, before = "") => `${before}void setup() {\n${setup}\n}\nvoid loop() {\n${loop}\n}`;
-const fnTarget = (line: number, file = "main.ino"): CodeActivityTarget => ({ kind: "function", file, line });
+const fnTarget = (line: number, file = "main.ino", name = "f"): CodeActivityTarget => ({ kind: "function", file, line, name });
 
 function proposalOf(result: ReturnType<typeof build>) {
   if (!result.ok) throw new Error(`unsupported: ${JSON.stringify(result.problem)}`);
@@ -199,25 +199,25 @@ int sum(int a, int b) { return a + b; }
     const result = build(code, SKETCH, { headers });
     expect(result.targets).toEqual([
       { target: { kind: "sketch" }, label: "setup() / loop()" },
-      { target: { kind: "function", file: "main.ino", line: 5 }, label: "blinkTwice()" },
-      { target: { kind: "function", file: "main.ino", line: 9 }, label: "sum()" },
-      { target: { kind: "function", file: "util.h", line: 1 }, label: "helper() – util.h" },
+      { target: { kind: "function", file: "main.ino", line: 5, name: "blinkTwice" }, label: "blinkTwice()" },
+      { target: { kind: "function", file: "main.ino", line: 9, name: "sum" }, label: "sum()" },
+      { target: { kind: "function", file: "util.h", line: 1, name: "helper" }, label: "helper() – util.h" },
     ]);
   });
 
   it("draws the selected function with its lines as scope and no runtime", () => {
-    const proposal = proposalOf(build(code, fnTarget(5)));
+    const proposal = proposalOf(build(code, fnTarget(5, "main.ino", "blinkTwice")));
     expect(proposal.runtime).toBeUndefined();
     expect(proposal.scope).toEqual({ file: "main.ino", startLine: 5, endLine: 8 });
     expect(proposal.body).toMatchObject([{ type: "action", code: "a();\nb();" }]);
   });
 
   it("draws a function in a header", () => {
-    expect(proposalOf(build(code, fnTarget(1, "util.h"), { headers })).scope.file).toBe("util.h");
+    expect(proposalOf(build(code, fnTarget(1, "util.h", "helper"), { headers })).scope.file).toBe("util.h");
   });
 
   it("ends a function with a return value in a return action", () => {
-    expect(proposalOf(build(code, fnTarget(9))).body.at(-1).code).toBe("return a + b;");
+    expect(proposalOf(build(code, fnTarget(9, "main.ino", "sum"))).body.at(-1).code).toBe("return a + b;");
   });
 
   it.each([
@@ -243,9 +243,9 @@ int sum(int a, int b) { return a + b; }
   });
 
   it.each([
-    ["a wrong line", fnTarget(6)],
-    ["a wrong file", fnTarget(5, "other.h")],
-    ["loop", fnTarget(2)],
+    ["a wrong line", fnTarget(6, "main.ino", "blinkTwice")],
+    ["a wrong file", fnTarget(5, "other.h", "blinkTwice")],
+    ["loop", fnTarget(2, "main.ino", "loop")],
   ])("reports target-missing for %s", (_name, target) => {
     const result = build(code, target);
     expect(!result.ok && result.problem.reason).toBe("target-missing");
@@ -298,5 +298,67 @@ describe("buildCodeActivity: robustness over the bundled examples", () => {
     for (const name of ["SwitchStatement", "DoStatement", "BreakStatement", "ContinueStatement", "GotoStatement", "LabeledStatement"])
       expect(names.has(name), name).toBe(true);
     expect(children(nodesNamed(doc!, "FunctionDefinition")[0]).length).toBeGreaterThan(0);
+  });
+});
+
+describe("buildCodeActivity: review findings", () => {
+  const problem = (code: string, target: CodeActivityTarget = SKETCH, extra: Partial<CodeActivityInput> = {}) => {
+    const result = build(code, target, extra);
+    if (result.ok) throw new Error("expected unsupported");
+    return result.problem;
+  };
+
+  it.each([
+    ["a line comment", "void setup() // init\n{\n}\nvoid loop() /* run */ {\n}"],
+    ["a block comment", "void setup() /* init */ {}\nvoid loop() /* a */ /* b */ {}"],
+  ])("accepts %s between the signature and the body", (_name, code) => {
+    expect(build(code).ok).toBe(true);
+  });
+
+  it("keeps every target and problem within the response schema", () => {
+    const header = `${"h".repeat(125)}.h`;
+    const longName = "n".repeat(70);
+    const result = build("void setup() {}\nvoid loop() {}", SKETCH, { headers: [{ name: header, content: `int ${longName}() { return 1; }\nint ${"m".repeat(101)}() { return 2; }` }] });
+    expect(codeActivityResponseSchema.safeParse({ status: "diagram", target: SKETCH, targets: result.targets, image: { svg: "<svg/>", width: 1, height: 1, bytes: 6, rendererRevision: "x" } }).success).toBe(true);
+    expect(result.ok).toBe(true);
+    expect(result.targets.map(({ label }) => label.length).every((length) => length <= 200)).toBe(true);
+    expect(result.targets).toHaveLength(2);
+  });
+
+  it("truncates a label to 200 characters and leaves out a file name above 180", () => {
+    const long = build("void setup() {}\nvoid loop() {}", SKETCH, { headers: [{ name: `${"a".repeat(150)}.h`, content: `int ${"n".repeat(95)}() { return 1; }` }] });
+    expect(long.targets[1].label).toHaveLength(200);
+    expect(long.targets[1].label.endsWith("…")).toBe(true);
+    const tooLong = build("void setup() {}\nvoid loop() {}", SKETCH, { headers: [{ name: `${"a".repeat(190)}.h`, content: "int f() { return 1; }" }] });
+    expect(tooLong.targets).toHaveLength(1);
+    const bad = problem("void setup() {}\nvoid loop() {}", SKETCH, { headers: [{ name: `${"a".repeat(190)}.h`, content: "int f( {" }] });
+    expect(codeActivityProblemSchema.safeParse(bad).success).toBe(true);
+    expect(bad).toMatchObject({ reason: "syntax", line: 1 });
+  });
+
+  it("tells apart two functions on one line by their name", () => {
+    const code = "int f() { return 1; } int g() { return 2; }\nvoid setup() {}\nvoid loop() {}";
+    const targets = build(code).targets;
+    expect(targets.map(({ label }) => label)).toEqual(["setup() / loop()", "f()", "g()"]);
+    const g = proposalOf(build(code, { kind: "function", file: "main.ino", line: 1, name: "g" }));
+    expect(g.body[0].code).toBe("return 2;");
+    expect(proposalOf(build(code, { kind: "function", file: "main.ino", line: 1, name: "f" })).body[0].code).toBe("return 1;");
+    expect(problem(code, { kind: "function", file: "main.ino", line: 1, name: "h" }).reason).toBe("target-missing");
+  });
+
+  it("calls a loop whose whole body is the empty statement an empty loop, naming while or for", () => {
+    expect(problem(sketchOf("", "  while (x);"))).toMatchObject({ detail: "empty-loop", statement: "while", line: 5 });
+    expect(problem(sketchOf("", "  for (int i = 0; i < 3; i++);"))).toMatchObject({ detail: "empty-loop", statement: "for" });
+  });
+
+  it("calls an empty statement elsewhere an empty statement", () => {
+    expect(problem(sketchOf("", "  if (x);\n  y();"))).toMatchObject({ reason: "unsupported-statement", detail: "empty-statement", line: 5 });
+    expect(problem(sketchOf("", "  while (x) {\n    ;\n    y();\n  }"))).toMatchObject({ detail: "empty-statement" });
+  });
+
+  it("words a nested block and a throw as readable keywords, never as parser node names", () => {
+    expect(problem(sketchOf("", "  a();\n  {\n    b();\n  }"))).toMatchObject({ statement: "block", line: 6 });
+    expect(problem(sketchOf("", "  throw 1;"))).toMatchObject({ statement: "throw" });
+    expect(problem(sketchOf("", "  a: b();"))).toMatchObject({ statement: "label" });
   });
 });

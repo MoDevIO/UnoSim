@@ -48,8 +48,11 @@ const TITLES = {
   en: { sketch: "Flow: setup() and loop()", function: (name: string) => `Flow: ${name}()` },
 } as const;
 const SKETCH_TARGET: CodeActivityTargetInfo = { target: { kind: "sketch" }, label: "setup() / loop()" };
+const MAX_LABEL_CHARS = 200;
+const MAX_FILE_CHARS = 180;
+const MAX_NAME_CHARS = 100;
+const truncated = (label: string): string => (label.length <= MAX_LABEL_CHARS ? label : `${label.slice(0, MAX_LABEL_CHARS - 1)}\u2026`);
 const SKETCH_PURPOSE = "Ablauf des Sketches: setup() einmal, danach loop() immer wieder";
-const MAX_KEYWORD_CHARS = 40;
 
 interface FunctionInfo {
   readonly doc: UmlSourceDocument;
@@ -79,8 +82,11 @@ const KEYWORDS: Readonly<Record<string, string>> = {
   IfStatement: "if",
   TryStatement: "try",
   LabeledStatement: "label",
+  CompoundStatement: "block",
+  ThrowStatement: "throw",
 };
-const statementKeyword = (node: SyntaxNode): string => KEYWORDS[node.name] ?? node.name.toLowerCase().slice(0, MAX_KEYWORD_CHARS);
+/** A learner's word for the statement; any other node is "this statement", never the parser's node name. */
+const statementKeyword = (node: SyntaxNode): string => KEYWORDS[node.name] ?? "this statement";
 
 const isReturn = (step: UmlActivityStep): boolean => step.type === "action" && /^return\b/.test(step.code.trim());
 const nestedLists = (step: UmlActivityStep): UmlActivityStep[][] => {
@@ -118,9 +124,23 @@ function firstUnreachable(steps: readonly UmlActivityStep[]): UmlActivityStep | 
   }
   return undefined;
 }
-/** The Tutor's builder draws `while (x);` as a loop around a lone `;`, which is no body to show. */
-const firstEmptyBody = (steps: readonly UmlActivityStep[]): UmlActivityStep | undefined =>
-  findStep(steps, (step) => step.type === "action" && step.code.trim() === ";");
+const isEmptyAction = (step: UmlActivityStep | undefined): boolean => step?.type === "action" && step.code.trim() === ";";
+/**
+ * The Tutor's builder draws `while (x);` as a loop around a lone `;`, which is no body to show (empty-loop);
+ * a `;` anywhere else is an empty statement. The builder itself stays as the Tutor uses it.
+ */
+function firstEmpty(steps: readonly UmlActivityStep[]): { step: UmlActivityStep; problem: Pick<CodeActivityProblem, "detail" | "statement"> } | undefined {
+  for (const step of steps) {
+    if (step.type === "loop" && isEmptyAction(step.body[0]) && step.body.length <= 2)
+      return { step, problem: { detail: "empty-loop", statement: step.body.length === 2 ? "for" : "while" } };
+    if (step.type === "action" && step.code.split("\n").some((line) => line.trim() === ";")) return { step, problem: { detail: "empty-statement" } };
+    for (const list of nestedLists(step)) {
+      const found = firstEmpty(list);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
 
 function refOfFunction(fn: FunctionInfo): UmlSourceRef {
   return { file: fn.doc.file, startLine: fn.line, endLine: sourceLine(fn.doc, Math.max(fn.node.from, fn.node.to - 1)) };
@@ -146,9 +166,10 @@ function listTargets(project: Project): CodeActivityTargetInfo[] {
   const free = project.functions.filter(({ name }) => name !== "setup" && name !== "loop");
   const entry = (fn: FunctionInfo) => fn.doc.file === project.entryFile;
   const ordered = [...free.filter(entry), ...free.filter((fn) => !entry(fn))];
-  const infos = ordered.map((fn): CodeActivityTargetInfo => ({
-    target: { kind: "function", file: fn.doc.file, line: fn.line },
-    label: entry(fn) ? `${fn.name}()` : `${fn.name}() – ${fn.doc.file}`,
+  // Every entry stays within the response schema: a function that cannot be named in it is not offered.
+  const infos = ordered.filter(({ doc, name }) => doc.file.length <= MAX_FILE_CHARS && name.length <= MAX_NAME_CHARS).map((fn): CodeActivityTargetInfo => ({
+    target: { kind: "function", file: fn.doc.file, line: fn.line, name: fn.name },
+    label: truncated(entry(fn) ? `${fn.name}()` : `${fn.name}() – ${fn.doc.file}`),
   }));
   return [SKETCH_TARGET, ...infos].slice(0, CODE_ACTIVITY_MAX_TARGETS);
 }
@@ -157,8 +178,20 @@ function listTargets(project: Project): CodeActivityTargetInfo[] {
 function callbackFunction(project: Project, name: "setup" | "loop"): FunctionInfo | undefined {
   const found = project.functions.filter((fn) => fn.name === name);
   if (found.length !== 1 || found[0].doc.file !== project.entryFile) return undefined;
-  const signature = found[0].doc.text.slice(found[0].node.from, found[0].block.from).trim();
+  const signature = textWithoutComments(found[0].doc, found[0].node.from, found[0].block.from).trim();
   return new RegExp(String.raw`^void\s+${name}\s*\(\s*(?:void)?\s*\)$`).test(signature) ? found[0] : undefined;
+}
+
+/** The text between two offsets without the comments in it (a comment may stand between `)` and `{`). */
+function textWithoutComments(doc: UmlSourceDocument, from: number, to: number): string {
+  const comments = doc.nodes.filter(({ name, from: start, to: end }) => /Comment$/.test(name) && start >= from && end <= to).sort((a, b) => a.from - b.from);
+  let text = "";
+  let at = from;
+  for (const comment of comments) {
+    text += `${doc.text.slice(at, comment.from)} `;
+    at = comment.to;
+  }
+  return text + doc.text.slice(at, to);
 }
 
 function oversized(proposal: ValidUmlProposal): CodeActivityProblem | undefined {
@@ -178,8 +211,8 @@ function bodyOf(fn: FunctionInfo): Body {
         ...at(fn, built.node),
       },
     };
-  const empty = firstEmptyBody(built.steps);
-  if (empty) return { problem: { reason: "unsupported-statement", detail: "empty-loop", statement: "while", ...atStep(empty) } };
+  const empty = firstEmpty(built.steps);
+  if (empty) return { problem: { reason: "unsupported-statement", ...empty.problem, ...atStep(empty.step) } };
   return { steps: built.steps };
 }
 
@@ -230,7 +263,7 @@ function sketchProposal(project: Project): Made {
 
 function functionProposal(project: Project, target: Extract<CodeActivityTarget, { kind: "function" }>): Made {
   const fn = project.functions.find(
-    ({ doc, name, line }) => doc.file === target.file && line === target.line && name !== "setup" && name !== "loop",
+    ({ doc, name, line }) => doc.file === target.file && line === target.line && name === target.name && name !== "setup" && name !== "loop",
   );
   if (!fn) return { problem: { reason: "target-missing" } };
   const body = bodyOf(fn);
@@ -254,6 +287,15 @@ function functionProposal(project: Project, target: Extract<CodeActivityTarget, 
   return { proposal, options: { title: TITLES[project.language].function(fn.name), language: project.language, returnsEndPaths: true } };
 }
 
+/** A file or function name beyond the response schema's bounds is left out of the problem (the line stays). */
+function withinSchema({ file, name, ...rest }: CodeActivityProblem): CodeActivityProblem {
+  return {
+    ...rest,
+    ...(file !== undefined && file.length <= MAX_FILE_CHARS ? { file } : {}),
+    ...(name !== undefined && name.length <= MAX_NAME_CHARS ? { name } : {}),
+  };
+}
+
 /** The proposal and export options for what the editor asks to see; or the reason the code cannot be drawn. */
 export function buildCodeActivity(input: CodeActivityInput, target: CodeActivityTarget): CodeActivityBuild {
   const entryFile = input.entryFile ?? "sketch.ino";
@@ -267,12 +309,12 @@ export function buildCodeActivity(input: CodeActivityInput, target: CodeActivity
   const read = readUmlSourcesDetailed(context, { sketchPreprocessing: true });
   if (!("docs" in read)) {
     const problem: CodeActivityProblem = read.problem ?? { reason: "syntax", file: entryFile };
-    return { ok: false, problem, targets: [SKETCH_TARGET] };
+    return { ok: false, problem: withinSchema(problem), targets: [SKETCH_TARGET] };
   }
   const docs = read.docs;
   const project: Project = { context, docs, entryFile, language: input.language ?? "de", functions: topLevelFunctions(docs) };
   const targets = listTargets(project);
   const made = target.kind === "sketch" ? sketchProposal(project) : functionProposal(project, target);
-  if ("problem" in made) return { ok: false, problem: made.problem, targets };
+  if ("problem" in made) return { ok: false, problem: withinSchema(made.problem), targets };
   return { ok: true, proposal: made.proposal, exportOptions: made.options, targets };
 }

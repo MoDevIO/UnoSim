@@ -77,7 +77,7 @@ describe("POST /api/uml/activity", () => {
   it("draws a function with an early return and its title", async () => {
     const { post, sources } = await fixture();
     const code = `int f(int a) {\n  if (a) { return 1; }\n  x();\n  return 2;\n}\n${BLINK}`;
-    const response = await post({ code, target: { kind: "function", file: "sketch.ino", line: 1 } });
+    const response = await post({ code, target: { kind: "function", file: "sketch.ino", line: 1, name: "f" } });
     expect(response.status).toBe(200);
     expect(response.body.status).toBe("diagram");
     expect(sources[0]).toContain("title Ablauf<U+003A> f<U+0028><U+0029>");

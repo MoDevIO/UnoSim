@@ -62,7 +62,7 @@ it("keeps the known targets while the next request loads and draws the chosen ta
   const { result } = renderHook(() => useCodeActivityDiagram({ code: "a" }));
   act(() => result.current.draw());
   await waitFor(() => expect(result.current.state.phase).toBe("done"));
-  const target = { kind: "function" as const, file: "main.ino", line: 3 };
+  const target = { kind: "function" as const, file: "main.ino", line: 3, name: "g" };
   act(() => result.current.draw(target));
   expect(result.current.state).toMatchObject({ phase: "loading", target, targets });
   act(() => result.current.draw());
@@ -75,4 +75,16 @@ it("aborts the request when the component unmounts", () => {
   act(() => result.current.draw());
   unmount();
   expect(fetchMock.mock.calls[0][2].aborted).toBe(true);
+});
+
+it("draws the sketch again after the chosen function has disappeared from the targets", async () => {
+  fetchMock.mockResolvedValue(done("The selected function no longer exists. Choose another one."));
+  const { result } = renderHook(() => useCodeActivityDiagram({ code: "a" }));
+  const target = { kind: "function" as const, file: "main.ino", line: 3, name: "g" };
+  act(() => result.current.draw(target));
+  await waitFor(() => expect(result.current.state.phase).toBe("done"));
+  expect(result.current.state).toMatchObject({ target });
+  act(() => result.current.draw());
+  expect(fetchMock.mock.calls[1][1]).toEqual({ kind: "sketch" });
+  await waitFor(() => expect(result.current.state).toMatchObject({ phase: "done", target: { kind: "sketch" } }));
 });

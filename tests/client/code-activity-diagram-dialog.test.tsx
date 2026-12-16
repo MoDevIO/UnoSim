@@ -18,7 +18,7 @@ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500" vi
 const image = { svg, width: 300, height: 500, bytes: svg.length, rendererRevision: "test" };
 const targets = [
   { target: { kind: "sketch" as const }, label: "setup() / loop()" },
-  { target: { kind: "function" as const, file: "sketch.ino", line: 5 }, label: "blinkTwice()" },
+  { target: { kind: "function" as const, file: "sketch.ino", line: 5, name: "blinkTwice" }, label: "blinkTwice()" },
 ];
 const diagram = (): CodeActivityResult => ({ kind: "diagram", image, targets });
 
@@ -75,7 +75,7 @@ it("lists every target and draws the chosen function", async () => {
   expect(Array.from((select as HTMLSelectElement).options).map((option) => option.textContent)).toEqual(["setup() / loop()", "blinkTwice()"]);
   await userEvent.selectOptions(select, "blinkTwice()");
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-  expect(fetchMock.mock.calls[1][1]).toEqual({ kind: "function", file: "sketch.ino", line: 5 });
+  expect(fetchMock.mock.calls[1][1]).toEqual({ kind: "function", file: "sketch.ino", line: 5, name: "blinkTwice" });
   expect(await screen.findByRole("img", { name: "Activity diagram of blinkTwice()" })).toBeInTheDocument();
 });
 
@@ -144,4 +144,46 @@ it("reports an image that the browser cannot show", async () => {
   fireEvent.error(await screen.findByRole("img"));
   expect(await screen.findByText("The diagram could not be shown.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Save SVG" })).toBeDisabled();
+});
+
+it("can choose setup() / loop() after the chosen function has disappeared", async () => {
+  fetchMock.mockResolvedValueOnce(diagram()).mockResolvedValueOnce({ kind: "unsupported", message: "The selected function no longer exists. Choose another one.", targets: [targets[0]] }).mockResolvedValue(diagram());
+  await openDialog();
+  await screen.findByRole("img");
+  const select = screen.getByRole("combobox", { name: "Diagram target" });
+  await userEvent.selectOptions(select, "blinkTwice()");
+  expect(await screen.findByText("The selected function no longer exists. Choose another one.")).toBeInTheDocument();
+  expect(select).toHaveValue("");
+  expect(screen.getByRole("option", { name: "Choose a function" })).toBeDisabled();
+  await userEvent.selectOptions(select, "setup() / loop()");
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+  expect(fetchMock.mock.calls[2][1]).toEqual({ kind: "sketch" });
+});
+
+it("redraws the sketch, not the missing function", async () => {
+  fetchMock.mockResolvedValueOnce(diagram()).mockResolvedValueOnce({ kind: "unsupported", message: "gone", targets: [targets[0]] }).mockResolvedValue(diagram());
+  await openDialog();
+  await screen.findByRole("img");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Diagram target" }), "blinkTwice()");
+  await screen.findByText("gone");
+  await userEvent.click(screen.getByRole("button", { name: "Redraw" }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+  expect(fetchMock.mock.calls[2][1]).toEqual({ kind: "sketch" });
+});
+
+it("tells two functions of one line apart by their name", async () => {
+  const same = [
+    targets[0],
+    { target: { kind: "function" as const, file: "sketch.ino", line: 1, name: "f" }, label: "f()" },
+    { target: { kind: "function" as const, file: "sketch.ino", line: 1, name: "g" }, label: "g()" },
+  ];
+  fetchMock.mockResolvedValue({ kind: "diagram", image, targets: same });
+  await openDialog();
+  await screen.findByRole("img");
+  const select = screen.getByRole("combobox", { name: "Diagram target" });
+  await userEvent.selectOptions(select, "g()");
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  expect(fetchMock.mock.calls[1][1]).toMatchObject({ name: "g" });
+  expect(await screen.findByRole("img", { name: "Activity diagram of g()" })).toBeInTheDocument();
+  expect(select).toHaveValue("2");
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CodeActivityTarget, CodeActivityTargetInfo } from "@shared/code-activity";
+import { sameCodeActivityTarget } from "@/lib/code-activity-target";
 import { fetchCodeActivityDiagram, type CodeActivityResult } from "@/lib/code-activity-api";
 import type { TutorSketch } from "@/hooks/use-tutor";
 
@@ -46,7 +47,11 @@ export function useCodeActivityDiagram(sketch: TutorSketch): {
     setState({ phase: "loading", target: chosen, targets: targetsRef.current });
     void fetchCodeActivityDiagram(sketchRef.current, chosen, controller.signal).then((result) => {
       if (result === null || request !== counterRef.current) return;
-      if (result.kind !== "error") targetsRef.current = result.targets;
+      if (result.kind !== "error") {
+        targetsRef.current = result.targets;
+        // The function is gone (or the code cannot be read): the next draw shows the sketch, which is always there.
+        if (!result.targets.some((info) => sameCodeActivityTarget(info.target, chosen))) targetRef.current = SKETCH_TARGET;
+      }
       setState({ phase: "done", target: chosen, result, targets: targetsRef.current });
     });
   }, []);

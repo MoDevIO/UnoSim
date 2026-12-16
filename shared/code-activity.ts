@@ -9,6 +9,8 @@ export const codeActivityTargetSchema = z.union([
     kind: z.literal("function"),
     file: z.string().check(z.minLength(1), z.maxLength(180)),
     line: z.number().check(z.int(), z.positive()),
+    /** Tells apart functions that start on the same line. */
+    name: z.string().check(z.regex(/^[A-Za-z_]\w*$/), z.maxLength(100)),
   }),
 ]);
 export type CodeActivityTarget = z.infer<typeof codeActivityTargetSchema>;
@@ -20,10 +22,10 @@ const CODE_ACTIVITY_REASONS = [
 
 /**
  * Why one statement cannot be drawn. For `unsupported-statement`: statement, return-not-last, too-long,
- * empty-loop, unreachable. For `nested-return`: in-callback (setup/loop), in-loop (body of a while/for).
+ * empty-loop, empty-statement, unreachable. For `nested-return`: in-callback (setup/loop), in-loop (body of a while/for).
  */
 const CODE_ACTIVITY_DETAILS = [
-  "statement", "return-not-last", "too-long", "empty-loop", "unreachable", "in-callback", "in-loop",
+  "statement", "return-not-last", "too-long", "empty-loop", "empty-statement", "unreachable", "in-callback", "in-loop",
 ] as const;
 
 export const codeActivityProblemSchema = z.strictObject({

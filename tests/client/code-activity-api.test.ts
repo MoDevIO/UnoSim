@@ -99,6 +99,7 @@ describe("describeCodeActivityProblem", () => {
     [{ reason: "unsupported-statement", detail: "return-not-last", ...at }, "line 4: code after this return never runs. Remove it and draw again."],
     [{ reason: "unsupported-statement", detail: "too-long", ...at }, "line 4: this statement is too long for one diagram node."],
     [{ reason: "unsupported-statement", detail: "empty-loop", ...at }, "line 4: a loop without a condition or without a body cannot be shown."],
+    [{ reason: "unsupported-statement", detail: "empty-statement", ...at }, "line 4: an empty statement (;) cannot be shown."],
     [{ reason: "unsupported-statement", detail: "unreachable", ...at }, "line 4: this code never runs, because every path before it returns."],
     [{ reason: "nested-return", detail: "in-callback", ...at }, "line 4: a return inside a branch or loop of setup() or loop() cannot be shown yet."],
     [{ reason: "nested-return", detail: "in-loop", ...at }, "line 4: a return inside a loop cannot be shown yet."],
