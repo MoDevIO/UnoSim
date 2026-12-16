@@ -29,6 +29,7 @@ import { registerExamplesRoutes } from "./routes/examples.routes";
 import { registerLibraryRoutes } from "./routes/libraries.routes";
 import { BuiltInProvider } from "./services/examples/built-in-provider";
 import { registerTutorRoutes } from "./routes/tutor.routes";
+import { registerUmlRoutes } from "./routes/uml.routes";
 import { registerSketchRoutes } from "./routes/sketches.routes";
 import { ExamplesRepository } from "./services/examples/examples-repository";
 import { config, offeredBoards } from "./config";
@@ -96,6 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/compile", requireUser);
   app.use("/api/sketches", requireUser);
   app.use("/api/tutor", requireUser);
+  app.use("/api/uml", requireUser);
 
   // Detailed status endpoint: pool stats + compile semaphore stats
   registerStatusRoutes(app);
@@ -139,6 +141,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     disableRateLimit: config.server.disableRateLimit,
     courseContent: examplesRepository,
   });
+  registerUmlRoutes(app, { disableRateLimit: config.server.disableRateLimit, logger });
   registerSketchRoutes(app, storage);
 
   // --- COMPILATION (moved to modular route) ---
