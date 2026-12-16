@@ -77,7 +77,7 @@ function containsReturn(steps: readonly UmlActivityStep[]): boolean {
   });
 }
 /** Whether a path through `steps` can reach their end, i.e. not every path leaves by a return. */
-function reachesEnd(steps: readonly UmlActivityStep[]): boolean {
+export function reachesEnd(steps: readonly UmlActivityStep[]): boolean {
   return steps.every((step) => {
     if (step.type === "decision") return reachesEnd(step.whenTrue) || reachesEnd(step.whenFalse);
     return !isReturn(step);
