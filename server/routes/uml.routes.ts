@@ -1,4 +1,4 @@
-import type { Express, Response } from "express";
+import type { Express, Request, Response } from "express";
 import type { Logger } from "@shared/logger";
 import { codeActivityRequestSchema } from "@shared/code-activity-requests";
 import type { CodeActivityProblem, CodeActivityResponse, CodeActivityTarget } from "@shared/code-activity";
@@ -10,7 +10,6 @@ import { exportTutorUml } from "../services/tutor/uml/export";
 import { UmlRenderError } from "../services/tutor/uml/limits";
 import { tutorUmlRenderer } from "../services/tutor/uml/service";
 import type { TutorUmlRenderer } from "../services/tutor/uml/renderer";
-import { bindRequestAbortSignal } from "./tutor-route-helpers";
 
 type UmlRouteDeps = {
   /** The shared renderer of the Tutor by default (one limit for Java processes per server). */
@@ -22,6 +21,20 @@ type UmlRouteDeps = {
 
 const BUSY_RETRY_SECONDS = 5;
 const SKETCH: CodeActivityTarget = { kind: "sketch" };
+
+/**
+ * Aborts when the client leaves. There is no deadline of its own: a job may wait in the render queue, and
+ * the renderer ends every render after its own timeout (answered as busy).
+ */
+function clientAbortSignal(req: Request, res: Response): AbortSignal {
+  const controller = new AbortController();
+  const abort = () => controller.abort(new DOMException("Request aborted", "AbortError"));
+  req.once("aborted", abort);
+  res.once("close", () => {
+    if (!res.writableEnded) abort();
+  });
+  return controller.signal;
+}
 
 function enforceRateLimit(res: Response, deps: UmlRouteDeps): boolean {
   if (deps.disableRateLimit) return true;
@@ -65,7 +78,7 @@ export function registerUmlRoutes(app: Express, deps: UmlRouteDeps = {}): void {
     const target = parsed.data.target ?? SKETCH;
     const build = buildCodeActivity({ code, headers, entryFile, board, language }, target);
     if (!build.ok) return sendUnsupported(res, target, build.targets, build.problem);
-    const signal = bindRequestAbortSignal(req, res);
+    const signal = clientAbortSignal(req, res);
     try {
       if (!(await renderer.available())) return sendApiError(res, 503, "RUNTIME_UNAVAILABLE", "The diagram renderer is not installed on this server.");
       const image = await renderer.render(exportTutorUml(build.proposal, build.exportOptions), "activity", signal);

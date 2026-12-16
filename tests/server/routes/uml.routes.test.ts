@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerUmlRoutes } from "../../../server/routes/uml.routes";
 import { UmlRenderError } from "../../../server/services/tutor/uml/limits";
+import { config } from "../../../server/config";
 import { INPUT_LIMITS } from "../../../shared/input-limits";
 import { codeActivityResponseSchema } from "../../../shared/code-activity";
 
@@ -175,5 +176,17 @@ describe("POST /api/uml/activity", () => {
     expect(response.status).toBe(200);
     expect(Object.keys(response.body).sort()).toEqual(["image", "status", "target", "targets"]);
     expect(JSON.stringify(response.body)).not.toContain(SECRET_CODE);
+  });
+
+  it("has no deadline of the Tutor: a render that waits in the queue longer is still answered", async () => {
+    const tutor = config.tutor as { timeoutMs: number };
+    const saved = tutor.timeoutMs;
+    tutor.timeoutMs = 50;
+    try {
+      const { post } = await fixture({ renderer: { render: async () => { await new Promise((resolve) => setTimeout(resolve, 300)); return SVG; } } });
+      expect(await post({ code: BLINK })).toMatchObject({ status: 200, body: { status: "diagram" } });
+    } finally {
+      tutor.timeoutMs = saved;
+    }
   });
 });
