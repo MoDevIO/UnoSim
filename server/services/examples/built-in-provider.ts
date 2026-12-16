@@ -24,8 +24,10 @@ function headerTitle(content: string): string | undefined {
  */
 function headerBoard(content: string): BoardId {
   const header = content.startsWith("/*") ? content.slice(0, content.indexOf("*/") + 1) : "";
-  const name = /^[ \t]*\*[ \t]+Board:[ \t]+([^\r\n]+)$/m.exec(header)?.[1]?.trim();
-  if (name === undefined) return "uno";
+  const BOARD_LINE = "* Board:";
+  const line = header.split("\n").map((text) => text.trim()).find((text) => text.startsWith(BOARD_LINE));
+  if (line === undefined) return "uno";
+  const name = line.slice(BOARD_LINE.length).trim();
   const board = BOARD_CATALOG.find(({ displayName }) => displayName === name);
   if (!board) throw new Error(`Built-in example names an unknown board: ${name}`);
   return board.id;
