@@ -99,3 +99,6 @@ tutor_reviews/
 # Locally rendered dependency-cruiser graphs
 /graph*.svg
 /graphs/
+
+# Local agent instructions
+/CLAUDE.md
