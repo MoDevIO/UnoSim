@@ -73,6 +73,18 @@ function kids(node: SyntaxNode): SyntaxNode[] {
   return list;
 }
 
+/** `char *f()`, `int &f()`: the function declarator sits inside the pointer or reference declarator. */
+const RETURN_DECLARATORS = new Set(["PointerDeclarator", "ReferenceDeclarator"]);
+const DECLARATORS = new Set(["FunctionDeclarator", ...RETURN_DECLARATORS]);
+
+function functionDeclarator(node: SyntaxNode): SyntaxNode | undefined {
+  for (const child of kids(node)) {
+    if (child.name === "FunctionDeclarator") return child;
+    if (RETURN_DECLARATORS.has(child.name)) return functionDeclarator(child);
+  }
+  return undefined;
+}
+
 function descendants(node: SyntaxNode, into: SyntaxNode[] = []): SyntaxNode[] {
   for (const child of kids(node)) {
     into.push(child);
@@ -279,8 +291,7 @@ class Collector {
   }
 
   private functionName(definition: SyntaxNode | null): string | undefined {
-    const declarator = definition && kids(definition).find(({ name }) => name === "FunctionDeclarator");
-    const id = declarator?.firstChild;
+    const id = definition && functionDeclarator(definition)?.firstChild;
     return id ? this.source.of(id) : undefined;
   }
 
@@ -378,10 +389,11 @@ class Collector {
     for (const definition of this.all.filter(({ name }) => name === "FunctionDefinition")) {
       const name = this.functionName(definition);
       if (!name || ENTRY_FUNCTIONS.has(name)) continue;
-      const declarator = kids(definition).find((child) => child.name === "FunctionDeclarator");
+      // The outer declarator keeps a returned pointer's `*` or reference's `&` in the code.
+      const declarator = kids(definition).find((child) => DECLARATORS.has(child.name));
       const has = new Set<SiteFeature>();
       if (declarator && descendants(declarator).some((child) => child.name === "ParameterDeclaration")) has.add("parameter");
-      if (typeText(this.source, definition) !== "void") has.add("return-value");
+      if (typeText(this.source, definition) !== "void" || declarator?.name !== "FunctionDeclarator") has.add("return-value");
       const called = this.all.filter((node) => node.name === "CallExpression" && calleeName(this.source, node) === name).length;
       if (called > 0) has.add("call");
       this.calls += called;
