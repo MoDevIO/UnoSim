@@ -116,7 +116,7 @@ describe("the editor's diagram equals the Tutor's", () => {
     expect(afterPreamble(exportTutorUml(proposal, exportOptions))).toEqual(GOLDEN);
   });
 
-  it("draws an empty setup() or loop() as the arrow alone, without a frame", () => {
+  it("draws an empty setup() as the arrow alone and an empty loop() as its frame", () => {
     const fromStart = (code: string) => {
       const { proposal, exportOptions } = built(code);
       return afterPreamble(exportTutorUml(proposal, exportOptions));
@@ -139,6 +139,8 @@ describe("the editor's diagram equals the Tutor's", () => {
       ":x<U+0028><U+0029><U+003B>;",
       "}",
       "repeat",
+      LOOP_FRAME,
+      "}",
       "repeat while () is ([immer])",
       "detach",
       "@enduml",

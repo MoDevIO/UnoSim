@@ -220,6 +220,30 @@ it.each(["x();", "if (a) x();", "while (a) x();"])("keeps the arrow into a narro
     expect(Math.min(...crossing.map((line) => line.x)) - Number(x)).toBeGreaterThan(52);
   }
 });
+it("keeps the back edge of an empty loop() clear of its guard and its frame name", async () => {
+  // A sketch may use setup() alone; the empty loop() keeps its frame so that the back edge runs outside it.
+  const built = buildCodeActivity({ code: "void setup() {\n  pinMode(13, OUTPUT);\n}\nvoid loop() {}\n" }, { kind: "sketch" });
+  if (!built.ok) throw new Error(JSON.stringify(built.problem));
+  const { svg } = await new TutorUmlRenderer().render(exportTutorUml(built.proposal, built.exportOptions), "activity");
+  const text = (pattern: RegExp) => {
+    const match = pattern.exec(svg);
+    if (!match) throw new Error(`No text ${pattern}`);
+    return { x: Number(match[1]), y: Number(match[2]), width: Number(match[3]) };
+  };
+  const guard = text(/<text x="([\d.]+)" y="([\d.]+)"[^>]*textLength="([\d.]+)"[^>]*>\[immer\]<\/text>/);
+  const name = text(/<text x="([\d.]+)" y="([\d.]+)"[^>]*textLength="([\d.]+)"[^>]*>loop\(\)\u00A0+<\/text>/);
+  const verticals = [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="\1" y2="([\d.]+)"/g)].map(([, x, y1, y2]) => ({
+    x: Number(x),
+    top: Math.min(Number(y1), Number(y2)),
+    bottom: Math.max(Number(y1), Number(y2)),
+  }));
+  // The guard's line of text spans about 14 px above its baseline.
+  const through = (box: { x: number; y: number }, right: number) =>
+    verticals.filter((line) => line.x > box.x - 2 && line.x < right && line.top < box.y && line.bottom > box.y - 14);
+  expect(through(guard, guard.x + guard.width)).toEqual([]);
+  // Only "loop()" is visible; the padding after it may be crossed.
+  expect(through(name, name.x + 45)).toEqual([]);
+});
 it("rejects a global receiver identity shadowed by a class member while keeping unshadowed calls valid", () => {
   const code =
     "class Sensor { public: int read() { return 1; } };\nSensor sensor;\nclass Driver { public: void execute() { sensor.read(); } };\nDriver driver;\nvoid run() { driver.execute(); }";
