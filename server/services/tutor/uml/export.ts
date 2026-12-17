@@ -179,6 +179,15 @@ const titleLine = (options: UmlExportOptions, tutorTitle: string | undefined): s
   if (options.title !== undefined) return [`title ${literal(options.title)}`];
   return tutorTitle === undefined ? [] : [`title ${tutorTitle}`];
 };
+/**
+ * setup() and loop() are not actions the sketch executes but the frames the runtime calls, so their statements
+ * stand in a partition named after them. smetana puts the name at the top left and the arrow into the frame
+ * at the centre of its body: without the padding the arrow runs through the name of a narrow frame. An empty
+ * callback is only the arrow, as smetana draws an empty partition flat with the arrow across its name.
+ */
+const FRAME_PADDING = "\u00A0".repeat(14);
+const frame = (name: "setup()" | "loop()", body: string[]): string[] =>
+  body.length === 0 ? [] : [`partition "${literal(name + FRAME_PADDING)}" {`, ...body, "}"];
 function activityDiagram(
   proposal: Extract<ValidUmlProposal, { kind: "activity" }>,
   options: UmlExportOptions,
@@ -193,11 +202,9 @@ function activityDiagram(
   if ("runtime" in proposal)
     output.push(
       ...titleLine(options, labels.arduinoTitle),
-      `:${literal("setup()")};`,
-      ...activity(proposal.setup.body, false, labels),
+      ...frame("setup()", activity(proposal.setup.body, false, labels)),
       "repeat",
-      `:${literal("loop()")};`,
-      ...activity(proposal.loop.body, false, labels),
+      ...frame("loop()", activity(proposal.loop.body, false, labels)),
       `repeat while () is ([${labels.always}])`,
       "detach",
     );

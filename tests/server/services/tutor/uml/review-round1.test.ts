@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { validateTutorUmlProposal } from "../../../../../server/services/tutor/uml/validate";
 import { exportTutorUml } from "../../../../../server/services/tutor/uml/export";
 import { TutorUmlRenderer } from "../../../../../server/services/tutor/uml/renderer";
+import { buildCodeActivity } from "../../../../../server/services/tutor/uml/code-activity";
 import {
   activity,
   arduinoCode,
@@ -141,8 +142,10 @@ it("renders setup once and an actual repeated loop back edge with no end symbol"
   expect(image.svg).toContain("loop()");
   expect(image.svg).toContain("pinMode(13, 1);");
   expect(image.svg).toContain("digitalWrite(13, 1);");
-  expect(image.svg.match(/>setup\(\)<\/text>/g)).toHaveLength(1);
-  expect(image.svg.match(/>loop\(\)<\/text>/g)).toHaveLength(1);
+  // setup() and loop() name the frames around their statements; they are not action nodes.
+  expect(image.svg.match(/>setup\(\)\u00A0{14}<\/text>/g)).toHaveLength(1);
+  expect(image.svg.match(/>loop\(\)\u00A0{14}<\/text>/g)).toHaveLength(1);
+  expect(image.svg).not.toMatch(/>(setup|loop)\(\)<\/text>/);
   // One filled start circle, no classic bullseye or false exit for the app-owned unconditional cycle.
   expect(image.svg.match(/<ellipse\b/g)).toHaveLength(1);
   expect(image.svg).not.toContain("[sonst]");
@@ -198,6 +201,24 @@ it("renders setup once and an actual repeated loop back edge with no end symbol"
         points[5] > points[3],
     ),
   ).toBe(true);
+});
+it.each(["x();", "if (a) x();", "while (a) x();"])("keeps the arrow into a narrow %s frame beside its name", async (body) => {
+  const code = `int a;\nvoid x() {}\nvoid setup() {\n  ${body}\n}\nvoid loop() {\n  ${body}\n}\n`;
+  const built = buildCodeActivity({ code }, { kind: "sketch" });
+  if (!built.ok) throw new Error(JSON.stringify(built.problem));
+  const { svg } = await new TutorUmlRenderer().render(exportTutorUml(built.proposal, built.exportOptions), "activity");
+  const names = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>(setup|loop)\(\)\u00A0+<\/text>/g)];
+  expect(names).toHaveLength(2);
+  const verticals = [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="\1" y2="([\d.]+)"/g)].map(([, x, y1, y2]) => ({
+    x: Number(x),
+    top: Math.min(Number(y1), Number(y2)),
+    bottom: Math.max(Number(y1), Number(y2)),
+  }));
+  // The visible name is at most "setup()" in DejaVu Sans 14 (about 50 px); the padding after it may be crossed.
+  for (const [, x, y] of names) {
+    const crossing = verticals.filter((line) => line.top <= Number(y) && Number(y) <= line.bottom && line.x >= Number(x) - 2);
+    expect(Math.min(...crossing.map((line) => line.x)) - Number(x)).toBeGreaterThan(52);
+  }
 });
 it("rejects a global receiver identity shadowed by a class member while keeping unshadowed calls valid", () => {
   const code =
