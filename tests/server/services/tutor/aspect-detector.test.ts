@@ -120,6 +120,25 @@ describe("aspect detector", () => {
     expect(flow?.sites.find((site) => site.function === "setup")).toMatchObject({ code: "setup()", names: ["setup"], has: [] });
   });
 
+  it("names functions that return a pointer or a reference and keeps the * or & in their code", () => {
+    const code = [
+      "const char *phaseName(int phase) { return phase == 0 ? \"red\" : \"green\"; }",
+      "int &slot(int index) { static int slots[2]; return slots[index]; }",
+      "void *nothing() { return 0; }",
+      "void setup() { Serial.begin(9600); }",
+      "void loop() { Serial.println(phaseName(slot(0))); }",
+    ].join("\n");
+    const functions = detectAspects(code).find(({ id }) => id === "functions");
+    expect(functions?.sites.map(({ function: name, code: text, has }) => ({ name, text, has }))).toEqual([
+      { name: "phaseName", text: "char *phaseName(int phase)", has: ["parameter", "return-value", "call"] },
+      { name: "slot", text: "int &slot(int index)", has: ["parameter", "return-value", "call"] },
+      { name: "nothing", text: "void *nothing()", has: ["return-value"] },
+    ]);
+    const serial = detectAspects(code).find(({ id }) => id === "serial");
+    expect(serial?.sites.find(({ code: text }) => text.startsWith("Serial.println"))?.function).toBe("loop");
+    expect(detectAspects(code).find(({ id }) => id === "scope")?.sites[0]?.function).toBe("slot");
+  });
+
   it("yields nothing for text that is no sketch, and stays fast on a long one", () => {
     expect(detectAspects("")).toEqual([]);
     const sketchOf = (lines: number) => `void setup() {}\nvoid loop() {\n${"  if (digitalRead(2) == LOW) { digitalWrite(13, HIGH); }\n".repeat(lines)}}`;
