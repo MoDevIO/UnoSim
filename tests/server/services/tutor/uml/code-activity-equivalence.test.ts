@@ -81,14 +81,18 @@ describe("the editor's diagram equals the Tutor's", () => {
     expect(view(built(code).proposal).loop.body[0]).toEqual(excerpt!.body[0]);
   });
 
+  // setup() and loop() name partitions, padded so that the arrow into a narrow frame passes beside the name.
+  const SETUP_FRAME = `partition "setup<U+0028><U+0029>${"<U+00A0>".repeat(14)}" {`;
+  const LOOP_FRAME = `partition "loop<U+0028><U+0029>${"<U+00A0>".repeat(14)}" {`;
   const ELSE_IF = "void setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  if (a < 1) {\n    x();\n  } else if (a < 2) {\n    y();\n  } else {\n    z();\n  }\n}";
   const GOLDEN = [
     "start",
     "title Ablauf<U+003A> setup<U+0028><U+0029> und loop<U+0028><U+0029>",
-    ":setup<U+0028><U+0029>;",
+    SETUP_FRAME,
     ":Serial<U+002E>begin<U+0028>9600<U+0029><U+003B>;",
+    "}",
     "repeat",
-    ":loop<U+0028><U+0029>;",
+    LOOP_FRAME,
     "switch ()",
     "case ([a <U+003C> 1])",
     ":x<U+0028><U+0029><U+003B>;",
@@ -100,6 +104,7 @@ describe("the editor's diagram equals the Tutor's", () => {
     ":z<U+0028><U+0029><U+003B>;",
     "endswitch",
     "endswitch",
+    "}",
     "repeat while () is ([immer])",
     "detach",
     "@enduml",
@@ -109,6 +114,37 @@ describe("the editor's diagram equals the Tutor's", () => {
   it("exports an else-if sketch as the reviewed text", () => {
     const { proposal, exportOptions } = built(ELSE_IF);
     expect(afterPreamble(exportTutorUml(proposal, exportOptions))).toEqual(GOLDEN);
+  });
+
+  it("draws an empty setup() as the arrow alone and an empty loop() as its frame", () => {
+    const fromStart = (code: string) => {
+      const { proposal, exportOptions } = built(code);
+      return afterPreamble(exportTutorUml(proposal, exportOptions));
+    };
+    expect(fromStart("void setup() {}\nvoid loop() {\n  x();\n}")).toEqual([
+      "start",
+      "title Ablauf<U+003A> setup<U+0028><U+0029> und loop<U+0028><U+0029>",
+      "repeat",
+      LOOP_FRAME,
+      ":x<U+0028><U+0029><U+003B>;",
+      "}",
+      "repeat while () is ([immer])",
+      "detach",
+      "@enduml",
+    ]);
+    expect(fromStart("void setup() {\n  x();\n}\nvoid loop() {}")).toEqual([
+      "start",
+      "title Ablauf<U+003A> setup<U+0028><U+0029> und loop<U+0028><U+0029>",
+      SETUP_FRAME,
+      ":x<U+0028><U+0029><U+003B>;",
+      "}",
+      "repeat",
+      LOOP_FRAME,
+      "}",
+      "repeat while () is ([immer])",
+      "detach",
+      "@enduml",
+    ]);
   });
 
   it("exports the same sketch in English with only the labels and the title changed", () => {

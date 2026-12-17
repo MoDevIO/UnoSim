@@ -27,7 +27,7 @@ ist der Export byte-gleich zur Tutor-Ausgabe (Test `export-options.test.ts`, Gol
 
 | # | Festlegung |
 |---|---|
-| E1 | Hauptdiagramm = Arduino-Variante (`runtime: "arduino-setup-loop"`): Start, `setup()`, Körper, Merge, `loop()`, Körper, Rückkante `[immer]`, kein Ende. Titel „Ablauf: setup() und loop()“ (en: „Flow: setup() and loop()“); Funktionen „Ablauf: NAME()“ (en: „Flow: NAME()“). |
+| E1 | Hauptdiagramm = Arduino-Variante (`runtime: "arduino-setup-loop"`): Start, Rahmen `setup()` mit Körper, Merge, Rahmen `loop()` mit Körper, Rückkante `[immer]`, kein Ende; ein leeres `setup()` ist nur der Pfeil, ein leeres `loop()` ein leerer Rahmen (siehe [TutorUmlProfile-SSOT](ssot_function_definition_TutorUmlProfile.md), 1.1). Titel „Ablauf: setup() und loop()“ (en: „Flow: setup() and loop()“); Funktionen „Ablauf: NAME()“ (en: „Flow: NAME()“). |
 | E2 | Wählbar ist jede freie Top-Level-Funktion außer `setup`/`loop` (Hauptdatei, dann Header in Request-Reihenfolge) als Funktionsvariante mit Endknoten. |
 | E3 | Schritte baut ausschließlich `buildActivityBody` (Tutor-Gruppierung: bis 6 Anweisungen / 320 Zeichen je Aktion). |
 | E4 | Der Editorpfad läuft nicht durch `validateTutorUmlProposal`. Er übernimmt die Laufzeitregeln der setup/loop-Sicht: genau ein `void setup()` und `void loop()` in der Hauptdatei, keine Überschreibung von `main`/`init`/`initVariant`/`setupUSB`/`yield`/`serialEvent*`, keine Verwendung von `setup`/`loop` als Wert, Board UNO, Nano oder Mega 2560. |
