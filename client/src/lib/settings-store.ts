@@ -34,6 +34,8 @@ function flagSetting(key: string, defaultValue: boolean): SettingDefinition<bool
 export const DEBUG_MODE_SETTING = flagSetting("unoDebugMode", false);
 export const PIN_MONITOR_VISIBLE_SETTING = flagSetting("unoPinMonitorVisible", false);
 export const SHOW_COMPILE_OUTPUT_SETTING = flagSetting("unoShowCompileOutput", true);
+/** The analog pin dialog applies each value change at once; off: only on Confirm. */
+export const ANALOG_AUTO_APPLY_SETTING = flagSetting("unoAnalogAutoApply", true);
 export const EXPERIMENTAL_WORKSPACE_LAYOUT_SETTING = flagSetting(
   EXPERIMENTAL_WORKSPACE_LAYOUT_KEY,
   DEFAULT_EXPERIMENTAL_WORKSPACE_LAYOUT,

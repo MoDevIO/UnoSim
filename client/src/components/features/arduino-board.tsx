@@ -5,7 +5,13 @@ import { Button } from "@/components/ui/button";
 import { useTelemetryStore } from "@/hooks/use-telemetry-store";
 import { usePinPollingEngine } from "@/hooks/use-pin-polling-engine";
 import { sanitizeBoardColor } from "@/lib/board-color";
-import { BOARD_COLOR_SETTING, DEBUG_MODE_SETTING, useSetting } from "@/lib/settings-store";
+import {
+  ANALOG_AUTO_APPLY_SETTING,
+  BOARD_COLOR_SETTING,
+  DEBUG_MODE_SETTING,
+  useSetting,
+  writeSetting,
+} from "@/lib/settings-store";
 import { fetchBoardSvg } from "@/lib/board-svg";
 import { decorateBoardOverlay, interactiveTarget, isActivationKey, pinOfClickArea } from "@/lib/board-accessibility";
 import { BoardLoadState } from "@/components/features/board-load-state";
@@ -405,6 +411,10 @@ export function ArduinoBoard({
 
   // The pin that opened the analog dialog gets the focus back when the dialog closes.
   const dialogOpenerRef = useRef<Element | null>(null);
+  // Auto-apply sends each change at once while the sketch runs; Cancel and Escape then restore the value
+  // the pin had when the dialog opened. The ref says whether this dialog has sent a value yet.
+  const analogAutoApply = useSetting(ANALOG_AUTO_APPLY_SETTING);
+  const analogAppliedRef = useRef(false);
 
   // Click and keyboard take the same path: the pin or the reset button the event came from.
   const activate = useCallback(
@@ -424,7 +434,10 @@ export function ArduinoBoard({
         dialogOpenerRef.current = element;
         dispatchPinClick(
           pin, pinStates, analogPins, sliderPositions, onPinToggle, onAnalogChange,
-          (p, v, l, t, pl) => setAnalogDialog({ open: true, pin: p, value: v, leftPct: l, topPct: t, placement: pl }),
+          (p, v, l, t, pl) => {
+            analogAppliedRef.current = false;
+            setAnalogDialog({ open: true, pin: p, value: v, leftPct: l, topPct: t, placement: pl });
+          },
         );
       }
     },
@@ -437,6 +450,36 @@ export function ArduinoBoard({
     dialogOpenerRef.current = null;
     if (opener instanceof SVGElement || opener instanceof HTMLElement) opener.focus();
   }, []);
+
+  const canApplyLive = isSimulationRunning && !controlsDisabled && Boolean(onAnalogChange);
+  const sendAnalogLive = useCallback(
+    (pin: number, value: number) => {
+      analogAppliedRef.current = true;
+      onAnalogChange?.(pin, value);
+    },
+    [onAnalogChange],
+  );
+  const applyAnalogLive = useCallback(
+    (pin: number, value: number) => {
+      if (analogAutoApply && canApplyLive) sendAnalogLive(pin, value);
+    },
+    [analogAutoApply, canApplyLive, sendAnalogLive],
+  );
+  // Turning auto-apply on sends the value set so far, so the pin matches the dialog at once.
+  const changeAnalogAutoApply = useCallback(
+    (enabled: boolean, pin: number, value: number) => {
+      writeSetting(ANALOG_AUTO_APPLY_SETTING, enabled);
+      if (enabled && canApplyLive && value !== analogDialog?.value) sendAnalogLive(pin, value);
+    },
+    [canApplyLive, analogDialog, sendAnalogLive],
+  );
+  const cancelAnalogDialog = useCallback(() => {
+    if (analogAppliedRef.current && analogDialog && !controlsDisabled) {
+      onAnalogChange?.(analogDialog.pin, analogDialog.value);
+    }
+    analogAppliedRef.current = false;
+    closeAnalogDialog();
+  }, [analogDialog, controlsDisabled, onAnalogChange, closeAnalogDialog]);
 
   // One listener each for click and keyboard on the overlay (event delegation to the pins and reset).
   useEffect(() => {
@@ -593,15 +636,19 @@ export function ArduinoBoard({
               <AnalogDialogPortal
                 dialog={analogDialog}
                 overlayRef={overlayRef}
-                onClose={closeAnalogDialog}
+                onClose={cancelAnalogDialog}
                 onConfirm={(pin: number, value: number) => {
                   if (controlsDisabled) return;
+                  analogAppliedRef.current = false;
                   try {
                     if (onAnalogChange) onAnalogChange(pin, value);
                   } finally {
                     closeAnalogDialog();
                   }
                 }}
+                onApply={applyAnalogLive}
+                autoApply={analogAutoApply}
+                onAutoApplyChange={changeAnalogAutoApply}
                 controlsDisabled={controlsDisabled}
               />
             </div>
@@ -628,6 +675,9 @@ interface AnalogDialogPortalProps {
   readonly overlayRef: React.RefObject<HTMLElement | null> | null;
   readonly onClose: () => void;
   readonly onConfirm: (pin: number, value: number) => void;
+  readonly onApply: (pin: number, value: number) => void;
+  readonly autoApply: boolean;
+  readonly onAutoApplyChange: (enabled: boolean, pin: number, value: number) => void;
   readonly controlsDisabled: boolean;
 }
 
@@ -652,7 +702,7 @@ function getAnalogDialogCoordinates(
 
   const rect = el.getBoundingClientRect();
   const dialogWidth = getCssNumber("--dialog-width-small", 220);
-  const dialogHeight = getCssNumber("--dialog-height-small", 84);
+  const dialogHeight = getCssNumber("--dialog-height-small", 136);
   const pointerOffset = getCssNumber("--dialog-offset-pointer", 6);
   const viewportMargin = 8;
 
@@ -686,7 +736,7 @@ function attachEscape(node: HTMLDialogElement | null, onClose: () => void): void
 }
 
 function AnalogDialogPortal(props: AnalogDialogPortalProps) {
-  const { dialog, overlayRef, onClose, onConfirm, controlsDisabled } = props;
+  const { dialog, overlayRef, onClose, onConfirm, onApply, autoApply, onAutoApplyChange, controlsDisabled } = props;
   if (!dialog) return null;
 
   const coords = getAnalogDialogCoordinates(overlayRef, dialog);
@@ -725,6 +775,9 @@ function AnalogDialogPortal(props: AnalogDialogPortalProps) {
         dialog={dialog}
         onClose={onClose}
         onConfirm={onConfirm}
+        onApply={onApply}
+        autoApply={autoApply}
+        onAutoApplyChange={onAutoApplyChange}
         controlsDisabled={controlsDisabled}
       />
     </dialog>,
@@ -737,10 +790,17 @@ function DialogInner(props: {
   readonly dialog: { open: true; pin: number; value: number };
   readonly onClose: () => void;
   readonly onConfirm: (pin: number, value: number) => void;
+  readonly onApply: (pin: number, value: number) => void;
+  readonly autoApply: boolean;
+  readonly onAutoApplyChange: (enabled: boolean, pin: number, value: number) => void;
   readonly controlsDisabled: boolean;
 }) {
-  const { dialog, onClose, onConfirm, controlsDisabled } = props;
+  const { dialog, onClose, onConfirm, onApply, autoApply, onAutoApplyChange, controlsDisabled } = props;
   const [val, setVal] = useState<number>(dialog.value);
+  const change = (next: number) => {
+    setVal(next);
+    onApply(dialog.pin, next);
+  };
   useEffect(() => setVal(dialog.value), [dialog.value]);
   const valueInput = useRef<HTMLInputElement>(null);
   useEffect(() => valueInput.current?.focus(), []);
@@ -755,7 +815,7 @@ function DialogInner(props: {
           max={1023}
           step={1}
           value={val}
-          onChange={(e) => setVal(Number((e.target as HTMLInputElement).value))}
+          onChange={(e) => change(Number((e.target as HTMLInputElement).value))}
           style={{ flex: 1 }}
         />
         <label htmlFor="analog-dialog-value" className="sr-only">Analog value (0 to 1023)</label>
@@ -767,7 +827,7 @@ function DialogInner(props: {
           max={1023}
           value={val}
           onChange={(e) =>
-            setVal(Math.max(0, Math.min(1023, Number(e.target.value || 0))))
+            change(Math.max(0, Math.min(1023, Number(e.target.value || 0))))
           }
           style={{
             width: 64,
@@ -779,6 +839,14 @@ function DialogInner(props: {
           }}
         />
       </div>
+      <label className="mt-2 flex items-center gap-1 text-ui-xs" title="Apply each change at once">
+        <input
+          type="checkbox"
+          checked={autoApply}
+          onChange={(e) => onAutoApplyChange(e.target.checked, dialog.pin, val)}
+        />
+        <span>Auto-apply</span>
+      </label>
       <div
         style={{
           display: "flex",
