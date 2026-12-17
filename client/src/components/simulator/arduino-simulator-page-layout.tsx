@@ -212,6 +212,7 @@ export function ArduinoSimulatorPageLayout(
     onRenameFile,
     formatCode,
     onLoadFiles,
+    onNewSketch,
     downloadAllFiles,
     replacePrompt,
     answerReplace,
@@ -400,6 +401,7 @@ export function ArduinoSimulatorPageLayout(
         simulationTimeout={simulationTimeout}
         onTimeoutChange={setSimulationTimeout}
         isMac={isMac}
+        onNewSketch={onNewSketch}
         onFileAdd={handleTabAdd}
         onFileRename={onRenameFile}
         onFormatCode={formatCode}

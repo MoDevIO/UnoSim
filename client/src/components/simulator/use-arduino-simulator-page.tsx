@@ -225,6 +225,12 @@ export function useArduinoSimulatorPage() {
     const trigger = renameTriggerRef.current;
     if (trigger) globalThis.queueMicrotask(trigger);
   }, []);
+  // Like Rename: the menu closes first, so its focus return does not close the dialog that may open.
+  const newSketchTriggerRef = useRef<(() => void) | null>(null);
+  const openNewSketch = useCallback(() => {
+    const trigger = newSketchTriggerRef.current;
+    if (trigger) globalThis.queueMicrotask(trigger);
+  }, []);
   
   
   const {
@@ -552,6 +558,7 @@ export function useArduinoSimulatorPage() {
     handleStop,
     handleFormatCode: formatCode,
     handleNewFile: handleTabAdd,
+    handleNewSketch: openNewSketch,
     setDebugMode,
     toast,
   });
@@ -684,6 +691,7 @@ export function useArduinoSimulatorPage() {
     handleTabRename,
     loadFilesTriggerRef,
     renameTriggerRef,
+    newSketchTriggerRef,
     handleFilesLoaded,
     handleLoadExample,
     downloadAllFiles: () => {
@@ -897,6 +905,7 @@ export function useArduinoSimulatorPage() {
       onRenameFile: openRenameFile,
       formatCode,
       onLoadFiles: openLoadFiles,
+      onNewSketch: openNewSketch,
       downloadAllFiles: downloadAllFilesWithNotice,
       replacePrompt,
       answerReplace,

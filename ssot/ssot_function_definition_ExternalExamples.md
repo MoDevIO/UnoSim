@@ -204,7 +204,7 @@ Warten sofort ab.
 
 Jede tatsächliche Übernahme eines Projekts beginnt eine neue Lernsituation:
 Built-in, Remote- und Bibliotheksbeispiel, auch dasselbe Beispiel erneut, sowie
-**Load Files** mit Ersetzen. Der Tutor verwirft dann Frage, Verlauf, Entwurf und
+**Load Files** mit Ersetzen und **New Sketch** (`ssot_function_definition_NewSketch.md`). Der Tutor verwirft dann Frage, Verlauf, Entwurf und
 laufende Anfragen; aktiver Beispielkontext nur bei einem Remote-Beispiel. Eine
 Detailantwort, die erst nach einer Änderung an Dateien oder Bibliotheksauswahl
 eintrifft, wird auf allen Ladewegen verworfen.

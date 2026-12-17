@@ -15,7 +15,13 @@ You need no hardware and no installation.
 
 ## Writing and Running a Sketch
 
-1. Write the code in the editor. You create further files with **File → New File**;
+1. Write the code in the editor. **File → New Sketch** (also in the **⋮** menu
+   above the editor, or `Ctrl+Alt+N`, on the Mac `⌥⌘N`) starts over the way the
+   Arduino IDE does: one file named after the day, such as `sketch_dec17a.ino`,
+   with an empty `setup()` and `loop()`. It replaces all open files and the
+   selected libraries and starts a new dialog in the Tutor. UnoSim asks first
+   unless only the unchanged start sketch is open. The board stays selected.
+   You create further files with **File → New File**;
    each file appears as its own tab. **File → Format Code** (or
    `Ctrl+Shift+F`, on the Mac `⇧⌘F`) indents the sketch according to its
    structure: the statement after an `if`, `else`, `for` or `while` without curly

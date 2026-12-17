@@ -35,6 +35,7 @@ interface UseSimulatorUIStateParams {
   handleTabRename: (tabId: string, newName: string) => void;
   loadFilesTriggerRef: React.RefObject<(() => void) | null>;
   renameTriggerRef: React.RefObject<(() => void) | null>;
+  newSketchTriggerRef: React.RefObject<(() => void) | null>;
   handleFilesLoaded: (files: Array<{ name: string; path?: string; content: string }>, replaceAll: boolean) => void;
   handleLoadExample: (files: Array<{ name: string; path?: string; content: string }>, title: string) => void;
   downloadAllFiles: () => void;
@@ -136,6 +137,7 @@ export function useSimulatorUIState({
   handleTabRename,
   loadFilesTriggerRef,
   renameTriggerRef,
+  newSketchTriggerRef,
   handleFilesLoaded,
   handleLoadExample,
   downloadAllFiles,
@@ -245,6 +247,7 @@ export function useSimulatorUIState({
           onDownloadAllFiles={downloadAllFiles}
           loadFilesTriggerRef={loadFilesTriggerRef}
           renameTriggerRef={renameTriggerRef}
+          newSketchTriggerRef={newSketchTriggerRef}
           confirmReplace={!hasOnlyDefaultSketch}
           examplesMenu={
             <ExamplesMenu
@@ -295,6 +298,7 @@ export function useSimulatorUIState({
       downloadAllFiles,
       loadFilesTriggerRef,
       renameTriggerRef,
+      newSketchTriggerRef,
       hasOnlyDefaultSketch,
     ],
   );

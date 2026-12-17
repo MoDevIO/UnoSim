@@ -54,6 +54,8 @@ interface AppHeaderProps {
   readonly simulationTimeout: number;
   readonly onTimeoutChange: (timeout: number) => void;
   readonly isMac: boolean;
+  /** Replaces the project with the empty sketch of the Arduino IDE; the item is shown only with this handler. */
+  readonly onNewSketch?: () => void;
   readonly onFileAdd: () => void;
   readonly onFileRename: () => void;
   readonly onFormatCode: () => void;
@@ -306,6 +308,8 @@ interface DesktopMenuBarProps {
   readonly baudRate: number;
   readonly simulationTimeout: number;
   readonly showCompilationOutput: boolean;
+  /** Replaces the project with the empty sketch of the Arduino IDE; the item is shown only with this handler. */
+  readonly onNewSketch?: () => void;
   readonly onFileAdd: () => void;
   readonly onFileRename: () => void;
   readonly onFormatCode: () => void;
@@ -383,6 +387,7 @@ export function DesktopMenuBar({
   baudRate,
   simulationTimeout,
   showCompilationOutput,
+  onNewSketch,
   onFileAdd,
   onFileRename,
   onFormatCode,
@@ -478,6 +483,14 @@ export function DesktopMenuBar({
         <MenubarContent
           onKeyDown={(event) => event.key === "Escape" && clearMenuSwitchPending()}
         >
+          {onNewSketch && (
+            <MenubarItem onSelect={() => onNewSketch()}>
+              New Sketch
+              <MenubarShortcut>
+                {isMac ? "⌥⌘N" : "Ctrl+Alt+N"}
+              </MenubarShortcut>
+            </MenubarItem>
+          )}
           <MenubarItem onSelect={() => onFileAdd()}>
             New File
             <MenubarShortcut>
@@ -743,6 +756,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   simulationTimeout,
   onTimeoutChange,
   isMac,
+  onNewSketch,
   onFileAdd,
   onFileRename,
   onFormatCode,
@@ -848,6 +862,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             baudRate={baudRate}
             simulationTimeout={simulationTimeout}
             showCompilationOutput={showCompilationOutput}
+            {...(onNewSketch ? { onNewSketch } : {})}
             onFileAdd={onFileAdd}
             onFileRename={onFileRename}
             onFormatCode={onFormatCode}

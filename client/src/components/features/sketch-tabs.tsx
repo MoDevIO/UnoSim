@@ -12,11 +12,13 @@ import {
   Code2,
   Library,
   Workflow,
+  FilePlus2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { readSelectedFiles } from "@/lib/selected-sketch-files";
+import { createNewSketch } from "@/lib/new-sketch";
 import { TabBar } from "@/components/ui/tab-bar";
 import { AppTab, AppTabMain } from "@/components/ui/app-tab";
 import {
@@ -76,8 +78,15 @@ interface SketchTabsProps {
   readonly activityDiagramDisabled?: boolean;
   readonly loadFilesTriggerRef?: React.RefObject<(() => void) | null>;
   readonly renameTriggerRef?: React.RefObject<(() => void) | null>;
+  /** Set to "New Sketch" here, so the main menu and the shortcut ask the same question as the options menu. */
+  readonly newSketchTriggerRef?: React.RefObject<(() => void) | null>;
   /** False while replacing the open files loses nothing (the untouched start sketch): a sketch then opens without asking. */
   readonly confirmReplace?: boolean;
+}
+
+interface ReplaceNotice {
+  readonly title: string;
+  readonly description: string;
 }
 
 function getDisplayFileName(path: string): string {
@@ -102,6 +111,7 @@ export function SketchTabs({
   activityDiagramDisabled,
   loadFilesTriggerRef,
   renameTriggerRef,
+  newSketchTriggerRef,
   confirmReplace = true,
 }: SketchTabsProps) {
   const { toast } = useToast();
@@ -116,6 +126,8 @@ export function SketchTabs({
     name: string;
     content: string;
   }> | null>(null);
+  // What the toast says once the pending files have replaced the sketch; null means files were loaded.
+  const [pendingNotice, setPendingNotice] = useState<ReplaceNotice | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -210,14 +222,38 @@ export function SketchTabs({
     }
   };
 
-  const replaceSketch = (files: Array<{ name: string; path?: string; content: string }>) => {
-    if (!onFilesLoaded) return;
-    onFilesLoaded(files, true); // true = replace all
-    toast({
-      title: "Sketch replaced",
-      description: `${files.length} file(s) loaded`,
-    });
-  };
+  const replaceSketch = useCallback(
+    (files: Array<{ name: string; path?: string; content: string }>, notice?: ReplaceNotice | null) => {
+      if (!onFilesLoaded) return;
+      onFilesLoaded(files, true); // true = replace all
+      toast(notice ?? {
+        title: "Sketch replaced",
+        description: `${files.length} file(s) loaded`,
+      });
+    },
+    [onFilesLoaded, toast],
+  );
+
+  // "New Sketch" opens the empty IDE sketch like a loaded .ino file: ask first, unless nothing would be lost.
+  const startNewSketch = useCallback(() => {
+    const sketch = createNewSketch(new Date(), tabs.map((tab) => tab.name));
+    const notice: ReplaceNotice = { title: "New sketch created", description: sketch.name };
+    if (!confirmReplace) {
+      replaceSketch([sketch], notice);
+      return;
+    }
+    setPendingFilesToLoad([sketch]);
+    setPendingNotice(notice);
+    setIsReplaceConfirmOpen(true);
+  }, [confirmReplace, replaceSketch, tabs]);
+
+  useEffect(() => {
+    if (!newSketchTriggerRef) return;
+    newSketchTriggerRef.current = startNewSketch;
+    return () => {
+      newSketchTriggerRef.current = null;
+    };
+  }, [newSketchTriggerRef, startNewSketch]);
 
   // An .ino file replaces the sketch: ask first, unless nothing would be lost.
   const openSketch = (files: Array<{ name: string; path?: string; content: string }>) => {
@@ -226,6 +262,7 @@ export function SketchTabs({
       return;
     }
     setPendingFilesToLoad(files);
+    setPendingNotice(null);
     setIsReplaceConfirmOpen(true);
   };
 
@@ -273,9 +310,10 @@ export function SketchTabs({
   };
 
   const handleReplaceConfirmYes = () => {
-    if (pendingFilesToLoad) replaceSketch(pendingFilesToLoad);
+    if (pendingFilesToLoad) replaceSketch(pendingFilesToLoad, pendingNotice);
     setIsReplaceConfirmOpen(false);
     setPendingFilesToLoad(null);
+    setPendingNotice(null);
   };
 
   const pendingSketchName = pendingFilesToLoad?.find((f) => f.name.endsWith(".ino"))?.name;
@@ -417,6 +455,12 @@ export function SketchTabs({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {onFilesLoaded && (
+                <DropdownMenuItem onClick={startNewSketch}>
+                  <FilePlus2 className="h-4 w-4 mr-2" />
+                  New Sketch
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={onTabAdd}>
                 <Plus className="h-4 w-4 mr-2" />
                 New File
@@ -561,7 +605,10 @@ export function SketchTabs({
         open={isReplaceConfirmOpen}
         onOpenChange={(open) => {
           setIsReplaceConfirmOpen(open);
-          if (!open) setPendingFilesToLoad(null);
+          if (!open) {
+            setPendingFilesToLoad(null);
+            setPendingNotice(null);
+          }
         }}
       >
         <AlertDialogContent className="sm:max-w-xl">
