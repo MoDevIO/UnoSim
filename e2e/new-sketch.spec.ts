@@ -62,6 +62,33 @@ test.describe("New Sketch", () => {
     expect(await page.evaluate((key) => globalThis.localStorage.getItem(key), BOARD_KEY)).toBe("mega2560");
   });
 
+  test("the options menu asks over the untouched start sketch when libraries are selected", async ({ page }) => {
+    await open(page);
+    const startCode = await editorValue(page);
+
+    await page.getByRole("menuitem", { name: "Sketch", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Libraries…" }).click();
+    const libraries = page.getByRole("dialog", { name: "Libraries" });
+    await libraries.getByRole("searchbox", { name: "Search libraries" }).fill("aunit");
+    await libraries.getByRole("button", { name: /AUnit 1\.7\.1/ }).click();
+    await libraries.getByRole("button", { name: "Include" }).click();
+    await expect(libraries).toBeHidden();
+    // Back to the start code: only the library selection would be lost.
+    await setEditor(page, startCode);
+
+    await page.getByRole("button", { name: "Options" }).click();
+    await expect(page.getByRole("menuitem", { name: "Libraries (1)" })).toBeVisible();
+    await page.getByRole("menuitem", { name: "New Sketch" }).click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("sketch_dec17a.ino replaces all open files of the current sketch.");
+    await dialog.getByRole("button", { name: "Replace sketch" }).click();
+    await expect.poll(() => tabNames(page)).toEqual(["sketch_dec17a.ino"]);
+
+    await page.getByRole("button", { name: "Options" }).click();
+    await expect(page.getByRole("menuitem", { name: "Libraries (0)" })).toBeVisible();
+  });
+
   test("Ctrl+Alt+N (⌥⌘N on the Mac) opens the same question, and the next new sketch of the day takes the next letter", async ({ page }) => {
     await open(page);
     await page.getByRole("button", { name: "Options" }).click();

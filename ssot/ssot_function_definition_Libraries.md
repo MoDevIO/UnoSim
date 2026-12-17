@@ -395,7 +395,9 @@ Beim Ersetzen eines Sketches durch geladene `.ino`-/`.h`-Dateien beginnt die
 Bibliotheksauswahl leer. Includes können anschließend den Hinweis aus
 Abschnitt 7 auslösen; aus ihnen wird keine Version still rekonstruiert. Werden
 nur eigene Header zum bestehenden Sketch hinzugefügt, bleibt dessen Auswahl
-erhalten.
+erhalten. Vor dem Ersetzen fragt UnoSim nach, sobald Dateien geändert oder
+Bibliotheken ausgewählt sind; das gilt für **Load Files**, **New Sketch** und
+das Minimalbeispiel gleichermaßen.
 
 ### 8.2 Beispiele und Minimalbeispiel im aktuellen Tab
 
