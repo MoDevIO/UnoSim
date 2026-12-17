@@ -15,9 +15,15 @@ import type { ResizablePanelGroupHandle, ResizablePanelHandle } from "@/types/re
 /** Percent as the library's size string; the library reads a plain number as pixels. */
 const percent = (size: number | undefined) => (size === undefined ? undefined : `${size}%`);
 
-type GroupProps = Omit<React.ComponentProps<typeof ResizablePrimitive.Group>, "orientation" | "groupRef" | "onLayoutChange"> & {
+type GroupProps = Omit<
+  React.ComponentProps<typeof ResizablePrimitive.Group>,
+  "orientation" | "groupRef" | "onLayoutChange" | "onLayoutChanged"
+> & {
   readonly direction: "horizontal" | "vertical";
-  /** Called while the layout changes, with the sizes in percent in panel order. */
+  /**
+   * Called after the layout has changed, with the sizes in percent in panel order. A drag reports once, when
+   * the pointer is released: a state update on every pointer move re-renders the group and ends the drag.
+   */
   readonly onLayout?: (sizesPercent: number[]) => void;
 };
 
@@ -37,7 +43,7 @@ const ResizablePanelGroup = React.forwardRef<ResizablePanelGroupHandle, GroupPro
       <ResizablePrimitive.Group
         groupRef={groupRef}
         orientation={direction}
-        onLayoutChange={onLayout ? (layout) => onLayout(Object.values(layout)) : undefined}
+        onLayoutChanged={onLayout ? (layout) => onLayout(Object.values(layout)) : undefined}
         {...props}
       />
     );
