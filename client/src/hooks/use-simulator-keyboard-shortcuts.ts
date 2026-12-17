@@ -33,6 +33,11 @@ function runShortcut(
   return true;
 }
 
+/** An Escape inside an open dialog belongs to the dialog (close, Cancel), not to Stop. */
+function isInsideDialog(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('dialog[open], [role="dialog"], [role="alertdialog"]') !== null;
+}
+
 export function useSimulatorKeyboardShortcuts({
   isMac,
   simulationStatus,
@@ -86,10 +91,10 @@ export function useSimulatorKeyboardShortcuts({
       // F5: Compile only
       if (runShortcut(e, e.key === "F5", capabilities.canCompile && !compilePending, handleCompile)) return;
 
-      // Escape: Stop simulation
+      // Escape: Stop simulation, unless it closes a dialog
       if (runShortcut(
         e,
-        e.key === "Escape" && simulationStatus === "running" && capabilities.canSimulate,
+        e.key === "Escape" && !isInsideDialog(e.target) && simulationStatus === "running" && capabilities.canSimulate,
         true,
         handleStop,
       )) return;
