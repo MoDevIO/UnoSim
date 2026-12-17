@@ -57,7 +57,9 @@ nur dieser Befehl verwendet die IDE-Vorlage.
 
 ## 4. Rückfrage
 
-- Ist nur die unveränderte Start-Skizze offen, wird ohne Rückfrage ersetzt.
+- Ist nur die unveränderte Start-Skizze offen und keine Bibliothek ausgewählt, wird ohne
+  Rückfrage ersetzt. Ausgewählte Bibliotheken gingen beim Ersetzen verloren und lösen die
+  Rückfrage deshalb auch über der Start-Skizze aus.
 - Sonst erscheint der Dialog *Replace current sketch?* mit dem Text
   `<neuer Name> replaces all open files of the current sketch.` und den Aktionen *Cancel* und
   *Replace sketch*. *Add headers only* wird nicht angeboten.
@@ -68,4 +70,5 @@ nur dieser Befehl verwendet die IDE-Vorlage.
 - `tests/client/lib/new-sketch.test.ts`: Vorlage, Name, Buchstabenfolge.
 - `tests/client/new-sketch-workflow.test.tsx`: Menüreihenfolge, Rückfrage, Cancel, Ersetzen ohne Rückfrage.
 - `tests/client/hooks/use-simulator-keyboard-shortcuts-new-sketch.test.tsx`: Shortcut, Abgrenzung zu New File.
-- `e2e/new-sketch.spec.ts`: Ablauf im Browser mit Editor-Inhalt, Tab-Name und Board.
+- `e2e/new-sketch.spec.ts`: Ablauf im Browser mit Editor-Inhalt, Tab-Name und Board, Rückfrage bei
+  ausgewählter Bibliothek.

@@ -20,7 +20,7 @@ You need no hardware and no installation.
    Arduino IDE does: one file named after the day, such as `sketch_dec17a.ino`,
    with an empty `setup()` and `loop()`. It replaces all open files and the
    selected libraries and starts a new dialog in the Tutor. UnoSim asks first
-   unless only the unchanged start sketch is open. The board stays selected.
+   unless only the unchanged start sketch is open and no library is selected. The board stays selected.
    You create further files with **File → New File**;
    each file appears as its own tab. **File → Format Code** (or
    `Ctrl+Shift+F`, on the Mac `⇧⌘F`) indents the sketch according to its

@@ -467,6 +467,9 @@ export function useArduinoSimulatorPage() {
     toast,
   });
 
+  // Replacing the sketch also clears the library selection, so selected libraries count as work.
+  const confirmSketchReplace = !hasOnlyDefaultSketch || projectLibraries.libraries.length > 0;
+
   const replaceAllFiles = useCallback(() => {
     supersedeRestoredDraft();
     onReplaceAllFiles();
@@ -727,7 +730,7 @@ export function useArduinoSimulatorPage() {
         onCloseAutoFocus={librariesDialog.returnFocus}
         onInsertInclude={projectLibraries.insertInclude}
         onOpenExample={(exampleId) => void openLibraryExample(exampleId)}
-        confirmReplace={!hasOnlyDefaultSketch || projectLibraries.libraries.length > 0}
+        confirmReplace={confirmSketchReplace}
         />
       </Suspense>
       </PanelErrorBoundary>
@@ -782,7 +785,7 @@ export function useArduinoSimulatorPage() {
     debugMessagesContainerRef,
     addDebugMessage,
     isModified,
-    hasOnlyDefaultSketch,
+    confirmSketchReplace,
     toast,
   });
 
