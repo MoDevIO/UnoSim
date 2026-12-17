@@ -17,6 +17,8 @@ type UseSimulatorKeyboardShortcutsOptions = {
   handleStop: () => void;
   handleFormatCode: () => void;
   handleNewFile: () => void;
+  /** Meta/Ctrl + Alt + N; without a handler the keys stay with the browser. */
+  handleNewSketch?: () => void;
   setDebugMode: (value: boolean) => void;
   toast: ToastFn;
 };
@@ -49,6 +51,7 @@ export function useSimulatorKeyboardShortcuts({
   handleStop,
   handleFormatCode,
   handleNewFile,
+  handleNewSketch,
   setDebugMode,
   toast,
 }: UseSimulatorKeyboardShortcutsOptions) {
@@ -115,6 +118,14 @@ export function useSimulatorKeyboardShortcuts({
         handleFormatCode,
       )) return;
 
+      // Meta/Ctrl + Alt + N: New sketch. Option+N types a dead key on macOS, so the physical key decides.
+      if (handleNewSketch && runShortcut(
+        e,
+        isModifierPressed && e.altKey && !e.shiftKey && e.code === "KeyN",
+        true,
+        handleNewSketch,
+      )) return;
+
       // Meta/Ctrl + Alt + Shift + N: New file (less likely to be caught by browser menu shortcuts)
       runShortcut(
         e,
@@ -138,5 +149,6 @@ export function useSimulatorKeyboardShortcuts({
     handleStop,
     handleFormatCode,
     handleNewFile,
+    handleNewSketch,
   ]);
 }
