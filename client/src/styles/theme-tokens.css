@@ -121,7 +121,7 @@
 
   /* Dialog dimensions (content-based) */
   --dialog-width-small: 220px;               /* Pin value dialog width */
-  --dialog-height-small: 84px;               /* Pin value dialog height */
+  --dialog-height-small: 136px;              /* Pin value dialog height (measured) */
 
   /* Button/Icon dimensions (linked to --ui-button-height) */
   --ui-button-width: var(--ui-button-height); /* Square buttons */

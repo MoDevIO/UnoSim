@@ -57,6 +57,19 @@ describe("useSimulatorKeyboardShortcuts", () => {
     expect(options.handleStop).toHaveBeenCalled();
   });
 
+  it("Escape inside an open dialog closes the dialog and leaves the simulation running", () => {
+    const options = createDefaultOptions({ simulationStatus: "running" });
+    renderHook(() => useSimulatorKeyboardShortcuts(options));
+    for (const markup of ['<dialog open><input></dialog>', '<div role="dialog"><input></div>']) {
+      document.body.innerHTML = markup;
+      const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      document.querySelector("input")?.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    document.body.innerHTML = "";
+    expect(options.handleStop).not.toHaveBeenCalled();
+  });
+
   it("Escape does nothing when simulation is idle", () => {
     const options = createDefaultOptions({ simulationStatus: "idle" });
     renderHook(() => useSimulatorKeyboardShortcuts(options));
