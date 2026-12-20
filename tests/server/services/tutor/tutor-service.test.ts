@@ -475,3 +475,26 @@ void loop() {}`;
     })).toThrow(TutorProviderError);
   });
 });
+
+describe("TutorService model choice", () => {
+  const listed = ["openai-gpt-5.6-luna", "qwen-qwen3-embedding-8b", "e5-mistral-7b-instruct"];
+
+  it("offers no embedding model for the manual choice", async () => {
+    const provider: LLMProvider = { listModels: vi.fn().mockResolvedValue(listed), generateLearningQuestion: vi.fn() };
+    await expect(new TutorService(provider).getAvailableModels("key")).resolves.toEqual(["openai-gpt-5.6-luna"]);
+  });
+
+  it("treats a manual embedding choice as not listed and falls back to Automatic", async () => {
+    const requested: string[] = [];
+    const provider: LLMProvider = {
+      listModels: vi.fn().mockResolvedValue(listed),
+      async generateLearningQuestion(request) {
+        requested.push(request.model);
+        return { model: "openai-gpt-5.6-luna", result: { question: "Welche Schleife läuft?", responseStyle: "normal" } };
+      },
+    };
+    await new TutorService(provider).generateQuestion(sketch, "key", "qwen-qwen3-embedding-8b", 30);
+    await new TutorService(provider).generateQuestion(sketch, "key", "openai-gpt-5.6-luna", 30);
+    expect(requested).toEqual(["auto", "openai-gpt-5.6-luna"]);
+  });
+});
