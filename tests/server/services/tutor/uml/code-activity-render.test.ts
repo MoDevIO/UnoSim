@@ -28,23 +28,17 @@ describe("the editor's diagrams with the real pinned renderer", () => {
     expect(image.rendererRevision).toBe(UML_RENDERER_REVISION);
   });
 
-  it.each([
-    ["early return in a branch", "int f(int a) {\n  if (a) { return 1; }\n  x();\n  return 2;\n}"],
-    ["all branches return", "int f(int a) {\n  if (a) { return 1; } else { return 2; }\n}"],
-    ["nested early return", "int f(int a, int b) {\n  if (a) {\n    if (b) { return 1; }\n    x();\n  }\n  return 2;\n}"],
-  ])("renders a function with %s in both languages", async (_name, code) => {
+  // One representative function is enough for the real renderer; the other return shapes are covered by the export tests without a JVM.
+  it("renders a function with a nested early return in both languages", async () => {
+    const code = "int f(int a, int b) {\n  if (a) {\n    if (b) { return 1; }\n    x();\n  }\n  return 2;\n}";
     for (const language of ["de", "en"] as const) within(await draw(code, FIRST_FUNCTION, language));
   });
 
-  it("renders a sketch with a constant define and shows the title as readable text", async () => {
-    const image = await draw("#define LED 13\n#include <Servo.h>\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() { digitalWrite(LED, HIGH); }");
+  it("renders a sketch with a constant define and three for loops and shows the title as readable text", async () => {
+    const loops = [0, 1, 2].map((i) => `  for (int p${i} = 2; p${i} < 5; p${i}++) {\n    pinMode(p${i}, OUTPUT);\n  }`).join("\n");
+    const image = await draw(`#define LED 13\n#include <Servo.h>\nvoid setup() {\n${loops}\n  pinMode(LED, OUTPUT);\n}\nvoid loop() { digitalWrite(LED, HIGH); }`);
     within(image);
     expect(image.svg).toContain("Ablauf: setup() und loop()");
-  });
-
-  it("renders three for loops in a row", async () => {
-    const loops = [0, 1, 2].map((i) => `  for (int p${i} = 2; p${i} < 5; p${i}++) {\n    pinMode(p${i}, OUTPUT);\n  }`).join("\n");
-    within(await draw(`void setup() {\n${loops}\n}\nvoid loop() {}`));
   });
 
   it("renders a sketch at the node limit within ten seconds", async () => {

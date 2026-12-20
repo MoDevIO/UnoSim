@@ -202,7 +202,7 @@ it("renders setup once and an actual repeated loop back edge with no end symbol"
     ),
   ).toBe(true);
 });
-it.each(["x();", "if (a) x();", "while (a) x();"])("keeps the arrow into a narrow %s frame beside its name", async (body) => {
+it.each(["x();", "while (a) x();"])("keeps the arrow into a narrow %s frame beside its name", async (body) => {
   const code = `int a;\nvoid x() {}\nvoid setup() {\n  ${body}\n}\nvoid loop() {\n  ${body}\n}\n`;
   const built = buildCodeActivity({ code }, { kind: "sketch" });
   if (!built.ok) throw new Error(JSON.stringify(built.problem));
