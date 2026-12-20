@@ -3,6 +3,7 @@
 import { after, describe, it } from "node:test";
 import { RuleTester } from "eslint";
 import tsParser from "@typescript-eslint/parser";
+import assert from "node:assert/strict";
 import rule from "../../scripts/eslint-rules/ui-native-controls.mjs";
 
 RuleTester.describe = describe;
@@ -34,4 +35,11 @@ tester.run("ui-native-controls", rule, {
     { code: '<input type="file" className="w-full" />;', errors: [error("input")] },
     { code: "<input />;", errors: [error("input")] },
   ],
+});
+
+describe("ui-native-controls rule meta", () => {
+  it("reports one fixed message that names the element", () => {
+    assert.match(rule.meta.messages.native, /<\{\{name\}\}>/);
+    assert.equal(rule.meta.type, "problem");
+  });
 });
