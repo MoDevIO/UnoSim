@@ -130,4 +130,5 @@ Other native controls have one wrapper each: `Slider` (range), `ColorInput` (hid
 color picker opened by its label), `RowButton` (full-width message row),
 `SegmentButton` (tab-like switcher segment) and `Checkbox`. Numbers use
 `Input type="number"`. A native `<button>`, `<input>`, `<select>` or `<textarea>`
-in feature code means a component or variant is missing.
+in feature code means a component or variant is missing; the lint rule
+`unosim/ui-native-controls` fails on it (hidden file/hidden inputs are exempt).

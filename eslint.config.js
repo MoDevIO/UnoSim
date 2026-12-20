@@ -6,6 +6,7 @@ import tsPlugin from "@typescript-eslint/eslint-plugin";
 import unicorn from "eslint-plugin-unicorn";
 import reactHooks from "eslint-plugin-react-hooks";
 import uiClassnameLayoutOnly from "./scripts/eslint-rules/ui-classname-layout-only.mjs";
+import uiNativeControls from "./scripts/eslint-rules/ui-native-controls.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -91,9 +92,10 @@ export default [
     // classes and named variants only (docs/adr/0011-ui-components-own-appearance-and-state.md).
     files: ["client/src/**/*.tsx"],
     ignores: ["client/src/components/ui/**"],
-    plugins: { unosim: { rules: { "ui-classname-layout-only": uiClassnameLayoutOnly } } },
+    plugins: { unosim: { rules: { "ui-classname-layout-only": uiClassnameLayoutOnly, "ui-native-controls": uiNativeControls } } },
     rules: {
       "unosim/ui-classname-layout-only": "error",
+      "unosim/ui-native-controls": "error",
     },
   },
   {

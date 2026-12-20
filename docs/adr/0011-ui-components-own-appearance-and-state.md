@@ -93,3 +93,15 @@ component.
 for the debug search field; all 14 native selects in `client/src` use it. Rule 5
 is therefore met for `<select>`; the lint rule against native controls in
 feature code is still open.
+
+## Update 2026-12-20: native controls rule
+
+`unosim/ui-native-controls` (`scripts/eslint-rules/ui-native-controls.mjs`) is
+enforced at `error` for `client/src/**/*.tsx` outside `components/ui/`. It flags
+JSX `<button>`, `<input>`, `<select>`, `<textarea>` and `<summary>`. Exceptions
+are controls that are never shown: `<input type="hidden">` and
+`<input type="file">` whose `className` contains `hidden` or `sr-only`. The new
+wrappers `Slider`, `ColorInput`, `RowButton` and `SegmentButton`, the `pauseEnd`
+button variant and the `fill` size cover the remaining former native controls.
+`npm run test:eslint-rules` tests the rule. The "Not yet enforced" item above is
+done.
