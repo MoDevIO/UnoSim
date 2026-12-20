@@ -212,7 +212,7 @@ export function ExperimentalWorkspace({
                 <ResizableHandle
                   withHandle
                   data-testid={`workspace-resizer-${resizePairs[index][0]}-${resizePairs[index][1]}`}
-                  className="workspace-experimental-horizontal-handle transition-colors hover:after:bg-primary data-[state=dragging]:bg-primary data-[state=dragging]:after:bg-primary"
+                  className="workspace-experimental-horizontal-handle"
                 />
               )}
             </React.Fragment>
