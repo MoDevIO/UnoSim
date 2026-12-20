@@ -230,7 +230,7 @@ function renderPinModeCell(
             );
           } else if (modeLines && modeLines.length > 0) {
             sourceDetails = (
-              <div className="text-ui-xs text-blue-400">
+              <div className={`text-ui-xs ${DATA_MARK_CLASS.sourceLine}`}>
                 {modeLines.map((l) => (l === "runtime" ? "runtime" : `L${l}`)).join(", ")}
               </div>
             );
@@ -272,7 +272,7 @@ function renderPinModeCell(
       </div>
     );
   }
-  return <span className="text-gray-400">—</span>;
+  return <span className="text-empty-value">—</span>;
 }
 
 type ParserMessagesByCategory = Record<string, ParserMessage[]>;
@@ -426,7 +426,7 @@ function renderRegistryOperationCell({
 }: RegistryOperationCellProps): React.JSX.Element {
   const hasNew = (lines?.length ?? 0) > 0 || (locations?.length ?? 0) > 0;
   const isUsed = hasNew || legacyOperations.length > 0;
-  if (!isUsed) return <span className="text-gray-400">—</span>;
+  if (!isUsed) return <span className="text-empty-value">—</span>;
   const seenInRun = origin === "both";
   if (!detailView) {
     return (
@@ -707,10 +707,10 @@ export function ParserOutput({
           <div className="bg-muted px-[var(--header-padding-x)] border-b border-border flex items-center h-[var(--ui-header-height)] overflow-hidden">
             <div className="flex items-center space-x-2 shrink-0">
               <AlertCircle
-                className="text-white opacity-95 h-5 w-5"
+                className="text-panel-title opacity-95 h-5 w-5"
                 strokeWidth={1.67}
               />
-              <span className="text-ui-sm font-medium text-white opacity-95">
+              <span className="text-ui-sm font-medium text-panel-title opacity-95">
                 Parser Analysis
               </span>
             </div>

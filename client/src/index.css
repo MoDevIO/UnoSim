@@ -280,6 +280,41 @@ html, body {
     --color-data-tx: #a78bfa;
     --color-data-pin-active: #fbbf24; /* synthetic HIGH/PWM pin indicator, mixed with black by brightness */
     --color-accent-amber: #fb923c;
+    /* Role tokens for colors that used raw Tailwind palette classes (ADR 0011, rules 2 and 6). Each value is
+       the exact Tailwind v4 palette value the class had, so nothing changes on screen. */
+    --color-panel-title: #fff; /* title text and icon of a panel or of the app header */
+    --color-on-action: #fff; /* text on the solid Simulate/Stop action */
+    --color-action-busy: oklch(55.1% 0.027 264.364); /* Simulate action while it compiles or starts, and disabled */
+    --color-pause: oklch(85.2% 0.199 91.936); /* Pause segment of the Simulate action (ui/button pauseEnd) */
+    --color-pause-border: oklch(70.5% 0.213 47.604);
+    --color-pause-foreground: oklch(40.8% 0.123 38.172); /* pause icon on the yellow Pause segment */
+    --color-cockpit-ink: #fff; /* status bar labels (50 %), separators (30 %) and column rules (10 %) */
+    --color-floating-toolbar: #000; /* mobile floating toolbar, at 95 % */
+    --color-scrim: #000; /* backdrop behind a modal dialog, at 80 % */
+    --color-diagram-paper: #fff; /* background of a rendered UML diagram */
+    --color-loading-text: oklch(55.1% 0.027 264.364); /* board image loading and load failure */
+    --color-empty-value: oklch(70.7% 0.022 261.325); /* the dash of an empty I/O Registry cell */
+    --color-count-badge: oklch(60.9% 0.126 221.723); /* debug message counter, at 30 % */
+    --color-count-badge-foreground: oklch(86.5% 0.127 207.078);
+    --color-not-found-page: oklch(98.5% 0.002 247.839); /* 404 page */
+    --color-not-found-title: oklch(21% 0.034 264.665);
+    --color-not-found-text: oklch(44.6% 0.03 256.802);
+    /* Data colors of the Pin Monitor: a HIGH pin and a PWM pin. */
+    --color-data-pin-high: oklch(72.3% 0.219 149.579);
+    --color-data-pin-high-border: oklch(79.2% 0.209 151.711);
+    --color-data-pin-pwm: oklch(76.9% 0.188 70.08);
+    /* Data categories (client/src/lib/data-colors.ts): text hues and the badge surfaces under them. */
+    --color-data-blue: oklch(70.7% 0.165 254.624);
+    --color-data-cyan: oklch(78.9% 0.154 211.53);
+    --color-data-green: oklch(79.2% 0.209 151.711);
+    --color-data-yellow: oklch(85.2% 0.199 91.936);
+    --color-data-orange: oklch(75% 0.183 55.934);
+    --color-data-purple: oklch(71.4% 0.203 305.504);
+    --color-data-teal: oklch(60% 0.118 184.704);
+    --color-data-blue-surface: oklch(54.6% 0.245 262.881);
+    --color-data-cyan-surface: oklch(60.9% 0.126 221.723);
+    --color-data-green-surface: oklch(62.7% 0.194 149.214);
+    --color-data-yellow-surface: oklch(68.1% 0.162 75.834);
     --plot-1: #3b82f6; /* blue */
     --plot-2: #84cc16; /* lime: no default series in the error red */
     --plot-3: #10b981; /* green */

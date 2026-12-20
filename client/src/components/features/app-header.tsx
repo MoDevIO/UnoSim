@@ -128,18 +128,18 @@ function _getDesktopSimulateButtonClass(
 ): string {
   return clsx(
     "h-[var(--ui-button-height)] min-w-[10rem] px-4 pr-12 flex items-center justify-center gap-2 relative rounded-md border shadow-xs",
-    "text-white font-medium transition-colors",
+    "text-on-action font-medium transition-colors",
     {
       "bg-run-stop hover:bg-run-stop-hover": clientState === "RUNNING" && !disabled,
       "bg-primary hover:bg-primary-hover":
         (clientState === "IDLE" || clientState === "PAUSED" || clientState === "ERROR") && !disabled,
-      "bg-gray-500 hover:bg-gray-500":
+      "bg-action-busy hover:bg-action-busy":
         (clientState === "QUEUED_FOR_COMPILING" ||
           clientState === "COMPILING" ||
           clientState === "QUEUED_FOR_SIMULATION" ||
           clientState === "RUNNING_STARTING") &&
         !disabled,
-      "opacity-50 cursor-not-allowed bg-gray-500 hover:bg-gray-500": disabled,
+      "opacity-50 cursor-not-allowed bg-action-busy hover:bg-action-busy": disabled,
     },
   );
 }
@@ -156,18 +156,18 @@ function _getMobileSimulateButtonClass(
 ): string {
   return clsx(
     "!h-[var(--ui-button-height)] !min-h-[var(--ui-button-height)] min-w-[11rem] px-5 pr-14 flex items-center justify-center gap-2 relative",
-    "!text-white font-medium transition-colors whitespace-nowrap",
+    "!text-on-action font-medium transition-colors whitespace-nowrap",
     {
       "!bg-run-stop hover:!bg-run-stop-hover": clientState === "RUNNING" && !disabled,
       "!bg-primary hover:!bg-primary-hover":
         (clientState === "IDLE" || clientState === "PAUSED" || clientState === "ERROR") && !disabled,
-      "!bg-gray-500 hover:!bg-gray-500":
+      "!bg-action-busy hover:!bg-action-busy":
         (clientState === "QUEUED_FOR_COMPILING" ||
           clientState === "COMPILING" ||
           clientState === "QUEUED_FOR_SIMULATION" ||
           clientState === "RUNNING_STARTING") &&
         !disabled,
-      "opacity-50 cursor-not-allowed bg-gray-500 hover:!bg-gray-500": disabled,
+      "opacity-50 cursor-not-allowed bg-action-busy hover:!bg-action-busy": disabled,
     },
   );
 }
@@ -238,9 +238,9 @@ function PauseButton({ isPausing, simulateDisabled, isLoading, onPause, isMobile
       disabled={simulateDisabled || isLoading}
     >
       {isPausing ? (
-        <Loader2 className={clsx("animate-spin text-orange-900", isMobile ? "!h-7 !w-7" : "h-3 w-3")} />
+        <Loader2 className={clsx("animate-spin text-pause-foreground", isMobile ? "!h-7 !w-7" : "h-3 w-3")} />
       ) : (
-        <Pause className={clsx("text-orange-900", isMobile ? "!h-7 !w-7" : "h-3 w-3")} />
+        <Pause className={clsx("text-pause-foreground", isMobile ? "!h-7 !w-7" : "h-3 w-3")} />
       )}
     </Button>
   );
@@ -842,7 +842,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         >
           <div className="flex items-center gap-2 min-w-0 shrink-0">
             <Cpu
-              className="text-white opacity-95 h-5 w-5 shrink-0"
+              className="text-panel-title opacity-95 h-5 w-5 shrink-0"
               strokeWidth={1.67}
             />
             <h1 className="ui-type-toolbar font-semibold truncate select-none">

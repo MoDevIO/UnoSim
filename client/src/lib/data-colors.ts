@@ -8,20 +8,20 @@
 export const SERIAL_DIRECTION_CLASS = { RX: "text-data-rx", TX: "text-data-tx" } as const;
 
 /** Pin modes in the I/O Registry: INPUT, OUTPUT, and the pull-up variants. */
-export const PIN_MODE_CLASS = { input: "text-blue-400", output: "text-orange-400", other: "text-green-400" } as const;
+export const PIN_MODE_CLASS = { input: "text-data-blue", output: "text-data-orange", other: "text-data-green" } as const;
 
 /** Marks: a PWM-capable pin (~), a record seen only at run time, and a source line reference. */
-export const DATA_MARK_CLASS = { pwm: "text-yellow-400", runtime: "text-yellow-400", sourceLine: "text-blue-400", pin: "text-cyan-400" } as const;
+export const DATA_MARK_CLASS = { pwm: "text-data-yellow", runtime: "text-data-yellow", sourceLine: "text-data-blue", pin: "text-data-cyan" } as const;
 
 /** Debug messages: who sent them, over which protocol, and of which type. */
-export const DEBUG_SENDER_TEXT_CLASS: Readonly<Record<string, string>> = { server: "text-blue-400", browser: "text-cyan-400", frontend: "text-green-400" };
+export const DEBUG_SENDER_TEXT_CLASS: Readonly<Record<string, string>> = { server: "text-data-blue", browser: "text-data-cyan", frontend: "text-data-green" };
 export const DEBUG_SENDER_BADGE_CLASS: Readonly<Record<string, string>> = {
-  server: "bg-blue-600/20 text-blue-400",
-  browser: "bg-cyan-600/20 text-cyan-400",
-  frontend: "bg-green-600/20 text-green-400",
+  server: "bg-data-blue-surface/20 text-data-blue",
+  browser: "bg-data-cyan-surface/20 text-data-cyan",
+  frontend: "bg-data-green-surface/20 text-data-green",
 };
-export const DEBUG_PROTOCOL_CLASS = { http: "text-orange-400", worker: "text-cyan-400", websocket: "text-purple-400" } as const;
-export const DEBUG_FIELD_CLASS = { type: "text-yellow-400", typeBadge: "bg-yellow-600/10 text-yellow-400", timestamp: "text-cyan-400" } as const;
+export const DEBUG_PROTOCOL_CLASS = { http: "text-data-orange", worker: "text-data-cyan", websocket: "text-data-purple" } as const;
+export const DEBUG_FIELD_CLASS = { type: "text-data-yellow", typeBadge: "bg-data-yellow-surface/10 text-data-yellow", timestamp: "text-data-cyan" } as const;
 
 /** File types in the sketch tabs. */
-export const FILE_TYPE_CLASS = { sketch: "text-teal-600", header: "text-purple-400" } as const;
+export const FILE_TYPE_CLASS = { sketch: "text-data-teal", header: "text-data-purple" } as const;

@@ -105,3 +105,22 @@ wrappers `Slider`, `ColorInput`, `RowButton` and `SegmentButton`, the `pauseEnd`
 button variant and the `fill` size cover the remaining former native controls.
 `npm run test:eslint-rules` tests the rule. The "Not yet enforced" item above is
 done.
+
+## Update 2026-12-20: Rule 6 enforced
+
+`unosim/no-raw-colors` (`scripts/eslint-rules/no-raw-colors.mjs`) is enforced at
+`error` for `client/src/**/*.{ts,tsx}` outside `components/ui/`. It flags raw
+Tailwind palette color classes (any hue, `white` and `black`, with variants,
+`!` and opacity) in every string literal and template string, not only in
+`className`: class helpers such as the simulate button's and lookup tables such
+as `client/src/lib/data-colors.ts` carry class names too. It shares the class
+parsing (`splitClass` in `scripts/eslint-rules/tailwind-class.mjs`) with
+`unosim/ui-classname-layout-only`.
+
+The former raw colors in feature code now use role tokens in
+`client/src/index.css`, mapped in `tailwind.config.ts` and listed in
+`client/src/STYLE_GUIDE.md`, section 2. Each token has the exact Tailwind v4
+value of the class it replaced, so the rendered colors are unchanged. In
+`components/ui`, the two dialog scrims (`--color-scrim`) and the `pauseEnd`
+button variant (`--color-pause`, `--color-pause-border`) use tokens as well, as
+rule 2 requires; the `pauseEnd` state test checks the token classes.

@@ -101,7 +101,7 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
             <section
               tabIndex={0} // NOSONAR S6845
               aria-label="Diagram, scrollable"
-              className="max-h-[70vh] overflow-auto rounded border bg-white"
+              className="max-h-[70vh] overflow-auto rounded border bg-diagram-paper"
             >
               <img
                 src={url}

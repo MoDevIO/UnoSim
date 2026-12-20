@@ -558,7 +558,7 @@ export function ArduinoBoard({
       {/* Header */}
       <div className="bg-muted px-[var(--header-padding-x)] border-b border-border flex items-center justify-between h-[var(--ui-header-height)] overflow-hidden">
         <div className="flex items-center space-x-2 min-w-0 whitespace-nowrap">
-          <Cpu className="text-white opacity-95 h-5 w-5" strokeWidth={1.67} />
+          <Cpu className="text-panel-title opacity-95 h-5 w-5" strokeWidth={1.67} />
           <span className="sr-only">{boardName} Board</span>
           {debugMode && isSimulationRunning && (
             <TelemetryMetrics telemetry={telemetry} />
