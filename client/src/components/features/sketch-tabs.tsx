@@ -513,7 +513,7 @@ export function SketchTabs({
           multiple
           accept=".ino,.h,.zip"
           onChange={handleFileUpload}
-          style={{ display: "none" }}
+          className="hidden"
         />
 
         {/* Tools - Right-aligned: activity diagram, then examples */}

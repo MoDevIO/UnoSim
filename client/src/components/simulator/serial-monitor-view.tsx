@@ -4,7 +4,7 @@ import { PanelHeader } from "@/components/ui/panel-header";
 import { ToolbarIconButton } from "@/components/ui/toolbar-icon-button";
 import { InputGroup } from "@/components/ui/input-group";
 import { getSerialLineEnding } from "@/lib/serial-line-ending";
-import { clsx } from "clsx";
+import { SegmentButton } from "@/components/ui/segment-button";
 import type { ServerCapabilities } from "@/lib/server-capabilities";
 import { SerialMonitor } from "@/components/features/serial-monitor";
 import {
@@ -55,20 +55,14 @@ function SerialPortSelector(props: {
   return (
     <div role="tablist" aria-label="Serial port" className="flex items-center gap-0.5 rounded-md bg-background/60 p-0.5" data-testid="serial-port-selector">
       {Array.from({ length: count }, (_, port) => (
-        <button
+        <SegmentButton
           key={port}
-          type="button"
-          role="tab"
-          aria-selected={port === selected}
-          className={clsx(
-            "rounded px-2 py-0.5 font-mono text-ui-xs transition-colors",
-            port === selected ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
+          selected={port === selected}
           onClick={() => onSelect(port)}
           data-testid={`serial-port-${port}`}
         >
           {serialPortName(port)}
-        </button>
+        </SegmentButton>
       ))}
     </div>
   );

@@ -38,8 +38,8 @@ Basiert auf `class-variance-authority` (CVA) für flexible Variant-Management.
 
 ```tsx
 <Button 
-  variant="default" | "outline" | "secondary" | "ghost" | "menuRow" | "navToggle" | "swatch"
-  size="default" | "sm" | "lg" | "icon" | "iconLg" | "swatch"
+  variant="default" | "outline" | "secondary" | "ghost" | "menuRow" | "navToggle" | "swatch" | "pauseEnd"
+  size="default" | "sm" | "lg" | "icon" | "iconLg" | "swatch" | "fill"
   disabled?: boolean
   asChild?: boolean  // Radix-UI Slot
   onClick?: (event) => void
@@ -71,6 +71,7 @@ destruktive rote Button-Variante gibt es nicht; die rote Fehlerfläche
 | `menuRow` | Zeile in einer per Tastatur navigierbaren Liste (Beispielmenü) | Volle Breite, linksbündig; die Liste zeichnet die Tastaturauswahl, daher kein eigener Fokusring |
 | `navToggle` | Runder Umschalter der mobilen Navigation | Transparent; ausgewählt (`aria-pressed`) `--primary` |
 | `swatch` | Farbvorgabe; Füllung per `style` | Ausgewählt (`aria-pressed`) mit Ring `--ring` |
+| `pauseEnd` | Pause-Segment am rechten Rand des Simulieren-Buttons (Eltern positionieren es) | Gelb, linke Trennlinie, Fokusring innen |
 
 Textlinks sind keine Button-Variante: Sie nutzen `LinkButton`
 (`client/src/components/ui/link-button.tsx`), Info-Token Cyan, gepunktet
@@ -85,6 +86,7 @@ unterstrichen.
 | `icon` | quadratisch auf `var(--ui-button-height)` | Icon-only Buttons |
 | `iconLg` | wie `icon`, Icon 20px | Icon-only Buttons mit größerem Symbol |
 | `swatch` | 24px quadratisch | Farbvorgaben |
+| `fill` | Höhe vom Elternelement, Padding 8px | positionierte Segmente (`pauseEnd`) |
 
 Die Basisgröße beträgt aktuell 32px. Mobile Panel-/FAB-Steuerelemente können
 über den bestehenden mobilen Touch-Target-Token auf 52px gesetzt werden; die
