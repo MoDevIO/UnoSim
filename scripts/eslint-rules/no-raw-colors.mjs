@@ -10,7 +10,7 @@ const PALETTE = [
 ];
 const COLOR_UTILITY =
   "(?:text|bg|border(?:-[xytblrse])?|ring|ring-offset|inset-ring|outline|fill|stroke|divide|from|via|to|shadow|inset-shadow|drop-shadow|placeholder|decoration|accent|caret)";
-const RAW_COLOR = new RegExp(`^${COLOR_UTILITY}-(?:white|black|(?:${PALETTE.join("|")})-\\d{2,3})(?:/\\S+)?$`);
+const RAW_COLOR = new RegExp(String.raw`^${COLOR_UTILITY}-(?:white|black|(?:${PALETTE.join("|")})-\d{2,3})(?:/\S+)?$`);
 
 /** True for a class that colors with a Tailwind palette value (`text-blue-400`, `hover:bg-white/10`). */
 export function isRawColor(cls) {
