@@ -2,6 +2,8 @@
 // Colors, borders, rings, opacity and state selectors belong to the component itself
 // (docs/adr/0011-ui-components-own-appearance-and-state.md).
 
+import { splitClass } from "./tailwind-class.mjs";
+
 const UI_IMPORT_PREFIX = "@/components/ui/";
 
 // Variants that style a state of the element instead of its placement.
@@ -105,9 +107,8 @@ function isBorderColor(utility) {
 
 /** Returns why a single Tailwind class is not a layout class, or null. */
 export function classifyClass(cls) {
-  const parts = cls.split(":");
-  const utility = parts.pop().replace(/^-?!|!$/g, "").replace(/^-/, "");
-  if (parts.some(isStateVariant)) return "state selector";
+  const { variants, utility } = splitClass(cls);
+  if (variants.some(isStateVariant)) return "state selector";
   if (utility.startsWith("text-") && !isTextLayout(utility.slice("text-".length))) {
     return "text color";
   }
