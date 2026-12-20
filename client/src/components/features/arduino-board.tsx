@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo, mem
 import { createPortal } from "react-dom";
 import { Cpu, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
 import { useTelemetryStore } from "@/hooks/use-telemetry-store";
 import { usePinPollingEngine } from "@/hooks/use-pin-polling-engine";
 import { sanitizeBoardColor } from "@/lib/board-color";
@@ -808,19 +811,20 @@ function DialogInner(props: {
     <div>
       <div style={{ display: "flex", gap: "var(--space-sm)", alignItems: "center" }}>
         <label htmlFor="analog-dialog-slider" className="sr-only">Analog value, slider</label>
-        <input
+        <Slider
           id="analog-dialog-slider"
-          type="range"
+          className="flex-1"
           min={0}
           max={1023}
           step={1}
           value={val}
           onChange={(e) => change(Number((e.target as HTMLInputElement).value))}
-          style={{ flex: 1 }}
         />
         <label htmlFor="analog-dialog-value" className="sr-only">Analog value (0 to 1023)</label>
-        <input
+        <Input
           id="analog-dialog-value"
+          density="compact"
+          className="w-16"
           ref={valueInput}
           type="number"
           min={0}
@@ -829,21 +833,12 @@ function DialogInner(props: {
           onChange={(e) =>
             change(Math.max(0, Math.min(1023, Number(e.target.value || 0))))
           }
-          style={{
-            width: 64,
-            background: "transparent",
-            color: "var(--color-surface-muted)",
-            border: "1px solid rgba(255,255,255,0.08)",
-            padding: "var(--space-xs)",
-            borderRadius: 4,
-          }}
         />
       </div>
       <label className="mt-2 flex items-center gap-1 text-ui-xs" title="Apply each change at once">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={autoApply}
-          onChange={(e) => onAutoApplyChange(e.target.checked, dialog.pin, val)}
+          onCheckedChange={(checked) => onAutoApplyChange(checked === true, dialog.pin, val)}
         />
         <span>Auto-apply</span>
       </label>

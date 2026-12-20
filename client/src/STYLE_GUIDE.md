@@ -125,3 +125,9 @@ Form controls: `Input` (`density` default or `compact`), `Textarea` and `Select`
 `ring` on `focus-visible`, half opacity when disabled. Use `sm`/`compact` for
 filter rows in panel headers and `default` in dialogs and forms. `Select` keeps
 the native `<select>`, so `getByRole("combobox")` and `selectOption` work.
+
+Other native controls have one wrapper each: `Slider` (range), `ColorInput` (hidden
+color picker opened by its label), `RowButton` (full-width message row),
+`SegmentButton` (tab-like switcher segment) and `Checkbox`. Numbers use
+`Input type="number"`. A native `<button>`, `<input>`, `<select>` or `<textarea>`
+in feature code means a component or variant is missing.

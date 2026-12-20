@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import type { Props as LegendProps } from "recharts/types/component/DefaultLegendContent";
 import type { OutputLine } from "@shared/schema";
+import { ColorInput } from "@/components/ui/color-input";
 
 /** The plot series colors (`--plot-1` … `--plot-8` in index.css, style guide section 1); content colors. */
 const PLOT_TOKENS = Array.from({ length: 8 }, (_, index) => `--plot-${index + 1}`);
@@ -164,9 +165,7 @@ export const SerialPlotter: React.FC<SerialPlotterProps> = ({ output }) => {
                   {entry.value}
                 </span>
                 {/* visually hidden color input; clicking the label triggers it */}
-                <input
-                  type="color"
-                  className="sr-only"
+                <ColorInput
                   value={color}
                   onChange={(e) => handleColorChange(key, e.target.value)}
                 />

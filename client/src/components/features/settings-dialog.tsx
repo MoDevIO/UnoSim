@@ -28,6 +28,7 @@ import {
 } from "@/lib/settings-store";
 import { DEFAULT_BOARD_COLOR } from "@/lib/board-color";
 import { Select } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { setFontScale, UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 import {
   SERIAL_LINE_ENDINGS,
@@ -406,8 +407,7 @@ function ToastDurationControl() {
         </div>
         <div className="text-ui-xs text-muted-foreground">Step: 0.5s</div>
       </div>
-      <input
-        type="range"
+      <Slider
         min={1}
         max={TOAST_SLIDER_INFINITE}
         step={1}

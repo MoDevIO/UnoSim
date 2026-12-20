@@ -8,6 +8,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RowButton } from "@/components/ui/row-button";
 import { LinkButton } from "@/components/ui/link-button";
 import { ToolbarIconButton } from "@/components/ui/toolbar-icon-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -346,9 +347,7 @@ function ParserMessagesList({
                 className="rounded border-l-2 transition-colors"
                 style={{ borderLeftColor: getSeverityColor(message.severity) }}
               >
-                <button
-                  type="button"
-                  className="parser-message-btn w-full text-left p-2 cursor-pointer block"
+                <RowButton
                   tabIndex={isNavigableSourceTarget(target) ? 0 : -1}
                   onClick={() => {
                     if (isNavigableSourceTarget(target)) onGoToLine?.(target);
@@ -378,7 +377,7 @@ function ParserMessagesList({
                       </div>
                     </div>
                   </div>
-                </button>
+                </RowButton>
                 {message.suggestion && (
                   <div className="ml-8 mr-2 mb-2 p-2 border rounded flex items-start gap-2">
                     <div className="flex-1 min-w-0 text-muted-foreground text-ui-xs">

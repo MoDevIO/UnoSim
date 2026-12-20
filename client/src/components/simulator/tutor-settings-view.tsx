@@ -12,7 +12,6 @@ import { TutorTransparencyNote } from "./tutor-text";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 
-const FIELD = "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring";
 const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
 
 /** Each language in its own words, so that a learner who does not read the current one still finds theirs. */
@@ -106,7 +105,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
 
         <div>
           <label htmlFor="tutor-difficulty" className={FIELD_LABEL}>{t.settings.difficulty}</label>
-          <input
+          <Input
             id="tutor-difficulty"
             type="number"
             min={1}
@@ -114,7 +113,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
             step={1}
             value={tutor.configuredDifficulty ?? 30}
             onChange={(event) => tutor.setConfiguredDifficulty(Number(event.target.value))}
-            className={FIELD}
+            className="mt-1"
             title={t.settings.difficultyTitle}
           />
           <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-effective-difficulty">
