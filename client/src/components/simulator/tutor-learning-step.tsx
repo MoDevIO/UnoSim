@@ -13,6 +13,7 @@ import { TutorEntry, TutorHelpOffer } from "./tutor-dialog-parts";
 import { TutorErrorNotice, TutorPending, type TutorPanelActions } from "./tutor-panel-status";
 import { TutorText, TutorTransparencyNote } from "./tutor-text";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { HoverHint } from "@/components/ui/hover-hint";
 
 /** The question an entry belongs to; it tells the current question's steps from the previous question's. */
@@ -206,19 +207,20 @@ function TutorAspectChooser({ choices, focus, disabled, note, onChoose }: {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" data-testid="tutor-aspect-choice">
       <label htmlFor={id} className="shrink-0 text-ui-xs font-semibold text-muted-foreground">{t.aspects.label}</label>
-      <select
+      <Select
+        size="sm"
         id={id}
         value={note ? "" : focus ?? ""}
         disabled={disabled || note !== undefined}
         aria-describedby={note ? noteId : undefined}
         onChange={(event) => onChoose(event.target.value || null)}
-        className="w-auto min-w-0 max-w-full rounded-md border border-input bg-background px-2 py-0.5 text-ui-xs text-foreground disabled:opacity-60"
+        className="w-auto min-w-0 max-w-full"
       >
         <option value="">{t.aspects.automatic}</option>
         {!note && choices.map(({ id: aspectId, title, state }) => (
           <option key={aspectId} value={aspectId}>{state === "shown" ? `${title} ✓` : title}</option>
         ))}
-      </select>
+      </Select>
       {note && <span id={noteId} className="min-w-0 text-ui-xs text-muted-foreground" data-testid="tutor-aspect-note">{note}</span>}
     </div>
   );

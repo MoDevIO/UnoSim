@@ -10,6 +10,7 @@ import { useTutorStrings } from "@/lib/tutor-strings";
 import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
 import { TutorTransparencyNote } from "./tutor-text";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 const FIELD = "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring";
 const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
@@ -48,15 +49,15 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
       <div className="mt-4 flex w-full max-w-xl flex-col gap-4">
         <div>
           <label htmlFor="tutor-language" className={FIELD_LABEL}>{t.settings.language}</label>
-          <select
+          <Select
             id="tutor-language"
             value={language}
             onChange={(event) => { if (isTutorLanguage(event.target.value)) writeTutorLanguage(event.target.value); }}
-            className={FIELD}
+            className="mt-1 w-full"
             data-testid="tutor-language"
           >
             {TUTOR_LANGUAGES.map((option) => <option key={option} value={option} lang={option}>{LANGUAGE_NAMES[option]}</option>)}
-          </select>
+          </Select>
         </div>
 
         <div>
@@ -84,17 +85,17 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
 
         <div>
           <label htmlFor="tutor-model" className={FIELD_LABEL}>{t.settings.model}</label>
-          <select
+          <Select
             id="tutor-model"
             value={tutor.selectedModel}
             onChange={(event) => tutor.setSelectedModel(event.target.value)}
             disabled={tutor.modelsLoading || serverMissing}
             title={serverMissing ? t.panel.serverRequired : undefined}
-            className={FIELD}
+            className="mt-1 w-full"
           >
             <option value="auto">{t.settings.automatic}</option>
             {tutor.availableModels.map((model) => <option key={model} value={model}>{model}</option>)}
-          </select>
+          </Select>
           {tutor.lastUsedModel && (
             <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-model-in-use">
               {t.settings.lastAnswerFrom(tutor.lastUsedModel)}
