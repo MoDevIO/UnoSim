@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppTab, AppTabClose, AppTabMain } from "@/components/ui/app-tab";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { DisclosureSummary } from "@/components/ui/disclosure";
 import { HoverHint } from "@/components/ui/hover-hint";
 import { ListItemButton } from "@/components/ui/list-item";
@@ -118,6 +119,43 @@ describe("text fields show keyboard focus", () => {
       expect(field).toHaveClass("focus-visible:ring-1", "focus-visible:ring-ring", "border-input");
       expect(field).not.toHaveClass("focus-visible:ring-0");
     }
+  });
+});
+
+describe("Select", () => {
+  it("renders a native combobox with the default look, states and a forwarded ref", () => {
+    const ref = createRef<HTMLSelectElement>();
+    render(<Select ref={ref} aria-label="Engine" className="mt-1 w-full"><option>One</option></Select>);
+    const select = screen.getByRole("combobox", { name: "Engine" });
+    expect(ref.current).toBe(select);
+    expect(select.tagName).toBe("SELECT");
+    expect(select).toHaveClass("h-[var(--ui-button-height)]", "rounded-md", "px-3", "text-ui-sm", "border-input", "bg-background");
+    expect(select).toHaveClass("focus-visible:ring-1", "focus-visible:ring-ring", "disabled:opacity-50", "disabled:cursor-not-allowed");
+    expect(select).toHaveClass("mt-1", "w-full");
+  });
+
+  it("size sm is the compact filter look and does not leak the size attribute", () => {
+    render(<Select size="sm" aria-label="Filter"><option>All</option></Select>);
+    const select = screen.getByRole("combobox", { name: "Filter" });
+    expect(select).toHaveClass("rounded", "px-2", "py-1", "text-ui-xs");
+    expect(select).not.toHaveClass("h-[var(--ui-button-height)]");
+    expect(select).not.toHaveAttribute("size");
+  });
+
+  it("can be disabled", () => {
+    render(<Select aria-label="Locked" disabled><option>x</option></Select>);
+    expect(screen.getByRole("combobox", { name: "Locked" })).toBeDisabled();
+  });
+});
+
+describe("Input density", () => {
+  it("compact matches the Select sm look; default is unchanged", () => {
+    render(<><Input density="compact" aria-label="Search" /><Input aria-label="Plain" /></>);
+    const compact = screen.getByLabelText("Search");
+    expect(compact).toHaveClass("rounded", "px-2", "py-1", "text-ui-xs", "border-input", "focus-visible:ring-ring");
+    expect(compact).not.toHaveClass("h-[var(--ui-button-height)]");
+    expect(compact).not.toHaveAttribute("density");
+    expect(screen.getByLabelText("Plain")).toHaveClass("h-[var(--ui-button-height)]", "rounded-md", "px-3");
   });
 });
 
