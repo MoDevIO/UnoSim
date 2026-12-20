@@ -27,6 +27,9 @@ content color.
 Use the token, never a raw palette value. Values are the current dark-theme
 values in `client/src/index.css`; contrast is against `--background`
 (`#121212`) unless stated otherwise (WCAG 2.2 relative luminance, sRGB).
+A palette name in the Value column (gray-500, cyan-300, …) means the exact
+Tailwind v4 value, written as `oklch(…)` in `index.css`; the tokens replaced
+those palette classes without changing a pixel.
 
 | Role | Token(s) | Value | Use | Contrast |
 | --- | --- | --- | --- | --- |
@@ -46,7 +49,16 @@ values in `client/src/index.css`; contrast is against `--background`
 | Rating | `--color-rating` | `#f59e0b` | Tutor stars | 8.7:1 |
 | Data: serial direction | `--color-data-rx`, `--color-data-tx` | `#60a5fa`, `#a78bfa` | RX/TX badges | 7.4:1, 6.9:1 |
 | Data: active pin | `--color-data-pin-active` | `#fbbf24` | synthetic HIGH/PWM indicator on the board, mixed with black by brightness | – |
-| Data categories | `client/src/lib/data-colors.ts` | Tailwind 300/400 tones | I/O modes, debug senders and protocols, file types | ≥ 4.5:1 |
+| Data: Pin Monitor | `--color-data-pin-high`, `--color-data-pin-high-border`, `--color-data-pin-pwm` | green-500, green-400, amber-500 | a HIGH pin and a PWM pin in the Pin Monitor | 8.4:1, –, 8.8:1 |
+| Data categories | `--color-data-blue`, `-cyan`, `-green`, `-yellow`, `-orange`, `-purple`, `-teal`; badge surfaces `--color-data-{blue,cyan,green,yellow}-surface`; applied through `client/src/lib/data-colors.ts` | Tailwind 400 tones (teal 600); surfaces 600 at 20 % (yellow at 10 %) | I/O modes, debug senders and protocols, file types | 5.1:1 to 11.9:1; on the badge surfaces 6.0:1 to 10.5:1 |
+| Panel title | `--color-panel-title` | `#fff` | title text and icon of a panel header and of the app header | 18.7:1 |
+| Simulate action | `--color-on-action`, `--color-action-busy`, `--color-pause-foreground` | `#fff`, gray-500, orange-900 | text on Simulate/Stop; Simulate while it compiles or starts, and disabled; the pause icon on the yellow Pause segment | white on busy 4.8:1; pause icon 4.9:1 |
+| Status bar ink | `--color-cockpit-ink` | `#fff` at 50 %, 30 %, 10 % | Sim cockpit labels (50 %), separators (30 %), column rules (10 %) | labels 5.3:1; separators decorative |
+| Overlays | `--color-scrim`, `--color-floating-toolbar` | `#000` at 80 %, 95 % | backdrop behind a modal dialog; mobile floating toolbar | – |
+| Diagram paper | `--color-diagram-paper` | `#fff` | background of a rendered UML diagram | – |
+| Quiet text | `--color-empty-value`, `--color-loading-text` | gray-400, gray-500 | dash of an empty I/O Registry cell; board image loading and load failure | 7.2:1; 3.9:1 (below target, unchanged) |
+| Count badge | `--color-count-badge` (surface at 30 %), `--color-count-badge-foreground` | cyan-600, cyan-300 | debug message counter | 8.7:1 on its surface |
+| 404 page | `--color-not-found-page`, `--color-not-found-title`, `--color-not-found-text` | gray-50, gray-900, gray-600 | page, title and text of the 404 page | on the dark card 1.0:1 and 2.3:1 (below target, unchanged) |
 | Disabled | `opacity-50` | – | disabled controls (exempt from contrast, WCAG 1.4.3) | – |
 
 `client/src/lib/status-semantics.ts` maps application states (success, error,
@@ -68,8 +80,9 @@ warning, info, busy, idle) to these tokens; status components use it.
    large text (≥ 18.66 px bold or ≥ 24 px) at least 3:1; boundaries and focus
    indicators of controls at least 3:1. Each state counts: rest, hover, focus,
    pressed. Disabled controls are exempt.
-5. **Tokens only.** No raw hex literals and no raw Tailwind red/rose palette
-   utilities in `client/src`. Add a role token instead (CSS variable in
+5. **Tokens only.** No raw hex literals and no raw Tailwind palette utilities
+   (any hue, `white` and `black`, with or without opacity) in `client/src`.
+   Add a role token instead (CSS variable in
    `index.css`, mapping in `tailwind.config.ts`, a row in this table). Dynamic
    variables that Tailwind or Radix set at runtime (for example
    `--radix-dropdown-menu-content-transform-origin`, Tailwind's own
@@ -94,6 +107,10 @@ warning, info, busy, idle) to these tokens; status components use it.
 - `unosim/ui-classname-layout-only` (ESLint, `npm run lint`) — a call site
   passes only layout classes to a component from `components/ui`; colors and
   states live in the component (section 6).
+- `unosim/no-raw-colors` (ESLint, `npm run lint`) — no raw palette color
+  class (`text-blue-400`, `hover:bg-white/10`, …) in any string of
+  `client/src` outside `components/ui`, including class helpers and lookup
+  tables. `components/ui/button.tsx` (`pauseEnd`) still uses palette colors.
 
 ## 5. Visual checklist
 
