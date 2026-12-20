@@ -38,12 +38,12 @@ Basiert auf `class-variance-authority` (CVA) für flexible Variant-Management.
 
 ```tsx
 <Button 
-  variant="default" | "outline" | "secondary" | "ghost" | "link"
-  size="default" | "sm" | "lg" | "icon"
+  variant="default" | "outline" | "secondary" | "ghost" | "menuRow" | "navToggle" | "swatch"
+  size="default" | "sm" | "lg" | "icon" | "iconLg" | "swatch"
   disabled?: boolean
   asChild?: boolean  // Radix-UI Slot
   onClick?: (event) => void
-  className?: string  // Zusätzliche Tailwind-Klassen
+  className?: string  // Nur Layout: Abstand, Größe, Position, Flex/Grid, hidden
   aria-label?: string  // Für Icon-Buttons
   children: React.ReactNode
 />
@@ -68,7 +68,13 @@ destruktive rote Button-Variante gibt es nicht; die rote Fehlerfläche
 | `outline` | Sekundäraktion | Border, transparent BG |
 | `secondary` | Alternative Aktion | Grau, Hover: dunkler grau |
 | `ghost` | Subtil / Navigation | Transparent, Hover: leicht grau |
-| `link` | Text-Link-Stil | Underline, Link-Farbe |
+| `menuRow` | Zeile in einer per Tastatur navigierbaren Liste (Beispielmenü) | Volle Breite, linksbündig; die Liste zeichnet die Tastaturauswahl, daher kein eigener Fokusring |
+| `navToggle` | Runder Umschalter der mobilen Navigation | Transparent; ausgewählt (`aria-pressed`) `--primary` |
+| `swatch` | Farbvorgabe; Füllung per `style` | Ausgewählt (`aria-pressed`) mit Ring `--ring` |
+
+Textlinks sind keine Button-Variante: Sie nutzen `LinkButton`
+(`client/src/components/ui/link-button.tsx`), Info-Token Cyan, gepunktet
+unterstrichen.
 
 ## Größen (CVA-definiert)
 | Größe | Padding | Einsatz |
@@ -77,6 +83,8 @@ destruktive rote Button-Variante gibt es nicht; die rote Fehlerfläche
 | `sm` | `var(--ui-button-height)` plus kompakteres Padding | Kompakt |
 | `lg` | `var(--ui-button-height)` plus größeres Padding | Prominent |
 | `icon` | quadratisch auf `var(--ui-button-height)` | Icon-only Buttons |
+| `iconLg` | wie `icon`, Icon 20px | Icon-only Buttons mit größerem Symbol |
+| `swatch` | 24px quadratisch | Farbvorgaben |
 
 Die Basisgröße beträgt aktuell 32px. Mobile Panel-/FAB-Steuerelemente können
 über den bestehenden mobilen Touch-Target-Token auf 52px gesetzt werden; die
@@ -111,6 +119,11 @@ Desktop-Basis bleibt davon unverändert.
 - ✅ `variant="default"` für primäre Aktionen
 - ✅ **KEINE** nativen `<button>` HTML-Elemente mehr
 - ✅ **KEINE** Inline-Styles für Button-spezifische Styling
+- ✅ `className` trägt nur Layout. Farben, Rahmenfarben, Ringe, Deckkraft und
+  Zustandsselektoren (`hover:`, `focus-visible:`, `data-[…]:`, `aria-[…]:`,
+  `group-hover:` …) gehören in eine Variante (ADR 0011). Die ESLint-Regel
+  `unosim/ui-classname-layout-only` prüft das.
+- ✅ Auswahlzustände über ARIA (`aria-pressed`) ausdrücken, nicht über Klassen
 
 ---
 
@@ -120,13 +133,13 @@ Dieser Abschnitt dokumentiert einen historischen Stand der Migration und dient n
 
 ### arduino-simulator.tsx
 - 5 Menü-Buttons: File, Edit, Sketch, Tools, Help (`variant="ghost"`)
-- 4 Mobile Panel Toggle-Buttons (`variant="ghost" size="icon"`)
+- Mobile Panel Toggle-Buttons (`variant="navToggle" size="icon"`, `aria-pressed`)
 
 ### arduino-board.tsx
 - Dialog-Buttons: Abbrechen (`outline`), Bestätigung (`default`)
 
 ### settings-dialog.tsx
-- Farb-Preset-Buttons (`variant="outline" size="icon"`)
+- Farb-Preset-Buttons (`variant="swatch" size="swatch"`, `aria-pressed`)
 
 ### sidebar.tsx
 - SidebarRail Toggle-Button (`variant="ghost" size="icon"`)
@@ -146,7 +159,7 @@ Dieser Abschnitt dokumentiert einen historischen Stand der Migration und dient n
 client/src/components/ui/button.tsx
 ```
 
-**Länge**: 59 Zeilen  
+**Länge**: 71 Zeilen  
 **Abhängigkeiten**: 
 - `@radix-ui/react-slot` (Slot-Komponente)
 - `class-variance-authority` (CVA)
@@ -185,17 +198,15 @@ client/src/components/ui/button.tsx
 </Button>
 ```
 
-### Dynamische Farbe (z.B. Mobile Panel)
+### Ausgewählter Zustand (z.B. Mobile Panel)
 ```tsx
 <Button
-  variant="ghost"
+  variant="navToggle"
   size="icon"
-  className={clsx(
-    "w-[var(--ui-button-height)] h-[var(--ui-button-height)] rounded-full",
-    isActive ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-transparent"
-  )}
+  aria-label="Serial Output"
+  aria-pressed={isActive}
 >
-  <Icon className="w-5 h-5" />
+  <Icon />
 </Button>
 ```
 

@@ -24,6 +24,8 @@ This file describes the basic architecture of UnoSim with a focus on data flows 
   (browser emulation as the runtime, host mock as the fallback) and
   `adr/0010-compile-sandbox-and-flash-artifact.md` (compile sandbox,
   flash image, build identity); both are accepted.
+- UI components own their appearance and states; call sites pass layout classes
+  and named variants only (`adr/0011-ui-components-own-appearance-and-state.md`).
 - External iframe API contracts are in `EXTERNAL_API.md`; feature details are in the topical SSOT files under `../ssot/`.
 - Version contracts: REST `1.1.0` (`1.0.0` still accepted; `Accept-Version`/`X-UnoSim-API-Version`), WebSocket `1.0.0` (`handshake.protocolVersion`, only for connections with `testRunId`), and iframe `postMessage` `1.5.0`; incompatible changes require a new major version and migration.
 - Besides normative documentation, the tree contains analyses, plans, and reports

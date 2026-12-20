@@ -464,7 +464,7 @@ function ExampleItem({
 }: ExampleItemProps) {
   return (
     <Button
-      variant="ghost"
+      variant="menuRow"
       size="sm"
       onClick={() => onLoadExample(example)}
       disabled={!canUseServerExamples}
@@ -472,8 +472,8 @@ function ExampleItem({
       tabIndex={0}
       className={
         compact
-          ? "ui-type-menu-item w-full h-7 min-h-7 px-4 py-1 text-left flex items-center justify-start gap-2 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
-          : "ui-type-menu-item w-full px-8 py-1 text-left flex items-center justify-start gap-2 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
+          ? "ui-type-menu-item h-7 min-h-7 px-4 py-1 flex items-center gap-2"
+          : "ui-type-menu-item px-8 py-1 flex items-center gap-2"
       }
       title={example.title}
     >
@@ -524,13 +524,13 @@ function ExampleFolder({
   return (
     <div>
       <Button
-        variant="ghost"
+        variant="menuRow"
         size="sm"
         onClick={onToggle}
         data-role="example-folder"
         data-folder={folderKey}
         tabIndex={0}
-        className="w-full px-4 py-1.5 ui-type-section-header text-left flex items-center justify-start gap-1 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
+        className="px-4 py-1.5 ui-type-section-header flex items-center gap-1"
       >
         <ChevronRight
           className={`h-4 w-4 transition-transform ${expanded ? "rotate-90" : ""}`}
@@ -630,13 +630,13 @@ function ExamplesTree({ examples, onLoadExample, canUseServerExamples }: Example
           return (
             <div key={source}>
               <Button
-                variant="ghost"
+                variant="menuRow"
                 size="sm"
                 onClick={() => toggleSource(source)}
                 data-role="example-source"
                 data-source={source}
                 tabIndex={0}
-                className="w-full px-2 py-1.5 ui-type-section-header text-left flex items-center justify-start gap-1 focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current"
+                className="px-2 py-1.5 ui-type-section-header flex items-center gap-1"
               >
                 <ChevronRight
                   className={`h-4 w-4 transition-transform ${isSourceExpanded ? "rotate-90" : ""}`}

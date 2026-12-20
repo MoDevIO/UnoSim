@@ -203,10 +203,10 @@ export default function SettingsDialog({
                         onClick={() => setColor(s)}
                         aria-label={`preset ${s}`}
                         title={s}
-                        variant="outline"
-                        size="icon"
+                        variant="swatch"
+                        size="swatch"
+                        aria-pressed={color.toLowerCase() === s.toLowerCase()}
                         style={{ background: s }}
-                        className={`!h-6 !w-6 rounded-sm ${color.toLowerCase() === s.toLowerCase() ? "ring-2 ring-offset-1 ring-ring" : "border"}`}
                       />
                   ))}
                 </div>

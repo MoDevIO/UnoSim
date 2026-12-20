@@ -467,7 +467,7 @@ export function DesktopMenuBar({
     <Menubar
       value={openMenu}
       onValueChange={handleMenuValueChange}
-      className="app-menu no-drag border-0 bg-transparent p-0 h-auto shrink-0"
+      className="app-menu no-drag border-0 p-0 h-auto shrink-0"
     >
       {/* File Menu */}
       <MenubarMenu value="file">

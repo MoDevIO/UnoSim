@@ -17,7 +17,16 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-xs",
         ghost:
           "bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        // Full-width row in a navigable list. The list draws the keyboard selection itself,
+        // so the row drops its focus ring and its hover surface while keyboard navigation is on.
+        menuRow:
+          "w-full justify-start bg-transparent text-left text-muted-foreground hover:bg-accent hover:text-accent-foreground focus:outline-hidden focus:ring-0 focus-visible:outline-hidden focus-visible:ring-0 focus-visible:ring-offset-0 [*[data-keyboard-nav='true']_&]:hover:bg-transparent [*[data-keyboard-nav='true']_&]:hover:text-current",
+        // Round toggle in a floating navigation bar; aria-pressed marks the selected entry.
+        navToggle:
+          "rounded-full bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover",
+        // Color preset; its fill comes from the style prop, aria-pressed marks the chosen one.
+        swatch:
+          "shadow-xs hover:border-border aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-1",
       },
       size: {
         /* use the shared CSS variable for consistent button height */
@@ -26,6 +35,9 @@ const buttonVariants = cva(
         lg: "h-[var(--ui-button-height)] rounded-md px-6",
         icon:
           "h-[var(--ui-button-height)] w-[var(--ui-button-height)] shrink-0 p-0",
+        iconLg:
+          "h-[var(--ui-button-height)] w-[var(--ui-button-height)] shrink-0 p-0 [&_svg]:size-5",
+        swatch: "h-6 w-6 shrink-0 rounded-sm p-0",
       },
     },
     defaultVariants: {

@@ -9,7 +9,7 @@ interface ToolbarIconButtonProps
   readonly icon: ReactNode;
   readonly label: string;
   readonly pressed?: boolean;
-  readonly status?: "default" | "success" | "muted" | "bright" | "error";
+  readonly status?: "default" | "success" | "info" | "muted" | "bright" | "error";
   readonly animated?: boolean;
   readonly animation?: "generating" | "waiting" | "evaluating" | "error";
   readonly iconSize?: "default" | "lg";
@@ -19,6 +19,7 @@ type ToolbarIconStatus = NonNullable<ToolbarIconButtonProps["status"]>;
 
 const STATUS_CLASS_NAMES: Record<ToolbarIconStatus, string | undefined> = {
   success: `${getStatusTextClass("success")} ${getStatusHoverTextClass("success")}`,
+  info: `${getStatusTextClass("info")} ${getStatusHoverTextClass("info")}`,
   muted: "text-muted-foreground hover:text-muted-foreground",
   bright: "text-foreground hover:text-foreground",
   error: `${getStatusTextClass("error")} ${getStatusHoverTextClass("error")}`,
@@ -46,7 +47,7 @@ function getToolbarIconAnimationClassName(
 }
 
 /** Shared icon-only action used by compact panel toolbars. */
-export function ToolbarIconButton({
+export const ToolbarIconButton = React.forwardRef<HTMLButtonElement, ToolbarIconButtonProps>(function ToolbarIconButton({
   icon,
   label,
   pressed,
@@ -59,7 +60,7 @@ export function ToolbarIconButton({
   "aria-label": ariaLabel,
   "aria-pressed": ariaPressed,
   ...props
-}: Readonly<ToolbarIconButtonProps>) {
+}, ref) {
   const resolvedAriaPressed = ariaPressed ?? pressed;
   const statusClassName = getToolbarIconStatusClassName(status, pressed);
   const animationClassName = getToolbarIconAnimationClassName(animation, animated);
@@ -73,6 +74,7 @@ export function ToolbarIconButton({
   return (
     <Button
       {...props}
+      ref={ref}
       variant="ghost"
       size="icon"
       className={cn(
@@ -90,4 +92,4 @@ export function ToolbarIconButton({
       {renderedIcon}
     </Button>
   );
-}
+});

@@ -8,6 +8,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { ToolbarIconButton } from "@/components/ui/toolbar-icon-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ParserMessage, IOPinRecord, IOOrigin, SeverityLevel } from "@shared/schema";
@@ -136,9 +137,8 @@ function getLocationButton(
     );
   }
   return (
-    <button
-      type="button"
-      className="inline-flex max-w-[10rem] overflow-hidden whitespace-nowrap align-bottom text-blue-400 underline decoration-dotted underline-offset-2 hover:text-foreground"
+    <LinkButton
+      className="max-w-[10rem] overflow-hidden whitespace-nowrap align-bottom"
       aria-label={`Go to ${label}`}
       title={label}
       onClick={() => onGoToLine(target)}
@@ -151,7 +151,7 @@ function getLocationButton(
       ) : (
         label
       )}
-    </button>
+    </LinkButton>
   );
 }
 
@@ -589,14 +589,9 @@ function IoRegistryBody({
         <div className="space-y-2">
           <p>No pins statically detected</p>
           <p>Dynamically configured pins will appear during simulation.</p>
-          <Button
-            variant="link"
-            size="sm"
-            onClick={() => setShowAllPins(true)}
-            className="h-auto p-0 text-ui-xs text-blue-400"
-          >
+          <LinkButton onClick={() => setShowAllPins(true)} className="text-ui-xs">
             Show all pins →
-          </Button>
+          </LinkButton>
         </div>
       </div>
     );
@@ -721,18 +716,12 @@ export function ParserOutput({
               </span>
             </div>
             {/* Tabs integrated in header */}
-            <TabBar asChild className="bg-transparent h-auto ml-4 p-0 gap-1">
+            <TabBar asChild className="h-auto ml-4 p-0 gap-1">
               <TabsList>
-                <TabsTrigger
-                  value="messages"
-                  className="data-[state=inactive]:text-muted-foreground"
-                >
+                <TabsTrigger value="messages">
                   Messages {messages.length > 0 && `(${messages.length})`}
                 </TabsTrigger>
-                <TabsTrigger
-                  value="registry"
-                  className="data-[state=inactive]:text-muted-foreground"
-                >
+                <TabsTrigger value="registry">
                   I/O Registry{" "}
                   {(showAllPins ? ioRegistry.length : totalProgrammedPins) >
                     0 &&
@@ -776,7 +765,7 @@ export function ParserOutput({
         {/* Messages Tab */}
         <TabsContent
           value="messages"
-          className="flex-1 flex flex-col overflow-hidden m-0 data-[state=inactive]:hidden"
+          className="flex-1 flex flex-col overflow-hidden m-0"
         >
           {messages.length === 0 ? (
             <div className="text-muted-foreground p-4 text-center text-ui-xs">
@@ -795,7 +784,7 @@ export function ParserOutput({
         {/* I/O Registry Tab */}
         <TabsContent
           value="registry"
-          className="flex-1 overflow-hidden m-0 flex flex-col data-[state=inactive]:hidden"
+          className="flex-1 overflow-hidden m-0 flex flex-col"
         >
           <Tabs value={registryTab} onValueChange={setRegistryTab} className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="panel-content-header border-b border-border justify-between gap-1">
@@ -815,7 +804,7 @@ export function ParserOutput({
                 className="mr-2 shrink-0"
               />}
             </div>
-            {["programmed", "all"].map(value => <TabsContent key={value} value={value} className="flex-1 min-h-0 overflow-hidden m-0 flex flex-col data-[state=inactive]:hidden">
+            {["programmed", "all"].map(value => <TabsContent key={value} value={value} className="flex-1 min-h-0 overflow-hidden m-0 flex flex-col">
               <UnifiedScrollArea className="flex-1" orientation="both" scrollbarVisibility="always">
                 <IoRegistryBody
                   boardId={boardId}
@@ -827,7 +816,7 @@ export function ParserOutput({
                 />
               </UnifiedScrollArea>
             </TabsContent>)}
-            <TabsContent value="infos" className="flex-1 min-h-0 overflow-hidden m-0 flex flex-col data-[state=inactive]:hidden">
+            <TabsContent value="infos" className="flex-1 min-h-0 overflow-hidden m-0 flex flex-col">
               <PinInfos key={boardId} boardId={boardId} />
             </TabsContent>
           </Tabs>

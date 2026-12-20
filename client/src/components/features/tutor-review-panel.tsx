@@ -9,6 +9,7 @@ import {
 import {
   startNewTutorReviewRun, subscribeTutorReview, tutorReviewRemovedRuns, tutorReviewRuns, tutorReviewVersion, type TutorReviewRun,
 } from "@/lib/tutor-review-store";
+import { DisclosureSummary } from "@/components/ui/disclosure";
 
 /** The export size is rebuilt this long after the last change, not for every incoming event. */
 const SIZE_DELAY_MS = 300;
@@ -36,9 +37,9 @@ function StepDetails({ run, index, version }: { readonly run: TutorReviewRun; re
     return formatTutorReviewStep(step, index + 1, tutorReviewStepRefs(run)).join("\n");
   }, [index, open, run, step, version]);
   return <details className="border-b px-3 py-1" onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer rounded-sm text-ui-xs focus-visible:ring-2 focus-visible:ring-ring">
+    <DisclosureSummary className="text-ui-xs">
       [{index + 1}] {step.kind} · {step.status}{step.request?.action ? ` · ${step.request.action}` : ""}
-    </summary>
+    </DisclosureSummary>
     {open && <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words font-mono text-ui-xs text-foreground" data-testid="tutor-review-step-text">{text}</pre>}
   </details>;
 }
@@ -138,7 +139,7 @@ export function TutorReviewPanel() {
       </div>
       <RunSummary run={run} />
       <details className="px-3 py-1">
-        <summary className="cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:ring-ring">Review steps ({run.steps.length})</summary>
+        <DisclosureSummary>Review steps ({run.steps.length})</DisclosureSummary>
         <div className="max-h-64 overflow-y-auto">
           {run.steps.map((step, index) => <StepDetails key={step.stepId} run={run} index={index} version={version} />)}
         </div>

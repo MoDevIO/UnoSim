@@ -1,11 +1,20 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { OutputPanel } from "../../client/src/components/features/output-panel";
+import { getStatusTextClass } from "@/lib/status-semantics";
 
 vi.mock("@/components/ui/tabs", () => ({
   Tabs: ({ children, value }: any) => <div data-tabs-value={value}>{children}</div>,
   TabsList: ({ children }: any) => <div>{children}</div>,
-  TabsTrigger: ({ children, value, onDoubleClick, className }: any) => <button data-tab={value} className={className} onDoubleClick={onDoubleClick}>{children}</button>,
+  TabsTrigger: ({ children, value, onDoubleClick, className, status }: any) => (
+    <button
+      data-tab={value}
+      className={[className, status ? getStatusTextClass(status) : "text-muted-foreground"].filter(Boolean).join(" ")}
+      onDoubleClick={onDoubleClick}
+    >
+      {children}
+    </button>
+  ),
   TabsContent: ({ children, value }: any) => <section data-content={value}>{children}</section>,
 }));
 vi.mock("@/components/ui/button", () => ({ Button: ({ children, ...props }: any) => <button {...props}>{children}</button> }));

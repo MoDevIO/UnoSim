@@ -75,77 +75,52 @@ export const MobileLayout = React.memo(function MobileLayout({
             data-mobile-fab-toolbar
           >
             {isMobile && <Button
-              variant="ghost"
+              variant="navToggle"
               size="icon"
               aria-label="Code Editor"
+              aria-pressed={mobilePanel === "code"}
               onClick={() => handleToggle("code")}
-              className={clsx(
-                "w-[var(--ui-button-height)] h-[var(--ui-button-height)] rounded-full",
-                mobilePanel === "code"
-                  ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                  : "bg-transparent text-muted-foreground",
-              )}
               data-mobile-fab-button
             >
               <Cpu className="!w-10 !h-10" />
             </Button>}
             {isMobile && <Button
-              variant="ghost"
+              variant="navToggle"
               size="icon"
               aria-label="Compilation Output"
+              aria-pressed={mobilePanel === "compile"}
               onClick={() => handleToggle("compile")}
-              className={clsx(
-                "w-[var(--ui-button-height)] h-[var(--ui-button-height)] rounded-full",
-                mobilePanel === "compile"
-                  ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                  : "bg-transparent text-muted-foreground",
-              )}
               data-mobile-fab-button
             >
               <Wrench className="!w-10 !h-10 opacity-80" />
             </Button>}
             {isMobile && <Button
-              variant="ghost"
+              variant="navToggle"
               size="icon"
               aria-label="Serial Output"
+              aria-pressed={mobilePanel === "serial"}
               onClick={() => handleToggle("serial")}
-              className={clsx(
-                "w-[var(--ui-button-height)] h-[var(--ui-button-height)] rounded-full",
-                mobilePanel === "serial"
-                  ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                  : "bg-transparent text-muted-foreground",
-              )}
               data-mobile-fab-button
             >
               <Terminal className="!w-10 !h-10" />
             </Button>}
             {isMobile && <Button
-              variant="ghost"
+              variant="navToggle"
               size="icon"
               aria-label="Arduino Board"
+              aria-pressed={mobilePanel === "board"}
               onClick={() => handleToggle("board")}
-              className={clsx(
-                "w-[var(--ui-button-height)] h-[var(--ui-button-height)] rounded-full",
-                mobilePanel === "board"
-                  ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                  : "bg-transparent text-muted-foreground",
-              )}
               data-mobile-fab-button
             >
               <Monitor className="!w-10 !h-10" />
             </Button>}
             {showTutor && (
               <Button
-                variant="ghost"
+                variant="navToggle"
                 size="icon"
                 aria-label="Tutor"
+                aria-pressed={mobilePanel === "tutor"}
                 onClick={() => handleToggle("tutor")}
-                className={clsx(
-                  "w-[var(--ui-button-height)] h-[var(--ui-button-height)] rounded-full",
-                  mobilePanel === "tutor"
-                    ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                    : "bg-transparent text-muted-foreground",
-                )}
                 data-mobile-fab-button
               >
                 <GraduationCap className="!w-10 !h-10" />

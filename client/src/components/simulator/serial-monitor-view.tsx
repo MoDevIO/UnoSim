@@ -316,9 +316,7 @@ export function SerialMonitorView(props: SerialMonitorViewProps) {
               <ToolbarIconButton
                 icon={<ChevronsDown className="h-4 w-4" />}
                 label={autoScrollEnabled ? "Autoscroll on" : "Autoscroll off"}
-                className={clsx(
-                  autoScrollEnabled ? "text-accent-cyan" : "text-muted-foreground",
-                )}
+                status={autoScrollEnabled ? "info" : "muted"}
                 onClick={() => setAutoScrollEnabled(!autoScrollEnabled)}
                 disabled={serialViewMode === "plotter"}
                 aria-pressed={autoScrollEnabled}

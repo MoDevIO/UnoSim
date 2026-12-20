@@ -18,6 +18,8 @@ import {
   type OfferedLibraryPackage,
   runtimeCompatibility,
 } from "@shared/libraries";
+import { ListItemButton } from "@/components/ui/list-item";
+import { DisclosureSummary } from "@/components/ui/disclosure";
 
 export interface LibrariesDialogProps {
   readonly open: boolean;
@@ -217,12 +219,7 @@ function LibraryList({ catalog, query, entries, listed, selectedKey, onSelect }:
 
 function ListButton(props: { readonly selected: boolean; readonly onSelect: () => void; readonly title: string; readonly detail: string; readonly badges: readonly string[] }) {
   return (
-    <button
-      type="button"
-      aria-pressed={props.selected}
-      onClick={props.onSelect}
-      className={`multiline-btn flex w-full flex-col items-start gap-0.5 rounded px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${props.selected ? "bg-muted" : "hover:bg-muted/60"}`}
-    >
+    <ListItemButton selected={props.selected} onClick={props.onSelect}>
       <span className="w-full break-words text-ui-sm font-medium text-foreground">{props.title}</span>
       {props.badges.length > 0 && (
         <span className="flex max-w-full flex-wrap gap-1">
@@ -230,7 +227,7 @@ function ListButton(props: { readonly selected: boolean; readonly onSelect: () =
         </span>
       )}
       <span className="line-clamp-2 text-ui-xs text-muted-foreground">{props.detail}</span>
-    </button>
+    </ListItemButton>
   );
 }
 
@@ -333,7 +330,7 @@ function TargetFile({ path }: { readonly path: string }) {
   if (name === path) return <p className="break-all text-ui-xs text-muted-foreground">{label}</p>;
   return (
     <details className="min-w-0 max-w-full text-ui-xs text-muted-foreground">
-      <summary className="cursor-pointer break-all">{label}</summary>
+      <DisclosureSummary className="break-all">{label}</DisclosureSummary>
       <p className="break-all">{path}</p>
     </details>
   );
