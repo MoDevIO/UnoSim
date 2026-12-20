@@ -7,8 +7,18 @@ import unicorn from "eslint-plugin-unicorn";
 import reactHooks from "eslint-plugin-react-hooks";
 import uiClassnameLayoutOnly from "./scripts/eslint-rules/ui-classname-layout-only.mjs";
 import uiNativeControls from "./scripts/eslint-rules/ui-native-controls.mjs";
+import noRawColors from "./scripts/eslint-rules/no-raw-colors.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// The project's own lint rules (scripts/eslint-rules), registered once and enabled per file group below.
+const unosim = {
+  rules: {
+    "ui-classname-layout-only": uiClassnameLayoutOnly,
+    "ui-native-controls": uiNativeControls,
+    "no-raw-colors": noRawColors,
+  },
+};
 
 export default [
   {
@@ -92,10 +102,19 @@ export default [
     // classes and named variants only (docs/adr/0011-ui-components-own-appearance-and-state.md).
     files: ["client/src/**/*.tsx"],
     ignores: ["client/src/components/ui/**"],
-    plugins: { unosim: { rules: { "ui-classname-layout-only": uiClassnameLayoutOnly, "ui-native-controls": uiNativeControls } } },
+    plugins: { unosim },
     rules: {
       "unosim/ui-classname-layout-only": "error",
       "unosim/ui-native-controls": "error",
+    },
+  },
+  {
+    // Feature code takes its colors from role tokens, never from the raw palette (ADR 0011, rule 6).
+    files: ["client/src/**/*.{ts,tsx}"],
+    ignores: ["client/src/components/ui/**"],
+    plugins: { unosim },
+    rules: {
+      "unosim/no-raw-colors": "error",
     },
   },
   {

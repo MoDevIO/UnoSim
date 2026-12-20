@@ -34,6 +34,7 @@
         "scripts/check-raw-hex.cjs!",
         "scripts/eslint-rules/ui-classname-layout-only.mjs!",
         "scripts/eslint-rules/ui-native-controls.mjs!",
+        "scripts/eslint-rules/no-raw-colors.mjs!",
         "scripts/provision-libraries.mjs!",
         "scripts/coverage-guard.mjs!",
         "scripts/start-local-dev.mjs!",
