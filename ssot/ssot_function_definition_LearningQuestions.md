@@ -1295,7 +1295,9 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   (`server/services/tutor/model-profile.ts`) nennt exakte Modell-IDs, deren API
   diesen Wert ablehnt, mit dem unterstützten Wert: `openai-gpt5.5` erhält 1
   (KI:connect antwortet auf 0,2 mit HTTP 400, „Only the default (1) value is
-  supported“; geprüft 2026-11-07). Das Profil gilt auch, wenn `Automatisch`
+  supported“; geprüft 2026-11-07), ebenso `openai-gpt-5.6-sol` und
+  `openai-gpt-5.6-luna` (gleiche Antwort, geprüft 2026-12-20 nach dem
+  KI:connect-Update). Das Profil gilt auch, wenn `Automatisch`
   das Modell wählt, und ist kein Stellrad für die Qualität. Die Evaluation
   zeichnet den tatsächlich gesendeten Wert auf.
 
