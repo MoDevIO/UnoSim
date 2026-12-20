@@ -5,6 +5,7 @@ import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import unicorn from "eslint-plugin-unicorn";
 import reactHooks from "eslint-plugin-react-hooks";
+import uiClassnameLayoutOnly from "./scripts/eslint-rules/ui-classname-layout-only.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -83,6 +84,16 @@ export default [
     plugins: { unicorn },
     rules: {
       "unicorn/filename-case": ["error", { case: "kebabCase" }],
+    },
+  },
+  {
+    // Components from components/ui own their appearance and states; call sites pass layout
+    // classes and named variants only (docs/adr/0011-ui-components-own-appearance-and-state.md).
+    files: ["client/src/**/*.tsx"],
+    ignores: ["client/src/components/ui/**"],
+    plugins: { unosim: { rules: { "ui-classname-layout-only": uiClassnameLayoutOnly } } },
+    rules: {
+      "unosim/ui-classname-layout-only": "error",
     },
   },
   {

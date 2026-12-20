@@ -3,6 +3,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 
 import { AppTab } from "@/components/ui/app-tab";
 import { cn } from "@/lib/utils";
+import { getStatusTextClass, type ApplicationStatus } from "@/lib/status-semantics";
 
 const Tabs = TabsPrimitive.Root;
 
@@ -22,18 +23,22 @@ const TabsList = React.forwardRef<
 ));
 TabsList.displayName = TabsPrimitive.List.displayName;
 
-type TabsTriggerProps = Omit<
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>,
-  "asChild"
->;
+interface TabsTriggerProps
+  extends Omit<React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>, "asChild"> {
+  /** Colors the label by application status in every state; without it, inactive tabs are muted. */
+  readonly status?: ApplicationStatus;
+}
 
 const TabsTrigger = React.forwardRef<HTMLDivElement, TabsTriggerProps>(
-  ({ className, children, ...props }, ref) => (
+  ({ className, children, status, ...props }, ref) => (
     <TabsPrimitive.Trigger asChild {...props}>
       <AppTab
         ref={ref}
         className={cn(
           "justify-center whitespace-nowrap disabled:pointer-events-none disabled:opacity-50",
+          status === undefined
+            ? "data-[state=inactive]:text-muted-foreground"
+            : getStatusTextClass(status),
           className,
         )}
       >
@@ -51,7 +56,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      "mt-2 ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=inactive]:hidden",
       className,
     )}
     {...props}

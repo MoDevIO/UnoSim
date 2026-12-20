@@ -11,10 +11,11 @@ import {
 } from "@shared/tutor";
 import { type TutorStrings, useTutorStrings } from "@/lib/tutor-strings";
 import { TutorText } from "./tutor-text";
+import { DisclosureSummary } from "@/components/ui/disclosure";
 
 const LABEL = "text-ui-xs font-medium text-muted-foreground";
 // Long labels wrap inside the available width instead of running out of the help (review R3).
-const HELP_ACTION = "multiline-btn h-auto min-h-[var(--ui-button-height)] max-w-full whitespace-normal break-words py-1 text-left border-border";
+const HELP_ACTION = "multiline-btn h-auto min-h-[var(--ui-button-height)] max-w-full whitespace-normal break-words py-1 text-left";
 
 /**
  * Where an entry is shown (LearningQuestions 10.7): in the history, as the latest step of the current question,
@@ -235,9 +236,9 @@ export function TutorHelpOffer({ id, support, busy, onAction }: {
         )}
       </div>
       <details className="text-ui-sm text-muted-foreground" data-testid="tutor-support-rules">
-        <summary className="cursor-pointer rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+        <DisclosureSummary>
           {t.help.rulesSummary}
-        </summary>
+        </DisclosureSummary>
         <p className="mt-2">{t.help.rulesIntro}</p>
         <p className="mt-1" data-testid="tutor-skip-reason">{skipRule(support, t)}</p>
         <p className="mt-1" data-testid="tutor-reveal-reason">{revealRule(support, t)}</p>

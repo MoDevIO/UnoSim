@@ -91,6 +91,10 @@ warning, info, busy, idle) to these tokens; status components use it.
   hover (icon against the opaque hover surface), at rest and on hover, and that
   none of the neutral actions is red.
 
+- `unosim/ui-classname-layout-only` (ESLint, `npm run lint`) — a call site
+  passes only layout classes to a component from `components/ui`; colors and
+  states live in the component (section 6).
+
 ## 5. Visual checklist
 
 Before a change to colors, check in the browser at normal size and at XXL:
@@ -106,3 +110,12 @@ Before a change to colors, check in the browser at normal size and at XXL:
 - [ ] Board: active pins amber, not red; physical parts unchanged.
 - [ ] Mobile navigation: one selection color, inactive buttons gray.
 - [ ] Toasts: errors red with title and text; others neutral.
+
+## 6. Who owns the look
+
+This contract says which token serves which role. Which code applies it is
+set by ADR 0011 (`docs/adr/0011-ui-components-own-appearance-and-state.md`):
+each control has one component in `client/src/components/ui/`, and that
+component owns its colors and all of its states. A call site picks a named
+variant or prop and passes layout classes only. A look that no variant offers
+becomes a new variant, not a class string at the call site.

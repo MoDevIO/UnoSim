@@ -32,6 +32,7 @@
         "scripts/dependency-graphs.mjs!",
         "scripts/check-node-version.mjs!",
         "scripts/check-raw-hex.cjs!",
+        "scripts/eslint-rules/ui-classname-layout-only.mjs!",
         "scripts/provision-libraries.mjs!",
         "scripts/coverage-guard.mjs!",
         "scripts/start-local-dev.mjs!",

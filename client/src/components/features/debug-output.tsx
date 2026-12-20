@@ -8,6 +8,7 @@ import { DEBUG_FIELD_CLASS, DEBUG_PROTOCOL_CLASS, DEBUG_SENDER_BADGE_CLASS, DEBU
 import { getStatusTextClass } from "@/lib/status-semantics";
 import { TutorReviewPanel } from "@/components/features/tutor-review-panel";
 import { TUTOR_DIAGNOSTIC_OUTCOMES, TUTOR_DIAGNOSTIC_STAGES } from "@shared/tutor-diagnostic-vocabulary";
+import { DisclosureSummary } from "@/components/ui/disclosure";
 
 export interface DebugOutputProps {
   debugMessages: DebugMessage[];
@@ -35,7 +36,7 @@ function MessageContent({ message }: { readonly message: DebugMessage }) {
   return <div className="min-w-0 break-words">
     <span className={getStatusTextClass(status)}>{content}</span>
     <span className="block text-muted-foreground">{details.operation} · {details.requestId}</span>
-    <details className="mt-1"><summary className="cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:ring-ring">Details</summary><pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words text-foreground"><code>{JSON.stringify(details, null, 2)}</code></pre></details>
+    <details className="mt-1"><DisclosureSummary>Details</DisclosureSummary><pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words text-foreground"><code>{JSON.stringify(details, null, 2)}</code></pre></details>
   </div>;
 }
 

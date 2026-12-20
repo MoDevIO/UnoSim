@@ -12,6 +12,8 @@ import { startAspectFocus } from "@/hooks/use-tutor-start-aspects";
 import { TutorEntry, TutorHelpOffer } from "./tutor-dialog-parts";
 import { TutorErrorNotice, TutorPending, type TutorPanelActions } from "./tutor-panel-status";
 import { TutorText, TutorTransparencyNote } from "./tutor-text";
+import { Textarea } from "@/components/ui/textarea";
+import { HoverHint } from "@/components/ui/hover-hint";
 
 /** The question an entry belongs to; it tells the current question's steps from the previous question's. */
 function entryQuestion(entry: TutorTranscriptEntry): string {
@@ -71,7 +73,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
   return (
     <div className="flex flex-col gap-2">
       <TutorErrorNotice tutor={tutor} actions={actions} />
-      <textarea
+      <Textarea
         ref={composerRef}
         id="tutor-answer"
         value={tutor.answer}
@@ -86,7 +88,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
         maxLength={2_000}
         disabled={tutor.isLoading || !tutor.capabilities.canUseTutor}
         placeholder={t.composer.placeholder}
-        className="block min-h-16 max-h-40 min-w-0 w-full resize-none overflow-y-hidden rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        className="block max-h-40 min-w-0 resize-none overflow-y-hidden"
         aria-label={t.composer.label}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -95,8 +97,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="text-foreground [&_svg]:h-5! [&_svg]:w-5!"
+              size="iconLg"
               aria-label={t.composer.help}
               aria-expanded={helpOpen}
               aria-controls={helpId}
@@ -105,12 +106,7 @@ function TutorComposer({ tutor, actions, pendingLabel, canRequest }: {
             >
               <CircleHelp aria-hidden="true" />
             </Button>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-full left-0 z-10 mb-1 hidden whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-ui-xs text-popover-foreground shadow-md group-hover:block group-has-focus-visible:block"
-            >
-              {t.composer.help}
-            </span>
+            <HoverHint>{t.composer.help}</HoverHint>
           </div>
         ) : <span />}
         <TutorPending tutor={tutor} label={pendingLabel} />

@@ -9,6 +9,7 @@ import { useTutorLanguage, writeTutorLanguage } from "@/lib/tutor-language";
 import { useTutorStrings } from "@/lib/tutor-strings";
 import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
 import { TutorTransparencyNote } from "./tutor-text";
+import { Input } from "@/components/ui/input";
 
 const FIELD = "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring";
 const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
@@ -61,7 +62,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
         <div>
           <label htmlFor="tutor-api-key" className={FIELD_LABEL}>{t.settings.apiKey}</label>
           <div className="mt-1 flex flex-wrap gap-2">
-            <input
+            <Input
               id="tutor-api-key"
               type="password"
               value={tutor.credential}
@@ -70,7 +71,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
               title={tutor.capabilities.canConfigureTutor ? undefined : t.panel.serverRequired}
               autoComplete="off"
               spellCheck={false}
-              className="min-w-0 flex-1 basis-48 rounded-md border border-input bg-background px-3 py-2 text-ui-sm text-foreground outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+              className="min-w-0 flex-1 basis-48"
             />
             {tutor.credential.length > 0 && (
               <Button type="button" variant="outline" size="sm" onClick={tutor.clearCredential} data-testid="tutor-clear-key">

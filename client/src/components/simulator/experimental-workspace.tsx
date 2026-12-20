@@ -6,6 +6,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { Button } from "@/components/ui/button";
+import { ToolbarIconButton } from "@/components/ui/toolbar-icon-button";
 import { PanelHeader } from "@/components/ui/panel-header";
 import { Ellipsis, GraduationCap, History, MessageCirclePlus, Settings } from "lucide-react";
 import {
@@ -130,18 +131,13 @@ function TutorMenu({ tutor, tutorReady, onSettings, onNewRound }: {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        {/* The trigger needs a ref, which ToolbarIconButton does not pass on. */}
-        <Button
+        <ToolbarIconButton
           type="button"
-          variant="ghost"
-          size="icon"
-          className="text-foreground hover:border-transparent"
-          aria-label={t.panel.moreActions}
-          title={t.panel.moreActions}
+          icon={<Ellipsis aria-hidden="true" />}
+          label={t.panel.moreActions}
+          status="bright"
           data-testid="tutor-menu"
-        >
-          <Ellipsis aria-hidden="true" />
-        </Button>
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
         <DropdownMenuItem onSelect={onSettings} disabled={!tutor.capabilities.canConfigureTutor} data-testid="tutor-api-key-action">

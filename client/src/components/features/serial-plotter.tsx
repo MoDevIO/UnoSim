@@ -157,7 +157,7 @@ export const SerialPlotter: React.FC<SerialPlotterProps> = ({ output }) => {
                 title="Click to change the color"
               >
                 <span
-                  className="inline-block w-3 h-3 rounded-sm ring-1 ring-inset ring-white/20 group-hover:ring-white/60 transition-shadow shrink-0"
+                  className="inline-block w-3 h-3 rounded-sm ring-1 ring-inset ring-border group-hover:ring-foreground transition-shadow shrink-0"
                   style={{ background: color }}
                 />
                 <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">

@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { readSelectedFiles } from "@/lib/selected-sketch-files";
 import { createNewSketch } from "@/lib/new-sketch";
 import { TabBar } from "@/components/ui/tab-bar";
-import { AppTab, AppTabMain } from "@/components/ui/app-tab";
+import { AppTab, AppTabClose, AppTabMain } from "@/components/ui/app-tab";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -379,11 +379,6 @@ export function SketchTabs({
             ) : (
               <>
                 <AppTabMain
-                  className={
-                    activeTabId === tab.id
-                      ? "text-foreground"
-                      : "text-muted-foreground"
-                  }
                   style={{
                     flex: "1",
                     minWidth: "0",
@@ -423,11 +418,7 @@ export function SketchTabs({
                   </span>
                 </AppTabMain>
                 {tabs[0]?.id !== tab.id && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="opacity-0 group-hover:opacity-100 data-[active=true]:opacity-100 transition-opacity"
-                    data-active={activeTabId === tab.id}
+                  <AppTabClose
                     onClick={(e) => {
                       e.stopPropagation();
                       setDeleteConfirmTabId(tab.id);
@@ -435,7 +426,7 @@ export function SketchTabs({
                     title="Close file"
                   >
                     <X className="h-3 w-3" />
-                  </Button>
+                  </AppTabClose>
                 )}
               </>
             )}

@@ -8,7 +8,6 @@ import { CompilationOutput } from "@/components/features/compilation-output";
 // The messages and registry tables are not needed before the first compile: they load with their tab (initial bundle budget, plan P3.9).
 const ParserOutput = lazy(() => import("@/components/features/parser-output").then((module) => ({ default: module.ParserOutput })));
 import { X } from "lucide-react";
-import clsx from "clsx";
 import type { ParserMessage, IOPinRecord } from "@shared/schema";
 import { pinModeToString } from "@shared/utils/arduino-utils";
 import type { DebugMessage } from "@/types/debug-message";
@@ -127,27 +126,27 @@ export const OutputPanel = React.memo(function OutputPanel(props: OutputPanelPro
   return (
     <Tabs value={activeOutputTab} onValueChange={(v) => onTabChange(v as OutputTab)} className="h-full flex flex-col">
       <TabBar ref={outputTabsHeaderRef} data-testid="output-tabs-header" className="unified-tab-bar--panel justify-start h-[var(--ui-header-height)] border-b">
-        <TabsList className="h-full flex gap-0 bg-transparent items-center">
-          <TabsTrigger value="compiler" onDoubleClick={() => openOutputPanel("compiler")} className={clsx("uppercase tracking-wide", compilationStatusClass)}>
+        <TabsList className="h-full flex gap-0 items-center">
+          <TabsTrigger value="compiler" onDoubleClick={() => openOutputPanel("compiler")} status={compilationStatus} className="uppercase tracking-wide">
             <span className={compilationStatusClass}>
               Compiler
             </span>
           </TabsTrigger>
 
-          <TabsTrigger value="messages" onDoubleClick={() => openOutputPanel("messages")} className={clsx("uppercase tracking-wide", messageStatusClass)}>
+          <TabsTrigger value="messages" onDoubleClick={() => openOutputPanel("messages")} status={messageStatus} className="uppercase tracking-wide">
             <span className={messageStatusClass}>
               Messages
             </span>
           </TabsTrigger>
 
-          <TabsTrigger value="registry" onDoubleClick={() => openOutputPanel("registry")} className={clsx("uppercase tracking-wide", getStatusTextClass(registryHasConflict ? "error" : "idle"))}>
+          <TabsTrigger value="registry" onDoubleClick={() => openOutputPanel("registry")} status={registryHasConflict ? "error" : "idle"} className="uppercase tracking-wide">
             <span className={getStatusTextClass(registryHasConflict ? "error" : "idle")}>
               I/O Registry
             </span>
           </TabsTrigger>
 
           {debugMode && (
-            <TabsTrigger value="debug" onDoubleClick={() => openOutputPanel("debug")} className={`uppercase tracking-wide ${getStatusTextClass("info")}`}>
+            <TabsTrigger value="debug" onDoubleClick={() => openOutputPanel("debug")} status="info" className="uppercase tracking-wide">
               Debug
               {debugMessages.length > 0 && (
                 <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-cyan-600/30 text-cyan-300 text-[9px] font-mono leading-none overflow-hidden">
@@ -195,7 +194,7 @@ export const OutputPanel = React.memo(function OutputPanel(props: OutputPanelPro
         </PanelErrorBoundary>
       </TabsContent>
 
-      <TabsContent value="debug" className="flex-1 overflow-hidden m-0 flex flex-col data-[state=inactive]:hidden">
+      <TabsContent value="debug" className="flex-1 overflow-hidden m-0 flex flex-col">
         {activeOutputTab === "debug" && <PanelErrorBoundary name="Debug output" fallback={<BasicDebugOutput {...debugProps} enhancementPending={false} />}><Suspense fallback={<BasicDebugOutput {...debugProps} enhancementPending={debugMessages.some((message) => message.category === "tutor")} />}><DebugOutput {...debugProps} /></Suspense></PanelErrorBoundary>}
       </TabsContent>
     </Tabs>
