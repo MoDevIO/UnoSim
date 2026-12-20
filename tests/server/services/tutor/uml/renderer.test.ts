@@ -72,9 +72,8 @@ it("treats a missing runtime as a fixed optional feature failure", async () => {
   ).rejects.toMatchObject({ kind: "renderer-unavailable" });
 });
 
-// An excerpt's return ends its path in a final node; the regular path leaves through a connector (review6).
+// "One branch returns" is covered by the review6 test below. An excerpt's return ends its path in a final node; the regular path leaves through a connector (review6).
 it.each([
-  ["one branch returns", "  if (digitalRead(2) == LOW) {\n    digitalWrite(8, LOW);\n    return;\n  }", "digitalRead(2) == LOW"],
   ["every branch returns", "  if (digitalRead(2) == LOW) {\n    return;\n  } else {\n    delay(5);\n    return;\n  }", "digitalRead(2) == LOW"],
   ["a loop body returns", "  while (digitalRead(2) == LOW) {\n    if (millis() > 100) {\n      return;\n    }\n  }", "while (digitalRead(2) == LOW)"],
 ])("renders an excerpt where %s", async (name, body, site) => {
