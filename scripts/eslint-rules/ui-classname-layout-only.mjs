@@ -2,31 +2,117 @@
 // Colors, borders, rings, opacity and state selectors belong to the component itself
 // (docs/adr/0011-ui-components-own-appearance-and-state.md).
 
-const UI_IMPORT = /^@\/components\/ui\//;
+const UI_IMPORT_PREFIX = "@/components/ui/";
 
 // Variants that style a state of the element instead of its placement.
-const STATE_VARIANT =
-  /^(?:[a-z-]*hover|focus|focus-visible|focus-within|active|disabled|enabled|checked|open|visited|target|invalid|required|group(?:-[\w-]+)?|peer(?:-[\w-]+)?|data-\[.*\]|data-[\w-]+|aria-\[.*\]|aria-[\w-]+|\[.*\])$/;
+const STATE_VARIANTS = new Set([
+  "focus",
+  "focus-visible",
+  "focus-within",
+  "active",
+  "disabled",
+  "enabled",
+  "checked",
+  "open",
+  "visited",
+  "target",
+  "invalid",
+  "required",
+]);
+const STATE_VARIANT_PREFIXES = ["group", "peer", "data-", "aria-", "["];
 
-// text-* utilities that set alignment, size, wrapping or the shared type scale, not a color.
-const TEXT_LAYOUT =
-  /^text-(?:left|center|right|justify|start|end|xs|sm|base|lg|\d?xl|ui-[\w-]+|ellipsis|clip|wrap|nowrap|balance|pretty|\[\d[^\]]*\]|\[length:[^\]]+\])$/;
+function isStateVariant(variant) {
+  if (STATE_VARIANTS.has(variant) || variant.endsWith("hover")) return true;
+  return STATE_VARIANT_PREFIXES.some((prefix) => variant.startsWith(prefix));
+}
 
-const COLOR_OR_EFFECT =
-  /^(?:bg|ring|outline|shadow|fill|stroke|decoration|accent|caret|from|to|via|divide|placeholder)(?:-|$)/;
+// text-* values that set alignment, size, wrapping or the shared type scale, not a color.
+const TEXT_LAYOUT_VALUES = new Set([
+  "left",
+  "center",
+  "right",
+  "justify",
+  "start",
+  "end",
+  "xs",
+  "sm",
+  "base",
+  "lg",
+  "ellipsis",
+  "clip",
+  "wrap",
+  "nowrap",
+  "balance",
+  "pretty",
+]);
+const TEXT_SIZE_XL = /^\d?xl$/;
+const TEXT_ARBITRARY_SIZE = /^\[(?:\d|length:)[^\]]*\]$/;
 
-// border-* utilities that set width, side or style, not a color.
-const BORDER_COLOR =
-  /^border-(?!(?:\d|\[\d|x|y|t|b|l|r|s|e|collapse|separate|none|solid|dashed|dotted|double|hidden|spacing)(?:-|$))/;
+function isTextLayout(value) {
+  return (
+    TEXT_LAYOUT_VALUES.has(value) ||
+    value.startsWith("ui-") ||
+    TEXT_SIZE_XL.test(value) ||
+    TEXT_ARBITRARY_SIZE.test(value)
+  );
+}
+
+const COLOR_OR_EFFECT_UTILITIES = new Set([
+  "bg",
+  "ring",
+  "outline",
+  "shadow",
+  "fill",
+  "stroke",
+  "decoration",
+  "accent",
+  "caret",
+  "from",
+  "to",
+  "via",
+  "divide",
+  "placeholder",
+]);
+
+// border-* values that set width, side or style, not a color.
+const BORDER_LAYOUT_VALUES = new Set([
+  "x",
+  "y",
+  "t",
+  "b",
+  "l",
+  "r",
+  "s",
+  "e",
+  "collapse",
+  "separate",
+  "none",
+  "solid",
+  "dashed",
+  "dotted",
+  "double",
+  "hidden",
+  "spacing",
+]);
+const BORDER_WIDTH = /^\[?\d/;
+
+function isBorderColor(utility) {
+  if (!utility.startsWith("border-")) return false;
+  const value = utility.slice("border-".length);
+  const head = value.split("-")[0];
+  return !BORDER_LAYOUT_VALUES.has(head) && !BORDER_WIDTH.test(value);
+}
 
 /** Returns why a single Tailwind class is not a layout class, or null. */
 export function classifyClass(cls) {
   const parts = cls.split(":");
   const utility = parts.pop().replace(/^-?!|!$/g, "").replace(/^-/, "");
-  if (parts.some((variant) => STATE_VARIANT.test(variant))) return "state selector";
-  if (utility.startsWith("text-") && !TEXT_LAYOUT.test(utility)) return "text color";
-  if (COLOR_OR_EFFECT.test(utility)) return "color or effect";
-  if (BORDER_COLOR.test(utility)) return "border color";
+  if (parts.some(isStateVariant)) return "state selector";
+  if (utility.startsWith("text-") && !isTextLayout(utility.slice("text-".length))) {
+    return "text color";
+  }
+  if (COLOR_OR_EFFECT_UTILITIES.has(utility.split("-")[0])) return "color or effect";
+  if (isBorderColor(utility)) return "border color";
   if (utility.startsWith("opacity-")) return "opacity";
   return null;
 }
@@ -47,51 +133,46 @@ function resolveIdentifier(context, node, seen) {
   return null;
 }
 
+function collectObjectKeys(context, node, out, seen) {
+  for (const property of node.properties) {
+    if (property.type !== "Property") continue;
+    if (property.key.type === "Identifier" && !property.computed) out.push(property.key.name);
+    else collectStrings(context, property.key, out, seen);
+  }
+}
+
+// For each node type: the child nodes whose strings end up in className.
+const CHILDREN = {
+  JSXExpressionContainer: (node) => [node.expression],
+  ConditionalExpression: (node) => [node.consequent, node.alternate],
+  LogicalExpression: (node) => [node.left, node.right],
+  CallExpression: (node) => node.arguments,
+  ArrayExpression: (node) => node.elements,
+  TemplateLiteral: (node) => node.expressions,
+  TSAsExpression: (node) => [node.expression],
+  TSSatisfiesExpression: (node) => [node.expression],
+  TSNonNullExpression: (node) => [node.expression],
+};
+
 function collectStrings(context, node, out, seen = new Set()) {
   if (!node) return;
-  switch (node.type) {
-    case "Literal":
-      if (typeof node.value === "string") out.push(node.value);
-      break;
-    case "TemplateLiteral":
-      for (const quasi of node.quasis) out.push(quasi.value.cooked ?? "");
-      for (const expression of node.expressions) collectStrings(context, expression, out, seen);
-      break;
-    case "JSXExpressionContainer":
-      collectStrings(context, node.expression, out, seen);
-      break;
-    case "ConditionalExpression":
-      collectStrings(context, node.consequent, out, seen);
-      collectStrings(context, node.alternate, out, seen);
-      break;
-    case "LogicalExpression":
-      collectStrings(context, node.left, out, seen);
-      collectStrings(context, node.right, out, seen);
-      break;
-    case "CallExpression":
-      for (const argument of node.arguments) collectStrings(context, argument, out, seen);
-      break;
-    case "ArrayExpression":
-      for (const element of node.elements) collectStrings(context, element, out, seen);
-      break;
-    case "ObjectExpression":
-      for (const property of node.properties) {
-        if (property.type !== "Property") continue;
-        if (property.key.type === "Identifier" && !property.computed) out.push(property.key.name);
-        else collectStrings(context, property.key, out, seen);
-      }
-      break;
-    case "Identifier":
-      collectStrings(context, resolveIdentifier(context, node, seen), out, seen);
-      break;
-    case "TSAsExpression":
-    case "TSSatisfiesExpression":
-    case "TSNonNullExpression":
-      collectStrings(context, node.expression, out, seen);
-      break;
-    default:
-      break;
+  if (node.type === "Literal") {
+    if (typeof node.value === "string") out.push(node.value);
+    return;
   }
+  if (node.type === "TemplateLiteral") {
+    for (const quasi of node.quasis) out.push(quasi.value.cooked ?? "");
+  }
+  if (node.type === "ObjectExpression") {
+    collectObjectKeys(context, node, out, seen);
+    return;
+  }
+  if (node.type === "Identifier") {
+    collectStrings(context, resolveIdentifier(context, node, seen), out, seen);
+    return;
+  }
+  const children = CHILDREN[node.type]?.(node) ?? [];
+  for (const child of children) collectStrings(context, child, out, seen);
 }
 
 export default {
@@ -111,7 +192,7 @@ export default {
     const uiComponents = new Set();
     return {
       ImportDeclaration(node) {
-        if (!UI_IMPORT.test(String(node.source.value))) return;
+        if (!String(node.source.value).startsWith(UI_IMPORT_PREFIX)) return;
         for (const specifier of node.specifiers) uiComponents.add(specifier.local.name);
       },
       JSXOpeningElement(node) {
