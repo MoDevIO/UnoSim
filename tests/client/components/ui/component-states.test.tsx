@@ -190,7 +190,7 @@ describe("native control wrappers", () => {
   it("Button pauseEnd is the square-left pause segment with its own hover and inset focus ring", () => {
     render(<Button variant="pauseEnd" size="fill">Pause</Button>);
     const button = screen.getByRole("button", { name: "Pause" });
-    expect(button).toHaveClass("rounded-l-none", "border-l", "bg-yellow-400/90", "hover:bg-yellow-400", "focus-visible:ring-inset", "h-auto", "px-2");
+    expect(button).toHaveClass("rounded-l-none", "border-l", "border-pause-border/50", "bg-pause/90", "hover:bg-pause", "focus-visible:ring-inset", "h-auto", "px-2");
   });
 });
 

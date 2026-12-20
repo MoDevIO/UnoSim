@@ -26,7 +26,7 @@ const buttonVariants = cva(
           "rounded-full bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover",
         // Pause segment attached to the right edge of the simulate button; the parent positions it.
         pauseEnd:
-          "justify-start rounded-l-none border-0 border-l border-orange-500/50 bg-yellow-400/90 hover:bg-yellow-400 focus-visible:ring-inset focus-visible:ring-offset-0 [&_svg]:size-3",
+          "justify-start rounded-l-none border-0 border-l border-pause-border/50 bg-pause/90 hover:bg-pause focus-visible:ring-inset focus-visible:ring-offset-0 [&_svg]:size-3",
         // Color preset; its fill comes from the style prop, aria-pressed marks the chosen one.
         swatch:
           "shadow-xs hover:border-border aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-1",

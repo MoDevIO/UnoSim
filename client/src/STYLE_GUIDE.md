@@ -52,7 +52,7 @@ those palette classes without changing a pixel.
 | Data: Pin Monitor | `--color-data-pin-high`, `--color-data-pin-high-border`, `--color-data-pin-pwm` | green-500, green-400, amber-500 | a HIGH pin and a PWM pin in the Pin Monitor | 8.4:1, –, 8.8:1 |
 | Data categories | `--color-data-blue`, `-cyan`, `-green`, `-yellow`, `-orange`, `-purple`, `-teal`; badge surfaces `--color-data-{blue,cyan,green,yellow}-surface`; applied through `client/src/lib/data-colors.ts` | Tailwind 400 tones (teal 600); surfaces 600 at 20 % (yellow at 10 %) | I/O modes, debug senders and protocols, file types | 5.1:1 to 11.9:1; on the badge surfaces 6.0:1 to 10.5:1 |
 | Panel title | `--color-panel-title` | `#fff` | title text and icon of a panel header and of the app header | 18.7:1 |
-| Simulate action | `--color-on-action`, `--color-action-busy`, `--color-pause-foreground` | `#fff`, gray-500, orange-900 | text on Simulate/Stop; Simulate while it compiles or starts, and disabled; the pause icon on the yellow Pause segment | white on busy 4.8:1; pause icon 4.9:1 |
+| Simulate action | `--color-on-action`, `--color-action-busy`, `--color-pause`, `--color-pause-border`, `--color-pause-foreground` | `#fff`, gray-500, yellow-400 (at 90 %), orange-500 (at 50 %), orange-900 | text on Simulate/Stop; Simulate while it compiles or starts, and disabled; the Pause segment, its left edge and its icon | white on busy 4.8:1; pause icon 4.9:1 |
 | Status bar ink | `--color-cockpit-ink` | `#fff` at 50 %, 30 %, 10 % | Sim cockpit labels (50 %), separators (30 %), column rules (10 %) | labels 5.3:1; separators decorative |
 | Overlays | `--color-scrim`, `--color-floating-toolbar` | `#000` at 80 %, 95 % | backdrop behind a modal dialog; mobile floating toolbar | – |
 | Diagram paper | `--color-diagram-paper` | `#fff` | background of a rendered UML diagram | – |
@@ -110,7 +110,7 @@ warning, info, busy, idle) to these tokens; status components use it.
 - `unosim/no-raw-colors` (ESLint, `npm run lint`) — no raw palette color
   class (`text-blue-400`, `hover:bg-white/10`, …) in any string of
   `client/src` outside `components/ui`, including class helpers and lookup
-  tables. `components/ui/button.tsx` (`pauseEnd`) still uses palette colors.
+  tables.
 
 ## 5. Visual checklist
 

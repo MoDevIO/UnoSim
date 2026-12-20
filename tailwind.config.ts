@@ -86,6 +86,8 @@ export default {
         "panel-title": "var(--color-panel-title)",
         "on-action": "var(--color-on-action)",
         "action-busy": "var(--color-action-busy)",
+        "pause": "var(--color-pause)",
+        "pause-border": "var(--color-pause-border)",
         "pause-foreground": "var(--color-pause-foreground)",
         "cockpit-ink": "var(--color-cockpit-ink)",
         "floating-toolbar": "var(--color-floating-toolbar)",
