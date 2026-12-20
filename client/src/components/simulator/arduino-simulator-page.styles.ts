@@ -32,9 +32,6 @@ export const ANIMATION_KEYFRAMES = `
  * CSS class name constants (to minimize typos and ensure consistency)
  */
 export const CSS_CLASSES = {
-  // Buttons
-  BUTTON_HOVER: "hover:bg-green-600 hover:text-white transition-colors",
-
   // Containers
   MAIN_CONTAINER: "h-screen flex flex-col bg-background text-foreground relative",
   FLEX_CONTAINER: "flex-1 min-h-0 w-full",

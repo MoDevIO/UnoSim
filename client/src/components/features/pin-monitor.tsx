@@ -53,7 +53,7 @@ export function PinMonitor({ pinStates }: PinMonitorProps) {
               className={clsx(
                 "flex items-center justify-between rounded-md border px-2 py-1 text-xs",
                 isHigh && !isPwm
-                  ? "border-green-400 text-green-500"
+                  ? "border-data-pin-high-border text-data-pin-high"
                   : "border-border text-muted-foreground",
               )}
             >
@@ -61,7 +61,7 @@ export function PinMonitor({ pinStates }: PinMonitorProps) {
               <span
                 className={clsx(
                   "font-mono",
-                  isPwm && "text-amber-500",
+                  isPwm && "text-data-pin-pwm",
                 )}
                 data-value
               >

@@ -46,7 +46,7 @@ export function CompilationOutput({
                 />
               ) : (
                 <Terminal
-                  className="text-white opacity-95 h-5 w-5"
+                  className="text-panel-title opacity-95 h-5 w-5"
                   strokeWidth={1.67}
                 />
               )}

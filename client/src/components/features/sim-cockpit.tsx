@@ -107,7 +107,7 @@ function StatCell({ label, value, valueClass }: StatCellProps) {
         {label}
       </span>
       <span
-        className={clsx("font-bold font-mono whitespace-nowrap", valueClass ?? "text-white/50")}
+        className={clsx("font-bold font-mono whitespace-nowrap", valueClass ?? "text-cockpit-ink/50")}
         style={{ fontSize: "calc(11px * var(--ui-font-scale))" }}
       >
         {value}
@@ -117,7 +117,7 @@ function StatCell({ label, value, valueClass }: StatCellProps) {
 }
 
 function ColSep() {
-  return <div className="w-px h-5 bg-white/10 self-center mx-0.5 shrink-0" />;
+  return <div className="w-px h-5 bg-cockpit-ink/10 self-center mx-0.5 shrink-0" />;
 }
 
 // ── Component interface ───────────────────────────────────────────────────────
@@ -248,7 +248,7 @@ export const SimCockpit: React.FC<SimCockpitProps> = React.memo(({
           label="COMPILATION"
           value={(
             <span className="flex items-center gap-1">
-              <span className="text-white/50">HTTP:</span>
+              <span className="text-cockpit-ink/50">HTTP:</span>
               <StatusDot
                 status={compilationStatusTone(visualCompStatus)}
                 label={compilationStatusLabel(visualCompStatus)}
@@ -256,9 +256,9 @@ export const SimCockpit: React.FC<SimCockpitProps> = React.memo(({
               />
               {compileSlotVal && (
                 <>
-                  <span className="text-white/30">|</span>
-                  <span className="text-white/50">SLOT:</span>
-                  <span className="text-white/50">{compileSlotVal}</span>
+                  <span className="text-cockpit-ink/30">|</span>
+                  <span className="text-cockpit-ink/50">SLOT:</span>
+                  <span className="text-cockpit-ink/50">{compileSlotVal}</span>
                 </>
               )}
             </span>
@@ -273,11 +273,11 @@ export const SimCockpit: React.FC<SimCockpitProps> = React.memo(({
           label="SIMULATION"
           value={showsBrowserEngine ? (
             <span className="flex items-center gap-1" data-testid="browser-run-info">
-              <span className="text-white/50">ENGINE:</span>
+              <span className="text-cockpit-ink/50">ENGINE:</span>
               <span className="text-accent-cyan font-bold font-mono whitespace-nowrap">BROWSER</span>
               {browserRun?.realTimeFactor !== undefined && (
                 <>
-                  <span className="text-white/30">|</span>
+                  <span className="text-cockpit-ink/30">|</span>
                   <span className="text-accent-cyan font-bold font-mono whitespace-nowrap" data-testid="real-time-factor">
                     {`×${browserRun.realTimeFactor.toFixed(2)}`}
                   </span>
@@ -288,12 +288,12 @@ export const SimCockpit: React.FC<SimCockpitProps> = React.memo(({
             <span className="flex items-center gap-1">
               {engine === "host-mock" && (
                 <>
-                  <span className="text-white/50">ENGINE:</span>
+                  <span className="text-cockpit-ink/50">ENGINE:</span>
                   <span className="text-status-warning font-bold font-mono whitespace-nowrap" data-testid="legacy-engine-info">LEGACY</span>
-                  <span className="text-white/30">|</span>
+                  <span className="text-cockpit-ink/30">|</span>
                 </>
               )}
-              <span className="text-white/50">WS:</span>
+              <span className="text-cockpit-ink/50">WS:</span>
               <StatusDot
                 status={wsStatusTone(wsConnectionState, wsHasEverConnected)}
                 label={wsStatusLabel(wsConnectionState, wsHasEverConnected)}
@@ -301,7 +301,7 @@ export const SimCockpit: React.FC<SimCockpitProps> = React.memo(({
               />
               {!wsError && simSlotVal && (
                 <>
-                  <span className="text-white/30">|</span>
+                  <span className="text-cockpit-ink/30">|</span>
                   <span className="text-accent-cyan font-bold font-mono whitespace-nowrap">{simSlotVal}</span>
                 </>
               )}

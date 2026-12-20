@@ -149,7 +149,7 @@ export const OutputPanel = React.memo(function OutputPanel(props: OutputPanelPro
             <TabsTrigger value="debug" onDoubleClick={() => openOutputPanel("debug")} status="info" className="uppercase tracking-wide">
               Debug
               {debugMessages.length > 0 && (
-                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-cyan-600/30 text-cyan-300 text-[9px] font-mono leading-none overflow-hidden">
+                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-count-badge/30 text-count-badge-foreground text-[9px] font-mono leading-none overflow-hidden">
                   {debugMessages.length > 99 ? "99" : debugMessages.length}
                 </span>
               )}

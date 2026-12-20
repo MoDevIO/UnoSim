@@ -71,7 +71,7 @@ export const MobileLayout = React.memo(function MobileLayout({
       >
         <div className="pointer-events-auto sticky mr-4 mb-4" style={{ alignSelf: "flex-end" }}>
           <div
-            className="bg-black/95 rounded-full shadow-lg p-2 flex flex-col items-center space-y-3"
+            className="bg-floating-toolbar/95 rounded-full shadow-lg p-2 flex flex-col items-center space-y-3"
             data-mobile-fab-toolbar
           >
             {isMobile && <Button

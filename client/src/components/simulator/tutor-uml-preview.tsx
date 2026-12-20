@@ -81,7 +81,7 @@ export function TutorUmlPreview({ diagram, subject }: { readonly diagram: TutorU
   if (failed === subject) return <output className="mt-2 block text-ui-sm text-muted-foreground">{t.question.graphicRenderFailed}</output>;
   if (resource?.subject !== subject || resource?.image !== image || !image) return null;
   const description = `${t.uml.diagrams[diagram.kind]}: ${diagram.purpose}`;
-  const picture = (zoom: boolean) => <section ref={zoom ? zoomViewport : imageViewport} id={zoom ? undefined : viewportId} aria-label={zoom ? t.uml.zoomedViewport : t.uml.viewport} aria-describedby={keyboardHelpId} tabIndex={-1} className={`${zoom ? "max-h-[70vh]" : "max-h-[70dvh]"} min-w-0 overflow-auto rounded border bg-white`}>
+  const picture = (zoom: boolean) => <section ref={zoom ? zoomViewport : imageViewport} id={zoom ? undefined : viewportId} aria-label={zoom ? t.uml.zoomedViewport : t.uml.viewport} aria-describedby={keyboardHelpId} tabIndex={-1} className={`${zoom ? "max-h-[70vh]" : "max-h-[70dvh]"} min-w-0 overflow-auto rounded border bg-diagram-paper`}>
     <img src={resource.url} alt={description} width={image.width} height={image.height} style={{ width: pictureWidth(image.width, zoom), height: "auto", maxWidth: "none" }}
       onLoad={() => { if (reported.current !== resource) { reported.current = resource; reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "rendered", bytes: image.bytes, width: image.width, height: image.height }); } }}
       onError={() => { setFailed(subject); setOpen(false); reportTutorGraphic(subject, { graphicsProfile: diagram.profile, umlKind: diagram.kind, stage: "renderer", outcome: "failed", reason: "renderer-failed" }); }} />
