@@ -119,3 +119,9 @@ each control has one component in `client/src/components/ui/`, and that
 component owns its colors and all of its states. A call site picks a named
 variant or prop and passes layout classes only. A look that no variant offers
 becomes a new variant, not a class string at the call site.
+
+Form controls: `Input` (`density` default or `compact`), `Textarea` and `Select`
+(`size` default or `sm`) share the field look: `border-input`, `bg-background`,
+`ring` on `focus-visible`, half opacity when disabled. Use `sm`/`compact` for
+filter rows in panel headers and `default` in dialogs and forms. `Select` keeps
+the native `<select>`, so `getByRole("combobox")` and `selectOption` work.

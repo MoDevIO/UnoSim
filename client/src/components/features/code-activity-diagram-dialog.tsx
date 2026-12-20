@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CodeActivityTarget, CodeActivityTargetInfo } from "@shared/code-activity";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCodeActivityDiagram } from "@/hooks/use-code-activity-diagram";
 import { useSvgObjectUrl } from "@/hooks/use-svg-object-url";
@@ -75,15 +76,15 @@ export function CodeActivityDiagramDialog({ open, onOpenChange, sketch }: {
         </DialogHeader>
         <label className="flex items-center gap-2 text-ui-sm">
           Show{" "}
-          <select
+          <Select
             aria-label="Diagram target"
             value={selected < 0 ? "" : String(selected)}
             onChange={(event) => draw(targets[Number(event.target.value)].target)}
-            className="min-w-0 max-w-xs flex-1 rounded border bg-background px-2 py-1 text-ui-sm text-foreground"
+            className="min-w-0 max-w-xs flex-1"
           >
             {selected < 0 && <option value="" disabled>Choose a function</option>}
             {targets.map((info, index) => <option key={`${info.label}-${index}`} value={String(index)}>{info.label}</option>)}
-          </select>
+          </Select>
         </label>
         <div data-testid="code-activity-content" className="min-h-24 min-w-0">
           {state.phase === "loading" && <output className="block text-ui-sm text-muted-foreground">Drawing diagram…</output>}

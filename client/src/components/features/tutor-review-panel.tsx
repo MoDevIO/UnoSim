@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ClipboardCopy, RotateCcw } from "lucide-react";
 import { ToolbarIconButton } from "@/components/ui/toolbar-icon-button";
@@ -10,6 +11,7 @@ import {
   startNewTutorReviewRun, subscribeTutorReview, tutorReviewRemovedRuns, tutorReviewRuns, tutorReviewVersion, type TutorReviewRun,
 } from "@/lib/tutor-review-store";
 import { DisclosureSummary } from "@/components/ui/disclosure";
+import { Select } from "@/components/ui/select";
 
 /** The export size is rebuilt this long after the last change, not for every incoming event. */
 const SIZE_DELAY_MS = 300;
@@ -73,9 +75,9 @@ function completenessText(run: TutorReviewRun): string {
 }
 
 function RunSelect({ runs, run, onSelect }: { readonly runs: readonly TutorReviewRun[]; readonly run: TutorReviewRun; readonly onSelect: (runId: string) => void }) {
-  return <label className="text-muted-foreground">Run <select aria-label="Tutor review run" className="rounded border bg-background px-2 py-1 text-foreground" value={run.runId} onChange={(event) => onSelect(event.target.value)}>
+  return <label className="text-muted-foreground">Run <Select size="sm" aria-label="Tutor review run" value={run.runId} onChange={(event) => onSelect(event.target.value)}>
     {runs.map((candidate, position) => <option key={candidate.runId} value={candidate.runId}>#{position + 1} {candidate.startedAt.slice(11, 19)} ({candidate.status})</option>)}
-  </select></label>;
+  </Select></label>;
 }
 
 function RunSummary({ run }: { readonly run: TutorReviewRun }) {

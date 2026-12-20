@@ -85,3 +85,11 @@ component.
   divergence passes review because each change looks reasonable on its own.
 - **A written style guide without enforcement:** rejected for the same reason;
   it is kept implicitly in the components and their variants instead.
+
+## Update 2026-12-20: Select
+
+`client/src/components/ui/select.tsx` now provides the select control (native
+`<select>`, variants `default` and `sm`), and `Input` has a `compact` density
+for the debug search field; all 14 native selects in `client/src` use it. Rule 5
+is therefore met for `<select>`; the lint rule against native controls in
+feature code is still open.

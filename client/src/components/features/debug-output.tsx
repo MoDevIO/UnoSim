@@ -9,6 +9,8 @@ import { getStatusTextClass } from "@/lib/status-semantics";
 import { TutorReviewPanel } from "@/components/features/tutor-review-panel";
 import { TUTOR_DIAGNOSTIC_OUTCOMES, TUTOR_DIAGNOSTIC_STAGES } from "@shared/tutor-diagnostic-vocabulary";
 import { DisclosureSummary } from "@/components/ui/disclosure";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 export interface DebugOutputProps {
   debugMessages: DebugMessage[];
@@ -50,18 +52,17 @@ export function DebugOutput(props: Readonly<DebugOutputProps>) {
   const hasTutor = debugMessages.some((message) => message.category === "tutor") || filter.category === "tutor";
   const filtered = filterDebugMessages(debugMessages, debugMessageFilter);
   const shown = filtered.slice(debugViewMode === "table" ? -100 : -50);
-  const selectClass = "min-w-0 rounded border bg-background px-2 py-1 text-ui-xs text-foreground";
   const types = Array.from(new Set(debugMessages.map((message) => message.type))).sort((a, b) => a.localeCompare(b));
   return <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
     <div className="panel-content-header flex-wrap justify-between gap-2 border-b px-3 py-2" style={{ height: "auto" }}>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-        {hasTutor && <label className="text-ui-xs text-muted-foreground">Category <select aria-label="Category" className={selectClass} value={filter.category ?? ""} onChange={(event) => change({ category: event.target.value, stage: "", outcome: "", reason: "" })}><option value="">All messages</option><option value="tutor">Tutor</option></select></label>}
-        <label className="text-ui-xs text-muted-foreground">Type <select aria-label="Message type" className={selectClass} value={filter.type ?? ""} onChange={(event) => change({ type: event.target.value })}><option value="">All Types</option>{types.map((type) => <option key={type} value={type.toLowerCase()}>{type}</option>)}</select></label>
-        <input aria-label="Search debug messages" placeholder="Search / request ID" className={`${selectClass} w-44 max-w-full`} maxLength={128} value={filter.query ?? ""} onChange={(event) => change({ query: event.target.value })} />
+        {hasTutor && <label className="text-ui-xs text-muted-foreground">Category <Select size="sm" aria-label="Category" className="min-w-0" value={filter.category ?? ""} onChange={(event) => change({ category: event.target.value, stage: "", outcome: "", reason: "" })}><option value="">All messages</option><option value="tutor">Tutor</option></Select></label>}
+        <label className="text-ui-xs text-muted-foreground">Type <Select size="sm" aria-label="Message type" className="min-w-0" value={filter.type ?? ""} onChange={(event) => change({ type: event.target.value })}><option value="">All Types</option>{types.map((type) => <option key={type} value={type.toLowerCase()}>{type}</option>)}</Select></label>
+        <Input density="compact" aria-label="Search debug messages" placeholder="Search / request ID" className="w-44 min-w-0 max-w-full" maxLength={128} value={filter.query ?? ""} onChange={(event) => change({ query: event.target.value })} />
         {filter.category === "tutor" && <>
-          <select aria-label="Processing stage" className={selectClass} value={filter.stage ?? ""} onChange={(event) => change({ stage: event.target.value })}><option value="">All stages</option>{TUTOR_DIAGNOSTIC_STAGES.map((stage) => <option key={stage} value={stage}>{stage}</option>)}</select>
-          <select aria-label="Processing outcome" className={selectClass} value={filter.outcome ?? ""} onChange={(event) => change({ outcome: event.target.value })}><option value="">All outcomes</option>{TUTOR_DIAGNOSTIC_OUTCOMES.map((outcome) => <option key={outcome} value={outcome}>{outcome}</option>)}</select>
-          <select aria-label="Processing reason" className={selectClass} value={filter.reason ?? ""} onChange={(event) => change({ reason: event.target.value })}><option value="">All reasons</option>{Array.from(new Set(debugMessages.flatMap((message) => { const reason = tutorMessageDetails(message)?.reason; return reason ? [reason] : []; }))).sort((a, b) => a.localeCompare(b)).map((reason) => <option key={reason} value={reason}>{reason}</option>)}</select>
+          <Select size="sm" aria-label="Processing stage" className="min-w-0" value={filter.stage ?? ""} onChange={(event) => change({ stage: event.target.value })}><option value="">All stages</option>{TUTOR_DIAGNOSTIC_STAGES.map((stage) => <option key={stage} value={stage}>{stage}</option>)}</Select>
+          <Select size="sm" aria-label="Processing outcome" className="min-w-0" value={filter.outcome ?? ""} onChange={(event) => change({ outcome: event.target.value })}><option value="">All outcomes</option>{TUTOR_DIAGNOSTIC_OUTCOMES.map((outcome) => <option key={outcome} value={outcome}>{outcome}</option>)}</Select>
+          <Select size="sm" aria-label="Processing reason" className="min-w-0" value={filter.reason ?? ""} onChange={(event) => change({ reason: event.target.value })}><option value="">All reasons</option>{Array.from(new Set(debugMessages.flatMap((message) => { const reason = tutorMessageDetails(message)?.reason; return reason ? [reason] : []; }))).sort((a, b) => a.localeCompare(b)).map((reason) => <option key={reason} value={reason}>{reason}</option>)}</Select>
         </>}
       </div>
       <div className="flex shrink-0 items-center gap-2">

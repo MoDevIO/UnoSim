@@ -27,6 +27,7 @@ import {
   writeSetting,
 } from "@/lib/settings-store";
 import { DEFAULT_BOARD_COLOR } from "@/lib/board-color";
+import { Select } from "@/components/ui/select";
 import { setFontScale, UI_FONT_SCALE_SETTING } from "@/lib/font-scale-utils";
 import {
   SERIAL_LINE_ENDINGS,
@@ -153,18 +154,17 @@ export default function SettingsDialog({
               label="UI Font Size"
               description="Scale the interface and editor text (S/M/L/XL/XXL/XXXL)."
             >
-              <select
+              <Select
                 aria-label="ui font scale"
                 value={fontScaleOption(fontScale)}
                 onChange={(e) => setFontScale(Number.parseFloat(e.target.value))}
-                className="h-[var(--ui-button-height)] rounded-md border border-input bg-background px-3 text-ui-sm text-foreground"
               >
                 {FONT_SCALE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </SettingsRow>
             <SettingsRow
               label="Arduino Color"
@@ -312,7 +312,7 @@ function SerialMonitorSection() {
         label="Line ending"
         description="Appended to every text sent from the serial monitor, like the line ending menu of the Arduino IDE. Serial.read() then also receives it (Newline = 10)."
       >
-        <select
+        <Select
           aria-label="serial line ending"
           value={lineEnding}
           onChange={(event) => {
@@ -320,12 +320,11 @@ function SerialMonitorSection() {
             setLineEnding(event.target.value);
             setSerialLineEndingId(event.target.value);
           }}
-          className="h-[var(--ui-button-height)] rounded-md border border-input bg-background px-3 text-ui-sm text-foreground"
         >
           {SERIAL_LINE_ENDINGS.map((ending) => (
             <option key={ending.id} value={ending.id}>{ending.label}</option>
           ))}
-        </select>
+        </Select>
       </SettingsRow>
     </SettingsSection>
   );
@@ -353,12 +352,11 @@ function SimulationEngineSection() {
             : `${unavailable.join(" ")} The choice applies at the next start.`
         }
       >
-        <select
+        <Select
           aria-label="simulation engine"
           value={switchable ? (userChoice ?? "") : ""}
           disabled={!switchable}
           onChange={(event) => setUserChoice(isRuntimeKind(event.target.value) ? event.target.value : undefined)}
-          className="h-[var(--ui-button-height)] rounded-md border border-input bg-background px-3 text-ui-sm text-foreground disabled:cursor-not-allowed disabled:opacity-70"
         >
           {switchable ? (
             <>
@@ -370,7 +368,7 @@ function SimulationEngineSection() {
           ) : (
             <option value="">{usable[0] ? `${ENGINE_LABELS[usable[0]]} (only option)` : "No engine available"}</option>
           )}
-        </select>
+        </Select>
       </SettingsRow>
     </SettingsSection>
   );
