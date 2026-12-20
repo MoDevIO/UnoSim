@@ -15,9 +15,15 @@ import type { ResizablePanelGroupHandle, ResizablePanelHandle } from "@/types/re
 /** Percent as the library's size string; the library reads a plain number as pixels. */
 const percent = (size: number | undefined) => (size === undefined ? undefined : `${size}%`);
 
-type GroupProps = Omit<React.ComponentProps<typeof ResizablePrimitive.Group>, "orientation" | "groupRef" | "onLayoutChange"> & {
+type GroupProps = Omit<
+  React.ComponentProps<typeof ResizablePrimitive.Group>,
+  "orientation" | "groupRef" | "onLayoutChange" | "onLayoutChanged"
+> & {
   readonly direction: "horizontal" | "vertical";
-  /** Called while the layout changes, with the sizes in percent in panel order. */
+  /**
+   * Called after the layout has changed, with the sizes in percent in panel order. A drag reports once, when
+   * the pointer is released: a state update on every pointer move re-renders the group and ends the drag.
+   */
   readonly onLayout?: (sizesPercent: number[]) => void;
 };
 
@@ -37,7 +43,7 @@ const ResizablePanelGroup = React.forwardRef<ResizablePanelGroupHandle, GroupPro
       <ResizablePrimitive.Group
         groupRef={groupRef}
         orientation={direction}
-        onLayoutChange={onLayout ? (layout) => onLayout(Object.values(layout)) : undefined}
+        onLayoutChanged={onLayout ? (layout) => onLayout(Object.values(layout)) : undefined}
         {...props}
       />
     );
@@ -115,7 +121,7 @@ type HandleProps = React.ComponentProps<typeof ResizablePrimitive.Separator> & {
 const ResizableHandle = ({ withHandle, onDragging, onPointerDown, className, ...props }: HandleProps) => (
   <ResizablePrimitive.Separator
     className={cn(
-      "relative flex w-px items-center justify-center bg-border after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:after:left-0 aria-[orientation=horizontal]:after:h-1 aria-[orientation=horizontal]:after:w-full aria-[orientation=horizontal]:after:-translate-y-1/2 aria-[orientation=horizontal]:after:translate-x-0 aria-[orientation=horizontal]:[&>div]:rotate-90",
+      "relative flex w-px items-center justify-center bg-border transition-colors after:absolute after:z-10 after:transition-colors hover:after:bg-primary data-[separator=hover]:after:bg-primary data-[separator=active]:after:bg-primary after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:after:left-0 aria-[orientation=horizontal]:after:h-1 aria-[orientation=horizontal]:after:w-full aria-[orientation=horizontal]:after:-translate-y-1/2 aria-[orientation=horizontal]:after:translate-x-0 aria-[orientation=horizontal]:[&>div]:rotate-90",
       className,
     )}
     onPointerDown={(event) => {
@@ -125,7 +131,7 @@ const ResizableHandle = ({ withHandle, onDragging, onPointerDown, className, ...
     {...props}
   >
     {withHandle && (
-      <div className="z-10 flex h-4 w-3 items-center justify-center rounded-sm border bg-border">
+      <div className="z-20 flex h-4 w-3 items-center justify-center rounded-sm border bg-border">
         <GripVertical className="h-2.5 w-2.5" />
       </div>
     )}
