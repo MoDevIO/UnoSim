@@ -24,6 +24,9 @@ const buttonVariants = cva(
         // Round toggle in a floating navigation bar; aria-pressed marks the selected entry.
         navToggle:
           "rounded-full bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover",
+        // Pause segment attached to the right edge of the simulate button; the parent positions it.
+        pauseEnd:
+          "justify-start rounded-l-none border-0 border-l border-orange-500/50 bg-yellow-400/90 hover:bg-yellow-400 focus-visible:ring-inset focus-visible:ring-offset-0 [&_svg]:size-3",
         // Color preset; its fill comes from the style prop, aria-pressed marks the chosen one.
         swatch:
           "shadow-xs hover:border-border aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-1",
@@ -38,6 +41,8 @@ const buttonVariants = cva(
         iconLg:
           "h-[var(--ui-button-height)] w-[var(--ui-button-height)] shrink-0 p-0 [&_svg]:size-5",
         swatch: "h-6 w-6 shrink-0 rounded-sm p-0",
+        // Fills the height its parent gives it (positioned segments).
+        fill: "h-auto px-2",
       },
     },
     defaultVariants: {

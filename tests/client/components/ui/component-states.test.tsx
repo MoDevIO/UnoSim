@@ -10,6 +10,10 @@ import { AppTab, AppTabClose, AppTabMain } from "@/components/ui/app-tab";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { ColorInput } from "@/components/ui/color-input";
+import { RowButton } from "@/components/ui/row-button";
+import { SegmentButton } from "@/components/ui/segment-button";
 import { DisclosureSummary } from "@/components/ui/disclosure";
 import { HoverHint } from "@/components/ui/hover-hint";
 import { ListItemButton } from "@/components/ui/list-item";
@@ -145,6 +149,48 @@ describe("Select", () => {
   it("can be disabled", () => {
     render(<Select aria-label="Locked" disabled><option>x</option></Select>);
     expect(screen.getByRole("combobox", { name: "Locked" })).toBeDisabled();
+  });
+});
+
+describe("native control wrappers", () => {
+  it("Slider is a range input with focus ring, disabled state and forwarded ref", () => {
+    const ref = createRef<HTMLInputElement>();
+    render(<Slider ref={ref} aria-label="Duration" className="flex-1" min={0} max={10} />);
+    const slider = screen.getByRole("slider", { name: "Duration" });
+    expect(ref.current).toBe(slider);
+    expect(slider).toHaveAttribute("type", "range");
+    expect(slider).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring", "disabled:opacity-50", "flex-1");
+  });
+
+  it("ColorInput is a visually hidden color picker", () => {
+    const { container } = render(<ColorInput aria-label="Pin color" defaultValue="#ff0000" />);
+    const input = container.querySelector("input")!;
+    expect(input).toHaveAttribute("type", "color");
+    expect(input).toHaveClass("sr-only");
+  });
+
+  it("RowButton is a full-width button that shows keyboard focus", () => {
+    render(<RowButton>Message</RowButton>);
+    const row = screen.getByRole("button", { name: "Message" });
+    expect(row).toHaveAttribute("type", "button");
+    expect(row).toHaveClass("w-full", "text-left", "parser-message-btn", "focus-visible:ring-2", "focus-visible:ring-ring");
+  });
+
+  it("SegmentButton exposes selected as aria-selected and styles it", () => {
+    render(<><SegmentButton selected>A</SegmentButton><SegmentButton selected={false}>B</SegmentButton></>);
+    const on = screen.getByRole("tab", { name: "A" });
+    const off = screen.getByRole("tab", { name: "B" });
+    expect(on).toHaveAttribute("aria-selected", "true");
+    expect(on).toHaveClass("bg-muted", "text-foreground");
+    expect(off).toHaveAttribute("aria-selected", "false");
+    expect(off).toHaveClass("text-muted-foreground", "hover:text-foreground");
+    expect(off).toHaveClass("focus-visible:ring-ring");
+  });
+
+  it("Button pauseEnd is the square-left pause segment with its own hover and inset focus ring", () => {
+    render(<Button variant="pauseEnd" size="fill">Pause</Button>);
+    const button = screen.getByRole("button", { name: "Pause" });
+    expect(button).toHaveClass("rounded-l-none", "border-l", "bg-yellow-400/90", "hover:bg-yellow-400", "focus-visible:ring-inset", "h-auto", "px-2");
   });
 });
 
