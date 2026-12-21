@@ -17,28 +17,37 @@ import { CuratedModelSource } from "./curated-model-source";
 import { rememberSupportedTemperature, tutorTemperatureFor } from "./model-profile";
 import { ModelCatalog, modelOutcomeOfError } from "./model-catalog";
 import { manualTutorModels } from "./model-preference";
+import { readChatCompletionStream } from "./chat-completion-stream";
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
+/**
+ * Runs `operation` within the total timeout. With `firstTokenMs` a second, shorter window applies until the
+ * operation calls `markFirstToken`: a streamed answer that sends nothing in time is a timeout (ADR 0012, P6).
+ */
 async function withProviderTimeout<T>(
   requestSignal: AbortSignal | undefined,
-  operation: (signal: AbortSignal) => Promise<T>,
+  operation: (signal: AbortSignal, markFirstToken: () => void) => Promise<T>,
   timeoutMs: number = config.tutor.timeoutMs,
+  firstTokenMs?: number,
 ): Promise<T> {
   requestSignal?.throwIfAborted();
   const controller = new AbortController();
   let timedOut = false;
   const abortFromRequest = () => controller.abort(requestSignal?.reason);
   requestSignal?.addEventListener("abort", abortFromRequest, { once: true });
-  const timeout = globalThis.setTimeout(() => {
+  const expire = () => {
     timedOut = true;
     controller.abort();
-  }, timeoutMs);
+  };
+  const timeout = globalThis.setTimeout(expire, timeoutMs);
+  const firstToken = firstTokenMs !== undefined && firstTokenMs < timeoutMs ? globalThis.setTimeout(expire, firstTokenMs) : undefined;
+  const markFirstToken = () => globalThis.clearTimeout(firstToken);
 
   try {
-    const result = await operation(controller.signal);
+    const result = await operation(controller.signal, markFirstToken);
     requestSignal?.throwIfAborted();
     return result;
   } catch (error) {
@@ -48,6 +57,7 @@ async function withProviderTimeout<T>(
     throw new TutorProviderError("provider-unavailable");
   } finally {
     globalThis.clearTimeout(timeout);
+    globalThis.clearTimeout(firstToken);
     requestSignal?.removeEventListener("abort", abortFromRequest);
   }
 }
@@ -80,6 +90,7 @@ interface ChatCompletionRequestBody {
     { readonly role: "user"; readonly content: string },
   ];
   readonly response_format?: { readonly type: "json_object" };
+  readonly stream?: true;
 }
 
 function parseRetryAfter(value: string | null): number | undefined {
@@ -515,23 +526,28 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   ): Promise<unknown> {
     const temperature = tutorTemperatureFor(model, this.curated.temperatureFor(model));
     try {
-      return await this.requestChatCompletion({ model, temperature, messages }, credential, signal, timeoutMs);
+      return await this.requestChatCompletion({ model, temperature, messages, stream: true }, credential, signal, timeoutMs);
     } catch (error) {
       const supported = error instanceof TutorProviderError ? error.supportedTemperature : undefined;
       if (supported === undefined || supported === temperature) throw error;
       rememberSupportedTemperature(model, supported);
       reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "temperature-adjusted" });
-      return this.requestChatCompletion({ model, temperature: supported, messages }, credential, signal, timeoutMs);
+      return this.requestChatCompletion({ model, temperature: supported, messages, stream: true }, credential, signal, timeoutMs);
     }
   }
 
+  /**
+   * One chat completion. A streamed request (`stream: true`, Tutor questions) is read event by event under the
+   * first-token deadline; a provider that answers with plain JSON instead is read as before (ADR 0012, P6).
+   */
   private async requestChatCompletion(
     requestBody: ChatCompletionRequestBody,
     credential: string,
     signal?: AbortSignal,
     timeoutMs?: number,
   ): Promise<unknown> {
-    return withProviderTimeout(signal, async (providerSignal) => {
+    const streamed = requestBody.stream === true;
+    return withProviderTimeout(signal, async (providerSignal, markFirstToken) => {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: "POST",
         headers: {
@@ -545,8 +561,12 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
       if (!response.ok) {
         throw providerErrorForStatus(response.status, parseRetryAfter(response.headers.get("retry-after")));
       }
+      if (streamed && response.body && response.headers.get("content-type")?.includes("text/event-stream")) {
+        return await readChatCompletionStream(response.body, markFirstToken);
+      }
+      markFirstToken();
       return await response.json().catch(() => null);
-    }, timeoutMs);
+    }, timeoutMs, streamed ? config.tutor.firstTokenMs : undefined);
   }
 
   /**

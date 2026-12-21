@@ -1310,6 +1310,16 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   Abbruch durch den Client. Die Antwort nennt das Modell, das tatsächlich
   geantwortet hat; der Debug-Tab zeigt jeden Wechsel als `model-switched`. Eine
   manuelle Auswahl wird nie still gewechselt.
+- Eine Tutor-Frage fordert die Antwort als Stream an (`stream: true`) und
+  sammelt sie im Server vollständig, bevor sie geprüft wird; die Antwort an die
+  Lernenden ändert sich dadurch nicht (ADR 0012, P6). Kommt innerhalb von
+  `UNOSIM_LLM_FIRST_TOKEN_MS` (Standard 15 s) kein Ereignis des Streams an, gilt
+  der Versuch als Zeitüberschreitung, und `Automatisch` wechselt wie oben zum
+  nächsten Modell. Jedes Ereignis zählt, auch ein Denkschritt (`reasoning`).
+  `UNOSIM_LLM_TIMEOUT_MS` begrenzt weiter die ganze Antwort; ist die Frist nicht
+  kürzer, gilt nur dieser Gesamt-Timeout. Antwortet der Provider ohne Stream mit
+  JSON, liest der Server die Antwort wie bisher. Strukturierte Antworten
+  (Bewertung, Review) streamen nicht.
 - Der Server lernt technische Fakten über Modelle (ADR 0012), nie ihre
   fachliche Eignung: Ergebnisse der Tutor-Anfragen je Modell in einem Fenster
   von 24 h und die Antwortzeit erfolgreicher Anfragen. Nach zwei Fehlern in
