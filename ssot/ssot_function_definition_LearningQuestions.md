@@ -1285,6 +1285,39 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   die manuelle Modellwahl verweist. Offensichtliche Nicht-Chat-Modelle
   (Embedding, Reranking, Sprache) sind nie zulässig; steht ein solches Modell
   in der Liste, startet der Server nicht.
+- Fällt ein Modell bei `Automatisch` aus einem Grund aus, der am Modell liegt
+  (Zeitüberschreitung, Provider-Fehler 5xx, Ablehnung mit HTTP 400/422, Modell
+  nicht gefunden), versucht der Server in derselben Anfrage das nächste
+  zugelassene Modell, das der Provider anbietet (ADR 0012). Er wechselt
+  höchstens zweimal und nur, solange vom Zeitbudget der Anfrage (das Doppelte
+  von `UNOSIM_LLM_TIMEOUT_MS`) noch mindestens 5 s übrig sind. Er wechselt nicht
+  bei ungültigem Zugang (401/403), Rate-Limit (429), ungültiger Antwort oder
+  Abbruch durch den Client. Die Antwort nennt das Modell, das tatsächlich
+  geantwortet hat; der Debug-Tab zeigt jeden Wechsel als `model-switched`. Eine
+  manuelle Auswahl wird nie still gewechselt.
+- Der Server lernt technische Fakten über Modelle (ADR 0012), nie ihre
+  fachliche Eignung: Ergebnisse der Tutor-Anfragen je Modell in einem Fenster
+  von 24 h und die Antwortzeit erfolgreicher Anfragen. Nach zwei Fehlern in
+  Folge (Gründe wie oben, zusätzlich ungültige Antwort) überspringt
+  `Automatisch` das Modell 5 Minuten lang, nach einem erneuten Fehler 15, danach
+  60 Minuten; nach der Pause darf genau eine Anfrage das Modell testen, ein
+  Erfolg hebt die Pause auf. Die Pause gilt sofort für den Zugang, dessen
+  Anfragen fehlschlugen, und für alle erst, wenn Fehler von mindestens zwei
+  verschiedenen Zugängen stammen; so kann ein einzelner Schlüssel ein Modell
+  nicht für andere abschalten. Zugänge unterscheidet der Server nur über einen
+  gesalzenen Hash im Arbeitsspeicher, der nie gespeichert, protokolliert oder
+  übertragen wird. Lässt die Pause kein zugelassenes Modell übrig, nimmt
+  `Automatisch` die zugelassenen Modelle trotzdem in ihrer Reihenfolge; eine
+  Pause allein macht `Automatisch` nie unverfügbar. Der Debug-Tab zeigt den
+  Beginn einer Pause als `model-cooling-down`.
+- Die gelernten Fakten und die gelernten Temperaturen überdauern einen
+  Neustart in `storage/tutor/model-catalog.json` (alle 5 Minuten und beim
+  Herunterfahren geschrieben). Die Datei enthält nur Modell-IDs, Zähler,
+  Zeitpunkte, Antwortzeiten und Temperaturen, keine Zugangsdaten, Hashes,
+  Prompts oder Daten von Lernenden. Abgelaufene Einträge werden beim Laden
+  verworfen, gelernte Temperaturen nach 30 Tagen ohne erneute Beobachtung.
+  Fehlt die Datei oder ist sie ungültig, startet der Server ohne gelernte
+  Fakten.
 - Eine manuelle Auswahl hat Vorrang vor `Automatisch`. Die Tutor-Ansicht nennt
   das Modell der letzten Antwort und ob `Automatisch` es gewählt hat, sodass ein
   Modellwechsel sichtbar bleibt.
@@ -1308,7 +1341,7 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   eine Tutor-Anfrage mit HTTP 400 ab und nennt dabei die einzige unterstützte
   Temperatur („Only the default (X) value is supported“), sendet der Server
   die Anfrage genau einmal mit diesem Wert erneut und merkt ihn sich für diese
-  Modell-ID bis zum Neustart; so funktioniert ein umbenanntes oder neues Modell
+  Modell-ID (über einen Neustart hinweg, siehe unten); so funktioniert ein umbenanntes oder neues Modell
   ohne Release. Der Debug-Tab zeigt das als `temperature-adjusted`. Der Judge
   der Evaluation ist davon ausgenommen: Er fragt fest mit Temperatur 0. Die
   Evaluation zeichnet den tatsächlich gesendeten Wert auf.

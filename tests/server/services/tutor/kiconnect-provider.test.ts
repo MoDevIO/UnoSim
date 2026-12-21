@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { KiconnectProvider } from "../../../../server/services/tutor/kiconnect-provider";
 import { TUTOR_TEMPERATURE, tutorTemperatureFor } from "../../../../server/services/tutor/model-profile";
 import { config } from "../../../../server/config";
+import { ModelCatalog } from "../../../../server/services/tutor/model-catalog";
 
 /** Runs `run` while the operator approves `models` for Automatic. */
 async function withAutoModels<T>(models: readonly string[], run: () => Promise<T>): Promise<T> {
@@ -342,5 +343,97 @@ describe("KiconnectProvider", () => {
       systemPrompt: "system",
       userPrompt: "user",
     }, "request-key")).rejects.toMatchObject({ kind: "credential-invalid" });
+  });
+
+  describe("Automatic failover (ADR 0012)", () => {
+    const offered = { data: [{ id: "model-a" }, { id: "model-b" }, { id: "model-c" }, { id: "model-d" }] };
+
+    /** Answers the model list, fails the models in `failing` with the given status and answers the others. */
+    function stubProvider(failing: Record<string, number>) {
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/models")) return new Response(JSON.stringify(offered), { status: 200 });
+        const model = JSON.parse(String(init?.body)).model as string;
+        const status = failing[model];
+        if (status !== undefined) return new Response("{}", { status });
+        return new Response(JSON.stringify({ model, choices: [{ message: { content: "Was bewirkt digitalWrite(13, HIGH)?" } }] }), { status: 200 });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const askedModels = () => fetchMock.mock.calls.filter(([url]) => !url.endsWith("/models")).map(([, init]) => JSON.parse(String(init?.body)).model as string);
+      return { fetchMock, askedModels };
+    }
+
+    const ask = (provider: KiconnectProvider, model = "auto", key = "request-key") =>
+      provider.generateLearningQuestion({ model, systemPrompt: "system", userPrompt: "user" }, key);
+
+    it("moves on to the next approved model when one fails for a reason of its own", async () => {
+      const { askedModels } = stubProvider({ "model-a": 503, "model-b": 400 });
+      const selected: string[] = [];
+      const provider = new KiconnectProvider(new ModelCatalog());
+
+      const result = await withAutoModels(["model-a", "model-b", "model-c"], () => provider.generateLearningQuestion({
+        model: "auto", systemPrompt: "system", userPrompt: "user", onModelSelected: (model) => selected.push(model),
+      }, "request-key"));
+
+      expect(result.model).toBe("model-c");
+      expect(askedModels()).toEqual(["model-a", "model-b", "model-c"]);
+      expect(selected).toEqual(["model-a", "model-b", "model-c"]);
+    });
+
+    it("switches at most twice per request", async () => {
+      const { askedModels } = stubProvider({ "model-a": 503, "model-b": 503, "model-c": 503 });
+
+      await expect(withAutoModels(["model-a", "model-b", "model-c", "model-d"], () => ask(new KiconnectProvider(new ModelCatalog()))))
+        .rejects.toMatchObject({ kind: "provider-unavailable" });
+      expect(askedModels()).toEqual(["model-a", "model-b", "model-c"]);
+    });
+
+    it("does not switch on key, rate-limit or answer errors, and never for a manual choice", async () => {
+      for (const [status, kind] of [[401, "credential-invalid"], [429, "rate-limited"]] as const) {
+        const { askedModels } = stubProvider({ "model-a": status });
+        await expect(withAutoModels(["model-a", "model-b"], () => ask(new KiconnectProvider(new ModelCatalog())))).rejects.toMatchObject({ kind });
+        expect(askedModels()).toEqual(["model-a"]);
+      }
+      const { askedModels } = stubProvider({ "model-a": 503 });
+      await expect(withAutoModels(["model-a", "model-b"], () => ask(new KiconnectProvider(new ModelCatalog()), "model-a")))
+        .rejects.toMatchObject({ kind: "provider-unavailable" });
+      expect(askedModels()).toEqual(["model-a"]);
+    });
+
+    it("skips a model that failed twice in a row for the same key on the next request", async () => {
+      const { askedModels } = stubProvider({ "model-a": 503 });
+      const provider = new KiconnectProvider(new ModelCatalog());
+      const approved = ["model-a", "model-b"];
+
+      await withAutoModels(approved, () => ask(provider));
+      await withAutoModels(approved, () => ask(provider));
+      expect(askedModels()).toEqual(["model-a", "model-b", "model-a", "model-b"]);
+
+      await withAutoModels(approved, () => ask(provider));
+      expect(askedModels().slice(4)).toEqual(["model-b"]);
+      // Another key is not affected by the first key's failures alone.
+      await withAutoModels(approved, () => ask(provider, "auto", "other-key"));
+      expect(askedModels().slice(5)).toEqual(["model-a", "model-b"]);
+    });
+
+    it("does not start another model when the time budget is used up", async () => {
+      const tutorConfig = config.tutor as { timeoutMs: number };
+      const configured = tutorConfig.timeoutMs;
+      tutorConfig.timeoutMs = 1_000;
+      try {
+        const fetchMock = vi.fn((url: string, init?: RequestInit) => url.endsWith("/models")
+          ? Promise.resolve(new Response(JSON.stringify(offered), { status: 200 }))
+          : new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })), { once: true });
+          }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        await expect(withAutoModels(["model-a", "model-b"], () => ask(new KiconnectProvider(new ModelCatalog()))))
+          .rejects.toMatchObject({ kind: "provider-timeout" });
+        // 2 × 1 s budget minus the first attempt leaves less than the minimum for a second model.
+        expect(fetchMock.mock.calls.filter(([url]) => !url.endsWith("/models"))).toHaveLength(1);
+      } finally {
+        tutorConfig.timeoutMs = configured;
+      }
+    });
   });
 });

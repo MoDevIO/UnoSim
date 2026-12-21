@@ -14,6 +14,7 @@ import {
 } from "./llm-provider";
 import { automaticTutorModels } from "./model-preference";
 import { rememberSupportedTemperature, tutorTemperatureFor } from "./model-profile";
+import { ModelCatalog, modelOutcomeOfError } from "./model-catalog";
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
@@ -22,6 +23,7 @@ function isAbortError(error: unknown): boolean {
 async function withProviderTimeout<T>(
   requestSignal: AbortSignal | undefined,
   operation: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number = config.tutor.timeoutMs,
 ): Promise<T> {
   requestSignal?.throwIfAborted();
   const controller = new AbortController();
@@ -31,7 +33,7 @@ async function withProviderTimeout<T>(
   const timeout = globalThis.setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, config.tutor.timeoutMs);
+  }, timeoutMs);
 
   try {
     const result = await operation(controller.signal);
@@ -292,9 +294,19 @@ class ModelListCache {
   }
 }
 
+/** At most this many other models `Automatic` tries after a failed one (LearningQuestions 7.3, ADR 0012). */
+const MAX_MODEL_SWITCHES = 2;
+/** A further model is tried only while at least this much of the request's time budget is left. */
+const MIN_SWITCH_BUDGET_MS = 5_000;
+/** Failures that say the model, not the key or the learner, is the problem; only they lead to another model. */
+const SWITCHING_KINDS: ReadonlySet<string> = new Set(["provider-timeout", "provider-unavailable", "model-rejected-request", "model-unavailable"]);
+
 export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   private readonly baseUrl = config.tutor.baseUrl;
   private readonly modelLists = new ModelListCache();
+
+  /** Without a catalog the provider learns on its own; the server passes the shared, persisted one. */
+  constructor(private readonly catalog: ModelCatalog = new ModelCatalog()) {}
 
   async listModels(credential: string, signal?: AbortSignal): Promise<readonly string[]> {
     const cached = this.modelLists.get(credential);
@@ -322,28 +334,76 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     });
   }
 
+  /**
+   * A learning question from the requested model. For `Automatic` a model that fails for a reason of its own
+   * (timeout, provider error, refusal, not found) is skipped for the next approved one, at most twice and
+   * within twice the provider timeout; a manual choice is never switched (LearningQuestions 7.3, ADR 0012).
+   */
   async generateLearningQuestion(
     request: LLMProviderRequest,
     credential: string,
     signal?: AbortSignal,
   ): Promise<ProviderQuestionResult> {
-    const model = await this.resolveModel(request.model, credential, signal);
+    const identity = this.catalog.identityOf(credential);
+    if (request.model !== "auto") return this.askModel(request, request.model, credential, identity, config.tutor.timeoutMs, signal);
+    const candidates = await this.automaticCandidates(credential, identity, signal);
+    const deadline = Date.now() + config.tutor.timeoutMs * MAX_MODEL_SWITCHES;
+    let lastError: unknown = new TutorProviderError("auto-model-unavailable");
+    for (const [index, model] of candidates.slice(0, MAX_MODEL_SWITCHES + 1).entries()) {
+      const budget = deadline - Date.now();
+      if (index > 0) {
+        if (budget < MIN_SWITCH_BUDGET_MS) break;
+        reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "model-switched" });
+      }
+      try {
+        return await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal);
+      } catch (error) {
+        lastError = error;
+        if (signal?.aborted || !(error instanceof TutorProviderError) || !SWITCHING_KINDS.has(error.kind)) throw error;
+      }
+    }
+    throw lastError;
+  }
+
+  private async askModel(
+    request: LLMProviderRequest,
+    model: string,
+    credential: string,
+    identity: string,
+    timeoutMs: number,
+    signal?: AbortSignal,
+  ): Promise<ProviderQuestionResult> {
     request.onModelSelected?.(model);
     beginTutorProviderAttempt();
     reportTutorModel(model);
+    this.catalog.beginAttempt(model, identity, timeoutMs);
+    const startedAt = Date.now();
     try {
-    const body = await this.requestTutorCompletion(model, [
-      { role: "system", content: request.systemPrompt },
-      { role: "user", content: request.userPrompt },
-    ], credential, signal);
-    const result = parseProviderQuestion(body);
-    reportTutorModel(model, result.model);
-    reportTutorReviewDraft(reviewDraftOf(result.result));
-    return result;
+      const body = await this.requestTutorCompletion(model, [
+        { role: "system", content: request.systemPrompt },
+        { role: "user", content: request.userPrompt },
+      ], credential, timeoutMs, signal);
+      const result = parseProviderQuestion(body);
+      this.catalog.record(model, "success", identity, Date.now() - startedAt);
+      reportTutorModel(model, result.model);
+      reportTutorReviewDraft(reviewDraftOf(result.result));
+      return result;
     } catch (error) {
+      this.recordFailure(model, identity, error, signal);
       reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "failed", reason: error instanceof TutorProviderError ? error.kind : "provider-unavailable" });
       reportTutorDiagnostic({ origin: "provider", stage: "parsing", outcome: "unavailable" });
       throw error;
+    }
+  }
+
+  /** Counts a failure that says something about the model; aborts, key and rate-limit errors do not count. */
+  private recordFailure(model: string, identity: string, error: unknown, signal?: AbortSignal): void {
+    if (signal?.aborted || !(error instanceof TutorProviderError)) return;
+    const outcome = modelOutcomeOfError(error.kind);
+    if (outcome === undefined) return;
+    this.catalog.record(model, outcome, identity);
+    if (this.catalog.healthOf(model, identity) === "cooling-down") {
+      reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "skipped", reason: "model-cooling-down" });
     }
   }
 
@@ -387,17 +447,18 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     model: string,
     messages: ChatCompletionRequestBody["messages"],
     credential: string,
+    timeoutMs: number,
     signal?: AbortSignal,
   ): Promise<unknown> {
     const temperature = tutorTemperatureFor(model);
     try {
-      return await this.requestChatCompletion({ model, temperature, messages }, credential, signal);
+      return await this.requestChatCompletion({ model, temperature, messages }, credential, signal, timeoutMs);
     } catch (error) {
       const supported = error instanceof TutorProviderError ? error.supportedTemperature : undefined;
       if (supported === undefined || supported === temperature) throw error;
       rememberSupportedTemperature(model, supported);
       reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "temperature-adjusted" });
-      return this.requestChatCompletion({ model, temperature: supported, messages }, credential, signal);
+      return this.requestChatCompletion({ model, temperature: supported, messages }, credential, signal, timeoutMs);
     }
   }
 
@@ -405,6 +466,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     requestBody: ChatCompletionRequestBody,
     credential: string,
     signal?: AbortSignal,
+    timeoutMs?: number,
   ): Promise<unknown> {
     return withProviderTimeout(signal, async (providerSignal) => {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
@@ -421,14 +483,14 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
         throw providerErrorForStatus(response.status, parseRetryAfter(response.headers.get("retry-after")));
       }
       return await response.json().catch(() => null);
-    });
+    }, timeoutMs);
   }
 
-  private async resolveModel(model: string, credential: string, signal?: AbortSignal): Promise<string> {
-    if (model !== "auto") return model;
-    const modelId = automaticTutorModels(await this.listModels(credential, signal), config.tutor.autoModels)[0];
+  /** The approved models the provider offers, without those cooling down; at least one, or `auto-model-unavailable`. */
+  private async automaticCandidates(credential: string, identity: string, signal?: AbortSignal): Promise<readonly string[]> {
+    const approved = automaticTutorModels(await this.listModels(credential, signal), config.tutor.autoModels);
     // No approved model is offered: Automatic never falls back to an unapproved one (LearningQuestions 7.3).
-    if (!modelId) throw new TutorProviderError("auto-model-unavailable");
-    return modelId;
+    if (approved.length === 0) throw new TutorProviderError("auto-model-unavailable");
+    return this.catalog.automaticCandidates(approved, identity);
   }
 }

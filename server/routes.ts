@@ -32,6 +32,8 @@ import { registerTutorRoutes } from "./routes/tutor.routes";
 import { registerUmlRoutes } from "./routes/uml.routes";
 import { registerSketchRoutes } from "./routes/sketches.routes";
 import { ExamplesRepository } from "./services/examples/examples-repository";
+import { ModelCatalog } from "./services/tutor/model-catalog";
+import { ModelCatalogStore } from "./services/tutor/model-catalog-store";
 import { config, offeredBoards } from "./config";
 import { createUserAuthorizationMiddleware } from "./security/access-control";
 import { apiVersionMiddleware } from "./services/protocol-version";
@@ -136,10 +138,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     trust: config.trust,
     disableRateLimit: config.server.disableRateLimit,
   });
+  // Learned Tutor model facts survive a restart; tests keep them in memory only (ADR 0012).
+  const modelCatalog = new ModelCatalog();
+  const modelCatalogStore = config.isTest ? undefined : new ModelCatalogStore(modelCatalog, config.tutor.modelCatalogFile, logger);
+  await modelCatalogStore?.load();
+  modelCatalogStore?.start();
   registerTutorRoutes(app, {
     logger,
     disableRateLimit: config.server.disableRateLimit,
     courseContent: examplesRepository,
+    modelCatalog,
   });
   registerUmlRoutes(app, { disableRateLimit: config.server.disableRateLimit, logger });
   registerSketchRoutes(app, storage);
@@ -191,6 +199,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await closePromise;
     }
     await runnerPool.shutdown();
+    await modelCatalogStore?.stop();
     if (config.serverMode === "docker") {
       // Final safety net: anything a stop could not confirm is removed by
       // label; what still survives is removed by the next start's sweep.
