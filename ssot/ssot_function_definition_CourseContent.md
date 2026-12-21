@@ -625,6 +625,10 @@ Tutor-Bundle macht eine gültige Modellliste nicht ungültig. Der Server liest
 die Modellliste nur aus der konfigurierten Standardquelle, nie aus einer
 Browser-Übersteuerung, und behält bei einer ungültigen Fassung die zuletzt
 gültige. Die Bytes der Datei zählen zu den Tutor-Gesamtbytes.
+Weil der Server eine ungültige Modellliste nur protokolliert, meldet das
+Qualitäts-Gate `npm run validate:tutor-course-content` sie als Fehler
+`invalid-tutor-model-list`; so wird sie im Kursinhalte-Repository nicht
+gemergt.
 
 ## 8. Topic-Modell
 
