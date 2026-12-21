@@ -11,7 +11,10 @@ relied on the localhost default must list its parent origins.
 `DISABLE_RATE_LIMIT` only works with `NODE_ENV=test`. Classrooms behind one NAT
 with the reference gateway share one subject for the new WebSocket limits:
 raise `WS_MAX_CONNECTIONS_PER_SUBJECT` and `WS_CONNECT_RATE_PER_MINUTE` there.
-API errors have a new body (see Changed).
+API errors have a new body (see Changed). Deploy this release before
+Course Content that contains `tutor/models.yaml`: an older server rejects the
+whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
+**Automatic** now takes its models from that file, else `openai-gpt-5.6-luna`.
 
 ### Added
 
@@ -28,6 +31,19 @@ API errors have a new body (see Changed).
   section for the browser emulation default. Contributing guide, pull request
   template and issue templates are added.
 
+- **Tutor model list:** the models that **Automatic** may use are maintained
+  in `tutor/models.yaml` of the default examples repository, as approved models
+  and marked substitutes (`fallback`), without a server release;
+  `UNOSIM_TUTOR_AUTO_MODELS` still takes precedence. The Course Content quality
+  gate rejects an invalid list.
+- **Tutor model selection** shows which model **Automatic** would use and marks
+  substitute and paused models. Answers from a substitute model are labelled.
+  A request that failed with a manually chosen model can be repeated with
+  **Automatic** in one click.
+- **Operators** check every offered KI:connect model with `npm run tutor:probe`
+  (chat, temperature, JSON, time) and get a proposal for the model list. The
+  server logs a warning when KI:connect offers none of the approved models.
+
 ### Changed
 
 - **All API errors use one format** `{ error: { code, message,
@@ -40,6 +56,10 @@ API errors have a new body (see Changed).
   page down.
 - **The page** loads less code before it shows up: the examples menu and the
   experimental desktop workspace load when they are used.
+
+- **Tutor Automatic** moves on to the next approved model when a model times
+  out, fails or is withdrawn, and keeps a failing model aside for a while. What
+  the server learned survives a restart (`storage/tutor/model-catalog.json`).
 
 ### Fixed
 
@@ -74,6 +94,12 @@ API errors have a new body (see Changed).
   directory removal.
 - **Docker runs** no longer lose the first serial output of a sketch when the
   sandbox's two output streams arrive in the wrong order.
+
+- **Tutor** works again after the KI:connect update: **Automatic** uses
+  `openai-gpt-5.6-luna`, the GPT-5.6 models get the temperature 1 they require,
+  and a model that names the only temperature it accepts is used with it. The
+  manual choice no longer offers embedding models, and a refused request says
+  that the model refused it instead of reporting an invalid answer.
 
 ### Security
 

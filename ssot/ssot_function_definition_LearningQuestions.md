@@ -1333,6 +1333,20 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   verworfen, gelernte Temperaturen nach 30 Tagen ohne erneute Beobachtung.
   Fehlt die Datei oder ist sie ungültig, startet der Server ohne gelernte
   Fakten.
+- Lädt der Server eine Modellliste neu vom Provider und enthält sie keines der
+  zugelassenen Modelle, schreibt er einmal je Änderung eine Warnung ins Log: mit
+  dem Ersatzmodell, das `Automatisch` nun fragt, oder mit dem Hinweis, dass
+  `Automatisch` nicht verfügbar ist (ADR 0012, P5). Bietet der Provider wieder
+  ein zugelassenes Modell an, meldet er das einmal. Eine Liste aus dem Cache
+  prüft er nicht erneut; ein leerer Pin löst keine Warnung aus. Lässt eine
+  gültige `tutor/models.yaml` kein Modell zu, warnt er einmal beim Laden. Beim
+  Start prüft er nichts, weil er ohne Schlüssel von Lernenden keine Liste
+  abrufen kann.
+- `npm run tutor:probe` prüft für Betreibende jedes angebotene Chat-Modell mit
+  einer echten Tutor-Frage (Chat, Temperatur, JSON-Vertrag, Antwortzeit) und
+  vergleicht das Ergebnis mit der Modellliste. Bestandene, nicht gelistete
+  Modelle schlägt es höchstens als `fallback` vor, nie als `approved`; eine
+  Zulassung braucht weiter den Vergleich nach TUT-07.
 - Eine manuelle Auswahl hat Vorrang vor `Automatisch`. Die Tutor-Ansicht nennt
   das Modell der letzten Antwort und ob `Automatisch` es gewählt hat, sodass ein
   Modellwechsel sichtbar bleibt.

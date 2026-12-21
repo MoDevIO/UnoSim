@@ -105,6 +105,11 @@ export function curatedTemperatureFor(model: string, curated: CuratedModels): nu
   return entryFor(model, curated.entries)?.temperature;
 }
 
+/** The tier the curated data gives this exact model, including `excluded`; undefined when no entry names it. */
+export function curatedTierOf(model: string, curated: CuratedModels): CuratedTier | undefined {
+  return entryFor(model, curated.entries)?.tier;
+}
+
 function entryFor(model: string, entries: readonly CuratedModelEntry[]): CuratedModelEntry | undefined {
   return entries.find((entry) => entry.model === model)
     ?? entries.find((entry) => isPattern(entry.model) && patternMatches(entry.model, model));

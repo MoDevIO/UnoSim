@@ -27,6 +27,7 @@ export class CuratedModelSource {
   private checkedAt = Number.NEGATIVE_INFINITY;
   private refreshing: Promise<void> | undefined;
   private lastProblem: string | undefined;
+  private warnedNoApproval = false;
 
   constructor(private readonly options: CuratedModelSourceOptions = {}) {}
 
@@ -83,12 +84,22 @@ export class CuratedModelSource {
     if (capability.status === "valid") {
       this.fromExamples = capability.entries;
       this.lastProblem = undefined;
+      this.reportApproval(capability.entries);
       return;
     }
     if (capability.status === "invalid" && capability.reason !== this.lastProblem) {
       this.lastProblem = capability.reason;
       this.options.logger?.warn(`[Tutor] tutor/models.yaml is invalid, keeping the last valid model list: ${capability.reason}`);
     }
+  }
+
+  /** A list without any approved model leaves Automatic with substitutes only; the operator hears it once (P5). */
+  private reportApproval(entries: readonly CuratedModelEntry[]): void {
+    const approves = entries.some(({ tier }) => tier === "approved");
+    if (!approves && !this.warnedNoApproval) {
+      this.options.logger?.warn("[Tutor] tutor/models.yaml approves no model; Automatic uses fallback models only");
+    }
+    this.warnedNoApproval = !approves;
   }
 }
 
