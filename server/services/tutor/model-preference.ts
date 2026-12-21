@@ -30,10 +30,11 @@ export function manualTutorModels(models: readonly string[]): readonly string[] 
 const MAX_AUTO_MODELS = 16;
 
 /**
- * The approved models when `UNOSIM_TUTOR_AUTO_MODELS` is unset: the only model that passed the live
- * comparison of 2026-11-07 (LearningQuestions TUT-07).
+ * The approved models when `UNOSIM_TUTOR_AUTO_MODELS` is unset: the model that passed the live comparison
+ * of 2026-12-20 after the KI:connect update (LearningQuestions TUT-07); `openai-gpt5.5`, which passed the
+ * comparison of 2026-11-07, is no longer offered.
  */
-export const DEFAULT_TUTOR_AUTO_MODELS: readonly string[] = ["openai-gpt5.5"];
+export const DEFAULT_TUTOR_AUTO_MODELS: readonly string[] = ["openai-gpt-5.6-luna"];
 
 /**
  * Parses `UNOSIM_TUTOR_AUTO_MODELS`: comma-separated exact model IDs; unset means the default, an empty

@@ -50,7 +50,7 @@ services:
       # Approved model IDs the Tutor's "Automatic" may use, in order; no other model is used.
       # Empty turns Automatic off (manual model choice only). Default from the live
       # comparison of 2026-11-07 (docs/INSTALL_SERVER.md).
-      - UNOSIM_TUTOR_AUTO_MODELS=${UNOSIM_TUTOR_AUTO_MODELS-openai-gpt5.5}
+      - UNOSIM_TUTOR_AUTO_MODELS=${UNOSIM_TUTOR_AUTO_MODELS-openai-gpt-5.6-luna}
       # Opt-in metadata-only Tutor diagnostics; production defaults to disabled.
       - UNOSIM_TUTOR_DIAGNOSTICS_ENABLED=${UNOSIM_TUTOR_DIAGNOSTICS_ENABLED:-false}
       - ARDUINO_CACHE_DIR=${PWD}/server/arduino-cache
