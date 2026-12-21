@@ -391,9 +391,9 @@ in the raw output; they were rated correctly only thanks to a stored model
 answer. `openai-gpt-oss-120b` aborted more often. The evidence applies to this
 case, not to the full breadth of the course.
 
-The tutor sends the temperature 0.2; `openai-gpt5.5` accepts only 1 and gets
-this value through a fixed model profile in the server, even when **Automatic**
-selects it.
+The tutor sends the temperature 0.2; `openai-gpt5.5`, `openai-gpt-5.6-sol`
+and `openai-gpt-5.6-luna` accept only 1 and get this value through a fixed
+model profile in the server, even when **Automatic** selects them.
 
 The tutor currently supports only KI:connect.nrw. It needs no key on the server
 side: each person enters their personal KI:connect key in the browser (see

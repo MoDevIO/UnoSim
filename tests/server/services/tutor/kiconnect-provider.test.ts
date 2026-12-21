@@ -138,6 +138,19 @@ describe("KiconnectProvider", () => {
     expect(tutorTemperatureFor("openai-gpt5.4-mini")).toBe(TUTOR_TEMPERATURE);
   });
 
+  it("sends temperature 1 to the GPT-5.6 models, which reject 0.2 since the KI:connect update", async () => {
+    for (const model of ["openai-gpt-5.6-sol", "openai-gpt-5.6-luna"]) {
+      const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(
+        { model: `${model.slice("openai-".length)}-2026-07-09`, choices: [{ message: { content: "{\"responseStyle\":\"normal\",\"question\":\"Wie lange dauert ein Blinkzyklus?\"}" } }] },
+      ), { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+      await new KiconnectProvider().generateLearningQuestion({ model, systemPrompt: "system", userPrompt: "user" }, "request-key");
+      const body = JSON.parse(String((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].body));
+      expect(body).toMatchObject({ model, temperature: 1 });
+    }
+    expect(tutorTemperatureFor("mistralai-mistral-small-4-119b-2603")).toBe(TUTOR_TEMPERATURE);
+  });
+
   it("requests JSON-object output and returns the response model with the parsed value", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       model: "judge-returned-model",
