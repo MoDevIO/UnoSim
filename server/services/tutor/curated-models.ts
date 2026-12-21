@@ -94,16 +94,10 @@ export function automaticModels(listed: readonly string[], curated: CuratedModel
     const entry = entryFor(model, curated.entries);
     if (entry) decidingEntry.set(model, entry);
   }
-  const result: AutomaticModel[] = [];
-  for (const tier of ["approved", "fallback"] as const) {
-    for (const entry of curated.entries) {
-      if (entry.tier !== tier) continue;
-      for (const model of chatModels) {
-        if (decidingEntry.get(model) === entry) result.push({ model, tier });
-      }
-    }
-  }
-  return result;
+  const modelsDecidedBy = (entry: CuratedModelEntry) => chatModels.filter((model) => decidingEntry.get(model) === entry);
+  return (["approved", "fallback"] as const).flatMap((tier) => curated.entries
+    .filter((entry) => entry.tier === tier)
+    .flatMap((entry) => modelsDecidedBy(entry).map((model) => ({ model, tier }))));
 }
 
 /** The temperature the curated data names for this exact model, if any. */
