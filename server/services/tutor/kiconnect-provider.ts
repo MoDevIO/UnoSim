@@ -303,6 +303,11 @@ const MIN_SWITCH_BUDGET_MS = 5_000;
 /** Failures that say the model, not the key or the learner, is the problem; only they lead to another model. */
 const SWITCHING_KINDS: ReadonlySet<string> = new Set(["provider-timeout", "provider-unavailable", "model-rejected-request", "model-unavailable"]);
 
+/** Marks an answer of a curated fallback model as a substitute (ADR 0012, E1). */
+function withSubstitute(answer: ProviderQuestionResult, substitute: boolean): ProviderQuestionResult {
+  return substitute ? { ...answer, substitute: true } : answer;
+}
+
 export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   private readonly baseUrl = config.tutor.baseUrl;
   private readonly modelLists = new ModelListCache();
@@ -366,8 +371,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
       // No approved model is available: a model of the curated fallback tier stands in (E1).
       if (fallback.has(model)) reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "accepted", reason: "model-fallback" });
       try {
-        const answer = await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal);
-        return fallback.has(model) ? { ...answer, substitute: true } : answer;
+        return withSubstitute(await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal), fallback.has(model));
       } catch (error) {
         lastError = error;
         if (signal?.aborted || !(error instanceof TutorProviderError) || !SWITCHING_KINDS.has(error.kind)) throw error;

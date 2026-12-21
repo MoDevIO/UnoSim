@@ -31,6 +31,7 @@ import { TutorSupportStore } from "../services/tutor/learning-support-store";
 import {
   bindRequestAbortSignal,
   commitTutorSession,
+  answeringModel,
   enforceTutorRateLimit,
   mapProviderError,
   planningContent,
@@ -201,8 +202,7 @@ export function registerTutorRoutes(
           ? { _diagramArtifact: generated._diagramArtifact }
           : {}),
         provider: config.tutor.provider,
-        model: generated.model,
-        ...(generated.modelSubstitute ? { modelSubstitute: true } : {}),
+        ...answeringModel(generated),
         ...(session ? { courseContentSession: session } : {}),
         ...(support ? { support } : {}),
       });
@@ -376,8 +376,7 @@ export function registerTutorRoutes(
           ? { _diagramArtifact: generated._diagramArtifact }
           : {}),
         provider: config.tutor.provider,
-        model: generated.model,
-        ...(generated.modelSubstitute ? { modelSubstitute: true } : {}),
+        ...answeringModel(generated),
         ...(session ? { courseContentSession: session } : {}),
       });
     } catch (error) {

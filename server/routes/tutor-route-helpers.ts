@@ -24,6 +24,11 @@ import { sendApiError } from "../http/send-api-error";
 
 type TutorRateLimiter = { checkLimit: (identity: string) => { allowed: true } | { allowed: false; retryAfter: number } };
 
+/** The model that answered, with the substitute marker only when `Automatic` used a fallback model (ADR 0012, E1). */
+export function answeringModel(generated: { readonly model: string; readonly modelSubstitute?: true }): { readonly model: string; readonly modelSubstitute?: true } {
+  return generated.modelSubstitute ? { model: generated.model, modelSubstitute: true } : { model: generated.model };
+}
+
 export function responseError(
   res: Response,
   status: number,
