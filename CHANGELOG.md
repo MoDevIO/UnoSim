@@ -60,6 +60,10 @@ whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 - **Tutor Automatic** moves on to the next approved model when a model times
   out, fails or is withdrawn, and keeps a failing model aside for a while. What
   the server learned survives a restart (`storage/tutor/model-catalog.json`).
+- **Tutor** answers are streamed between server and KI:connect. A model that
+  sends nothing within `UNOSIM_LLM_FIRST_TOKEN_MS` (default 15 s) counts as a
+  timeout, so **Automatic** moves on to the next model sooner; a slow but
+  working model may still use the full `UNOSIM_LLM_TIMEOUT_MS`.
 
 ### Fixed
 
