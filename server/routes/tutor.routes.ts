@@ -202,6 +202,7 @@ export function registerTutorRoutes(
           : {}),
         provider: config.tutor.provider,
         model: generated.model,
+        ...(generated.modelSubstitute ? { modelSubstitute: true } : {}),
         ...(session ? { courseContentSession: session } : {}),
         ...(support ? { support } : {}),
       });
@@ -287,8 +288,13 @@ export function registerTutorRoutes(
         parsed.data.credential,
         signal,
       );
+      // A service double without the model catalog answers with the list alone.
+      const status = await service.getModelStatus?.(parsed.data.credential, signal);
       if (signal.aborted) return;
-      res.json({ models });
+      res.json({
+        models,
+        ...(status ? { modelStatus: status.models, automatic: status.automatic } : {}),
+      });
     } catch (error) {
       if (signal.aborted) return;
       if (error instanceof TutorProviderError) {
@@ -371,6 +377,7 @@ export function registerTutorRoutes(
           : {}),
         provider: config.tutor.provider,
         model: generated.model,
+        ...(generated.modelSubstitute ? { modelSubstitute: true } : {}),
         ...(session ? { courseContentSession: session } : {}),
       });
     } catch (error) {

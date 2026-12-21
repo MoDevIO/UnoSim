@@ -212,6 +212,7 @@ function TutorPlaceholder({
     chooseAspect: (aspectId) => tutor.setAspectFocus(aspectId, request),
     continueToNextQuestion: tutor.continueToNextQuestion,
     retry: tutor.retryFor(request),
+    retryWithAutomatic: tutor.retryWithAutomaticFor?.(request) ?? null,
   } : null;
 
   return (
@@ -235,6 +236,7 @@ function TutorPlaceholder({
                   title={t.panel.lastUsedModel(tutor.lastUsedModel)}
                 >
                   {tutor.lastUsedModel}
+                  {tutor.lastAnswerSubstitute ? t.panel.substituteModel : ""}
                 </span>
               )}
               {hasHistory && (

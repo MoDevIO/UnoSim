@@ -43,6 +43,8 @@ export interface TutorPanelActions {
   readonly continueToNextQuestion: () => void;
   /** Repeats the failed request as it was; null when nothing can be repeated or the inputs changed since. */
   readonly retry: (() => void) | null;
+  /** Repeats the failed request with `Automatic` instead of the manually chosen model; null where it does not help. */
+  readonly retryWithAutomatic?: (() => void) | null;
 }
 
 export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPanelState; readonly actions: TutorPanelActions }) {
@@ -67,6 +69,11 @@ export function TutorErrorNotice({ tutor, actions }: { readonly tutor: TutorPane
       {wayOut && handler && (
         <Button type="button" variant="outline" size="sm" disabled={tutor.isLoading} onClick={handler} data-testid="tutor-error-action">
           {t.wayOut[wayOut]}
+        </Button>
+      )}
+      {actions.retryWithAutomatic && (
+        <Button type="button" variant="outline" size="sm" disabled={tutor.isLoading} onClick={actions.retryWithAutomatic} data-testid="tutor-error-automatic">
+          {t.retryWithAutomatic}
         </Button>
       )}
     </div>

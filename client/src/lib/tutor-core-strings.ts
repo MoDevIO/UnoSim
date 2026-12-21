@@ -13,6 +13,8 @@ export interface TutorCoreStrings {
     readonly newRoundDescription: string;
     readonly history: string;
     readonly lastUsedModel: (model: string) => string;
+    /** The debug header's mark of a substitute model (ADR 0012, E1). */
+    readonly substituteModel: string;
     readonly serverRequired: string;
   };
   readonly status: {
@@ -34,6 +36,7 @@ const DE: TutorCoreStrings = {
     newRoundDescription: "Beendet die aktuelle Frage, setzt Verlauf und Lernstand zurück und führt zum Start; der gewählte Aspekt bleibt.",
     history: "Verlauf",
     lastUsedModel: (model) => `Zuletzt verwendetes Modell: ${model}`,
+    substituteModel: " (Ersatzmodell)",
     serverRequired: "Serververbindung erforderlich",
   },
   status: {
@@ -76,6 +79,7 @@ const EN: TutorCoreStrings = {
     newRoundDescription: "Ends the current question, resets history and learning progress and returns to the start; the chosen aspect stays.",
     history: "History",
     lastUsedModel: (model) => `Last used model: ${model}`,
+    substituteModel: " (substitute model)",
     serverRequired: "Server connection required",
   },
   status: {

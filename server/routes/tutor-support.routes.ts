@@ -542,6 +542,7 @@ async function answerQuestion(
         : ("closed" as const),
       provider: config.tutor.provider,
       model: generated.model,
+      ...(generated.modelSubstitute ? { modelSubstitute: true } : {}),
       support: supportStateView(
         scope.view.handle,
         nextQuestion,

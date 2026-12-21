@@ -184,8 +184,29 @@ export function calculateNextTutorDifficulty(
 
 
 
+/**
+ * How the server currently judges one offered model (ADR 0012): its curated role for `Automatic`
+ * (`approved`, `fallback` = substitute, `other` = manual only) and its learned health.
+ */
+export const tutorModelStatusSchema = z.strictObject({
+  model: tutorModelSchema,
+  role: z.enum(["approved", "fallback", "other"]),
+  health: z.enum(["healthy", "cooling-down", "probing"]),
+});
+export type TutorModelStatus = z.infer<typeof tutorModelStatusSchema>;
+
+/** The model `Automatic` would ask next, or `null` when it has none; `substitute` marks a fallback model. */
+export const tutorAutomaticPreviewSchema = z.strictObject({
+  model: z.nullable(tutorModelSchema),
+  substitute: z.boolean(),
+});
+export type TutorAutomaticPreview = z.infer<typeof tutorAutomaticPreviewSchema>;
+
 export const tutorModelsResponseSchema = z.strictObject({
     models: boundedArray(tutorModelSchema, 256),
+    /** Present when the server keeps a model catalog; older servers send only `models`. */
+    modelStatus: z.optional(boundedArray(tutorModelStatusSchema, 256)),
+    automatic: z.optional(tutorAutomaticPreviewSchema),
   });
 
 /** The aspects a new learning round can start with (`POST /api/tutor/aspects`); empty fields as in a question. */
@@ -243,6 +264,8 @@ const tutorResponseFields = {
    * a new question handle alone does not mean the question was closed (LearningQuestions 10.7).
    */
   questionStatus: z.optional(z.enum(["open", "closed"])),
+  /** Set when `Automatic` answered with a curated substitute model that has no subject check (ADR 0012, E1). */
+  modelSubstitute: z.optional(z.literal(true)),
 };
 
 const tutorNormalResponseSchema = z.strictObject({
