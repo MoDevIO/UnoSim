@@ -38,6 +38,7 @@ export type TutorContentQualityIssueCode =
   | "learn-content-exhausted"
   | "deepen-content-exhausted"
   | "unmasterable-example-activation"
+  | "invalid-tutor-model-list"
   | "question-silent-reference"
   | "question-template-unfilled"
   | "inline-focus-term-not-in-sketch"

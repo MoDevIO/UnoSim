@@ -37,8 +37,9 @@ export async function validateTutorCourseContentDirectory(directory: string): Pr
       return [directoryIssue("invalid-quality-cases", "Tutor quality case manifest is invalid")];
     }
     const resolution = resolveCases(parsed.data.cases, loaded);
-    if (resolution.issues.length > 0) return resolution.issues;
+    if (resolution.issues.length > 0) return [...resolution.issues, ...modelListIssues(loaded)];
     return [
+      ...modelListIssues(loaded),
       ...validateTutorContentQuality(loaded.tutor.topics, resolution.cases),
       ...validateExampleTopicActivations(loaded.tutor.topics, catalogExamples(loaded)),
       ...validateInlineFocus(loaded.examples.flatMap((example) => {
@@ -117,6 +118,13 @@ function resolveCaseStrategy(
     : undefined;
   const strategyId = phaseStrategyId ?? manifest.defaultStrategy;
   return loaded.tutor.strategies.find(({ id }) => id === strategyId) ?? BUILT_IN_TUTOR_STRATEGY;
+}
+
+/** The model list fails alone on a server (ADR 0012), so only this gate keeps an invalid one from being merged. */
+function modelListIssues(loaded: LoadedCourseContentSnapshot): TutorContentQualityIssue[] {
+  return loaded.tutorModels.status === "invalid"
+    ? [{ code: "invalid-tutor-model-list", message: `tutor/models.yaml is invalid: ${loaded.tutorModels.reason}` }]
+    : [];
 }
 
 function directoryIssue(

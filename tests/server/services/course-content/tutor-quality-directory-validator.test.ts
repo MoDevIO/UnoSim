@@ -42,6 +42,22 @@ describe("Tutor Course Content directory validator", () => {
     ]));
   });
 
+  it("accepts a valid Tutor model list", async () => {
+    const models = "schemaVersion: 1\nmodels:\n  - model: chat-model-*\n    tier: fallback\n";
+    const directory = await courseContentDirectory(true, { models });
+
+    await expect(validateTutorCourseContentDirectory(directory)).resolves.toEqual([]);
+  });
+
+  it("reports an invalid Tutor model list although a server would keep the Tutor bundle (ADR 0012)", async () => {
+    const models = "schemaVersion: 1\nmodels:\n  - model: chat-model\n    tier: approved\n";
+    const directory = await courseContentDirectory(true, { models });
+
+    await expect(validateTutorCourseContentDirectory(directory)).resolves.toEqual([
+      expect.objectContaining({ code: "invalid-tutor-model-list" }),
+    ]);
+  });
+
   it("fails when the quality case manifest is absent", async () => {
     const directory = await courseContentDirectory(false);
 
@@ -71,7 +87,7 @@ describe("Tutor Course Content directory validator", () => {
 
 async function courseContentDirectory(
   withCases = true,
-  options: { readonly topic?: string; readonly extraExample?: { readonly id: string; readonly source: string } } = {},
+  options: { readonly topic?: string; readonly extraExample?: { readonly id: string; readonly source: string }; readonly models?: string } = {},
 ): Promise<string> {
   const directory = await mkdtemp(path.join(tmpdir(), "unosim-tutor-quality-"));
   temporaryDirectories.push(directory);
@@ -108,8 +124,10 @@ async function courseContentDirectory(
     "    path: tutor/topics/variables.yaml",
     `    sha256: ${digest(topic)}`,
     "strategies: []",
+    ...(options.models === undefined ? [] : ["models:", "  path: tutor/models.yaml", `  sha256: "${digest(options.models)}"`]),
     "",
   ].join("\n"), "utf8");
+  if (options.models !== undefined) await writeFile(path.join(directory, "tutor/models.yaml"), options.models, "utf8");
   if (withCases) {
     await writeFile(path.join(directory, "tutor/quality-cases.yaml"), [
       "schemaVersion: 1",
