@@ -741,6 +741,8 @@ export const config = {
     timeoutMs: envInt("UNOSIM_LLM_TIMEOUT_MS", 30_000, { min: 1_000, max: 120_000 }),
     /** Exact model IDs `Automatic` may use, in order (LearningQuestions 7.3); unset = the default, empty = Automatic off. */
     autoModels: parseTutorAutoModels(process.env.UNOSIM_TUTOR_AUTO_MODELS),
+    /** Learned model facts kept across restarts (ADR 0012); `storage/` is a mounted volume in Docker. */
+    modelCatalogFile: path.join(cwd, "storage/tutor/model-catalog.json"),
     /** Dedicated request-scoped tutor rate limit. */
     rateLimitWindowMs: envInt("TUTOR_RATE_LIMIT_WINDOW_MS", 60_000, { min: 1_000, max: 86_400_000 }),
     rateLimitMaxRequests: envInt("TUTOR_RATE_LIMIT_MAX_REQUESTS", 20, { min: 1, max: 100 }),

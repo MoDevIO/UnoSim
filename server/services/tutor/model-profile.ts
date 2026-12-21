@@ -19,23 +19,47 @@ const MODEL_TEMPERATURES: ReadonlyMap<string, number> = new Map([
 
 /**
  * Temperatures the provider named at run time as the only ones a model supports ("Only the default (1) value
- * is supported"), so a renamed or new model works without a release. Kept for the process lifetime, the
- * most recent entries only.
+ * is supported"), so a renamed or new model works without a release. The most recent entries only; the model
+ * catalog store keeps them across restarts for {@link LEARNED_TEMPERATURE_TTL_MS} (ADR 0012).
  */
-const learnedTemperatures = new Map<string, number>();
+const learnedTemperatures = new Map<string, { readonly temperature: number; readonly learnedAt: number }>();
 const MAX_LEARNED_TEMPERATURES = 64;
+/** How long a learned temperature is kept across restarts without being observed again. */
+export const LEARNED_TEMPERATURE_TTL_MS = 30 * 24 * 60 * 60_000;
 
-/** Keeps the temperature the provider named as the only one this exact model ID supports. */
-export function rememberSupportedTemperature(model: string, temperature: number): void {
+function keep(model: string, temperature: number, learnedAt: number): void {
   learnedTemperatures.delete(model);
-  learnedTemperatures.set(model, temperature);
+  learnedTemperatures.set(model, { temperature, learnedAt });
   if (learnedTemperatures.size > MAX_LEARNED_TEMPERATURES) {
     const oldest = learnedTemperatures.keys().next().value;
     if (oldest !== undefined) learnedTemperatures.delete(oldest);
   }
 }
 
+/** Keeps the temperature the provider named as the only one this exact model ID supports. */
+export function rememberSupportedTemperature(model: string, temperature: number): void {
+  keep(model, temperature, Date.now());
+}
+
 /** The temperature the Tutor sends for this exact (already resolved) model ID. */
 export function tutorTemperatureFor(model: string): number {
-  return learnedTemperatures.get(model) ?? MODEL_TEMPERATURES.get(model) ?? TUTOR_TEMPERATURE;
+  return learnedTemperatures.get(model)?.temperature ?? MODEL_TEMPERATURES.get(model) ?? TUTOR_TEMPERATURE;
+}
+
+/** The learned temperatures in their persisted form. */
+export function learnedTemperatureEntries(): readonly { model: string; temperature: number; learnedAt: number }[] {
+  return [...learnedTemperatures].map(([model, entry]) => ({ model, ...entry }));
+}
+
+/** Takes over persisted temperatures that are still valid; anything malformed or too old is ignored. */
+export function restoreLearnedTemperatures(entries: unknown, now = Date.now()): void {
+  if (!Array.isArray(entries)) return;
+  for (const entry of entries.slice(-MAX_LEARNED_TEMPERATURES)) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const { model, temperature, learnedAt } = entry as Record<string, unknown>;
+    if (typeof model !== "string" || model.length === 0 || model.length > 128) continue;
+    if (typeof temperature !== "number" || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) continue;
+    if (typeof learnedAt !== "number" || learnedAt > now || learnedAt + LEARNED_TEMPERATURE_TTL_MS <= now) continue;
+    if (!learnedTemperatures.has(model)) keep(model, temperature, learnedAt);
+  }
 }

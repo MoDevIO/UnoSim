@@ -18,6 +18,7 @@ import { config } from "../config";
 import { Logger } from "@shared/logger";
 import { getTutorAspectsRateLimiter, getTutorRateLimiter } from "../services/rate-limiter";
 import { KiconnectProvider } from "../services/tutor/kiconnect-provider";
+import type { ModelCatalog } from "../services/tutor/model-catalog";
 import { TutorProviderError } from "../services/tutor/llm-provider";
 import type { TutorService } from "../services/tutor/tutor-service";
 import { createTutorService } from "../services/tutor/tutor-service-factory";
@@ -57,6 +58,8 @@ type TutorRouteDeps = {
   readonly courseContent?: TutorCourseContentResolver;
   readonly sessionStore?: TutorCourseContentSessionStore;
   readonly supportStore?: TutorSupportStore;
+  /** The shared, persisted model catalog (ADR 0012); without it the provider learns on its own. */
+  readonly modelCatalog?: ModelCatalog;
 };
 
 type GraphicsRequest = Parameters<typeof tutorSource>[0] & {
@@ -93,7 +96,7 @@ export function registerTutorRoutes(
   deps: TutorRouteDeps = {},
 ): void {
   const logger = deps.logger ?? new Logger("TutorRoutes");
-  const service = deps.service ?? createTutorService(new KiconnectProvider());
+  const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog));
   const rateLimiter =
     deps.rateLimiter ??
     (deps.disableRateLimit ? undefined : getTutorRateLimiter());

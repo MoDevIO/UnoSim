@@ -381,6 +381,16 @@ model but reports that a model must be chosen manually. A manual model choice
 by the person takes precedence. An embedding, reranking or speech model in the
 list, or an invalid entry, prevents startup.
 
+When an approved model fails for a reason of its own (timeout, provider error,
+refusal), **Automatic** tries the next approved model in the same request, at
+most twice (ADR 0012). After two failures in a row it skips the model for 5,
+then 15, then 60 minutes; failures of a single key affect only that key. The
+server keeps these learned facts and learned temperatures in
+`storage/tutor/model-catalog.json`, written every 5 minutes and on shutdown.
+The file holds model IDs, counts, times and temperatures only, no credentials.
+`storage/` is already mounted as a volume; without write access the server
+keeps working but starts without learned facts after each restart.
+
 Add a model only if it passes the subject-matter live comparison
 (LearningQuestions TUT-07). In the comparison of 2026-12-20, after the
 KI:connect update, with fixed models (one IT06.4 dialog, 3 samples each), only
