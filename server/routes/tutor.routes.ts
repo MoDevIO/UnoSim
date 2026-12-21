@@ -288,8 +288,8 @@ export function registerTutorRoutes(
         parsed.data.credential,
         signal,
       );
-      // A service double without the model catalog answers with the list alone.
-      const status = await service.getModelStatus?.(parsed.data.credential, signal);
+      // Without a model catalog the provider has no status, and the response carries the list alone.
+      const status = await service.getModelStatus(parsed.data.credential, signal);
       if (signal.aborted) return;
       res.json({
         models,
