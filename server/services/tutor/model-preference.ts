@@ -9,7 +9,7 @@ import { tutorModelSchema } from "@shared/tutor";
  * When none of them is available, Automatic has no model and the learner is pointed to the manual choice.
  * Models that are clearly not chat models (embeddings, rerankers, speech) are never approved.
  */
-const NON_CHAT_MODEL = /embed|rerank|whisper|(?:^|[-_:/.])(?:tts|e5)(?:[-_:/.]|$)/i;
+export const NON_CHAT_MODEL = /embed|rerank|whisper|(?:^|[-_:/.])(?:tts|e5)(?:[-_:/.]|$)/i;
 
 /** The approved models the provider currently offers, in the approved order; the first one is Automatic's. */
 export function automaticTutorModels(models: readonly string[], approved: readonly string[]): readonly string[] {

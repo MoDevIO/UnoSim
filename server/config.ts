@@ -739,8 +739,10 @@ export const config = {
     baseUrl: stripTrailingSlashes(envStr("UNOSIM_LLM_BASE_URL", "https://chat.kiconnect.nrw/api/v1")),
     /** Provider request timeout; no provider call may outlive this window. */
     timeoutMs: envInt("UNOSIM_LLM_TIMEOUT_MS", 30_000, { min: 1_000, max: 120_000 }),
-    /** Exact model IDs `Automatic` may use, in order (LearningQuestions 7.3); unset = the default, empty = Automatic off. */
+    /** Exact model IDs `Automatic` may use, in order (LearningQuestions 7.3); unset = the curated list or the default, empty = Automatic off. */
     autoModels: parseTutorAutoModels(process.env.UNOSIM_TUTOR_AUTO_MODELS),
+    /** Whether the operator pinned the list; a pin replaces `tutor/models.yaml` of the examples source (ADR 0012). */
+    autoModelsPinned: process.env.UNOSIM_TUTOR_AUTO_MODELS !== undefined,
     /** Learned model facts kept across restarts (ADR 0012); `storage/` is a mounted volume in Docker. */
     modelCatalogFile: path.join(cwd, "storage/tutor/model-catalog.json"),
     /** Dedicated request-scoped tutor rate limit. */

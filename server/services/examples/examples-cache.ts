@@ -2,6 +2,7 @@ import type { ExamplesRef, FullCommitSha, RepositorySlug } from "@shared/example
 import type { ExampleRecord } from "./examples-schema";
 import { ExamplesError } from "./examples-error";
 import type { TutorCapability } from "../course-content/course-content-loader";
+import type { TutorModelsCapability } from "../tutor/curated-models";
 import type { ExampleTutorAnnotation } from "../course-content/embedded-tutor-annotation";
 
 export type SourceCacheKey = `examples:source:v1:${RepositorySlug}:${ExamplesRef}`;
@@ -31,6 +32,7 @@ export interface RevisionCacheEntry {
   revision: FullCommitSha;
   examples: ExampleRecord[];
   tutor?: TutorCapability;
+  tutorModels?: TutorModelsCapability;
   exampleTutorAnnotations?: ReadonlyMap<string, ExampleTutorAnnotation>;
   contentBytes: number;
   /** Refs of this repository the server resolved to this revision; an example's revision is checked against them. */

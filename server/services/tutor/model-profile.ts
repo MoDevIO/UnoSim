@@ -41,9 +41,12 @@ export function rememberSupportedTemperature(model: string, temperature: number)
   keep(model, temperature, Date.now());
 }
 
-/** The temperature the Tutor sends for this exact (already resolved) model ID. */
-export function tutorTemperatureFor(model: string): number {
-  return learnedTemperatures.get(model)?.temperature ?? MODEL_TEMPERATURES.get(model) ?? TUTOR_TEMPERATURE;
+/**
+ * The temperature the Tutor sends for this exact (already resolved) model ID: one the provider named at run
+ * time, else one the curated model list names (ADR 0012), else the built-in profile, else the default.
+ */
+export function tutorTemperatureFor(model: string, curatedTemperature?: number): number {
+  return learnedTemperatures.get(model)?.temperature ?? curatedTemperature ?? MODEL_TEMPERATURES.get(model) ?? TUTOR_TEMPERATURE;
 }
 
 /** The learned temperatures in their persisted form. */

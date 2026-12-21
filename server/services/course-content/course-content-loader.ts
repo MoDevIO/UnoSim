@@ -24,6 +24,7 @@ import {
   effectiveTutorStrategySchema,
   type EffectiveTutorStrategy,
 } from "../tutor/strategy/effective-tutor-strategy";
+import { parseCuratedModelsFile, type TutorModelsCapability } from "../tutor/curated-models";
 import type { ExampleRecord } from "../examples/examples-schema";
 import type { FullCommitSha, RepositorySlug } from "@shared/examples";
 
@@ -42,6 +43,8 @@ export type TutorCapability =
 export interface LoadedCourseContentSnapshot {
   readonly examples: ExampleRecord[];
   readonly tutor: TutorCapability;
+  /** `tutor/models.yaml`; loaded on its own, so a broken file never invalidates the Tutor content (ADR 0012). */
+  readonly tutorModels: TutorModelsCapability;
   readonly exampleTutorAnnotations: ReadonlyMap<string, ExampleTutorAnnotation>;
   readonly contentBytes: number;
 }
@@ -111,37 +114,63 @@ export class CourseContentLoader {
       throw new ExamplesError("INVALID_SNAPSHOT", "External examples exceed the total size limit");
     }
 
-    let tutor: TutorCapability;
-    if (invalidEmbeddedAnnotation) {
-      tutor = { status: "invalid", reason: "Tutor capability is invalid" };
-    } else if (validation.tutor.status === "valid") {
-      tutor = await this.loadTutor(base, validation.tutor.descriptor.manifest, exampleTutorAnnotations, signal);
-    } else {
-      tutor = validation.tutor;
+    let tutor: TutorCapability = validation.tutor.status === "valid" ? { status: "absent" } : validation.tutor;
+    let tutorModels: TutorModelsCapability = { status: "absent" };
+    if (validation.tutor.status === "valid") {
+      const manifest = await this.loadTutorManifest(base, validation.tutor.descriptor.manifest, signal);
+      tutorModels = manifest === undefined ? { status: "invalid", reason: "Tutor manifest is invalid" } : await this.loadModels(base, manifest, signal);
+      tutor = manifest === undefined
+        ? { status: "invalid", reason: "Tutor capability is invalid" }
+        : await this.loadTutor(base, manifest, exampleTutorAnnotations, signal);
     }
+    if (invalidEmbeddedAnnotation) tutor = { status: "invalid", reason: "Tutor capability is invalid" };
     const activeAnnotations = tutor.status === "invalid" ? new Map<string, ExampleTutorAnnotation>() : exampleTutorAnnotations;
     const tutorBytes = tutor.status === "valid"
       ? tutor.topics.reduce((sum, topic) => sum + JSON.stringify(topic).length, 0)
         + tutor.strategies.reduce((sum, strategy) => sum + JSON.stringify(strategy).length, 0)
         + (tutor.aspects ?? []).reduce((sum, aspect) => sum + JSON.stringify(aspect).length, 0)
       : 0;
-    if (exampleBytes + tutorBytes > config.examples.maxTotalBytes) {
+    const modelBytes = tutorModels.status === "valid" ? JSON.stringify(tutorModels.entries).length : 0;
+    const contentBytes = exampleBytes + tutorBytes + modelBytes;
+    if (contentBytes > config.examples.maxTotalBytes) {
       throw new ExamplesError("INVALID_SNAPSHOT", "Course Content exceeds the total size limit");
     }
-    return { examples, tutor, exampleTutorAnnotations: activeAnnotations, contentBytes: exampleBytes + tutorBytes };
+    return { examples, tutor, tutorModels, exampleTutorAnnotations: activeAnnotations, contentBytes };
   }
 
-  private async loadTutor(
-    base: URL,
-    descriptorPath: string,
-    annotations: ReadonlyMap<string, ExampleTutorAnnotation>,
-    signal?: AbortSignal,
-  ): Promise<TutorCapability> {
+  /** The validated Tutor manifest, or `undefined` when it cannot be read or is invalid. */
+  private async loadTutorManifest(base: URL, descriptorPath: string, signal?: AbortSignal): Promise<CourseContentTutorManifest | undefined> {
     try {
       const manifestText = await this.fetcher.fetchText(relativeUrl(base, descriptorPath), config.examples.maxManifestBytes, signal);
       const manifestParsed = courseContentTutorManifestSchema.safeParse(parseSafeYaml(manifestText));
       if (!manifestParsed.success) throw new Error("Tutor manifest is invalid");
-      const manifest = validateTutorManifest(manifestParsed.data);
+      return validateTutorManifest(manifestParsed.data);
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason ?? error;
+      return undefined;
+    }
+  }
+
+  /** `tutor/models.yaml` as the manifest references it; any failure stays with this file (ADR 0012). */
+  private async loadModels(base: URL, manifest: CourseContentTutorManifest, signal?: AbortSignal): Promise<TutorModelsCapability> {
+    if (manifest.models === undefined) return { status: "absent" };
+    try {
+      const source = await this.fetcher.fetchText(relativeUrl(base, manifest.models.path), config.examples.maxFileBytes, signal);
+      verifyDigest(source, manifest.models.sha256, "models");
+      return { status: "valid", entries: parseCuratedModelsFile(parseSafeYaml(source)) };
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason ?? error;
+      return { status: "invalid", reason: error instanceof Error ? error.message : "Tutor models file is invalid" };
+    }
+  }
+
+  private async loadTutor(
+    base: URL,
+    manifest: CourseContentTutorManifest,
+    annotations: ReadonlyMap<string, ExampleTutorAnnotation>,
+    signal?: AbortSignal,
+  ): Promise<TutorCapability> {
+    try {
       const topicEntries = await this.loadTopics(base, manifest, signal);
       const strategies = await this.loadStrategies(base, manifest, signal);
       const aspects = await this.loadAspects(base, manifest, signal);

@@ -13,6 +13,7 @@ import { config, type ParsedExamplesConfig } from "../../config";
 import { BuiltInProvider } from "./built-in-provider";
 import { ExamplesCache, type RevisionCacheEntry, toSourceCacheKey } from "./examples-cache";
 import type { TutorCapability } from "../course-content/course-content-loader";
+import type { TutorModelsCapability } from "../tutor/curated-models";
 import { ExamplesError } from "./examples-error";
 import { GitHubRevisionResolver } from "./github-revision-resolver";
 import { ExamplesLoadController } from "./examples-load-controller";
@@ -149,6 +150,18 @@ export class ExamplesRepository implements TutorCourseContentResolver {
         ? annotatedExample(snapshot, request.exampleId)
         : {}),
     };
+  }
+
+  /**
+   * `tutor/models.yaml` of the configured default source, through the same cache and refresh as its examples.
+   * A browser override never contributes: a repository a browser selects cannot approve a model (ADR 0012).
+   */
+  async defaultTutorModels(): Promise<TutorModelsCapability> {
+    const source = resolveExamplesSelection({ kind: "default" }, this.examplesConfig);
+    if (source.mode !== "repository-ref") return { status: "absent" };
+    const context: RequestContext = { identity: "tutor-model-catalog", requestId: "tutor-model-catalog", sourcePriority: "default" };
+    const resolved = await this.sourceProvider.resolve(source.repository, source.ref, context, false);
+    return resolved.snapshot.tutorModels ?? { status: "absent" };
   }
 
   /** The operator default keeps a GitHub quota reserve that browser overrides cannot spend. */

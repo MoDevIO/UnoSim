@@ -372,6 +372,13 @@ Course Content. The underlying browser key and API names remain compatible
 unless a concrete migration is required. A Tutor-specific repository, ref
 picker, or browser preference is forbidden.
 
+One exception concerns the server, not a browser: the Tutor model list
+`tutor/models.yaml` (ADR 0012, Course Content 7.2) decides which models
+`Automatic` may use for every user. The server therefore reads it only from
+the operator default source, never from a browser override, keeps the last
+valid revision when a newer one is invalid, and treats a missing or invalid
+list as a failure of that list alone, not of the Tutor or Examples capability.
+
 ### 11.1 Embedded Tutor annotation boundary
 
 Example-specific Tutor data is authored only in an optional terminal

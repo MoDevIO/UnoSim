@@ -34,6 +34,7 @@ import { registerSketchRoutes } from "./routes/sketches.routes";
 import { ExamplesRepository } from "./services/examples/examples-repository";
 import { ModelCatalog } from "./services/tutor/model-catalog";
 import { ModelCatalogStore } from "./services/tutor/model-catalog-store";
+import { CuratedModelSource } from "./services/tutor/curated-model-source";
 import { config, offeredBoards } from "./config";
 import { createUserAuthorizationMiddleware } from "./security/access-control";
 import { apiVersionMiddleware } from "./services/protocol-version";
@@ -143,11 +144,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const modelCatalogStore = config.isTest ? undefined : new ModelCatalogStore(modelCatalog, config.tutor.modelCatalogFile, logger);
   await modelCatalogStore?.load();
   modelCatalogStore?.start();
+  // The curated model list comes from the default examples source only; tests never reach the network.
+  const curatedModels = new CuratedModelSource(config.isTest ? {} : { load: () => examplesRepository.defaultTutorModels(), logger });
+  curatedModels.start();
   registerTutorRoutes(app, {
     logger,
     disableRateLimit: config.server.disableRateLimit,
     courseContent: examplesRepository,
     modelCatalog,
+    curatedModels,
   });
   registerUmlRoutes(app, { disableRateLimit: config.server.disableRateLimit, logger });
   registerSketchRoutes(app, storage);
