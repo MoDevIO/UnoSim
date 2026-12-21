@@ -18,6 +18,15 @@ export function automaticTutorModels(models: readonly string[], approved: readon
   return approved.filter((model) => available.has(model) && !NON_CHAT_MODEL.test(model));
 }
 
+/**
+ * The models a learner may choose manually: the provider list without clear non-chat models. KI:connect lists
+ * embedding models next to the chat models and answers a chat request to them with HTTP 400 (checked on
+ * 2026-12-20), so offering them would only lead to an error.
+ */
+export function manualTutorModels(models: readonly string[]): readonly string[] {
+  return models.filter((model) => !NON_CHAT_MODEL.test(model));
+}
+
 const MAX_AUTO_MODELS = 16;
 
 /**

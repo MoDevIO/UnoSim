@@ -68,6 +68,7 @@ import {
 import { arrayCapacities } from "./curriculum/sketch-facts";
 import { INLINE_FOCUS_TOPIC_PREFIX } from "./curriculum/inline-focus-topic";
 import { canonicalDigest } from "./canonical";
+import { manualTutorModels } from "./model-preference";
 import { Logger } from "@shared/logger";
 
 const TUTOR_CONCRETE_REFERENCE_GUIDANCE = "Wenn eine Frage auf ein konkretes Sketch-Element zielt und mehrere Bezeichner oder Stellen infrage kommen, nenne den konkreten Bezeichner und genügend lokale Code-Stelle (zum Beispiel Deklaration, Schleife oder Aufruf), damit die Frage ohne Raten verständlich ist. Vermeide bei möglicher Mehrdeutigkeit unklare Formulierungen wie ‚die Integer-Variable‘, ‚dieser Wert‘ oder ‚dort‘. Frage nur nach durch den aktuellen Sketch belegten Fakten.";
@@ -1537,7 +1538,7 @@ export class TutorService {
     const requestCredential = this.resolveCredential(credential);
     const models = await this.provider.listModels(requestCredential, ...(signal ? [signal] : []));
     throwIfTutorRequestAborted(signal);
-    return models;
+    return manualTutorModels(models);
   }
 
   private resolveCredential(credential: string | undefined): string {
@@ -1554,7 +1555,7 @@ export class TutorService {
     const availableModels = await this.provider.listModels(credential, ...(signal ? [signal] : []));
     reportTutorModelList(availableModels);
     throwIfTutorRequestAborted(signal);
-    return availableModels.includes(model) ? model : "auto";
+    return manualTutorModels(availableModels).includes(model) ? model : "auto";
   }
 
   private async resolveStrategy(code?: string, courseContent?: TutorPlanningContentContext, signal?: AbortSignal): Promise<StrategyResolution> {

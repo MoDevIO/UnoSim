@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TUTOR_AUTO_MODELS, automaticTutorModels, parseTutorAutoModels } from "../../../../server/services/tutor/model-preference";
+import { DEFAULT_TUTOR_AUTO_MODELS, automaticTutorModels, manualTutorModels, parseTutorAutoModels } from "../../../../server/services/tutor/model-preference";
 
 const PROVIDER_LIST = [
   "mistralai-mistral-small-4-119b-2603",
@@ -47,5 +47,20 @@ describe("parseTutorAutoModels", () => {
     expect(() => parseTutorAutoModels("e5-mistral-7b-instruct,openai-gpt5.4-mini")).toThrow(/no chat model/);
     expect(() => parseTutorAutoModels("a,a")).toThrow(/twice/);
     expect(() => parseTutorAutoModels(Array.from({ length: 17 }, (_, index) => `m${index}`).join(","))).toThrow(/at most 16/);
+  });
+});
+
+describe("manualTutorModels", () => {
+  it("offers the chat models in provider order and leaves out the embedding models", () => {
+    expect(manualTutorModels(PROVIDER_LIST)).toEqual([
+      "mistralai-mistral-small-4-119b-2603",
+      "openai-gpt-oss-120b",
+      "openai-gpt5.4-mini",
+      "openai-gpt5.5",
+      "glm-4.7",
+      "qwen3.5-397b-a17b",
+      "qwen3-omni-30b-a3b-instruct",
+    ]);
+    expect(manualTutorModels([])).toEqual([]);
   });
 });

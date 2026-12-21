@@ -1287,6 +1287,10 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   das Modell der letzten Antwort und ob `Automatisch` es gewählt hat, sodass ein
   Modellwechsel sichtbar bleibt.
 - Eine manuelle Auswahl darf ausschließlich aus der zuletzt erfolgreich geladenen aktuellen Modellliste angeboten werden.
+  Offensichtliche Nicht-Chat-Modelle (Embedding, Reranking, Sprache) bietet der
+  Server nicht an und behandelt sie bei der Prüfung der manuellen Auswahl als
+  nicht gelistet: KI:connect führt Embedding-Modelle in derselben Liste und
+  beantwortet eine Chat-Anfrage an sie mit HTTP 400 (geprüft 2026-12-20).
 - Eine nicht mehr verfügbare oder anderweitig ungültige manuelle Auswahl fällt vor der Anfrage auf `Automatisch` zurück.
 - Der Server MUSS eine manuelle Auswahl zusätzlich gegen eine frische Provider-Modellliste prüfen; die Client-Auswahl allein ist keine Autorisierung.
 - Es darf kein konkreter Modellname als fachliche oder technische Voraussetzung hart vorausgesetzt werden;
