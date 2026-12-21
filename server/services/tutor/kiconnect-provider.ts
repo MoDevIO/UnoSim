@@ -7,6 +7,7 @@ import {
   TutorProviderError,
   type LLMProvider,
   type LLMProviderRequest,
+  type ProviderModelStatus,
   type ProviderQuestionResult,
   type ProviderStructuredResult,
   type StructuredLLMProvider,
@@ -15,6 +16,7 @@ import {
 import { CuratedModelSource } from "./curated-model-source";
 import { rememberSupportedTemperature, tutorTemperatureFor } from "./model-profile";
 import { ModelCatalog, modelOutcomeOfError } from "./model-catalog";
+import { manualTutorModels } from "./model-preference";
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
@@ -301,6 +303,11 @@ const MIN_SWITCH_BUDGET_MS = 5_000;
 /** Failures that say the model, not the key or the learner, is the problem; only they lead to another model. */
 const SWITCHING_KINDS: ReadonlySet<string> = new Set(["provider-timeout", "provider-unavailable", "model-rejected-request", "model-unavailable"]);
 
+/** Marks an answer of a curated fallback model as a substitute (ADR 0012, E1). */
+function withSubstitute(answer: ProviderQuestionResult, substitute: boolean): ProviderQuestionResult {
+  return substitute ? { ...answer, substitute: true } : answer;
+}
+
 export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   private readonly baseUrl = config.tutor.baseUrl;
   private readonly modelLists = new ModelListCache();
@@ -364,13 +371,32 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
       // No approved model is available: a model of the curated fallback tier stands in (E1).
       if (fallback.has(model)) reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "accepted", reason: "model-fallback" });
       try {
-        return await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal);
+        return withSubstitute(await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal), fallback.has(model));
       } catch (error) {
         lastError = error;
         if (signal?.aborted || !(error instanceof TutorProviderError) || !SWITCHING_KINDS.has(error.kind)) throw error;
       }
     }
     throw lastError;
+  }
+
+  /**
+   * The curated role and learned health of each model offered for a manual choice, and the model `Automatic`
+   * would ask next for this credential; it reads the given list and asks no provider (ADR 0012, P4).
+   */
+  modelStatus(listed: readonly string[], credential: string): ProviderModelStatus {
+    const identity = this.catalog.identityOf(credential);
+    const allowed = this.curated.automaticModels(listed);
+    const roleOf = new Map(allowed.map(({ model, tier }) => [model, tier] as const));
+    const [next] = allowed.length > 0 ? this.catalog.automaticCandidates(allowed.map(({ model }) => model), identity) : [];
+    return {
+      models: manualTutorModels(listed).map((model) => ({
+        model,
+        role: roleOf.get(model) ?? "other",
+        health: this.catalog.healthOf(model, identity),
+      })),
+      automatic: { model: next ?? null, substitute: next !== undefined && roleOf.get(next) === "fallback" },
+    };
   }
 
   private async askModel(

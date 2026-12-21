@@ -1336,6 +1336,21 @@ Die Modellwahl MUSS folgende Regeln einhalten:
 - Eine manuelle Auswahl hat Vorrang vor `Automatisch`. Die Tutor-Ansicht nennt
   das Modell der letzten Antwort und ob `Automatisch` es gewählt hat, sodass ein
   Modellwechsel sichtbar bleibt.
+- Stammt eine Antwort von `Automatisch` aus einem Ersatzmodell (Stufe
+  `fallback`), trägt sie `modelSubstitute: true` (ADR 0012, E1). Die
+  Einstellungen nennen das Modell der letzten Antwort dann mit dem Zusatz
+  „Ersatzmodell, nicht fachlich geprüft“, der Debug-Kopf mit „(Ersatzmodell)“.
+  Antworten zugelassener oder manuell gewählter Modelle tragen das Feld nicht.
+- Die Modellliste (`POST /api/tutor/models`) nennt zusätzlich je angebotenem
+  Modell seine Rolle (`approved`, `fallback` oder `other`) und seinen gelernten
+  Zustand (`healthy`, `cooling-down` oder `probing`) sowie das Modell, das
+  `Automatisch` für diesen Zugang als Nächstes fragen würde (`automatic`, mit
+  `substitute`, wenn es ein Ersatzmodell ist; `null`, wenn es keins gibt). Die
+  Felder sind optional; ein Server ohne Modellkatalog sendet nur `models`. Das
+  Auswahlfeld zeigt daraus `Automatisch (<Modell>)`, an Ersatzmodellen „– Ersatz“
+  und an pausierten Modellen „– pausiert“; ist `Automatisch` gewählt und würde
+  es ein Ersatzmodell fragen, sagt ein Hinweis das. Die Vorschau gilt zum
+  Zeitpunkt des Ladens der Liste; die Anfrage selbst entscheidet neu.
 - Eine manuelle Auswahl darf ausschließlich aus der zuletzt erfolgreich geladenen aktuellen Modellliste angeboten werden.
   Offensichtliche Nicht-Chat-Modelle (Embedding, Reranking, Sprache) bietet der
   Server nicht an und behandelt sie bei der Prüfung der manuellen Auswahl als
@@ -1675,7 +1690,12 @@ benötigt mindestens:
   Hilfeaktion) die aktuelle Fassung als neue Aktion schickt; der Entwurf bleibt
   erhalten. Fehler und Wiederholung bleiben beim Aus- und Einblenden der
   Tutor-Spalte erhalten; Projekt-/Beispielübernahme und `Neue Lernrunde starten`
-  verwerfen sie.
+  verwerfen sie. Scheiterte eine Anfrage mit einem manuell gewählten Modell an
+  `MODEL_UNAVAILABLE`, `MODEL_REQUEST_REJECTED`, `PROVIDER_TIMEOUT` oder
+  `PROVIDER_UNAVAILABLE` und ist eine Wiederholung möglich, bietet der Fehler
+  zusätzlich `Mit „Automatisch“ erneut versuchen` an: Die Aktion stellt die
+  Auswahl auf `Automatisch` und wiederholt dieselbe Anfrage ohne Modell, mit
+  unverändertem Inhalt und derselben Aktions-ID (ADR 0012, P4).
 
 Freier/Kurs-Tutor, Difficulty-Kürzel, Durchschnittssterne und Rohzähler stehen
 nicht im normalen Lernschritt. Modell, Zugang, Start- und aktuelle

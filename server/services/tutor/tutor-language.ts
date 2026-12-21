@@ -35,6 +35,7 @@ export function languageAwareProvider(provider: LLMProvider): LLMProvider {
     listModels: (...args) => provider.listModels(...args),
     generateLearningQuestion: (request, ...rest) =>
       provider.generateLearningQuestion({ ...request, systemPrompt: withLanguageGuidance(request.systemPrompt) }, ...rest),
+    ...(provider.modelStatus ? { modelStatus: provider.modelStatus.bind(provider) } : {}),
   };
 }
 

@@ -161,6 +161,7 @@ describe("Tutor HTTP route", () => {
   it("returns only the current provider model list", async () => {
     const service = {
       getAvailableModels: vi.fn().mockResolvedValue(["current-model", "another-model"]),
+      getModelStatus: vi.fn().mockResolvedValue(undefined),
     };
     const listening = await start(service);
     server = listening.server;
@@ -199,7 +200,7 @@ describe("Tutor HTTP route", () => {
   });
 
   it("accepts a personal credential over HTTPS through a trusted proxy", async () => {
-    const service = { getAvailableModels: vi.fn().mockResolvedValue(["pilot-model"]) };
+    const service = { getAvailableModels: vi.fn().mockResolvedValue(["pilot-model"]), getModelStatus: vi.fn().mockResolvedValue(undefined) };
     const listening = await start(service, true);
     server = listening.server;
     const response = await post(listening.url, "/api/tutor/models", { credential: "request-only-secret" }, {
@@ -212,7 +213,7 @@ describe("Tutor HTTP route", () => {
   });
 
   it("accepts a personal credential over HTTP in the Docker test gateway bypass profile", async () => {
-    const service = { getAvailableModels: vi.fn().mockResolvedValue(["pilot-model"]) };
+    const service = { getAvailableModels: vi.fn().mockResolvedValue(["pilot-model"]), getModelStatus: vi.fn().mockResolvedValue(undefined) };
     const originalBypass = config.dockerTestBypassGateway;
     config.dockerTestBypassGateway = true;
     try {

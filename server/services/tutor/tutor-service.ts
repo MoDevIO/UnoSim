@@ -25,6 +25,7 @@ import { INPUT_LIMITS } from "@shared/input-limits";
 import {
   TutorProviderError,
   type LLMProvider,
+  type ProviderModelStatus,
   type ProviderQuestionResult,
 } from "./llm-provider";
 import {
@@ -964,10 +965,17 @@ export interface TutorSupportExplanationInput {
   readonly source?: TutorSource | BoardId;
 }
 
+/** The substitute marker of a provider result, spread into a response only when set. */
+function substituteOf(substitute: true | undefined): { readonly modelSubstitute?: true } {
+  return substitute ? { modelSubstitute: true } : {};
+}
+
 export interface TutorServiceResponse {
   readonly _diagramArtifact?: TutorUmlArtifactHandle;
   readonly result: TutorContentResult;
   readonly model: string;
+  /** `Automatic` answered with a curated substitute model (ADR 0012, E1); the UI marks it. */
+  readonly modelSubstitute?: true;
   readonly followUpSource: TutorFollowUpSource;
   /**
    * Set when the response was built without any provider call, so the request
@@ -1222,6 +1230,7 @@ export class TutorService {
     const { answerRating: _initialAnswerRating, ...initialResult } = graphicResult;
     return {
       model: providerResult.model,
+      ...substituteOf(providerResult.substitute),
       result: this.withFocusProgress(initialResult, sketchText, courseContent),
       ...(graphic._diagramArtifact ? { _diagramArtifact: graphic._diagramArtifact } : {}),
       followUpSource: final.accepted && plan ? "planner" : "provider",
@@ -1278,7 +1287,7 @@ export class TutorService {
     const validatedResult = support ? applyReferenceGrade(providerValidated, answer, support.reference) : providerValidated;
     if (support) {
       return this.completeSupportedAnswer(validatedResult, {
-        code: sketchText, history: parsedHistory, question, difficulty, strategy, courseContent, transaction, signal, support, model: providerResult.model, graphicsProfile, diagramProposal: providerResult.diagramProposal, primaryQuestion: providerResult.result.question, originalCode: code, source,
+        code: sketchText, history: parsedHistory, question, difficulty, strategy, courseContent, transaction, signal, support, model: providerResult.model, ...substituteOf(providerResult.substitute), graphicsProfile, diagramProposal: providerResult.diagramProposal, primaryQuestion: providerResult.result.question, originalCode: code, source,
       });
     }
     const followUp = await this.applyDialogFollowUp(validatedResult, {
@@ -1302,6 +1311,7 @@ export class TutorService {
     if (final.accepted) transaction.commit();
     return {
       model: providerResult.model,
+      ...substituteOf(providerResult.substitute),
       result: this.withFocusProgress(graphicResult, sketchText, courseContent),
       ...(graphic._diagramArtifact ? { _diagramArtifact: graphic._diagramArtifact } : {}),
       followUpSource: final.accepted ? followUp.followUpSource : "provider",
@@ -1354,6 +1364,7 @@ export class TutorService {
       readonly signal?: AbortSignal;
       readonly support: TutorDialogSupport;
       readonly model: string;
+      readonly modelSubstitute?: true;
       readonly graphicsProfile?: TutorGraphicsProfile;
       readonly diagramProposal?: unknown;
       readonly primaryQuestion: string;
@@ -1382,6 +1393,7 @@ export class TutorService {
     if (final.accepted) transaction.commit();
     return {
       model: context.model,
+      ...substituteOf(context.modelSubstitute),
       result: this.withFocusProgress(graphicResult, code, context.courseContent),
       ...(graphic._diagramArtifact ? { _diagramArtifact: graphic._diagramArtifact } : {}),
       followUpSource: final.accepted ? followUpSource : "provider",
@@ -1539,6 +1551,19 @@ export class TutorService {
     const models = await this.provider.listModels(requestCredential, ...(signal ? [signal] : []));
     throwIfTutorRequestAborted(signal);
     return manualTutorModels(models);
+  }
+
+  /**
+   * The curated role and learned health of each offered model and the model `Automatic` would ask next
+   * (ADR 0012, P4); `undefined` when the provider keeps no model catalog.
+   */
+  async getModelStatus(credential: string | undefined, signal?: AbortSignal): Promise<ProviderModelStatus | undefined> {
+    throwIfTutorRequestAborted(signal);
+    if (!this.provider.modelStatus) return undefined;
+    const requestCredential = this.resolveCredential(credential);
+    const models = await this.provider.listModels(requestCredential, ...(signal ? [signal] : []));
+    throwIfTutorRequestAborted(signal);
+    return this.provider.modelStatus(models, requestCredential);
   }
 
   private resolveCredential(credential: string | undefined): string {

@@ -14,7 +14,9 @@ import {
   tutorModelsResponseSchema,
   tutorResponseSchema,
   type TutorAnswerRating,
+  type TutorAutomaticPreview,
   type TutorDifficulty,
+  type TutorModelStatus,
   type TutorFocusProgress,
   type TutorResponse,
   type TutorCourseContentContext,
@@ -42,6 +44,12 @@ export interface TutorPanelState {
   readonly selectedModel: string;
   readonly setSelectedModel: (value: string) => void;
   readonly lastUsedModel: string | null;
+  /** The last answer came from a curated substitute model `Automatic` fell back to (ADR 0012, E1). */
+  readonly lastAnswerSubstitute?: boolean;
+  /** The server's role and health of each offered model; empty when the server sends none. */
+  readonly modelStatus?: readonly TutorModelStatus[];
+  /** The model `Automatic` would ask next; null when the server sends no preview. */
+  readonly automaticPreview?: TutorAutomaticPreview | null;
   readonly configuredDifficulty: TutorDifficulty;
   readonly effectiveDifficulty: TutorDifficulty;
   readonly setConfiguredDifficulty: (value: number) => void;
@@ -92,6 +100,12 @@ export interface TutorPanelState {
    * with the current inputs, and a repeat must never mix the old content with the new (review of 08f71c96b).
    */
   readonly retryFor: (current: string | TutorSketch) => (() => void) | null;
+  /**
+   * Repeats the failed request with `Automatic` instead of the manually chosen model, with the same content
+   * and action id (R-SUP-1), and keeps `Automatic` selected. Null where `retryFor` is null, for the model list,
+   * with `Automatic` already selected, or for a failure a different model does not help (LearningQuestions 10.7).
+   */
+  readonly retryWithAutomaticFor?: (current: string | TutorSketch) => (() => void) | null;
   /** What the running request does, for the waiting message. */
   readonly pendingRequest: TutorRequestKind;
   /** Starts a question; `startFocus` is the aspect chosen on the start screen, kept across a new round. */
@@ -196,6 +210,14 @@ function getSubmitAnswerValidationError({
   return undefined;
 }
 
+/** Failures of a manually chosen model that `Automatic`, which may switch models, can get past. */
+const AUTOMATIC_WAY_OUT_CODES: ReadonlySet<string> = new Set([
+  "MODEL_UNAVAILABLE",
+  "MODEL_REQUEST_REJECTED",
+  "PROVIDER_TIMEOUT",
+  "PROVIDER_UNAVAILABLE",
+]);
+
 function getRequestedModel(selectedModel: string, availableModels: readonly string[]): string | undefined {
   if (selectedModel === "auto") return undefined;
   return availableModels.includes(selectedModel) ? selectedModel : undefined;
@@ -274,6 +296,7 @@ function buildDialogResponseUpdate(
   readonly answerRatings?: readonly TutorAnswerRating[];
   readonly nextSession?: string;
   readonly lastUsedModel?: string;
+  readonly lastAnswerSubstitute?: boolean;
 } {
   const nextHistory = [
     ...currentHistory,
@@ -286,7 +309,7 @@ function buildDialogResponseUpdate(
     nextHistory,
     ...(answerRatings === undefined ? {} : { answerRatings }),
     nextSession: response.courseContentSession ?? currentSession,
-    ...(response.responseStyle === "normal" ? { lastUsedModel: response.model } : {}),
+    ...(response.responseStyle === "normal" ? { lastUsedModel: response.model, lastAnswerSubstitute: response.modelSubstitute === true } : {}),
   };
 }
 
@@ -368,6 +391,9 @@ export function useTutor(
   const [credential, setCredential] = useState("");
   const [selectedModel, setSelectedModel] = useState("auto");
   const [lastUsedModel, setLastUsedModel] = useState<string | null>(null);
+  const [lastAnswerSubstitute, setLastAnswerSubstitute] = useState(false);
+  const [modelStatus, setModelStatus] = useState<readonly TutorModelStatus[]>([]);
+  const [automaticPreview, setAutomaticPreview] = useState<TutorAutomaticPreview | null>(null);
   const [configuredDifficulty, setConfiguredDifficulty] = useState<TutorDifficulty>(() => readSetting(TUTOR_DIFFICULTY_SETTING));
   const [effectiveDifficulty, setEffectiveDifficulty] = useState<TutorDifficulty>(() => configuredDifficulty);
   const [availableModels, setAvailableModels] = useState<readonly string[]>([]);
@@ -475,6 +501,8 @@ export function useTutor(
   const setTutorCredential = useCallback((value: string) => {
     setCredential(value);
     setAvailableModels([]);
+    setModelStatus([]);
+    setAutomaticPreview(null);
     setSelectedModel("auto");
   }, []);
 
@@ -505,10 +533,14 @@ export function useTutor(
       if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", tutorCoreStrings().errors.invalidModelList); }
       bindTutorDiagnosticResponse(body, parsed.data);
       setAvailableModels(parsed.data.models);
+      setModelStatus(parsed.data.modelStatus ?? []);
+      setAutomaticPreview(parsed.data.automatic ?? null);
       setSelectedModel((current) => current === "auto" || parsed.data.models.includes(current) ? current : "auto");
     } catch (requestError) {
       if (controller.signal.aborted || isAbortError(requestError)) return;
       setAvailableModels([]);
+      setModelStatus([]);
+      setAutomaticPreview(null);
       setSelectedModel("auto");
       failWith(requestError, { kind: "models", diagnosticTraceId: tutorRequestTrace(controller.signal) });
     } finally {
@@ -578,6 +610,7 @@ export function useTutor(
       setFocusProgress(parsed.data.focusProgress ?? null);
       setCourseContentSession(parsed.data.courseContentSession);
       setLastUsedModel(parsed.data.model);
+      setLastAnswerSubstitute(parsed.data.modelSubstitute === true);
       setAnswer("");
     } catch (requestError) {
       if (controller.signal.aborted || isAbortError(requestError)) return;
@@ -613,6 +646,7 @@ export function useTutor(
     setFocusProgress((current) => response.focusProgress ?? current);
     setCourseContentSession(update.nextSession);
     if (update.lastUsedModel !== undefined) setLastUsedModel(update.lastUsedModel);
+    if (update.lastAnswerSubstitute !== undefined) setLastAnswerSubstitute(update.lastAnswerSubstitute);
     setAnswer("");
   }, []);
 
@@ -807,6 +841,23 @@ export function useTutor(
     }
   }, [answer, failedRequest, loadModels, requestQuestion, requestSupport, sendAnswer]);
 
+  // The repeat waits for the render with `Automatic` selected, so that it sends no model (LearningQuestions 10.7).
+  const automaticRetry = useRef<string | TutorSketch | null>(null);
+  const retryWithAutomaticFor = useCallback((current: string | TutorSketch): (() => void) | null => {
+    if (selectedModel === "auto" || !failedRequest || failedRequest.kind === "models") return null;
+    if (!errorCode || !AUTOMATIC_WAY_OUT_CODES.has(errorCode) || !retryFor(current)) return null;
+    return () => {
+      automaticRetry.current = current;
+      setSelectedModel("auto");
+    };
+  }, [errorCode, failedRequest, retryFor, selectedModel]);
+  useEffect(() => {
+    const current = automaticRetry.current;
+    if (current === null || selectedModel !== "auto") return;
+    automaticRetry.current = null;
+    retryFor(current)?.();
+  }, [retryFor, selectedModel]);
+
   const updateConfiguredDifficulty = useCallback((value: number) => {
     const nextDifficulty = clampTutorDifficulty(value);
     setConfiguredDifficulty(nextDifficulty);
@@ -837,6 +888,9 @@ export function useTutor(
     selectedModel,
     setSelectedModel,
     lastUsedModel,
+    lastAnswerSubstitute,
+    modelStatus,
+    automaticPreview,
     configuredDifficulty,
     effectiveDifficulty,
     setConfiguredDifficulty: updateConfiguredDifficulty,
@@ -867,6 +921,7 @@ export function useTutor(
     errorCode,
     failedRequest: failedRequest?.kind ?? null,
     retryFor,
+    retryWithAutomaticFor,
     pendingRequest,
     generateQuestion,
   }), [
@@ -903,6 +958,10 @@ export function useTutor(
     setTutorCredential,
     availableModels,
     lastUsedModel,
+    lastAnswerSubstitute,
+    modelStatus,
+    automaticPreview,
+    retryWithAutomaticFor,
     configuredDifficulty,
     effectiveDifficulty,
     updateConfiguredDifficulty,

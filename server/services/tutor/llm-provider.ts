@@ -1,4 +1,4 @@
-import type { TutorContentResult } from "@shared/tutor";
+import type { TutorAutomaticPreview, TutorContentResult, TutorModelStatus } from "@shared/tutor";
 
 export interface LLMProviderRequest {
   /** Called after alias/automatic selection with the callable ID actually sent, not response metadata. */
@@ -13,6 +13,8 @@ export interface ProviderQuestionResult {
   readonly diagramProposal?: unknown;
   readonly model: string;
   readonly result: TutorContentResult;
+  /** `Automatic` fell back to a curated substitute model (tier `fallback`, ADR 0012 E1). */
+  readonly substitute?: true;
 }
 
 export interface StructuredLLMProviderRequest {
@@ -66,4 +68,11 @@ export interface LLMProvider {
     credential: string,
     signal?: AbortSignal,
   ): Promise<ProviderQuestionResult>;
+  /** The role and health of each listed model and the model `Automatic` would ask next; providers without a catalog omit it. */
+  modelStatus?(listed: readonly string[], credential: string): ProviderModelStatus;
+}
+
+export interface ProviderModelStatus {
+  readonly models: readonly TutorModelStatus[];
+  readonly automatic: TutorAutomaticPreview;
 }

@@ -47,6 +47,7 @@ import type {
 import {
   bindRequestAbortSignal,
   commitTutorSession,
+  answeringModel,
   enforceTutorRateLimit,
   mapProviderError,
   planningContent,
@@ -541,7 +542,7 @@ async function answerQuestion(
         ? ("open" as const)
         : ("closed" as const),
       provider: config.tutor.provider,
-      model: generated.model,
+      ...answeringModel(generated),
       support: supportStateView(
         scope.view.handle,
         nextQuestion,

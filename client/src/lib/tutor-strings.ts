@@ -12,6 +12,8 @@ type Count = (count: number) => string;
 interface TutorStepStrings {
   readonly pending: { readonly question: string; readonly answer: string; readonly support: string };
   readonly wayOut: { readonly retry: string; readonly model: string; readonly access: string; readonly "new-round": string };
+  /** Repeats a request that failed with a manually chosen model, now with `Automatic` (LearningQuestions 10.7). */
+  readonly retryWithAutomatic: string;
   readonly sendCurrent: { readonly question: string; readonly answer: string; readonly support: string };
   readonly start: {
     readonly intro: string;
@@ -103,6 +105,14 @@ interface TutorStepStrings {
     readonly automatic: string;
     readonly lastAnswerFrom: (model: string) => string;
     readonly chosenByAutomatic: string;
+    /** The `Automatic` option naming the model it would ask next (ADR 0012). */
+    readonly automaticWith: (model: string) => string;
+    /** Option suffixes: a curated substitute model, and a model paused after failures. */
+    readonly substituteSuffix: string;
+    readonly pausedSuffix: string;
+    /** Added to the last answer's model when it was a substitute (ADR 0012, E1). */
+    readonly substituteAnswer: string;
+    readonly automaticSubstituteNote: string;
     readonly difficulty: string;
     readonly difficultyTitle: string;
     readonly effectiveDifficulty: (difficulty: number) => string;
@@ -137,6 +147,7 @@ const DE: TutorStepStrings = {
     support: "Tutor bereitet die Hilfe vor …",
   },
   wayOut: { retry: "Erneut versuchen", model: "Modell wählen", access: "Zugang prüfen", "new-round": "Neue Lernrunde starten" },
+  retryWithAutomatic: "Mit „Automatisch“ erneut versuchen",
   sendCurrent: {
     question: "Dein Code hat sich seit dem Fehler geändert. „Frage starten“ fragt zum aktuellen Code.",
     answer: "Code oder Antwort haben sich seit dem Fehler geändert. „Senden“ schickt die aktuelle Fassung.",
@@ -234,6 +245,11 @@ const DE: TutorStepStrings = {
     automatic: "Automatisch",
     lastAnswerFrom: (model) => `Letzte Antwort von ${model}`,
     chosenByAutomatic: " (von „Automatisch“ gewählt)",
+    automaticWith: (model) => `Automatisch (${model})`,
+    substituteSuffix: " – Ersatz",
+    pausedSuffix: " – pausiert",
+    substituteAnswer: " (Ersatzmodell, nicht fachlich geprüft)",
+    automaticSubstituteNote: "„Automatisch“ nutzt gerade ein Ersatzmodell, weil kein fachlich geprüftes Modell verfügbar ist.",
     difficulty: "Startschwierigkeit (1–100)",
     difficultyTitle: "Startschwierigkeit einer Lernrunde: 1 sehr leicht, 100 sehr schwer",
     effectiveDifficulty: (difficulty) => `Aktuelle Schwierigkeit dieser Lernrunde: ${difficulty} von 100. Der Tutor passt sie nach bewerteten Antworten an.`,
@@ -261,6 +277,7 @@ const EN: TutorStepStrings = {
     support: "Tutor is preparing the help …",
   },
   wayOut: { retry: "Try again", model: "Choose model", access: "Check access", "new-round": "Start new learning round" },
+  retryWithAutomatic: "Try again with “Automatic”",
   sendCurrent: {
     question: "Your code changed since the error. “Start question” asks about the current code.",
     answer: "Code or answer changed since the error. “Send” sends the current version.",
@@ -358,6 +375,11 @@ const EN: TutorStepStrings = {
     automatic: "Automatic",
     lastAnswerFrom: (model) => `Last answer from ${model}`,
     chosenByAutomatic: " (chosen by “Automatic”)",
+    automaticWith: (model) => `Automatic (${model})`,
+    substituteSuffix: " – substitute",
+    pausedSuffix: " – paused",
+    substituteAnswer: " (substitute model, not checked for subject accuracy)",
+    automaticSubstituteNote: "“Automatic” is using a substitute model because no model checked for subject accuracy is available.",
     difficulty: "Starting difficulty (1–100)",
     difficultyTitle: "Starting difficulty of a learning round: 1 very easy, 100 very hard",
     effectiveDifficulty: (difficulty) => `Current difficulty of this learning round: ${difficulty} of 100. The Tutor adjusts it after rated answers.`,

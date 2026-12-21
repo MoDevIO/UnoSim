@@ -8,6 +8,7 @@ import { readTutorAspectPlanning, writeTutorAspectPlanning } from "@/lib/tutor-a
 import { useTutorLanguage, writeTutorLanguage } from "@/lib/tutor-language";
 import { useTutorStrings } from "@/lib/tutor-strings";
 import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
+import type { TutorModelStatus } from "@shared/tutor";
 import { TutorTransparencyNote } from "./tutor-text";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -16,6 +17,12 @@ const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
 
 /** Each language in its own words, so that a learner who does not read the current one still finds theirs. */
 const LANGUAGE_NAMES: Readonly<Record<TutorLanguage, string>> = { de: "Deutsch", en: "English" };
+
+/** What the learner sees after a model's name: a curated substitute, a model paused after failures (ADR 0012). */
+function modelSuffix(status: TutorModelStatus | undefined, texts: { readonly substituteSuffix: string; readonly pausedSuffix: string }): string {
+  if (!status) return "";
+  return `${status.role === "fallback" ? texts.substituteSuffix : ""}${status.health === "cooling-down" ? texts.pausedSuffix : ""}`;
+}
 
 /**
  * Language, access, model, difficulty (LearningQuestions 10.8, 10.9) and planning by aspects; loaded when the learner opens it,
@@ -31,6 +38,8 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
   const language = useTutorLanguage();
   const serverMissing = !tutor.capabilities.canUseTutor;
   const [aspectPlanning, setAspectPlanning] = useState(readTutorAspectPlanning);
+  const automatic = tutor.automaticPreview;
+  const statusOf = new Map((tutor.modelStatus ?? []).map((status) => [status.model, status] as const));
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 py-4 text-left pr-[calc(1rem+var(--ui-floating-nav-inset))]" data-testid="tutor-api-key-view">
       <div>
@@ -92,12 +101,16 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
             title={serverMissing ? t.panel.serverRequired : undefined}
             className="mt-1 w-full"
           >
-            <option value="auto">{t.settings.automatic}</option>
-            {tutor.availableModels.map((model) => <option key={model} value={model}>{model}</option>)}
+            <option value="auto">{automatic?.model ? t.settings.automaticWith(automatic.model) : t.settings.automatic}</option>
+            {tutor.availableModels.map((model) => <option key={model} value={model}>{model}{modelSuffix(statusOf.get(model), t.settings)}</option>)}
           </Select>
+          {tutor.selectedModel === "auto" && automatic?.model && automatic.substitute && (
+            <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-automatic-substitute">{t.settings.automaticSubstituteNote}</p>
+          )}
           {tutor.lastUsedModel && (
             <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-model-in-use">
               {t.settings.lastAnswerFrom(tutor.lastUsedModel)}
+              {tutor.lastAnswerSubstitute ? t.settings.substituteAnswer : ""}
               {tutor.selectedModel === "auto" ? t.settings.chosenByAutomatic : ""}
             </p>
           )}
