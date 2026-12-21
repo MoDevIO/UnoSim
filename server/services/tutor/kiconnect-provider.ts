@@ -297,6 +297,12 @@ class ModelListCache {
 }
 
 /** At most this many other models `Automatic` tries after a failed one (LearningQuestions 7.3, ADR 0012). */
+/** Where the provider tells the operator about approved models; `info` reports the recovery when present. */
+interface ApprovalLogger {
+  warn(message: string): void;
+  info?(message: string): void;
+}
+
 const MAX_MODEL_SWITCHES = 2;
 /** A further model is tried only while at least this much of the request's time budget is left. */
 const MIN_SWITCH_BUDGET_MS = 5_000;
@@ -316,9 +322,13 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
    * Without a catalog the provider learns on its own; the server passes the shared, persisted one. Without a
    * curated source the approval list is the operator pin or the built-in default (ADR 0012, point 2).
    */
+  /** What the operator last read in the log about approved models: the substitute in use, "none", or nothing. */
+  private approvedGap: string | undefined;
+
   constructor(
     private readonly catalog: ModelCatalog = new ModelCatalog(),
     private readonly curated: CuratedModelSource = new CuratedModelSource(),
+    private readonly logger?: ApprovalLogger,
   ) {}
 
   async listModels(credential: string, signal?: AbortSignal): Promise<readonly string[]> {
@@ -343,8 +353,27 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
       const models = [...new Set(parsed.data.data.map(({ id }) => id))];
       this.modelLists.set(credential, models);
       reportTutorModelList(models);
+      this.reportApprovedModels(models);
       return models;
     });
+  }
+
+  /**
+   * Tells the operator once when a fresh provider list holds none of the approved models, and once when one is
+   * back (ADR 0012, P5). The server has no key of its own, so this runs whenever a learner's list is fetched.
+   */
+  private reportApprovedModels(listed: readonly string[]): void {
+    if (!this.curated.current().entries.some(({ tier }) => tier === "approved")) return; // Automatic off, or warned by the source.
+    const allowed = this.curated.automaticModels(listed);
+    const gap = allowed.some(({ tier }) => tier === "approved") ? undefined : (allowed[0]?.model ?? "none");
+    if (gap === this.approvedGap) return;
+    this.approvedGap = gap;
+    if (gap === undefined) {
+      this.logger?.info?.("[Tutor] The provider offers an approved model for Automatic again");
+      return;
+    }
+    const effect = gap === "none" ? "Automatic is unavailable, a manual choice still works" : `Automatic uses the substitute ${gap}`;
+    this.logger?.warn(`[Tutor] The provider offers none of the approved models; ${effect}. Check with npm run tutor:probe.`);
   }
 
   /**

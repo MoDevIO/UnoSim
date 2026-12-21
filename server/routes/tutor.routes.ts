@@ -99,7 +99,7 @@ export function registerTutorRoutes(
   deps: TutorRouteDeps = {},
 ): void {
   const logger = deps.logger ?? new Logger("TutorRoutes");
-  const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, deps.curatedModels));
+  const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, deps.curatedModels, logger));
   const rateLimiter =
     deps.rateLimiter ??
     (deps.disableRateLimit ? undefined : getTutorRateLimiter());

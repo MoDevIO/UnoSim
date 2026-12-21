@@ -405,6 +405,26 @@ The file holds model IDs, counts, times and temperatures only, no credentials.
 `storage/` is already mounted as a volume; without write access the server
 keeps working but starts without learned facts after each restart.
 
+**Checking the offered models.** When a freshly fetched KI:connect list holds
+none of the approved models, the server logs one warning (it names the
+substitute **Automatic** now uses, or says that **Automatic** is unavailable)
+and one info line when an approved model is back. It cannot check at startup:
+it has no key of its own and sees the list only when a person's request
+fetches it. A valid `tutor/models.yaml` without any approved model is also
+logged once. To check all offered models yourself, run with a KI:connect key:
+
+```bash
+UNOSIM_TUTOR_EVAL_CREDENTIAL=<key> npm run tutor:probe -- --models-file ../UnoSim-Examples/tutor/models.yaml
+```
+
+It asks each chat model one Tutor question (chat, temperature, JSON contract,
+time; slow means over 15 s), compares the result with the list and writes a Markdown
+and a JSON report to the folder `--out` names (default: `temp/tutor-model-probe`). It suggests passing models that the list
+does not name as `fallback` only. Exit code 0: an approved model passed; 1:
+none did; 2: the key was refused or the run could not start. Options:
+`--only`, `--max-models` (40), `--concurrency` (3), `--slow-ms`, `--out`,
+`--credential-env`.
+
 Add a model only if it passes the subject-matter live comparison
 (LearningQuestions TUT-07). In the comparison of 2026-12-20, after the
 KI:connect update, with fixed models (one IT06.4 dialog, 3 samples each), only
