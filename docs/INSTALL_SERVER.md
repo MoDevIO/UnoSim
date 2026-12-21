@@ -367,7 +367,7 @@ limits and acceptance criteria is in
 | `UNOSIM_LLM_BASE_URL` | `https://chat.kiconnect.nrw/api/v1` | OpenAI-compatible endpoint for the tutor |
 | `UNOSIM_LLM_TIMEOUT_MS` | `30000` | maximum duration of a tutor call |
 | `UNOSIM_TUTOR_DIAGNOSTICS_ENABLED` | `false` in production/tests, `true` in development | allows limited tutor metadata in the Debug tab; the user must additionally enable debug mode; no raw dialogs or credentials |
-| `UNOSIM_TUTOR_AUTO_MODELS` | `openai-gpt5.5` | exact model IDs that **Automatic** may use, in this order; empty = **Automatic** off, manual choice only |
+| `UNOSIM_TUTOR_AUTO_MODELS` | `openai-gpt-5.6-luna` | exact model IDs that **Automatic** may use, in this order; empty = **Automatic** off, manual choice only |
 | `TUTOR_RATE_LIMIT_MAX_REQUESTS` | `20` | tutor requests per identity and window |
 | `TUTOR_RATE_LIMIT_WINDOW_MS` | `60000` | window for the tutor limit |
 | `TUTOR_SESSION_TTL_MS` | `3600000` | idle time after which a tutor session expires; every use extends it |
@@ -382,14 +382,16 @@ by the person takes precedence. An embedding, reranking or speech model in the
 list, or an invalid entry, prevents startup.
 
 Add a model only if it passes the subject-matter live comparison
-(LearningQuestions TUT-07). In the comparison of 2026-11-07 with fixed models
-(one IT06.4 dialog, 3 samples each), only `openai-gpt5.5` passed: complete,
-questions with the learner's own assumption also rated correctly in the raw
-output, median 5.6 s per answer. `openai-gpt5.4-mini` (1.5 s) and
-`mistralai-mistral-small-4-119b-2603` (1.0 s) rated such questions incorrectly
-in the raw output; they were rated correctly only thanks to a stored model
-answer. `openai-gpt-oss-120b` aborted more often. The evidence applies to this
-case, not to the full breadth of the course.
+(LearningQuestions TUT-07). In the comparison of 2026-12-20, after the
+KI:connect update, with fixed models (one IT06.4 dialog, 3 samples each), only
+`openai-gpt-5.6-luna` passed: complete, answers with the learner's own
+assumption also rated correctly in the raw output, median 3.2 s per answer.
+`openai-gpt-5.6-sol` hit the rate limit and rated one correct answer too low;
+`mistralai-mistral-small-4-119b-2603` (1.3 s) rated correct answers too low in
+the raw output. `qwen3.5-397b-a17b`, `qwen3-omni-30b-a3b-instruct`,
+`glm-5.3-flash` and `gemma-4-31b-it` gave no answer within 90 s. The evidence
+applies to this case, not to the full breadth of the course. The previous
+default `openai-gpt5.5` (passed on 2026-11-07) is no longer offered.
 
 The tutor sends the temperature 0.2; `openai-gpt5.5`, `openai-gpt-5.6-sol`
 and `openai-gpt-5.6-luna` accept only 1 and get this value through a fixed

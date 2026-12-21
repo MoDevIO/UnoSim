@@ -1276,8 +1276,10 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   aktuelle Provider-Antwort enthält, und **nur** diese: Ein nicht zugelassenes
   Modell wählt `Automatisch` nie, auch nicht ersatzweise. Ein Modell wird nur
   zugelassen, wenn es den fachlichen Live-Vergleich (TUT-07) besteht. Ohne
-  Angabe gilt `openai-gpt5.5`, das einzige Modell, das den Vergleich vom
-  2026-11-07 bestand; ein leerer Wert schaltet `Automatisch` ab. Bietet der
+  Angabe gilt `openai-gpt-5.6-luna`, das einzige Modell, das den Vergleich vom
+  2026-12-20 nach dem KI:connect-Update bestand (`openai-gpt5.5`, Sieger vom
+  2026-11-07, wird nicht mehr angeboten); ein leerer Wert schaltet
+  `Automatisch` ab. Bietet der
   Provider keines der zugelassenen Modelle an, antwortet der Server mit
   `AUTO_MODEL_UNAVAILABLE` (HTTP 503) und einer verständlichen Meldung, die auf
   die manuelle Modellwahl verweist. Offensichtliche Nicht-Chat-Modelle
@@ -2367,6 +2369,20 @@ passendem Test-/Runtime-Nachweis belegt; ein grüner Mock-Test belegt keine LLM-
   Modell selbst lehnte „1“ bzw. „200 = 1“ in jeder Stichprobe mindestens einmal
   ab). Mit `qwen3-omni-30b-a3b-instruct` (damals Automatik) endeten alle 3
   Stichproben mit `504 PROVIDER_TIMEOUT`. Qwen ist seitdem keine Voraussetzung.
+  *Stand 2026-12-20 (nach dem KI:connect-Update, `9bbba31e`):* sechs
+  IT06.4-Szenarien `TQ-SUP-IT064-*`, je festem Modell 3 Stichproben, Judge
+  `qwen3-8-27b` (der bisherige Judge `openai-gpt-oss-120b` wird nicht mehr
+  angeboten), Timeout 90 s. `openai-gpt-5.6-luna` (Temperatur 1, zurückgegeben
+  `gpt-5.6-luna-2026-07-09`): 18/18 vollständig, Urteil **„pass“**, keine
+  Befunde; Rohbewertung 9/9 im Sollband („1“ und „200 = 1“ mit 5, „0“ mit
+  1–2); 12 Judge-Bewertungen ohne verfehltes Kriterium; Median 3,2 s, p90
+  4,2 s je Turn. `openai-gpt-5.6-sol`: „inconclusive“, ab etwa dem
+  40. Aufruf `rate-limited` (8 technische Fehler); Rohbewertung 8/9,
+  „200 = 1“ roh mit 2 (über zwei Läufe 2 von 6). Mit 30 s Timeout:
+  `mistralai-mistral-small-4-119b-2603` 17/18, „fail“ (richtige Antworten roh
+  außerhalb des Sollbands), Median 1,3 s; `qwen3-8-27b` 14/18 Zeitüberschreitungen.
+  `qwen3.5-397b-a17b`, `qwen3-omni-30b-a3b-instruct`, `glm-5.3-flash` und
+  `gemma-4-31b-it` lieferten in Einzelanfragen nach 90–120 s keine Antwort.
   *Stand 2026-11-09 (IT06.1, R-SUP-9, Korpus v14, Judge getrennt):* je 3
   Stichproben der Fälle `TQ-SUP-IT061-*`, isolierter Routentest. Prompt v8
   (`25276d5d4`), Tutor `openai-gpt5.5` (zurückgegeben `gpt-5.5-2026-04-24`),

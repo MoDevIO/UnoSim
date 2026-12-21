@@ -36,7 +36,7 @@ describe("automaticTutorModels", () => {
 describe("parseTutorAutoModels", () => {
   it("defaults to the model that passed the live comparison; an empty value turns Automatic off", () => {
     expect(parseTutorAutoModels(undefined)).toEqual(DEFAULT_TUTOR_AUTO_MODELS);
-    expect(DEFAULT_TUTOR_AUTO_MODELS).toEqual(["openai-gpt5.5"]);
+    expect(DEFAULT_TUTOR_AUTO_MODELS).toEqual(["openai-gpt-5.6-luna"]);
     expect(parseTutorAutoModels("")).toEqual([]);
     expect(parseTutorAutoModels(" , ")).toEqual([]);
   });
