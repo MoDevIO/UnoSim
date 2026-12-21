@@ -366,6 +366,7 @@ limits and acceptance criteria is in
 | `UNOSIM_GITHUB_TOKEN` | empty | see above |
 | `UNOSIM_LLM_BASE_URL` | `https://chat.kiconnect.nrw/api/v1` | OpenAI-compatible endpoint for the tutor |
 | `UNOSIM_LLM_TIMEOUT_MS` | `30000` | maximum duration of a tutor call |
+| `UNOSIM_LLM_FIRST_TOKEN_MS` | `15000` | a streamed tutor answer that sends nothing in this time counts as a timeout, and **Automatic** moves on to the next model; no effect if it is not shorter than `UNOSIM_LLM_TIMEOUT_MS` |
 | `UNOSIM_TUTOR_DIAGNOSTICS_ENABLED` | `false` in production/tests, `true` in development | allows limited tutor metadata in the Debug tab; the user must additionally enable debug mode; no raw dialogs or credentials |
 | `UNOSIM_TUTOR_AUTO_MODELS` | unset: `tutor/models.yaml` of the default examples source, else `openai-gpt-5.6-luna` | pin: exact model IDs that **Automatic** may use, in this order; replaces `tutor/models.yaml`; empty = **Automatic** off, manual choice only |
 | `TUTOR_RATE_LIMIT_MAX_REQUESTS` | `20` | tutor requests per identity and window |
@@ -397,7 +398,9 @@ in the pin, or an invalid pin entry, prevents startup.
 
 When an approved model fails for a reason of its own (timeout, provider error,
 refusal), **Automatic** tries the next approved model in the same request, at
-most twice (ADR 0012). After two failures in a row it skips the model for 5,
+most twice (ADR 0012). The tutor streams its answers, so a model that sends
+nothing within `UNOSIM_LLM_FIRST_TOKEN_MS` (15 s) counts as a timeout early,
+while a slow but working model may use the full `UNOSIM_LLM_TIMEOUT_MS`. After two failures in a row it skips the model for 5,
 then 15, then 60 minutes; failures of a single key affect only that key. The
 server keeps these learned facts and learned temperatures in
 `storage/tutor/model-catalog.json`, written every 5 minutes and on shutdown.
