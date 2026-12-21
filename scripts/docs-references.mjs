@@ -53,6 +53,8 @@ const KNOWN_ABSENT = [
   ["CLAUDE.md", "local agent instructions, ignored by Git"],
   [".superpowers/", "local agent workspace, ignored by Git"],
   ["tutor/quality-cases.yaml", "authoring manifest of a course content repository, not of this one"],
+  ["tutor/models.yaml", "model catalog file in the external examples repository (ADR 0012)"],
+  ["storage/tutor/", "runtime data the server writes, ignored by Git"],
   ["arduino_mega.svg", "user-supplied source drawing, kept only as ArduinoMega.source.svg", "assets/boards/README.md"],
   ["arduino_nano.svg", "user-supplied source drawing, kept only as ArduinoNano.source.svg", "assets/boards/README.md"],
   // The implementation plan and post-mortem appendices of the SerialOutput SSOT
