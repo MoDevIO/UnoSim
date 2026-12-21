@@ -37,12 +37,19 @@ const courseContentAspectEntrySchema = z.strictObject({
   sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/i)),
 });
 
+/** The curated Tutor model list (ADR 0012); only the configured default source's file is ever used. */
+const courseContentModelsEntrySchema = z.strictObject({
+  path: z.literal("tutor/models.yaml"),
+  sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/i)),
+});
+
 const tutorManifestV1Schema = z.strictObject({
   schemaVersion: z.literal(1),
   defaultStrategy: z.optional(z.string().check(z.regex(SAFE_ID))),
   topics: boundedArray(courseContentTopicEntrySchema, 64),
   strategies: boundedArray(courseContentStrategyEntrySchema, 64),
   aspects: z.optional(boundedArray(courseContentAspectEntrySchema, 16)),
+  models: z.optional(courseContentModelsEntrySchema),
 });
 
 const phaseStrategiesSchema = z.strictObject({
@@ -56,6 +63,7 @@ const tutorManifestV2Schema = z.strictObject({
   topics: boundedArray(courseContentTopicEntrySchema, 64),
   strategies: boundedArray(courseContentStrategyEntrySchema, 64),
   aspects: z.optional(boundedArray(courseContentAspectEntrySchema, 16)),
+  models: z.optional(courseContentModelsEntrySchema),
   phaseStrategies: z.optional(phaseStrategiesSchema),
 });
 

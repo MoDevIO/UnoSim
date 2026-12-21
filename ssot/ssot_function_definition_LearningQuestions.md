@@ -1270,21 +1270,36 @@ Die Modellwahl MUSS folgende Regeln einhalten:
 
 - Der Standardwert ist `Automatisch`.
 - `Automatisch` verwendet ausschließlich Modelle, die in der aktuellen Provider-Antwort enthalten sind.
-- `Automatisch` wird serverseitig über eine Betreiber-Freigabeliste aufgelöst:
-  `UNOSIM_TUTOR_AUTO_MODELS` nennt die für `Automatisch` zugelassenen exakten
-  Modell-IDs in Vorzugsreihenfolge. `Automatisch` nimmt die erste davon, die die
-  aktuelle Provider-Antwort enthält, und **nur** diese: Ein nicht zugelassenes
-  Modell wählt `Automatisch` nie, auch nicht ersatzweise. Ein Modell wird nur
-  zugelassen, wenn es den fachlichen Live-Vergleich (TUT-07) besteht. Ohne
-  Angabe gilt `openai-gpt-5.6-luna`, das einzige Modell, das den Vergleich vom
-  2026-12-20 nach dem KI:connect-Update bestand (`openai-gpt5.5`, Sieger vom
-  2026-11-07, wird nicht mehr angeboten); ein leerer Wert schaltet
-  `Automatisch` ab. Bietet der
-  Provider keines der zugelassenen Modelle an, antwortet der Server mit
-  `AUTO_MODEL_UNAVAILABLE` (HTTP 503) und einer verständlichen Meldung, die auf
-  die manuelle Modellwahl verweist. Offensichtliche Nicht-Chat-Modelle
-  (Embedding, Reranking, Sprache) sind nie zulässig; steht ein solches Modell
-  in der Liste, startet der Server nicht.
+- `Automatisch` wird serverseitig über eine Freigabeliste aufgelöst (ADR 0012).
+  Sie stammt aus der ersten vorhandenen Quelle dieser Rangfolge:
+  1. `UNOSIM_TUTOR_AUTO_MODELS` (Betreiber-Pin): exakte Modell-IDs in
+     Vorzugsreihenfolge, alle zugelassen. Ist die Variable gesetzt, gilt nur sie.
+  2. `tutor/models.yaml` der konfigurierten Standard-Beispielquelle (CourseContent
+     5.x), nie aus einer Browser-Übersteuerung. Wer Schreibrechte an diesem
+     Repository hat, entscheidet damit über die Freigabe. Ist die Datei ungültig,
+     gilt die zuletzt gültige Fassung weiter; der Rest der Kursinhalte bleibt
+     davon unberührt.
+  3. Die eingebaute Voreinstellung `openai-gpt-5.6-luna`, das einzige Modell, das
+     den Vergleich vom 2026-12-20 nach dem KI:connect-Update bestand
+     (`openai-gpt5.5`, Sieger vom 2026-11-07, wird nicht mehr angeboten).
+
+  Ein leerer Pin schaltet `Automatisch` ab. `tutor/models.yaml` ordnet jedem
+  Eintrag eine Stufe zu: `approved` (zugelassen; nur mit Nachweis `check` aus
+  Datum und Verweis auf den bestandenen fachlichen Live-Vergleich TUT-07),
+  `fallback` (Ersatz, nicht geprüft) oder `excluded` (nie). Nur dort darf ein
+  Eintrag ein Muster mit `*` sein (etwa `openai-gpt-5.6-*`); ein Muster passt
+  auf die ganze Modell-ID. Für ein angebotenes Modell entscheidet der exakte
+  Eintrag, sonst das erste passende Muster in Dateireihenfolge. `Automatisch`
+  nimmt die angebotenen zugelassenen Modelle in Listenreihenfolge (ein Muster
+  in der Reihenfolge der Provider-Antwort) und erst danach die Ersatzmodelle.
+  Ein Modell ohne Stufe `approved` oder `fallback` wählt `Automatisch` nie,
+  auch nicht ersatzweise. Antwortet ein Ersatzmodell, zeigt der Debug-Tab
+  `model-fallback`. Bietet der Provider kein zulässiges Modell an, antwortet
+  der Server mit `AUTO_MODEL_UNAVAILABLE` (HTTP 503) und einer verständlichen
+  Meldung, die auf die manuelle Modellwahl verweist. Offensichtliche
+  Nicht-Chat-Modelle (Embedding, Reranking, Sprache) sind nie zulässig; steht
+  ein solches Modell im Pin, startet der Server nicht, steht es exakt in
+  `tutor/models.yaml`, ist die Datei ungültig.
 - Fällt ein Modell bei `Automatisch` aus einem Grund aus, der am Modell liegt
   (Zeitüberschreitung, Provider-Fehler 5xx, Ablehnung mit HTTP 400/422, Modell
   nicht gefunden), versucht der Server in derselben Anfrage das nächste
@@ -1336,7 +1351,9 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   (KI:connect antwortet auf 0,2 mit HTTP 400, „Only the default (1) value is
   supported“; geprüft 2026-11-07), ebenso `openai-gpt-5.6-sol` und
   `openai-gpt-5.6-luna` (gleiche Antwort, geprüft 2026-12-20 nach dem
-  KI:connect-Update). Das Profil gilt auch, wenn `Automatisch`
+  KI:connect-Update). Ein Eintrag in `tutor/models.yaml` kann eine
+  `temperature` nennen; sie geht dem Profil vor, ein vom Provider genannter
+  und gemerkter Wert (siehe unten) beiden. Das Profil gilt auch, wenn `Automatisch`
   das Modell wählt, und ist kein Stellrad für die Qualität. Lehnt der Provider
   eine Tutor-Anfrage mit HTTP 400 ab und nennt dabei die einzige unterstützte
   Temperatur („Only the default (X) value is supported“), sendet der Server

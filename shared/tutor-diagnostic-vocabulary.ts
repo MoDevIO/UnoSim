@@ -8,7 +8,7 @@ export const TUTOR_DIAGNOSTIC_REASONS = [
   "no-renderable-graph", "invalid-marker-id", "question-replaced", "support-graphics-not-supported",
   "awaiting-continue", "context-changed", "renderer-load-failed", "renderer-failed", "buffer-limit", "event-limit",
   "diagnostics-invalid", "diagnostics-disabled-by-server", "provider-timeout", "provider-unavailable", "invalid-response",
-  "credential-invalid", "rate-limited", "model-unavailable", "auto-model-unavailable", "model-rejected-request", "temperature-adjusted", "model-switched", "model-cooling-down", "request-aborted",
+  "credential-invalid", "rate-limited", "model-unavailable", "auto-model-unavailable", "model-rejected-request", "temperature-adjusted", "model-switched", "model-cooling-down", "model-fallback", "request-aborted",
   "request-failed", "model-id-not-listed", "model-id-withheld", "model-list-unavailable", "reference-only", "application-fallback", "support-cache",
 ] as const;
 

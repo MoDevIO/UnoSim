@@ -367,19 +367,33 @@ limits and acceptance criteria is in
 | `UNOSIM_LLM_BASE_URL` | `https://chat.kiconnect.nrw/api/v1` | OpenAI-compatible endpoint for the tutor |
 | `UNOSIM_LLM_TIMEOUT_MS` | `30000` | maximum duration of a tutor call |
 | `UNOSIM_TUTOR_DIAGNOSTICS_ENABLED` | `false` in production/tests, `true` in development | allows limited tutor metadata in the Debug tab; the user must additionally enable debug mode; no raw dialogs or credentials |
-| `UNOSIM_TUTOR_AUTO_MODELS` | `openai-gpt-5.6-luna` | exact model IDs that **Automatic** may use, in this order; empty = **Automatic** off, manual choice only |
+| `UNOSIM_TUTOR_AUTO_MODELS` | unset: `tutor/models.yaml` of the default examples source, else `openai-gpt-5.6-luna` | pin: exact model IDs that **Automatic** may use, in this order; replaces `tutor/models.yaml`; empty = **Automatic** off, manual choice only |
 | `TUTOR_RATE_LIMIT_MAX_REQUESTS` | `20` | tutor requests per identity and window |
 | `TUTOR_RATE_LIMIT_WINDOW_MS` | `60000` | window for the tutor limit |
 | `TUTOR_SESSION_TTL_MS` | `3600000` | idle time after which a tutor session expires; every use extends it |
 | `TUTOR_SESSION_MAX_AGE_MS` | `28800000` | absolute upper limit of a tutor session's lifetime, even with ongoing use; not smaller than `TUTOR_SESSION_TTL_MS` |
 | `TUTOR_SESSION_MAX_PER_SUBJECT` | `5` | concurrent tutor sessions per identity |
 
-For **Automatic**, the server takes the first model from
-`UNOSIM_TUTOR_AUTO_MODELS` that KI:connect currently offers, and only models
-from this list: if all are missing, **Automatic** does not fall back to another
-model but reports that a model must be chosen manually. A manual model choice
-by the person takes precedence. An embedding, reranking or speech model in the
-list, or an invalid entry, prevents startup.
+For **Automatic**, the server uses the first approved model on its list that
+KI:connect currently offers. The list comes from the first of these sources
+(ADR 0012):
+
+1. `UNOSIM_TUTOR_AUTO_MODELS`, if set (the pin): exact IDs, all approved.
+2. `tutor/models.yaml` in the configured default examples repository
+   (`UNOSIM_EXAMPLES_SOURCE`), never from a browser override. Whoever can write
+   to that repository therefore decides which models are approved: guard it
+   like the server configuration. Each entry is `approved` (needs a `check`
+   naming the passed TUT-07 comparison), `fallback` (a substitute used only
+   when no approved model is offered; the Debug tab shows `model-fallback`) or
+   `excluded`; entries may be patterns such as `openai-gpt-5.6-*`. An invalid
+   file is logged once and the last valid list stays in force. The server
+   rereads it with the examples refresh (`UNOSIM_EXAMPLES_REFRESH_MS`).
+3. The built-in default `openai-gpt-5.6-luna`.
+
+**Automatic** never uses a model outside approved and fallback: if none is
+offered, it reports that a model must be chosen manually. A manual model
+choice by the person takes precedence. An embedding, reranking or speech model
+in the pin, or an invalid pin entry, prevents startup.
 
 When an approved model fails for a reason of its own (timeout, provider error,
 refusal), **Automatic** tries the next approved model in the same request, at

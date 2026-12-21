@@ -585,6 +585,47 @@ Aspekten in den Tutor-Einstellungen nicht abgeschaltet hat; der Ablauf ist in
 [TutorQualityGates Abschnitt 9](ssot_function_definition_TutorQualityGates.md#9-aspektfluss)
 spezifiziert.
 
+### 7.2 Modellliste des Tutors
+
+Ein Tutor-Manifest beider Schema-Versionen KANN genau eine Modellliste nennen
+(ADR 0012):
+
+~~~yaml
+models:
+  path: tutor/models.yaml
+  sha256: <64 hexadezimale Kleinbuchstaben>
+~~~
+
+Der Pfad ist fest `tutor/models.yaml`. Die Datei legt fest, welche Modelle
+`Automatisch` verwenden darf
+([LearningQuestions 7.3](ssot_function_definition_LearningQuestions.md#73-modellwahl-und-modellverfügbarkeit)):
+
+~~~yaml
+schemaVersion: 1
+models:
+  - model: openai-gpt-5.6-luna
+    tier: approved          # approved | fallback | excluded
+    temperature: 1          # optional, 0 bis 2
+    check:                  # Pflicht bei approved
+      date: 2026-12-20
+      reference: TUT-07 live comparison
+  - model: openai-gpt-5.6-*
+    tier: fallback
+~~~
+
+Höchstens 64 Einträge; jedes `model` kommt nur einmal vor. Ein Eintrag mit `*`
+ist ein Muster, das auf die ganze Modell-ID passt. Ein exakter Eintrag darf
+kein offensichtliches Nicht-Chat-Modell nennen. Unbekannte Felder sind
+ungültig.
+
+Anders als Topics, Strategien und Aspekte ist die Modellliste **nicht** Teil
+der Atomarität des Tutor-Bundles: Eine fehlende, hash-abweichende oder
+ungültige Modellliste lässt die Tutor-Fähigkeit gültig, und ein ungültiges
+Tutor-Bundle macht eine gültige Modellliste nicht ungültig. Der Server liest
+die Modellliste nur aus der konfigurierten Standardquelle, nie aus einer
+Browser-Übersteuerung, und behält bei einer ungültigen Fassung die zuletzt
+gültige. Die Bytes der Datei zählen zu den Tutor-Gesamtbytes.
+
 ## 8. Topic-Modell
 
 Topics beschreiben, was gelernt werden soll. Ein generisches Topic besitzt:
