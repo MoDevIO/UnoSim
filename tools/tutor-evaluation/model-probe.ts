@@ -133,6 +133,7 @@ export function renderProbeReport(results: readonly ProbeResult[], proposal: Mod
   const rows = results.map(({ model, outcome, latencyMs, temperature }) =>
     `| ${model} | ${outcome} | ${(latencyMs / 1000).toFixed(1)} s | ${temperature ?? ""} |`);
   const list = (items: readonly string[]) => (items.length > 0 ? items.join(", ") : "none");
+  const failing = proposal.failing.map(({ model, outcome }) => `${model} (${outcome})`);
   const lines = [
     `# Tutor model probe ${meta.date}`,
     "",
@@ -144,7 +145,7 @@ export function renderProbeReport(results: readonly ProbeResult[], proposal: Mod
     "",
     `- Approved and passing: ${list(proposal.keep)}`,
     `- Fallback and passing: ${list(proposal.keepFallback)}`,
-    `- Listed by the curated data but failing: ${list(proposal.failing.map(({ model, outcome }) => `${model} (${outcome})`))}`,
+    `- Listed by the curated data but failing: ${list(failing)}`,
     `- Named by the curated data but not offered: ${list(proposal.notOffered)}`,
     `- Not probed (no chat model or over the limit): ${list(meta.skipped)}`,
     proposal.approvedPassing
