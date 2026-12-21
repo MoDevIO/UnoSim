@@ -151,6 +151,51 @@ describe("KiconnectProvider", () => {
     expect(tutorTemperatureFor("mistralai-mistral-small-4-119b-2603")).toBe(TUTOR_TEMPERATURE);
   });
 
+  const QUESTION_BODY = JSON.stringify({ model: "returned-model", choices: [{ message: { content: "{\"responseStyle\":\"normal\",\"question\":\"Wie lange dauert ein Blinkzyklus?\"}" } }] });
+  const TEMPERATURE_REFUSAL = JSON.stringify({ error: { message: "Upstream provider error: Unsupported value: 'temperature' does not support 0.2 with this model. Only the default (1) value is supported." } });
+  const sentTemperatures = (fetchMock: { mock: { calls: unknown[][] } }) => fetchMock.mock.calls.map((call) => JSON.parse(String((call[1] as RequestInit).body)).temperature);
+
+  it("reports a refused request (HTTP 400) as model-rejected-request, not as an invalid answer", async () => {
+    // KI:connect answers a chat request to an embedding model with 400 (checked 2026-12-20).
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: "The selected model does not support chat completions." } }), { status: 400 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(new KiconnectProvider().generateLearningQuestion({ model: "rejecting-model-a", systemPrompt: "system", userPrompt: "user" }, "request-key"))
+      .rejects.toMatchObject({ kind: "model-rejected-request" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("sends a refused request once more with the temperature the provider names, and keeps it for the model", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(TEMPERATURE_REFUSAL, { status: 400 }))
+      .mockResolvedValue(new Response(QUESTION_BODY, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = new KiconnectProvider();
+    const ask = () => provider.generateLearningQuestion({ model: "renamed-model-b", systemPrompt: "system", userPrompt: "user" }, "request-key");
+
+    await expect(ask()).resolves.toMatchObject({ result: { question: "Wie lange dauert ein Blinkzyklus?" } });
+    expect(sentTemperatures(fetchMock)).toEqual([TUTOR_TEMPERATURE, 1]);
+    expect(tutorTemperatureFor("renamed-model-b")).toBe(1);
+
+    fetchMock.mockResolvedValue(new Response(QUESTION_BODY, { status: 200 }));
+    await ask();
+    expect(sentTemperatures(fetchMock)).toEqual([TUTOR_TEMPERATURE, 1, 1]);
+  });
+
+  it("tries a supported temperature only once and keeps other refusals as they are", async () => {
+    const fetchMock = vi.fn(async () => new Response(TEMPERATURE_REFUSAL, { status: 400 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(new KiconnectProvider().generateLearningQuestion({ model: "refusing-model-c", systemPrompt: "system", userPrompt: "user" }, "request-key"))
+      .rejects.toMatchObject({ kind: "model-rejected-request", supportedTemperature: 1 });
+    expect(sentTemperatures(fetchMock)).toEqual([TUTOR_TEMPERATURE, 1]);
+
+    const otherRefusal = vi.fn(async () => new Response(JSON.stringify({ error: { message: "Only the default (1) value is supported for top_p." } }), { status: 400 }));
+    vi.stubGlobal("fetch", otherRefusal);
+    await expect(new KiconnectProvider().generateLearningQuestion({ model: "refusing-model-d", systemPrompt: "system", userPrompt: "user" }, "request-key"))
+      .rejects.toMatchObject({ kind: "model-rejected-request", supportedTemperature: undefined });
+    expect(otherRefusal).toHaveBeenCalledOnce();
+    expect(tutorTemperatureFor("refusing-model-d")).toBe(TUTOR_TEMPERATURE);
+  });
+
   it("requests JSON-object output and returns the response model with the parsed value", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
       model: "judge-returned-model",

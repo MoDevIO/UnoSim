@@ -376,6 +376,12 @@ describe("Tutor panel learning-support actions (LearningQuestions 10.7)", () => 
     view.rerender(<TutorWorkspacePlaceholder code={SKETCH} tutor={{ ...tutor, error: "x", errorCode: "SUPPORT_CONFLICT" } as never} />);
     expect(screen.queryByTestId("tutor-error-action")).not.toBeInTheDocument();
   });
+
+  it("points to the model choice when the model rejected the request", async () => {
+    const { tutor, view } = await panel(support(), vi.fn());
+    view.rerender(<TutorWorkspacePlaceholder code={SKETCH} tutor={{ ...tutor, error: "x", errorCode: "MODEL_REQUEST_REJECTED" } as never} />);
+    expect(screen.getByTestId("tutor-error-action")).toHaveTextContent("Modell wählen");
+  });
 });
 
 describe("Tutor model transparency (LearningQuestions 7.3, 10.9)", () => {

@@ -13,7 +13,7 @@ import {
   type StructuredLLMProviderRequest,
 } from "./llm-provider";
 import { automaticTutorModels } from "./model-preference";
-import { tutorTemperatureFor } from "./model-profile";
+import { rememberSupportedTemperature, tutorTemperatureFor } from "./model-profile";
 
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
@@ -92,7 +92,35 @@ function providerErrorForStatus(status: number, retryAfter: number | undefined):
   if (status === 404) return new TutorProviderError("model-unavailable");
   if (status === 429) return new TutorProviderError("rate-limited", retryAfter);
   if (status >= 500) return new TutorProviderError("provider-unavailable");
+  // KI:connect passes the refusal of a request on as 400: an unsupported parameter or no chat model (checked 2026-12-20).
+  if (status === 400 || status === 422) return new TutorProviderError("model-rejected-request");
   return new TutorProviderError("invalid-response");
+}
+
+const MAX_REJECTION_TEXT = 4_000;
+const ONLY_DEFAULT = "only the default (";
+
+/**
+ * The temperature a refusal names as the only one the model supports, as in "Unsupported value: 'temperature'
+ * does not support 0.2 with this model. Only the default (1) value is supported." (KI:connect, 2026-12-20).
+ */
+function supportedTemperatureOf(rejectionText: string): number | undefined {
+  const text = rejectionText.slice(0, MAX_REJECTION_TEXT).toLowerCase();
+  if (!text.includes("temperature")) return undefined;
+  const start = text.indexOf(ONLY_DEFAULT);
+  if (start < 0) return undefined;
+  const valueStart = start + ONLY_DEFAULT.length;
+  const end = text.indexOf(")", valueStart);
+  const value = end < 0 ? "" : text.slice(valueStart, end).trim();
+  if (!/^\d{1,2}(?:\.\d{1,3})?$/.test(value)) return undefined;
+  const temperature = Number(value);
+  return temperature <= 2 ? temperature : undefined;
+}
+
+async function rejectionError(response: Response): Promise<TutorProviderError> {
+  // The text is read only to find a supported temperature; it is never logged or passed on (LearningQuestions 12.4).
+  const text = await response.text().catch(() => "");
+  return new TutorProviderError("model-rejected-request", undefined, supportedTemperatureOf(text));
 }
 
 function extractJsonContent(content: string): unknown {
@@ -304,14 +332,10 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     beginTutorProviderAttempt();
     reportTutorModel(model);
     try {
-    const body = await this.requestChatCompletion({
-      model,
-      temperature: tutorTemperatureFor(model),
-      messages: [
-        { role: "system", content: request.systemPrompt },
-        { role: "user", content: request.userPrompt },
-      ],
-    }, credential, signal);
+    const body = await this.requestTutorCompletion(model, [
+      { role: "system", content: request.systemPrompt },
+      { role: "user", content: request.userPrompt },
+    ], credential, signal);
     const result = parseProviderQuestion(body);
     reportTutorModel(model, result.model);
     reportTutorReviewDraft(reviewDraftOf(result.result));
@@ -354,6 +378,29 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     return { model: parsed.data.model, result };
   }
 
+  /**
+   * A Tutor completion at the model's profile temperature. When the provider refuses it and names the only
+   * temperature the model supports, the request is sent once more with that value, and the profile keeps it
+   * for the model (LearningQuestions 7.3). Any other refusal is passed on as it is.
+   */
+  private async requestTutorCompletion(
+    model: string,
+    messages: ChatCompletionRequestBody["messages"],
+    credential: string,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    const temperature = tutorTemperatureFor(model);
+    try {
+      return await this.requestChatCompletion({ model, temperature, messages }, credential, signal);
+    } catch (error) {
+      const supported = error instanceof TutorProviderError ? error.supportedTemperature : undefined;
+      if (supported === undefined || supported === temperature) throw error;
+      rememberSupportedTemperature(model, supported);
+      reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "temperature-adjusted" });
+      return this.requestChatCompletion({ model, temperature: supported, messages }, credential, signal);
+    }
+  }
+
   private async requestChatCompletion(
     requestBody: ChatCompletionRequestBody,
     credential: string,
@@ -369,6 +416,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
         body: JSON.stringify(requestBody),
         signal: providerSignal,
       });
+      if (response.status === 400) throw await rejectionError(response);
       if (!response.ok) {
         throw providerErrorForStatus(response.status, parseRetryAfter(response.headers.get("retry-after")));
       }

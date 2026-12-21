@@ -521,6 +521,14 @@ describe("Tutor Course Content session lifecycle", () => {
     expect(service.generateDialogResponse.mock.calls[0]?.[7]?.progressionState).toBe(initialState);
   });
 
+  it("names a model's refusal of the request as MODEL_REQUEST_REJECTED", async () => {
+    const service = { generateQuestion: vi.fn().mockRejectedValue(new TutorProviderError("model-rejected-request")) };
+    const { url } = await startSessions(service);
+    const response = await post(url, "/api/tutor/question", questionBody);
+    expect(response.status).toBe(502);
+    expect(response.body).toMatchObject({ error: { code: "MODEL_REQUEST_REJECTED", message: expect.stringContaining("abgelehnt") } });
+  });
+
   it.each([
     ["provider-timeout", 504],
     ["credential-invalid", 401],

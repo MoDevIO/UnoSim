@@ -43,12 +43,16 @@ export type TutorProviderErrorKind =
   | "model-unavailable"
   /** `Automatic` has no approved model the provider offers; a manual choice still works. */
   | "auto-model-unavailable"
+  /** The provider refused the request to this model (HTTP 400/422): an unsupported parameter or no chat model. */
+  | "model-rejected-request"
   | "invalid-response";
 
 export class TutorProviderError extends Error {
   constructor(
     readonly kind: TutorProviderErrorKind,
     readonly retryAfter?: number,
+    /** For `model-rejected-request`: the only temperature the provider said the model supports, if it named one. */
+    readonly supportedTemperature?: number,
   ) {
     super(kind);
     this.name = "TutorProviderError";
