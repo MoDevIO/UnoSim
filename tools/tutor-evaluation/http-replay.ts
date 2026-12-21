@@ -83,6 +83,7 @@ const TECHNICAL_KINDS: Readonly<Record<string, string>> = {
   RATE_LIMITED: "rate-limited",
   MODEL_UNAVAILABLE: "model-unavailable",
   AUTO_MODEL_UNAVAILABLE: "auto-model-unavailable",
+  MODEL_REQUEST_REJECTED: "model-rejected-request",
   CREDENTIAL_INVALID: "credential-invalid",
 };
 

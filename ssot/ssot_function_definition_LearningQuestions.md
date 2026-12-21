@@ -1302,8 +1302,20 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   supported“; geprüft 2026-11-07), ebenso `openai-gpt-5.6-sol` und
   `openai-gpt-5.6-luna` (gleiche Antwort, geprüft 2026-12-20 nach dem
   KI:connect-Update). Das Profil gilt auch, wenn `Automatisch`
-  das Modell wählt, und ist kein Stellrad für die Qualität. Die Evaluation
-  zeichnet den tatsächlich gesendeten Wert auf.
+  das Modell wählt, und ist kein Stellrad für die Qualität. Lehnt der Provider
+  eine Tutor-Anfrage mit HTTP 400 ab und nennt dabei die einzige unterstützte
+  Temperatur („Only the default (X) value is supported“), sendet der Server
+  die Anfrage genau einmal mit diesem Wert erneut und merkt ihn sich für diese
+  Modell-ID bis zum Neustart; so funktioniert ein umbenanntes oder neues Modell
+  ohne Release. Der Debug-Tab zeigt das als `temperature-adjusted`. Der Judge
+  der Evaluation ist davon ausgenommen: Er fragt fest mit Temperatur 0. Die
+  Evaluation zeichnet den tatsächlich gesendeten Wert auf.
+- Lehnt der Provider die Anfrage an ein Modell ab (HTTP 400 oder 422, etwa
+  wegen eines nicht unterstützten Parameters oder weil es kein Chat-Modell
+  ist), antwortet der Server mit `MODEL_REQUEST_REJECTED` (HTTP 502) und einer
+  Meldung, die auf die Modellwahl verweist, nicht mit
+  `INVALID_PROVIDER_RESPONSE`: Das Modell hat nichts Ungültiges geliefert,
+  sondern die Anfrage nicht angenommen.
 
 Das Laden oder Aktualisieren der Modellliste ist eine eigene, bewusst ausgelöste Aktion und keine automatische Lernfragen- oder Dialoganfrage.
 Eine leere oder ungültige Modellliste wird als verständlicher Provider-/Modellfehler behandelt; es darf kein erfundener Fallback-Modellname verwendet werden.

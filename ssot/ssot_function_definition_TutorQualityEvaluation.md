@@ -467,7 +467,8 @@ Tutor-Modell, Tutor-Prompt-Revision (ID und Template-Digest) und den
 Laufparametern (Timeout, Temperatur, Sample-Anzahl, Aufrufbudget, Difficulties je
 Turn). Die Temperatur ist die, die der Tutor an das angeforderte Modell sendet:
 0.2 oder der Wert seines Modellprofils (LearningQuestions 7.3; `openai-gpt5.5`:
-1); Manifest und Transkripte halten diesen Wert fest. Die `runId` enthält die
+1); Manifest und Transkripte halten diesen Wert fest, auch einen, den der
+Provider während des Laufs als einzig unterstützten genannt hat. Die `runId` enthält die
 UTC-Startzeit und ein kollisionsresistentes Suffix. Ihr Präfix `tq2a-` ist ein
 historischer Artefaktvertrag (§11.4).
 
@@ -1174,6 +1175,12 @@ npm run eval:tutor-quality:real -- \
   Werte übergeben (R-RUN-4). Tutor und Judge verwenden verschiedene
   Variablennamen. Ohne `--judge-model` laufen nur die Tutor-Ausführung und die
   deterministischen Prüfungen.
+- Der Judge fragt mit Temperatur 0 und passt sie nicht an (LearningQuestions
+  7.3). Ein Judge-Modell muss diesen Wert annehmen; die GPT-5.6-Modelle von
+  KI:connect lehnen ihn ab. Empfohlen seit 2026-12-20: `qwen3-8-27b` mit
+  `UNOSIM_LLM_TIMEOUT_MS=90000`, weil es mit dem Standard-Timeout von 30 s
+  oft abbricht; der vorherige Judge `openai-gpt-oss-120b` wird nicht mehr
+  angeboten. Die Empfehlung ist keine Anwendungsregel.
 - `--case` ist wiederholbar und wählt Fälle nach ID. Der Standardkorpus ist
   `evals/tutor-quality/anchor-corpus.yaml`.
 - `--max-calls` vor jedem Lauf berechnen (R-BUD-2). Die aktuelle

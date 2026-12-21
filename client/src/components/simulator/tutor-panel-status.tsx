@@ -15,6 +15,7 @@ function tutorWayOut(code: string | null): TutorWayOut | null {
       return "access";
     case "MODEL_UNAVAILABLE":
     case "AUTO_MODEL_UNAVAILABLE":
+    case "MODEL_REQUEST_REJECTED":
       return "model";
     case "SUPPORT_SESSION_INVALID":
       return "new-round";
