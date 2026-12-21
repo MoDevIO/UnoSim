@@ -57,9 +57,9 @@ curated content from the public examples repository and refreshes it every
 
    `tutor/models.yaml` is referenced from `tutor/manifest.yaml` with a SHA-256
    digest, like topics and strategies. It is checked against a schema with size
-   and entry limits. It holds, per model: the ID (see open decision E2 for
-   patterns), the approval tier (`approved`, `fallback`, `excluded`; see E1),
-   an optional temperature, and the date and reference of the TUT-07 check that
+   and entry limits. It holds, per model: the ID or a pattern (see E2), the
+   approval tier (`approved`, `fallback`, `excluded`; see E1), an optional
+   temperature, and the date and reference of the TUT-07 check that
    justifies the approval. If the file is missing or invalid, the last valid
    revision stays in use, and without one the built-in defaults apply. An
    invalid models file does not invalidate the rest of the Tutor content; it is
@@ -123,26 +123,28 @@ curated content from the public examples repository and refreshes it every
    should be reconsidered only when several deployments need shared learned
    facts faster than a reviewed change to `tutor/models.yaml` can provide.
 
-## Open decisions
+## Decisions on the approval rule
 
-The following change the approval rule in LearningQuestions 7.3 and need an
-explicit decision before implementation:
+These two points change the approval rule in LearningQuestions 7.3. They were
+decided on 2026-12-21:
 
-- **E1 – Fallback when no approved model is available.** Today `Automatic` then
-  has no model. Options: (a) keep that; (b) use models of the curated
-  `fallback` tier, marked as substitute models in the answer and the UI;
-  (c) use any listed, healthy chat model. *Recommendation: (b).* It keeps the
-  Tutor available while a human still decides which models may stand in.
-- **E2 – Patterns in the approval list.** For example, `openai-gpt-5.6-*` would
-  survive a renamed revision of the same model family. *Recommendation: allow
-  patterns in `tutor/models.yaml` only, with exact IDs winning over patterns,
-  never matching non-chat models, and not in `UNOSIM_TUTOR_AUTO_MODELS`.*
+- **E1 – Fallback when no approved model is available: curated fallback tier.**
+  When no `approved` model is available, `Automatic` uses models of the curated
+  `fallback` tier, in their curated order. The answer and the UI mark the model
+  as a substitute. Models that are neither `approved` nor `fallback` are never
+  chosen automatically. Rejected: keeping no fallback (no Tutor during a
+  provider change), and using any listed healthy chat model (no human decision).
+- **E2 – Patterns in the approval list: allowed in `tutor/models.yaml` only.**
+  An entry may name a pattern such as `openai-gpt-5.6-*` (`*` matches any
+  characters, nothing else is special). An exact ID wins over a pattern. A
+  pattern never matches a non-chat model. `UNOSIM_TUTOR_AUTO_MODELS` keeps exact
+  IDs.
 
 ## Consequences
 
 - When the provider removes or breaks a model, `Automatic` moves on without a
-  release, a deployment change or a restart, within the approved (and, after
-  E1, the fallback) models.
+  release, a deployment change or a restart, within the approved models and then
+  the curated fallback models.
 - Approving a new model becomes a reviewed change to `tutor/models.yaml` in the
   examples repository. It reaches every deployment that uses the default
   examples source and does not pin `UNOSIM_TUTOR_AUTO_MODELS`, within one
@@ -150,7 +152,7 @@ explicit decision before implementation:
   Tutor model approval for those deployments.** `docs/INSTALL_SERVER.md` must
   say so, and must explain the pin.
 - LearningQuestions 7.3 must be rewritten for the precedence of point 2, the
-  failover of point 7 and the outcomes of E1 and E2. The ExternalExamples and
+  failover of point 7, the fallback tier (E1) and patterns (E2). The ExternalExamples and
   CourseContent SSOTs must describe `tutor/models.yaml`.
 - The diagnostics vocabulary gains reasons for a model switch and a cool-down.
   The model list API gains a status for each model.
