@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { UmlCodeContext } from "@shared/tutor-uml";
-import { activityErrorNote, activityExcerptProposal } from "../../../../../server/services/tutor/uml/excerpt";
+import { activityErrorNote, activityExcerptProposal, drawableSiteCodes } from "../../../../../server/services/tutor/uml/excerpt";
+import { composeTutorSketchText } from "../../../../../server/services/tutor/sketch-text";
 import { exportTutorUml } from "../../../../../server/services/tutor/uml/export";
 import { validateTutorUmlProposal } from "../../../../../server/services/tutor/uml/validate";
 import { TEMPERATURE_CONTROLLER } from "../support/aspect-fixtures";
@@ -203,6 +204,22 @@ describe("activity excerpt built from the code", () => {
       const code = sketch("  while (digitalRead(2)) { delay(10); }");
       expect(activityExcerptProposal(context(code), "digitalRead(2)", true)).toBeUndefined();
       expect(activityErrorNote(code, "digitalRead(2)")).toBeUndefined();
+    });
+  });
+
+  describe("over the sketch text the planning reads, with the project's headers", () => {
+    const HEADER = { name: "spare.h", content: "#pragma once\nconst int SPARE_PIN = 4;\n" };
+    const INCLUDING = `#include "spare.h"\n${TEMPERATURE_CONTROLLER}`;
+
+    it("draws a statement of the entry file whose include the project carries", () => {
+      const text = composeTutorSketchText(INCLUDING, [HEADER]);
+      expect(drawableSiteCodes(text, ["(temperature < TEMP_MIN)"])).toEqual(new Set(["(temperature < TEMP_MIN)"]));
+      expect(activityErrorNote(text, "(temperature < TEMP_MIN)")).toBe("Im Code lautet die Bedingung `temperature < TEMP_MIN`, im Diagramm steht `temperature > TEMP_MIN`.");
+    });
+
+    it("draws nothing when the included header is missing", () => {
+      expect(drawableSiteCodes(INCLUDING, ["(temperature < TEMP_MIN)"]).size).toBe(0);
+      expect(activityErrorNote(INCLUDING, "(temperature < TEMP_MIN)")).toBeUndefined();
     });
   });
 });

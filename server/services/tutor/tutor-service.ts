@@ -67,6 +67,7 @@ import {
   type SupportExplanationKind,
 } from "./learning-support";
 import { arrayCapacities } from "./curriculum/sketch-facts";
+import { composeTutorSketchText } from "./sketch-text";
 import { INLINE_FOCUS_TOPIC_PREFIX } from "./curriculum/inline-focus-topic";
 import { canonicalDigest } from "./canonical";
 import { manualTutorModels } from "./model-preference";
@@ -188,13 +189,9 @@ export const TUTOR_SYSTEM_PROMPT = [
 
 type TutorContext = ReturnType<typeof buildTutorContext>;
 
-/**
- * The sketch text of the prompt: the entry file, then every header after a C++ comment line that names
- * it. The files stay data inside the sketch block; the versioned prompt templates do not change.
- */
+/** The sketch text of the prompt; the files stay data inside the sketch block, see sketch-text.ts. */
 function tutorSketchText(code: string, { headers }: TutorSource = {}): string {
-  if (!headers?.length) return code;
-  return [code, ...headers.map(({ name, content }) => `\n// ---- Datei ${name} ----\n${content}`)].join("\n");
+  return composeTutorSketchText(code, headers);
 }
 
 /** Pins and calls as the static analysis sees them for the board, over every file of the project. */
