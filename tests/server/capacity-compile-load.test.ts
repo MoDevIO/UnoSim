@@ -1,7 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { measureCompileLoad, planCompileLoad, renderCompileLoadTable } from "../../scripts/capacity-compile-load";
 import type { RestCompileBatchMeasurement, RestCompileBatchOptions } from "../../scripts/capacity-rest-compile";
 import { parseCalibrationArgs, runCalibration, type CalibrationDependencies } from "../../scripts/calibrate-capacity";
+
+/** Calibration artifacts of these tests hold made-up values: keep them out of the measurement folder. */
+const artifactRoot = fs.mkdtempSync(path.join(os.tmpdir(), "unosim-compile-load-"));
+afterAll(() => fs.rmSync(artifactRoot, { recursive: true, force: true }));
 
 function batch(options: RestCompileBatchOptions, latency = 400): RestCompileBatchMeasurement {
   return {
@@ -92,7 +99,7 @@ describe("calibration compile phase", () => {
     };
     const result = await runCalibration({
       expectedUsers: 30, targetCpuPercent: 75, maxCpuPercent: 85, maxUserWaitSec: 240, maxDurationMin: 30, classroomDurationSec: 60,
-      outputDir: "capacity-test-results/test-compile-phase", skipClassroom: true, skipStartupTuning: true, compilePhase: "measure", dryRun: false, verbose: false,
+      outputDir: path.join(artifactRoot, "test-compile-phase"), skipClassroom: true, skipStartupTuning: true, compilePhase: "measure", dryRun: false, verbose: false,
     }, deps);
 
     expect(measureCompileLoad).toHaveBeenCalledOnce();
