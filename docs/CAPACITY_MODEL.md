@@ -598,7 +598,8 @@ measurement, and steps 4 and 5 size only the "Legacy" share:
 
 Receipts must record the effective simulation, startup, admission, queue,
 compile, and timeout values. Generated receipts, logs, and host measurements
-remain under the ignored capacity-test-results/ directory.
+remain under the ignored capacity-test-results/ directory; copy those of a real
+measurement to [capacity-results/](capacity-results/README.md) and commit them.
 
 ## Host-capacity calibration workflow
 
@@ -692,6 +693,9 @@ default `capacity-test-results/calibration-<timestamp>/`):
   `docker-compose.yml` consumes every variable of the file from `.env`; verify
   the effective values under `capacity` in `/api/status` after recreating the
   backend container.
+
+To compare later runs, commit the JSON and Markdown of a real measurement to
+[capacity-results/](capacity-results/README.md).
 
 If `SIMULATION_QUEUE_TIMEOUT_MS` is omitted because the queue result is
 infeasible, do not blindly apply the remaining lines while leaving an old queue

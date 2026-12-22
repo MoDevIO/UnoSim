@@ -43,6 +43,8 @@ own reverse proxy, see [INSTALL_SERVER.md](INSTALL_SERVER.md).
   validation procedure on the staging host.
 - [CAPACITY_MIXED_LOAD_TESTING.md](CAPACITY_MIXED_LOAD_TESTING.md) – mixed
   measurement of REST compiles, simulation starts, and running simulations.
+- [capacity-results/](capacity-results/README.md) – raw results of real
+  measurements, for comparing runs.
 - [Historical capacity measurement from phase 3.4](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/CAPACITY_HISTORICAL_PHASE_3_4.md)
   (Git history, non-normative).
 
