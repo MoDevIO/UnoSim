@@ -153,7 +153,7 @@ Abschnitt 5 des Vorschlags.
 | E8 | Pause, Timeout, Limits | 5 | Der Worker setzt sie durch: Pause hält die simulierte Zeit an; Timeout bleibt Laufzeit nach Wanduhr ohne Pausen (1–300 s wie heute), ein Lauf mit Echtzeitfaktor unter 1 endet deshalb nach weniger simulierter Zeit (4.7); Pausenbudget, Simulations-Admission und Start-Rate-Limit nur noch für den Host-Mock | der Server hält für Browser-Läufe keine Ressource; die Bedienung bleibt gleich |
 | E9 | Rückfallebene | – | Host-Mock bleibt für den Uno, wählbar über die angebotenen Backends (Server) und die Einstellung „Simulation engine“ (Nutzer). Standard: lokal ab M1, Docker ab M4 die Browser-Emulation | Rückweg bei Fehlern im Unterricht |
 | E10 | Erster Meilenstein | 6 | wie vorgeschlagen: Die 51 Beispiele aus UnoSim-Examples `v3.0.0` stimmen mit Referenzen überein, die am echten Uno aufgenommen wurden. Ein Beispiel ohne solche Referenz weist die Abnahme aus; es zählt nicht als Hardwarevergleich (7.4) | messbar, deckt den Unterrichtsstoff ab, trennt Hardwarevergleich von Regression |
-| E11 | ATtiny-Core | – | ATTinyCore (SpenceKonde) 1.5.2, `chip=85`, 8 MHz intern, übrige Menüoptionen auf Standard. `Serial` ist dort eine Software-Schnittstelle, die der Emulator am TX-Pin dekodiert; die serielle Eingabe läuft über ein Modell des Analogkomparators ([Spike P0.5](spike-p0-5-attiny85.md)) | einziger verbreiteter Core mit `Serial` auf dem ATtiny85; LGPL 2.1 wie der Arduino-AVR-Core, derselbe Compiler; seit 2021 kein Release (P0.5) |
+| E11 | ATtiny-Core | – | ATTinyCore (SpenceKonde) 1.5.2, `chip=85`, 8 MHz intern, übrige Menüoptionen auf Standard. `Serial` ist dort eine Software-Schnittstelle, die der Emulator am TX-Pin dekodiert; die serielle Eingabe läuft über ein Modell des Analogkomparators ([Spike P0.5](https://github.com/MoDevIO/UnoSim/blob/6cffbafa32df7b8d9eb366ae77a394a5af193510/docs/proposals/spike-p0-5-attiny85.md)) | einziger verbreiteter Core mit `Serial` auf dem ATtiny85; LGPL 2.1 wie der Arduino-AVR-Core, derselbe Compiler; seit 2021 kein Release (P0.5) |
 | E12 | Echtzeit | – | Der Worker taktet auf Echtzeit. Ist das Gerät zu langsam, läuft die Simulation langsamer und zeigt den Echtzeitfaktor. Rückstand über 100 ms wird nicht aufgeholt: Der Bezug zur Wanduhr wird neu gesetzt, simuliert wird lückenlos weiter. Läuft der Worker voraus, wartet er. In verborgenen Tabs läuft er weiter (4.7) | `millis()` bleibt in sich stimmig, die UI bleibt bedienbar, kein Kern wird dauernd belegt |
 | E13 | Board pro Sketch | – | Auswahl pro Browser und Arbeitsbereich (localStorage); Beispiele dürfen ein Board angeben (optional, Default `uno`) | entspricht der Arduino IDE; Course Content bleibt abwärtskompatibel |
 | E14 | Verträge | – | WebSocket `1.0.0` bleibt (nur Host-Mock; neue Telemetriefelder optional). REST additiv `1.1.0` (`board`, `artifact`). iframe-API additiv `1.5.0` (Board, Pinbereich je Board). Worker-Protokoll neu und intern, versioniert im Paket | Clients brauchen keine Migration; die Produktversion steigt trotzdem auf 2.0.0 (E16) |
@@ -497,7 +497,7 @@ Schreibzugriff kein Bit, liefert der vorangehende `ORI`/`OR`/`ANDI`/`AND` die
 Maske; nach einem Lesezugriff auf ein PIN-Register liefert einer der nächsten
 Befehle auf dem Zielregister (`ANDI`, `AND`, `SBRS`, `SBRC`) das Bit. Gewertet
 werden nur Einbit-Masken; alles andere bleibt portgenau und erscheint nicht in
-der Registry ([Spike P0.4](spike-p0-4-runtime-io.md): alle Paare außer einem
+der Registry ([Spike P0.4](https://github.com/MoDevIO/UnoSim/blob/6cffbafa32df7b8d9eb366ae77a394a5af193510/docs/proposals/spike-p0-4-runtime-io.md): alle Paare außer einem
 `digitalWrite` pin-genau, keine Fehlzuordnung außer `analogWrite` mit 0/255).
 
 Direkte Registerzugriffe des Sketches (`PORTB |= …`) erscheinen auf demselben
@@ -621,7 +621,7 @@ Für M1 nötig sind aus Phase 2 nur P2.1, P2.2, P2.5, P2.6 und P2.7. P2.3
 5. Danach je Arbeitspaket eine neue Session mit eigenem Arbeitsbranch.
 
 Für selbstständige Umsetzungs-Sessions liegt der vollständige Auftrag in
-[browser-emulation-agent-prompt.md](browser-emulation-agent-prompt.md). Für eine
+[browser-emulation-agent-prompt.md](https://github.com/MoDevIO/UnoSim/blob/6cffbafa32df7b8d9eb366ae77a394a5af193510/docs/proposals/browser-emulation-agent-prompt.md). Für eine
 Session mit nur einem Paket genügt ein kurzer Startauftrag, zum Beispiel:
 
 ```text
@@ -851,7 +851,7 @@ abgelehnt. Der Emulator bekommt das Timeout erst mit `start`
 für Maintainer ersetzt das Prototyp-Skript; Leistungsmessung als Bericht.
 Umgesetzt unter `packages/avr-emulator/src/headless/`, Werkzeug
 `scripts/emulate.ts` (`npm run emulate`), Bericht
-[report-p1-13-leistung.md](report-p1-13-leistung.md). Das Format der Reize und
+[report-p1-13-leistung.md](https://github.com/MoDevIO/UnoSim/blob/6cffbafa32df7b8d9eb366ae77a394a5af193510/docs/proposals/report-p1-13-leistung.md). Das Format der Reize und
 Prüfungen steht in der SimulationRuntime-SSOT (Abschnitt 4); `adcRaw` ist das
 Ergebnis in ADCL/ADCH.
 
@@ -1114,7 +1114,7 @@ Ports A–L, Timer 0–5, USART0–3, ADC mit 16 Kanälen (MUX5), Datenraum bis
 der vorhandenen avr8js-Klassen, aber für **alle** Peripherien mit den
 Mega-Vektoren (die mitgelieferten Konfigurationen tragen die des 328P),
 dazu die Interrupt-Verdrahtung der Ports (INT0–7, PCINT0–2) und die
-MUX5-Kanalbelegung ([Spike P0.6](spike-p0-6-mega2560.md)).
+MUX5-Kanalbelegung ([Spike P0.6](https://github.com/MoDevIO/UnoSim/blob/6cffbafa32df7b8d9eb366ae77a394a5af193510/docs/proposals/spike-p0-6-mega2560.md)).
 
 **P5.2 Board-Hardware Mega (M).**
 Pins 0–69 (A0–A15 = 54–69), PWM 2–13 und 44–46, serielle Pins, LED an 13.
@@ -1176,7 +1176,7 @@ SVG (DIP-8), Proben, E2E; Status `preview`.
 Umgesetzt: Boardansicht (`npm run generate:attiny85-svg`), 5 Korpus-Proben,
 `e2e/attiny85.spec.ts`, Status `preview`, Benutzerhandbuch; Startbefehl des
 Workers mit `serialBaud` aus `Serial.begin()`; Abnahme
-[report-m3-acceptance.md](report-m3-acceptance.md).
+[report-m3-acceptance.md](https://github.com/MoDevIO/UnoSim/blob/6cffbafa32df7b8d9eb366ae77a394a5af193510/docs/proposals/report-m3-acceptance.md).
 
 ### Phase 7 – Betrieb, Kapazität, Release (M4)
 
@@ -1199,7 +1199,7 @@ Compose reicht `UNOSIM_RUNTIME_BACKENDS`, `UNOSIM_DEFAULT_RUNTIME`,
 der Gateway-Deployment-Test läuft in der Pilot-Konfiguration (Emulation
 Standard, Nano-Compile mit Artefakt über das Gateway), der Installer-Test mit
 dem Standard; die Rückkehr auf v1.0.1 (9.3) ist einmal geprüft
-([Bericht](report-p7-2-v1-rollback.md)). Die Standardwerte des Docker-Profils
+([Bericht](https://github.com/MoDevIO/UnoSim/blob/6cffbafa32df7b8d9eb366ae77a394a5af193510/docs/proposals/report-p7-2-v1-rollback.md)). Die Standardwerte des Docker-Profils
 bleiben bis zur Abnahme von M4 bei `host-mock`; die Pilot-Instanz setzt sie in
 `.env` (P7.3).
 
