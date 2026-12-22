@@ -12,21 +12,12 @@ import { basename, dirname, join } from "node:path";
 const HISTORICAL_PREFIXES = [
   "docs/archive/",
   "docs/proposals/results/",
-  "docs/proposals/spike-", // measurements of a past spike
 ];
 const HISTORICAL_FILES = new Set([
   "CHANGELOG.md",
   "docs/QUALITY_AUDIT.md", // dated report; its measures name files it removed
   "docs/proposals/browser-emulation-plan.md", // plan, deleted when the work is done
   "docs/proposals/browser-emulation-status.md",
-  "docs/proposals/report-tutor-classic-uml.md",
-  "docs/proposals/report-tutor-debug-graphics.md",
-  "docs/proposals/report-tutor-question-graphics-mode.md",
-  "docs/proposals/report-tutor-test-completion.md",
-  "docs/proposals/report-tutor-test-coverage-2026-11-11.md",
-  "docs/proposals/review-tutor-classic-uml-2026-11-13.md",
-  "docs/proposals/review-tutor-review-capture-2026-11-11.md",
-  "docs/proposals/review-tutor-test-completion-2026-11-12.md",
 ]);
 
 /**
