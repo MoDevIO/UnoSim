@@ -40,8 +40,13 @@ test("the analog input dialog is an accessible dialog and closes with Escape", a
   await page.getByRole("button", { name: /start simulation/i }).click();
   await expect(page.getByRole("button", { name: /stop simulation/i })).toBeVisible({ timeout: 30000 });
 
+  // The pin opens the dialog only once the run has reported its analogRead(A0); an earlier key press does nothing.
+  // The report can arrive just after the first printed reading, so wait for the second one.
+  await expect(page.locator('[data-testid="serial-output"]')).toContainText(/0\s*0/, { timeout: 15000 });
   const pin = page.locator("#pin-A0-click");
+  await expect(pin).toHaveAttribute("aria-label", /Pin A0, INPUT/);
   await pin.focus();
+  await expect(pin).toBeFocused();
   await page.keyboard.press("Enter");
 
   const dialog = page.getByRole("dialog");
