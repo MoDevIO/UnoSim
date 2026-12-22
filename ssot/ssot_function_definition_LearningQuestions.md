@@ -563,9 +563,11 @@ active Topic, phase, mastery evidence, and deepening evidence, and reset
 `effectiveDifficulty` to the configured start value. They retain the existing
 configured start difficulty, provider/model selection, and transient credential
 behavior. A subsequent request reruns Topic selection and starts the selected
-Topic in LEARN. They do not create an autonomous request: the question of the new
-round is requested only by this explicit user action, and a reset caused by a
-project, example or context change requests nothing.
+Topic in LEARN. They do not create an autonomous request. `Neue Lernrunde
+starten` only resets and returns to the start screen, where the learner may change
+the aspect; the first question of the new round is requested by `Frage starten`
+there. `Frage starten` after a dialog without an open question requests it
+directly. A reset caused by a project, example or context change requests nothing.
 
 An expired or unknown opaque session handle fails safely under the existing
 route contract. It cannot silently switch phase, Topic, revision, or strategy.
@@ -715,7 +717,8 @@ Die Historie enthält niemals API-Keys oder Authorization-Daten.
 Credentials werden ausschließlich separat und request-scoped an das Backend übertragen.
 
 Mit `Neue Lernrunde starten` kann der Nutzer die aktuelle Frage, Antwort, Feedbacks und Folgefragen löschen.
-API-Key, Providerstatus und aktuelle Modellwahl bleiben dabei erhalten.
+API-Key, Providerstatus und aktuelle Modellwahl bleiben dabei erhalten. Das Panel kehrt zur
+Startansicht zurück; die nächste Frage fordert erst `Frage starten` an (10.10).
 
 Ein fehlgeschlagener Dialog-Request darf die bestehende Historie nicht verändern.
 Ein neuer Historieneintrag gilt erst nach erfolgreicher und validierter Serverantwort als übernommen.
@@ -1837,11 +1840,15 @@ Sie umfasst höchstens das definierte Sliding Window und enthält keine Credenti
   Deepening-Evidenz zurücksetzen.
 - auch Frageidentitäten, Antwortversuchs- und Klärungszähler,
   Freischaltungen und Nutzungskennzeichen für Lösungshilfe bzw. Überspringen
-  zurücksetzen (neue Lernhilfe-Session; die alte läuft per TTL ab).
+  zurücksetzen (neue Lernhilfe-Session; die alte läuft per TTL ab),
+- zur Startansicht mit `Frage starten` zurückkehren,
+- den gewählten Aspekt (`Vertiefen`) beibehalten, solange der aktuelle Sketch ihn
+  noch enthält; sonst gilt wieder `Automatik`.
 
-Das Zurücksetzen selbst darf keine automatische neue LLM-Anfrage auslösen. `Neue Lernrunde starten`
-ist die bewusste Nutzeraktion, die nach dem Zurücksetzen die erste Frage der neuen Runde anfordert;
-Umschalten der Tutor-Ansicht, ein Projektwechsel oder das Laden eines Beispiels setzen zurück, ohne eine Frage anzufordern.
+`Neue Lernrunde starten` sendet selbst keine Anfrage, auch keine LLM-Anfrage. Die Lernenden
+können in der Startansicht den Aspekt ändern, bevor sie mit `Frage starten` die erste Frage
+der neuen Runde bewusst anfordern. Umschalten der Tutor-Ansicht, ein Projektwechsel oder das
+Laden eines Beispiels setzen ebenfalls zurück, ohne eine Frage anzufordern.
 
 ### 10.11 Tutor-Sprache
 
