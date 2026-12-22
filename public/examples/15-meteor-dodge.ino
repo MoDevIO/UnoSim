@@ -191,14 +191,18 @@ bool dozesOff() {
 
 // Is a visible meteor above one of the guns, with no shot on its way yet?
 bool targetAhead() {
-  for (int i = 0; i < MAX_METEORS; i++) {
-    if (!meteors[i].active || doomed(i)) continue;
-    int side = abs(meteors[i].x - shipX);
-    bool aimed = side == 0 || (shields >= 2 && side == shields);
-    int distance = H - 1 - shields - meteors[i].y;
-    if (aimed && distance > 0 && distance <= sight()) return true;
+  bool found = false;
+  for (int i = 0; i < MAX_METEORS && !found; i++) {
+    found = meteors[i].active && !doomed(i) && inSights(i);
   }
-  return false;
+  return found;
+}
+
+bool inSights(int i) {
+  int side = abs(meteors[i].x - shipX);
+  bool aimed = side == 0 || (shields >= 2 && side == shields);
+  int distance = H - 1 - shields - meteors[i].y;
+  return aimed && distance > 0 && distance <= sight();
 }
 
 // Will a shot already in the air destroy meteor i? Each shot below it takes out
@@ -224,18 +228,22 @@ int sight() {
 
 // Fills danger[n] with the columns where the ship would be hit n steps from
 // now. A tall ship meets the same meteor in several rows, first at the top
-// where it is narrow, then further down where it is wide. The walls are always in there, because the whole ship must fit.
+// where it is narrow, then further down where it is wide. The walls are always
+// in there, because the whole ship must fit.
 void lookAhead() {
   unsigned long walls = ~(((1UL << (W - 2 * shields)) - 1) << shields);
   for (int steps = 0; steps < H; steps++) danger[steps] = walls;
   for (int i = 0; i < MAX_METEORS; i++) {
-    if (!meteors[i].active || doomed(i)) continue;
-    for (int row = 0; row <= shields; row++) {       // 0: bottom row
-      int steps = H - 1 - meteors[i].y - row;
-      int reach = shields - row;
-      for (int x = meteors[i].x - reach; x <= meteors[i].x + reach; x++) {
-        if (steps > 0 && x >= 0 && x < W) danger[steps] |= 1UL << x;
-      }
+    if (meteors[i].active && !doomed(i)) markDanger(i);
+  }
+}
+
+void markDanger(int i) {
+  for (int row = 0; row <= shields; row++) {         // 0: bottom row
+    int steps = H - 1 - meteors[i].y - row;
+    int reach = shields - row;
+    for (int x = meteors[i].x - reach; x <= meteors[i].x + reach; x++) {
+      if (steps > 0 && x >= 0 && x < W) danger[steps] |= 1UL << x;
     }
   }
 }
@@ -244,10 +252,9 @@ void lookAhead() {
 int freeSteps(int x) {
   int far = sight();
   unsigned long ship = 1UL << x;
-  for (int steps = 1; steps <= far; steps++) {
-    if (danger[steps] & ship) return steps;
-  }
-  return H;
+  int steps = 1;
+  while (steps <= far && !(danger[steps] & ship)) steps++;
+  return steps <= far ? steps : H;
 }
 
 // Steps until a ship that goes to column x and then dodges as well as it can
@@ -255,13 +262,14 @@ int freeSteps(int x) {
 // be in: every step the bits spread by one, and the meteors knock some out.
 int escapeSteps(int x) {
   int far = sight();
-  unsigned long reach = 1UL << x;
-  for (int steps = 1; steps <= far; steps++) {
-    if (steps > 1) reach |= (reach << 1) | (reach >> 1);
+  int steps = 1;
+  unsigned long reach = (1UL << x) & ~danger[steps];
+  while (steps < far && reach != 0) {
+    steps++;
+    reach |= (reach << 1) | (reach >> 1);
     reach &= ~danger[steps];
-    if (reach == 0) return steps;
   }
-  return H;
+  return reach == 0 ? steps : H;
 }
 
 // One step of the game: meteors fall, new ones appear, the ship may be hit.
@@ -304,15 +312,17 @@ void grow() {
   int size = shields + 1;
   int oldX = shipX;
   shipX = constrain(shipX, size, W - 1 - size);      // stay inside the field
-  for (int i = 0; i < MAX_METEORS; i++) {
-    if (meteors[i].active && (touches(i, meteors[i].y, size)
-                              || touches(i, meteors[i].y + 1, size))) {
-      shipX = oldX;
-      return;
-    }
+  bool blocked = false;
+  for (int i = 0; i < MAX_METEORS && !blocked; i++) {
+    blocked = meteors[i].active && (touches(i, meteors[i].y, size)
+                                    || touches(i, meteors[i].y + 1, size));
   }
-  shields = size;
-  dodged = 0;
+  if (blocked) {
+    shipX = oldX;
+  } else {
+    shields = size;
+    dodged = 0;
+  }
 }
 
 // A shield absorbs the hit and is gone; without one the game is over.
@@ -345,13 +355,14 @@ void fire() {
 }
 
 void launch(int x, int y) {
-  for (int k = 0; k < MAX_SHOTS; k++) {
+  bool placed = false;
+  for (int k = 0; k < MAX_SHOTS && !placed; k++) {
     if (!shots[k].active) {
       shots[k].x = x;
       shots[k].y = y;
       shots[k].active = true;
       shots[k].burst = false;
-      return;
+      placed = true;
     }
   }
 }
@@ -453,6 +464,17 @@ void border() {
 }
 
 void draw() {
+  fillField();
+  Serial.print(F("\033[H"));       // cursor to the top left
+  border();
+  color(90);
+  for (int y = 0; y < H; y++) drawRow(y);
+  border();
+  drawNumbers();
+  drawHint();
+}
+
+void fillField() {
   memset(field, ' ', sizeof(field));
   for (int i = 0; i < MAX_METEORS; i++) {
     if (meteors[i].active) field[meteors[i].y][meteors[i].x] = '*';
@@ -462,49 +484,50 @@ void draw() {
     if (shots[k].burst) field[shots[k].y][shots[k].x] = '#';
   }
   drawShip();
+}
 
-  Serial.print(F("\033[H"));       // cursor to the top left
-  border();
-  color(90);
-  for (int y = 0; y < H; y++) {
-    Serial.print('|');
-    byte current = 90;
-    for (int x = 0; x < W; x++) {
-      byte c = colorOf(field[y][x]);
-      if (c != 0 && c != current) {
-        color(c);
-        current = c;
-      }
-      Serial.print(field[y][x]);
+void drawRow(int y) {
+  Serial.print('|');
+  byte current = 90;
+  for (int x = 0; x < W; x++) {
+    byte c = colorOf(field[y][x]);
+    if (c != 0 && c != current) {
+      color(c);
+      current = c;
     }
-    if (current != 90) color(90);  // only when needed: keeps the game fast
-    Serial.println('|');
+    Serial.print(field[y][x]);
   }
-  border();
+  if (current != 90) color(90);    // only when needed: keeps the game fast
+  Serial.println('|');
+}
 
+void drawNumbers() {
   Serial.print(F("Score: "));
-  color(92);
-  Serial.print(score);
-  color(0);
+  number(score);
   Serial.print(F("   Best: "));
-  color(92);
-  Serial.print(best);
-  color(0);
+  number(best);
   Serial.print(F("   Shields: "));
-  color(92);
-  Serial.print(shields);
-  color(0);
+  number(shields);
   Serial.print(F("   Ammo: "));
-  color(92);
-  Serial.print(ammo);
-  color(0);
+  number(ammo);
   Serial.println(F("\033[K"));
-  if (hit) Serial.println(F("Hit! Click pin 2 for a new game.\033[K"));
-  else if (autopilot) {
+}
+
+void number(unsigned int value) {
+  color(92);
+  Serial.print(value);
+  color(0);
+}
+
+void drawHint() {
+  if (hit) {
+    Serial.println(F("Hit! Click pin 2 for a new game.\033[K"));
+  } else if (autopilot) {
     Serial.print(F("Autopilot, "));
     Serial.print(humanity);
     if (dozeSteps > 0) Serial.println(F("% human. Zzz...\033[K"));
     else Serial.println(F("% human. Click pin 3 to steer.\033[K"));
+  } else {
+    Serial.println(F("Steer with the A0 slider.\033[K"));
   }
-  else Serial.println(F("Steer with the A0 slider.\033[K"));
 }
