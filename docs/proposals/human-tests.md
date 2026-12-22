@@ -188,6 +188,9 @@ npm run capacity:calibrate -- --expected-users 30 --skip-classroom --skip-startu
 `capacity-test-results/p7-1-reference/capacity-calibration.md` (Tabelle mit
 vier Zeilen). Datei an den Agenten geben oder die Tabelle mit Datum, Commit
 und `nproc`/`free -g` in CAPACITY_MODEL.md unter „Compile capacity“ eintragen.
+Für spätere Vergleiche außerdem `capacity-calibration.json` und
+`capacity-calibration.md` nach `docs/capacity-results/<Datum>-<Rechner>/`
+kopieren und committen ([Ablage](../capacity-results/README.md)).
 
 **Wenn etwas hakt**
 

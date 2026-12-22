@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,6 +13,10 @@ import {
   type CalibrationDependencies,
 } from "../../scripts/calibrate-capacity";
 import type { EffectiveCapacityConfiguration } from "../../scripts/capacity-scenario-runner";
+
+/** Calibration artifacts of these tests hold made-up values: keep them out of the measurement folder. */
+const artifactRoot = fs.mkdtempSync(path.join(os.tmpdir(), "unosim-calibration-cli-"));
+afterAll(() => fs.rmSync(artifactRoot, { recursive: true, force: true }));
 
 describe("capacity calibration CLI", () => {
   it("counts a classroom with 40 successes and 160 SYSTEM_BUSY clients correctly", () => {
@@ -199,7 +203,7 @@ describe("capacity calibration CLI", () => {
       maxUserWaitSec: 240,
       maxDurationMin: 30,
       classroomDurationSec: 60,
-      outputDir: "capacity-test-results/test-cli",
+      outputDir: path.join(artifactRoot, "test-cli"),
       skipClassroom: true,
       skipStartupTuning: true,
       dryRun: false,
@@ -233,7 +237,7 @@ describe("capacity calibration CLI", () => {
       maxUserWaitSec: 240,
       maxDurationMin: 30,
       classroomDurationSec: 60,
-      outputDir: "capacity-test-results/test-bracket",
+      outputDir: path.join(artifactRoot, "test-bracket"),
       skipClassroom: true,
       skipStartupTuning: true,
       dryRun: false,
@@ -296,7 +300,7 @@ describe("capacity calibration CLI", () => {
       maxUserWaitSec: 240,
       maxDurationMin: 30,
       classroomDurationSec: 60,
-      outputDir: "capacity-test-results/test-cli-error",
+      outputDir: path.join(artifactRoot, "test-cli-error"),
       skipClassroom: true,
       skipStartupTuning: true,
       dryRun: false,
@@ -319,7 +323,7 @@ describe("capacity calibration CLI", () => {
   });
 
   it("writes a partial report when Docker preflight fails", async () => {
-    const outputDir = path.resolve(process.cwd(), "capacity-test-results/test-preflight-error");
+    const outputDir = path.join(artifactRoot, "test-preflight-error");
     const resultPromise = runCalibration({
       expectedUsers: 20,
       targetCpuPercent: 75,
