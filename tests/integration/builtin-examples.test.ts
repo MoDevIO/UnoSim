@@ -164,7 +164,8 @@ describe.concurrent("built-in examples on the Uno + browser emulation (real tool
   });
 
   it("15-meteor-dodge draws the field, ends with a hit and keeps the best score", async () => {
-    const result = await run("15-meteor-dodge", { simMs: 8000, events: [[0, "adcVolts", 0, 2.5]] });
+    // Pin 3 LOW: you steer. Without it the autopilot dodges the meteors.
+    const result = await run("15-meteor-dodge", { simMs: 10_000, events: [[0, "pin", 3, 0], [0, "adcVolts", 0, 3.5]] });
     const frames = result.text.split("\x1b[H").slice(1).map(visible);
     const last = frames.at(-1)?.split(/\r?\n/) ?? [];
 
@@ -177,6 +178,20 @@ describe.concurrent("built-in examples on the Uno + browser emulation (real tool
     expect(score).toBeGreaterThan(0);
     expect(result.eeprom[10]).toBe(0x5a);
     expect(result.eeprom[11] | (result.eeprom[12] << 8)).toBe(score);
+  });
+
+  it("15-meteor-dodge starts with an autopilot that dodges every meteor and leaves the best score alone", async () => {
+    const result = await run("15-meteor-dodge", { simMs: 20_000, events: [[0, "adcVolts", 1, 0]] });
+    // The last frame may be cut off by the end of the simulation.
+    const frames = result.text.split("\x1b[H").slice(1, -1).map(visible);
+    const last = frames.at(-1)?.split(/\r?\n/) ?? [];
+
+    expect(result.diagnostics).toEqual([]);
+    expect(last[17]).toBe("Autopilot, 0% human. Click pin 3 to steer.");
+    expect(frames.some((frame) => frame.includes("Hit!"))).toBe(false);
+    expect(Number(/^Score: (\d+)/.exec(last[16] ?? "")?.[1])).toBeGreaterThan(25);
+    expect(frames.some((frame) => frame.includes("Shields: 1"))).toBe(true);
+    expect(result.eeprom[10]).toBe(0xff);
   });
 });
 
