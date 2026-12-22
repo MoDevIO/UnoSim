@@ -11,6 +11,7 @@ import { curriculumTopicSchema, validateCurriculumTopic } from "../../../../serv
 import { parse as parseYaml } from "yaml";
 import { CurriculumTutorAdapter } from "../../../../server/services/tutor/curriculum-tutor-adapter";
 import { TutorService } from "../../../../server/services/tutor/tutor-service";
+import { composeTutorSketchText } from "../../../../server/services/tutor/sketch-text";
 import { setFocus } from "../../../../server/services/tutor/curriculum/aspect-planner";
 import { runTutorQualityScenario } from "./support/tutor-quality-scenario-runner";
 
@@ -379,6 +380,29 @@ describe("aspect flow in the Tutor service", () => {
       expect(context.progressionState).toEqual(before);
       expect(Object.values(provider).every((call) => call.mock.calls.length === 0)).toBe(true);
       expect(await service.startAspects({ code: TEMPERATURE_CONTROLLER, courseContent: { ...context, aspectPlanning: false } })).toEqual({});
+    });
+
+    it("offers the diagram aspect for a sketch that includes its own header, as a real request sends it", async () => {
+      const service = new TutorService({ generateQuestion: vi.fn(), generateDialogResponse: vi.fn(), listModels: vi.fn() } as never, new CurriculumTutorAdapter(), { renderer: { available: vi.fn().mockResolvedValue(true) } as never });
+      const ids = (offered: { aspectChoices?: readonly { id: string }[] }) => offered.aspectChoices?.map(({ id }) => id);
+      const code = `#include "spare.h"\n${TEMPERATURE_CONTROLLER}`;
+      const source = { entryFile: "sketch.ino", headers: [{ name: "spare.h", content: "#pragma once\nconst int SPARE_PIN = 4;\n" }] };
+      const request = { code, source, courseContent: content(["branching", "diagrams"], false), graphicsProfile: "uml1-classic-v1" as const };
+      expect(ids(await service.startAspects(request))).toEqual(["branching", "diagrams"]);
+      // An include whose header the request does not carry still keeps the diagram away.
+      expect(ids(await service.startAspects({ ...request, source: { entryFile: "sketch.ino" } }))).toEqual(["branching"]);
+    });
+
+    it("asks to find the error in the diagram of a sketch that includes its own header", async () => {
+      const adapter = new CurriculumTutorAdapter();
+      const code = composeTutorSketchText(`#include "spare.h"\n${TEMPERATURE_CONTROLLER}`, [{ name: "spare.h", content: "#pragma once\nconst int SPARE_PIN = 4;\n" }]);
+      const context = { ...courseContent(), diagrams: true };
+      const plan = await adapter.planInitial({ code, history: [], difficulty: EXPLAIN, courseContent: context });
+      if (!plan || "kind" in plan) throw new Error("plan expected");
+      const next = await adapter.planFollowup({ code, history: [], currentQuestion: plan.question, rating: 5, difficulty: EXPLAIN, courseContent: context });
+      if (!next || "kind" in next) throw new Error("follow-up expected");
+      expect(next.questionId).toBe("branching-find-diagram-error");
+      expect(next.assignment?.graphicNote).toContain("im Diagramm steht `temperature > TEMP_MIN`");
     });
 
     it("delivers the aspects with a question the free Tutor asks after the aspects ran out", async () => {

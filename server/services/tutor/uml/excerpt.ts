@@ -3,6 +3,7 @@ import type { SyntaxNode } from "@lezer/common";
 import { TUTOR_UML_PROFILE } from "@shared/tutor-uml-profile";
 import type { UmlActivityStep, UmlCodeContext, UmlExcerptActivityProposal, UmlSourceRef } from "@shared/tutor-uml";
 import { children, codeText, forHeader, functionName, nodesNamed, readUmlSources, sourceLine, type UmlSourceDocument } from "./source";
+import { splitTutorSketchText } from "../sketch-text";
 
 /**
  * The activity diagram of one control statement, built by the application from the code (Tutor concept,
@@ -254,8 +255,10 @@ function entryDocument(context: UmlCodeContext): UmlSourceDocument | undefined {
   return readUmlSources(context)?.find(({ file }) => file === context.entryFile);
 }
 
-function sketchContext(code: string): UmlCodeContext {
-  return { question: "-", code, entryFile: "sketch.ino", board: "uno" };
+/** The planning hands over the composed sketch text; the headers in it resolve the entry file's includes. */
+function sketchContext(sketchText: string): UmlCodeContext {
+  const { code, headers } = splitTutorSketchText(sketchText);
+  return { question: "-", code, entryFile: "sketch.ino", board: "uno", headers };
 }
 
 function statementIn(doc: UmlSourceDocument | undefined, siteCode: string): { doc: UmlSourceDocument; statement: SyntaxNode; steps: UmlActivityStep[] | null } | undefined {
