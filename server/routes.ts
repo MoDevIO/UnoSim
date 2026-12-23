@@ -146,12 +146,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const modelCatalog = new ModelCatalog();
   const modelChecks = new ModelCheckStore(config.isTest ? undefined : config.tutor.modelChecksFile, logger);
   await modelChecks.load();
-  const otherProviders = new OtherTutorProviders(offeredTutorProviders(), modelChecks);
+  // The curated model list comes from the default examples source only; tests never reach the network.
+  const curatedModels = new CuratedModelSource(config.isTest ? {} : { load: () => examplesRepository.defaultTutorModels(), logger });
+  const otherProviders = new OtherTutorProviders(offeredTutorProviders(), modelChecks, (provider) => curatedModels.viewFor(provider));
   const modelCatalogStore = config.isTest ? undefined : new ModelCatalogStore(modelCatalog, config.tutor.modelCatalogFile, logger, otherProviders.facts);
   await modelCatalogStore?.load();
   modelCatalogStore?.start();
-  // The curated model list comes from the default examples source only; tests never reach the network.
-  const curatedModels = new CuratedModelSource(config.isTest ? {} : { load: () => examplesRepository.defaultTutorModels(), logger });
   curatedModels.start();
   registerTutorRoutes(app, {
     logger,

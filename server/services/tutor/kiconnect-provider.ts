@@ -1,7 +1,7 @@
 import { beginTutorProviderAttempt, reportTutorDiagnostic, reportTutorMermaidField, reportTutorModel, reportTutorModelList, reportTutorReviewDraft } from "./tutor-diagnostics";
 import { createHash } from "node:crypto";
 import { z } from "@shared/zod";
-import { MAX_TUTOR_MODELS, tutorDifficultySchema, tutorAnswerRatingSchema, tutorModelSchema, tutorResponseStyleSchema, type TutorContentResult } from "@shared/tutor";
+import { MAX_TUTOR_MODELS, tutorDifficultySchema, tutorAnswerRatingSchema, tutorModelSchema, tutorResponseStyleSchema, type TutorContentResult, type TutorModelStatus } from "@shared/tutor";
 import { config } from "../../config";
 import {
   TutorProviderError,
@@ -18,6 +18,7 @@ import type { CuratedModelView } from "./curated-models";
 import { kiconnectTemperatures, rememberSupportedTemperature, tutorTemperatureFor, type LearnedTemperatures } from "./model-profile";
 import { KICONNECT_PROVIDER, type TutorProviderDefinition } from "./provider-definitions";
 import { ModelCatalog, modelOutcomeOfError } from "./model-catalog";
+import { usdPer100Requests } from "./model-price";
 import { manualTutorModels } from "./model-preference";
 import { readChatCompletionStream } from "./chat-completion-stream";
 
@@ -284,15 +285,23 @@ function parseProviderQuestion(body: unknown): ProviderQuestionResult {
   return { model: parsed.data.model, result: parseTutorContent(content), ...(candidate && typeof candidate === "object" && "diagram" in candidate ? { diagramProposal: candidate.diagram } : {}) };
 }
 
-function modelPageOf(body: unknown): { readonly ids: readonly string[]; readonly next?: string } {
+interface ListedModel {
+  readonly id: string;
+  /** Estimated cost, where the provider's list names prices (ADR 0014). */
+  readonly usdPer100Requests?: number;
+}
+
+function modelPageOf(body: unknown, listsPrices = false): { readonly found: readonly ListedModel[]; readonly next?: string } {
   const parsed = modelsSchema.safeParse(body);
   if (!parsed.success) throw new TutorProviderError("model-unavailable");
   const { data, has_more: hasMore, last_id: lastId } = parsed.data;
-  const ids = data.flatMap((entry) => {
+  const found = data.flatMap((entry): readonly ListedModel[] => {
     const model = listedModelSchema.safeParse(entry);
-    return model.success ? [model.data.id] : [];
+    if (!model.success) return [];
+    const cost = listsPrices ? usdPer100Requests(entry) : undefined;
+    return [{ id: model.data.id, ...(cost === undefined ? {} : { usdPer100Requests: cost }) }];
   });
-  return hasMore === true && typeof lastId === "string" ? { ids, next: lastId } : { ids };
+  return hasMore === true && typeof lastId === "string" ? { found, next: lastId } : { found };
 }
 
 /** How long a model list is reused; it is kept per credential, under the SHA-256 of the key and never the key itself. */
@@ -360,6 +369,8 @@ const KICONNECT_SCOPE: ProviderScope = { definition: KICONNECT_PROVIDER, tempera
 /** The client of an OpenAI-compatible provider: KI:connect unless a scope names another one (ADR 0013). */
 export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   private readonly modelLists = new ModelListCache();
+  /** The estimated cost of each model in the last fetched list; prices are the same for every key. */
+  private costs: ReadonlyMap<string, number> = new Map();
 
   /**
    * Without a catalog the provider learns on its own; the server passes the shared, persisted one. Without a
@@ -386,9 +397,10 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
       const { keyCheckPath, notForChat } = this.scope.definition;
       if (keyCheckPath) await this.readAccountResource(keyCheckPath, credential, providerSignal);
       const listed = await this.readModelPages(credential, providerSignal);
-      const models = [...new Set(listed)].filter((model) => !notForChat?.test(model)).slice(0, MAX_TUTOR_MODELS);
+      const models = [...new Set(listed.map(({ id }) => id))].filter((model) => !notForChat?.test(model)).slice(0, MAX_TUTOR_MODELS);
       if (models.length === 0) throw new TutorProviderError("model-unavailable");
       this.modelLists.set(credential, models);
+      this.costs = new Map(listed.flatMap(({ id, usdPer100Requests: cost }) => cost === undefined ? [] : [[id, cost] as const]));
       reportTutorModelList(models);
       this.reportApprovedModels(models);
       return models;
@@ -413,20 +425,20 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     return response.json().catch(() => null);
   }
 
-  /** The usable IDs of the whole model list, page by page where the provider sends pages. */
-  private async readModelPages(credential: string, signal: AbortSignal): Promise<readonly string[]> {
-    const { modelPageSize } = this.scope.definition;
-    if (modelPageSize === undefined) return modelPageOf(await this.readAccountResource("/models", credential, signal)).ids;
-    const ids: string[] = [];
+  /** The usable models of the whole list, page by page where the provider sends pages. */
+  private async readModelPages(credential: string, signal: AbortSignal): Promise<readonly ListedModel[]> {
+    const { modelPageSize, listsPrices } = this.scope.definition;
+    if (modelPageSize === undefined) return modelPageOf(await this.readAccountResource("/models", credential, signal), listsPrices).found;
+    const models: ListedModel[] = [];
     let after: string | undefined;
     for (let page = 0; page < MAX_MODEL_PAGES; page++) {
       const query = new URLSearchParams({ limit: String(modelPageSize), ...(after === undefined ? {} : { after_id: after }) });
-      const { ids: found, next } = modelPageOf(await this.readAccountResource(`/models?${query}`, credential, signal));
-      ids.push(...found);
+      const { found, next } = modelPageOf(await this.readAccountResource(`/models?${query}`, credential, signal), listsPrices);
+      models.push(...found);
       if (next === undefined || next === after) break;
       after = next;
     }
-    return ids;
+    return models;
   }
 
   /**
@@ -488,15 +500,23 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     const identity = this.catalog.identityOf(credential);
     const allowed = this.curated.automaticModels(listed);
     const roleOf = new Map(allowed.map(({ model, tier }) => [model, tier] as const));
+    const recommendable = this.curated.current().entries.filter(({ recommend }) => recommend);
     const [next] = allowed.length > 0 ? this.catalog.automaticCandidates(allowed.map(({ model }) => model), identity) : [];
     return {
       models: manualTutorModels(listed).map((model) => ({
         model,
         role: roleOf.get(model) ?? "other",
         health: this.catalog.healthOf(model, identity),
+        ...this.costOf(model),
       })),
       automatic: { model: next ?? null, substitute: next !== undefined && roleOf.get(next) !== "approved" },
+      ...(recommendable.length > 0 ? { recommendable } : {}),
     };
+  }
+
+  private costOf(model: string): Pick<TutorModelStatus, "usdPer100Requests"> {
+    const cost = this.costs.get(model);
+    return cost === undefined ? {} : { usdPer100Requests: cost };
   }
 
   private async askModel(

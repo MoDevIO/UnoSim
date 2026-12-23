@@ -207,6 +207,8 @@ export const tutorModelStatusSchema = z.strictObject({
   role: z.enum(["approved", "fallback", "checked", "other"]),
   health: z.enum(["healthy", "cooling-down", "probing"]),
   check: z.optional(tutorModelCheckResultSchema),
+  /** Estimated US dollars for 100 typical Tutor requests, where the provider's model list names prices (ADR 0014). */
+  usdPer100Requests: z.optional(z.number().check(z.gte(0))),
 });
 export type TutorModelStatus = z.infer<typeof tutorModelStatusSchema>;
 
@@ -217,6 +219,20 @@ export const tutorAutomaticPreviewSchema = z.strictObject({
 });
 export type TutorAutomaticPreview = z.infer<typeof tutorAutomaticPreviewSchema>;
 
+/** What a person says about a recommended model; the UI words it (ADR 0014). */
+export const TUTOR_MODEL_HINTS = ["fast", "thorough"] as const;
+/** The most models the settings recommend for one provider. */
+export const MAX_TUTOR_RECOMMENDATIONS = 4;
+
+/** A model the settings recommend, with its evidence: compared, substitute without comparison, or basic check passed. */
+const tutorModelRecommendationSchema = z.strictObject({
+  model: tutorModelSchema,
+  evidence: z.enum(["approved", "fallback", "checked"]),
+  name: z.optional(z.string().check(z.minLength(1), z.maxLength(120))),
+  hint: z.optional(z.enum(TUTOR_MODEL_HINTS)),
+});
+export type TutorModelRecommendation = z.infer<typeof tutorModelRecommendationSchema>;
+
 /** The most models one list may name; the longest known list, OpenRouter's, has about 500 (2026-12-23). */
 export const MAX_TUTOR_MODELS = 1_024;
 
@@ -225,6 +241,8 @@ export const tutorModelsResponseSchema = z.strictObject({
     /** Present when the server keeps a model catalog; older servers send only `models`. */
     modelStatus: z.optional(boundedArray(tutorModelStatusSchema, MAX_TUTOR_MODELS)),
     automatic: z.optional(tutorAutomaticPreviewSchema),
+    /** At most four models worth choosing by hand, best evidence first; absent when there is none. */
+    recommended: z.optional(boundedArray(tutorModelRecommendationSchema, MAX_TUTOR_RECOMMENDATIONS)),
   });
 
 /** One line of the answer of `POST /api/tutor/model-check` (ADR 0013); the last one is a result or an error. */
