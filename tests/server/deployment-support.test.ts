@@ -164,7 +164,8 @@ describe("timeline of a deployment run", () => {
 });
 
 describe("assertPortFree", () => {
-  it("accepts a free port and names the address of one that is taken", async () => {
+  /** Holds a port, checks that it counts as taken, and returns it released. */
+  async function releasedPort(): Promise<number> {
     const server = createServer();
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const taken = (server.address() as { port: number }).port;
@@ -174,7 +175,25 @@ describe("assertPortFree", () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
-    await expect(assertPortFree(taken)).resolves.toBeUndefined();
+    return taken;
+  }
+
+  it("accepts a free port and names the address of one that is taken", async () => {
+    // Test files running in parallel can be given the released port at once, so a conflict there proves nothing:
+    // try again with another port. A helper that rejects free ports still fails every attempt.
+    const conflicts: string[] = [];
+    let accepted = false;
+    while (!accepted && conflicts.length < 5) {
+      const port = await releasedPort();
+      accepted = await assertPortFree(port).then(
+        () => true,
+        (error: unknown) => {
+          conflicts.push(String(error));
+          return false;
+        },
+      );
+    }
+    expect(accepted, conflicts.join("\n")).toBe(true);
   });
 });
 
