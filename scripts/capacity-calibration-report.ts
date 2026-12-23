@@ -2,6 +2,7 @@ import { renderCompileLoadTable } from "./capacity-compile-load";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { CalibrationRunResult } from "./calibrate-capacity";
+import { hasCompleteStartupSlotSamples, isAdmissionValidated } from "./capacity-classroom-validation";
 
 export function renderCalibrationMarkdown(result: CalibrationRunResult): string {
   const { host, docker, effectiveCapacity } = result.fingerprint;
@@ -93,64 +94,46 @@ export function renderCalibrationMarkdown(result: CalibrationRunResult): string 
   ].join("\n");
 }
 
+type RecommendationName = keyof CalibrationRunResult["recommendations"];
+
+const ENVIRONMENT_VALUES: ReadonlyArray<readonly [string, RecommendationName]> = [
+  ["SIMULATION_MAX_CONCURRENT", "simulationMaxConcurrent"],
+  ["SANDBOX_START_MAX_CONCURRENT", "sandboxStartMaxConcurrent"],
+  ["SIMULATION_ADMISSION_MAX", "simulationAdmissionMax"],
+  ["SIMULATION_QUEUE_TIMEOUT_MS", "simulationQueueTimeoutMs"],
+  ["SANDBOX_START_SLOT_TIMEOUT_MS", "sandboxStartSlotTimeoutMs"],
+  ["DOCKER_CONTROL_TIMEOUT_MS", "dockerControlTimeoutMs"],
+  ["COMPILE_MAX_CONCURRENT", "compileMaxConcurrent"],
+];
+
+/** Why a recommendation must stay out of capacity.env although it has a value; undefined when it may go in. */
+function missingEvidence(name: RecommendationName, { phases, policy }: CalibrationRunResult): string | undefined {
+  if (name === "simulationAdmissionMax" && !isAdmissionValidated(phases.classroom, policy.expectedUsers)) {
+    return "classroom admission validation not completed successfully";
+  }
+  if (name === "sandboxStartSlotTimeoutMs" && !hasCompleteStartupSlotSamples(phases)) {
+    return "authoritative sandbox-start semaphore samples incomplete";
+  }
+  return undefined;
+}
+
+function environmentLine(environmentName: string, name: RecommendationName, result: CalibrationRunResult): string {
+  const { status, value } = result.recommendations[name];
+  const missing = missingEvidence(name, result);
+  if (missing === undefined && status === "recommended" && value !== null) return `${environmentName}=${value}`;
+  return `# ${environmentName} omitted: ${missing ?? status}`;
+}
+
 export function renderCapacityEnv(result: CalibrationRunResult): string {
-  const lines = [
+  return [
     "# UnoSim capacity calibration proposal",
     "# REVIEW ONLY: review this file before applying; it is not applied automatically.",
     `# Git SHA: ${result.fingerprint.gitSha}`,
     `# Policy version: ${result.policyVersion}`,
     "",
-  ];
-  const classroom = result.phases.classroom;
-  const startupSlotMeasurementValid = classroom
-    ? classroom.authoritativeSandboxStartWaitSamplesComplete === true
-      && classroom.authoritativeSandboxStartWaitSamplesExpected !== undefined
-      && classroom.startupSlotWaitMs.length === classroom.authoritativeSandboxStartWaitSamplesExpected
-    : result.phases.startup.length > 0
-      && result.phases.startup.every((measurement) => measurement.startupSlotWaitSamplesComplete === true);
-  const admissionValidated = classroom !== null
-    && classroom.requested === result.policy.expectedUsers
-    && classroom.admitted >= result.policy.expectedUsers
-    && classroom.started === result.policy.expectedUsers
-    && classroom.successful === result.policy.expectedUsers
-    && classroom.rejected === 0
-    && classroom.failed === 0
-    && classroom.incomplete === 0
-    && classroom.errors.length === 0
-    && classroom.runtimeConfiguration.simulationAdmissionMax >= result.policy.expectedUsers
-    && classroom.cleanup.remainingCapacityContainers === 0
-    && classroom.cleanup.activeSimulationCount === 0
-    && classroom.cleanup.queueWaiting === 0
-    && classroom.cleanup.admissionCurrent === 0
-    && classroom.cleanup.sandboxStartActive === 0
-    && classroom.cleanup.sandboxStartWaiting === 0;
-  const values: Array<[string, keyof CalibrationRunResult["recommendations"]]> = [
-    ["SIMULATION_MAX_CONCURRENT", "simulationMaxConcurrent"],
-    ["SANDBOX_START_MAX_CONCURRENT", "sandboxStartMaxConcurrent"],
-    ["SIMULATION_ADMISSION_MAX", "simulationAdmissionMax"],
-    ["SIMULATION_QUEUE_TIMEOUT_MS", "simulationQueueTimeoutMs"],
-    ["SANDBOX_START_SLOT_TIMEOUT_MS", "sandboxStartSlotTimeoutMs"],
-    ["DOCKER_CONTROL_TIMEOUT_MS", "dockerControlTimeoutMs"],
-    ["COMPILE_MAX_CONCURRENT", "compileMaxConcurrent"],
-  ];
-  for (const [environmentName, recommendationName] of values) {
-    const recommendation = result.recommendations[recommendationName];
-    if (recommendationName === "simulationAdmissionMax" && !admissionValidated) {
-      lines.push(`# ${environmentName} omitted: classroom admission validation not completed successfully`);
-      continue;
-    }
-    if (recommendationName === "sandboxStartSlotTimeoutMs" && !startupSlotMeasurementValid) {
-      lines.push(`# ${environmentName} omitted: authoritative sandbox-start semaphore samples incomplete`);
-      continue;
-    }
-    if (recommendation.status === "recommended" && recommendation.value !== null) {
-      lines.push(`${environmentName}=${recommendation.value}`);
-    } else {
-      lines.push(`# ${environmentName} omitted: ${recommendation.status}`);
-    }
-  }
-  lines.push("");
-  return lines.join("\n");
+    ...ENVIRONMENT_VALUES.map(([environmentName, name]) => environmentLine(environmentName, name, result)),
+    "",
+  ].join("\n");
 }
 
 export async function writeCalibrationArtifacts(

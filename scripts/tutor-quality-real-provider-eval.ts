@@ -78,67 +78,62 @@ function parseCredentialEnvironmentName(value: string): string {
   return value;
 }
 
-export function parseTutorQualityCliArgs(argv: readonly string[]): TutorQualityCliOptions {
-  let model: string | undefined;
-  let samples = 1;
-  let maxCalls = 20;
-  let outputDir: string | undefined;
-  let corpusPath = DEFAULT_CORPUS_PATH;
-  let credentialEnv = DEFAULT_CREDENTIAL_ENV;
-  let judgeModel: string | undefined;
-  let judgeCredentialEnv = DEFAULT_JUDGE_CREDENTIAL_ENV;
-  let judgeCredentialEnvWasSet = false;
-  const cases: string[] = [];
-  for (const [flag, value] of argumentPairs(argv)) {
-    switch (flag) {
-      case "--model":
-        model = value;
-        break;
-      case "--samples":
-        samples = parsePositiveInteger(value, flag, false, MAX_TUTOR_QUALITY_SAMPLES);
-        break;
-      case "--max-calls":
-        maxCalls = parsePositiveInteger(value, flag, true, MAX_TUTOR_QUALITY_CALLS);
-        break;
-      case "--output-dir":
-        outputDir = value;
-        break;
-      case "--corpus":
-        corpusPath = value;
-        break;
-      case "--credential-env":
-        credentialEnv = parseCredentialEnvironmentName(value);
-        break;
-      case "--case":
-        cases.push(value);
-        break;
-      case "--judge-model":
-        judgeModel = value;
-        break;
-      case "--judge-credential-env":
-        judgeCredentialEnv = parseCredentialEnvironmentName(value);
-        judgeCredentialEnvWasSet = true;
-        break;
-      default:
-        throw new Error(`Unknown Tutor Quality evaluation option: ${flag}`);
-    }
-  }
+/** The options as read so far; required ones may still be missing. */
+type OptionDraft = {
+  -readonly [Key in Exclude<keyof TutorQualityCliOptions, "cases">]?: TutorQualityCliOptions[Key];
+} & { readonly cases: string[] };
+
+const OPTION_READERS = new Map<string, (draft: OptionDraft, value: string, flag: string) => void>([
+  ["--model", (draft, value) => { draft.model = value; }],
+  ["--samples", (draft, value, flag) => { draft.samples = parsePositiveInteger(value, flag, false, MAX_TUTOR_QUALITY_SAMPLES); }],
+  ["--max-calls", (draft, value, flag) => { draft.maxCalls = parsePositiveInteger(value, flag, true, MAX_TUTOR_QUALITY_CALLS); }],
+  ["--output-dir", (draft, value) => { draft.outputDir = value; }],
+  ["--corpus", (draft, value) => { draft.corpusPath = value; }],
+  ["--credential-env", (draft, value) => { draft.credentialEnv = parseCredentialEnvironmentName(value); }],
+  ["--case", (draft, value) => { draft.cases.push(value); }],
+  ["--judge-model", (draft, value) => { draft.judgeModel = value; }],
+  ["--judge-credential-env", (draft, value) => { draft.judgeCredentialEnv = parseCredentialEnvironmentName(value); }],
+]);
+
+const MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
+
+function requireTutorOptions({ model, outputDir }: OptionDraft): Pick<TutorQualityCliOptions, "model" | "outputDir"> {
   if (!model || model === "auto") throw new Error("--model requires a fixed model id; auto is not allowed");
   if (!outputDir) throw new Error("--output-dir is required");
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model)) throw new Error("--model is invalid");
+  if (!MODEL_ID_PATTERN.test(model)) throw new Error("--model is invalid");
+  return { model, outputDir };
+}
+
+function requireJudgeOptions(
+  { judgeModel, judgeCredentialEnv }: OptionDraft,
+  credentialEnv: string,
+): Pick<TutorQualityCliOptions, "judgeModel" | "judgeCredentialEnv"> {
+  if (judgeModel === undefined) {
+    if (judgeCredentialEnv !== undefined) throw new Error("--judge-credential-env requires --judge-model");
+    return { judgeCredentialEnv: DEFAULT_JUDGE_CREDENTIAL_ENV };
+  }
   if (judgeModel === "auto") throw new Error("--judge-model requires a fixed model id; auto is not allowed");
-  if (judgeModel !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(judgeModel)) throw new Error("--judge-model is invalid");
-  if (judgeCredentialEnvWasSet && !judgeModel) throw new Error("--judge-credential-env requires --judge-model");
-  if (judgeModel && judgeCredentialEnv === credentialEnv) throw new Error("Tutor and Judge must use separate credential environment-variable names");
+  if (!MODEL_ID_PATTERN.test(judgeModel)) throw new Error("--judge-model is invalid");
+  const separateCredentialEnv = judgeCredentialEnv ?? DEFAULT_JUDGE_CREDENTIAL_ENV;
+  if (separateCredentialEnv === credentialEnv) throw new Error("Tutor and Judge must use separate credential environment-variable names");
+  return { judgeModel, judgeCredentialEnv: separateCredentialEnv };
+}
+
+export function parseTutorQualityCliArgs(argv: readonly string[]): TutorQualityCliOptions {
+  const draft: OptionDraft = { cases: [] };
+  for (const [flag, value] of argumentPairs(argv)) {
+    const read = OPTION_READERS.get(flag);
+    if (!read) throw new Error(`Unknown Tutor Quality evaluation option: ${flag}`);
+    read(draft, value, flag);
+  }
+  const { samples = 1, maxCalls = 20, corpusPath = DEFAULT_CORPUS_PATH, credentialEnv = DEFAULT_CREDENTIAL_ENV, cases } = draft;
   return {
-    model,
+    ...requireTutorOptions(draft),
     samples,
     maxCalls,
-    outputDir,
     corpusPath,
     credentialEnv,
-    ...(judgeModel ? { judgeModel } : {}),
-    judgeCredentialEnv,
+    ...requireJudgeOptions(draft, credentialEnv),
     cases,
   };
 }

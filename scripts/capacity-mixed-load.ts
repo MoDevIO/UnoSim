@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import os from "node:os";
 import { dirname, resolve } from "node:path";
 import { countClientOutcomes, runCapacityScenario } from "./capacity-scenario-runner";
-import { collectDockerProbe, collectHostProbe } from "./capacity-calibration-host";
+import { collectDockerProbe, collectHostProbe, type DockerProbe, type HostProbe } from "./capacity-calibration-host";
 
 const ARDUINO_CLI_PATH = "/usr/local/bin/arduino-cli";
 
@@ -93,60 +93,102 @@ function summarize(measurement: Awaited<ReturnType<typeof runCapacityScenario>>,
   };
 }
 
-async function main(): Promise<void> {
-  if (process.env.CAPACITY_MIXED_TEST_ENABLED !== "1") throw new Error("CAPACITY_MIXED_TEST_ENABLED=1 is required");
+const TARGET_KINDS = ["production", "representative-staging"];
+
+/** The owned backend under load and where the report goes. */
+function readTarget() {
   const baseUrl = process.env.CAPACITY_TEST_SERVER_URL ?? "";
   const runId = process.env.CAPACITY_TEST_RUN_ID ?? "";
   const targetLabel = process.env.CAPACITY_MIXED_TARGET_LABEL ?? "";
   const targetKind = process.env.CAPACITY_MIXED_TARGET_KIND ?? "";
   const outputPath = resolve(process.env.CAPACITY_MIXED_OUTPUT_PATH ?? "./capacity-test-results/mixed-capacity.json");
-  if (!baseUrl || !runId || !targetLabel || !["production", "representative-staging"].includes(targetKind)) {
+  if (!baseUrl || !runId || !targetLabel || !TARGET_KINDS.includes(targetKind)) {
     throw new Error("Owned backend URL, run ID, target label, and target kind are required");
   }
+  return { baseUrl, runId, targetLabel, targetKind, outputPath };
+}
 
+function readWorkload() {
   const clientCount = integerEnv("CAPACITY_TEST_BURST_SIZE", 1, 180);
   const holdDurationMs = integerEnv("CAPACITY_TEST_HOLD_MS", 1_000, 300_000);
   const simulationTimeoutSec = integerEnv("CAPACITY_TEST_SIMULATION_TIMEOUT_SEC", 1, 300);
   const restCompileCount = integerEnv("CAPACITY_TEST_REST_COMPILE_COUNT", 1, 128);
   const restCompileConcurrency = integerEnv("CAPACITY_TEST_REST_COMPILE_CONCURRENCY", 1, Math.min(64, restCompileCount));
   const restCompileTimeoutMs = integerEnv("CAPACITY_TEST_REST_COMPILE_TIMEOUT_MS", 1_000, 300_000);
-  const profile = process.env.CAPACITY_TEST_PROFILE ?? "BASELINE";
-  const reportedArduinoCliVersion = process.env.CAPACITY_MIXED_ARDUINO_CLI_VERSION ?? "";
-  const reportedAvrCoreVersion = process.env.CAPACITY_MIXED_AVR_CORE_VERSION ?? "";
+  return { clientCount, holdDurationMs, simulationTimeoutSec, restCompileCount, restCompileConcurrency, restCompileTimeoutMs };
+}
 
-  const initialResponse = await fetch(`${baseUrl}/api/status`);
-  if (!initialResponse.ok) throw new Error(`Owned /api/status returned HTTP ${initialResponse.status}`);
-  const initialStatus = await initialResponse.json() as { serverMode?: string; capacityTestRunId?: string };
-  if (initialStatus.serverMode !== "docker" || initialStatus.capacityTestRunId !== runId) {
+/** Puts load only on the Docker-mode backend that this run started. */
+async function assertOwnedBackend(baseUrl: string, runId: string): Promise<void> {
+  const response = await fetch(`${baseUrl}/api/status`);
+  if (!response.ok) throw new Error(`Owned /api/status returned HTTP ${response.status}`);
+  const status = await response.json() as { serverMode?: string; capacityTestRunId?: string };
+  if (status.serverMode !== "docker" || status.capacityTestRunId !== runId) {
     throw new Error("Refusing load: the backend is not the Docker-mode process owned by this run");
   }
+}
 
-  const hostProbe = await collectHostProbe();
-  const dockerProbe = await collectDockerProbe("unosim-sandbox:latest");
+/** The installed toolchain and whether it is the one the caller's host check reported. */
+function readToolchain() {
+  const reportedArduinoCliVersion = process.env.CAPACITY_MIXED_ARDUINO_CLI_VERSION ?? "";
+  const reportedAvrCoreVersion = process.env.CAPACITY_MIXED_AVR_CORE_VERSION ?? "";
   const arduinoCliVersion = execFileSync(ARDUINO_CLI_PATH, ["version"], { encoding: "utf8" }).trim();
   const avrCoreRow = execFileSync(ARDUINO_CLI_PATH, ["core", "list"], { encoding: "utf8" })
     .split(/\r?\n/)
     .find((line) => /^arduino:avr\s/.test(line.trim()));
   const avrCoreVersion = avrCoreRow?.trim().split(/\s+/)[1] ?? null;
+  return {
+    arduinoCliVersion,
+    avrCoreVersion,
+    hostCheckMatches: reportedArduinoCliVersion === arduinoCliVersion && reportedAvrCoreVersion === avrCoreVersion,
+  };
+}
+
+async function createSessionCookie(url: string): Promise<string> {
+  const response = await fetch(`${url}/api/status`);
+  const cookie = response.headers.get("set-cookie")?.split(";", 1)[0];
+  if (!response.ok || !cookie) throw new Error(`Could not create the test session (HTTP ${response.status})`);
+  return cookie;
+}
+
+function describeHost(hostProbe: HostProbe) {
+  return {
+    platform: os.platform(),
+    kernelRelease: os.release(),
+    osVersion: os.version(),
+    architecture: os.arch(),
+    cpuModel: os.cpus()[0]?.model ?? null,
+    logicalCpus: os.cpus().length,
+    physicalMemoryBytes: hostProbe.optional.physicalMemoryBytes,
+    loadAverage: hostProbe.optional.loadAverage,
+    safetySignals: hostProbe.safetySignals,
+  };
+}
+
+function describeDocker(dockerProbe: DockerProbe) {
+  return {
+    clientVersion: dockerProbe.clientVersion,
+    serverVersion: dockerProbe.serverVersion,
+    architecture: dockerProbe.architecture,
+    cpus: dockerProbe.cpus,
+    memoryBytes: dockerProbe.memoryBytes,
+    storageDriver: dockerProbe.storageDriver,
+    image: dockerProbe.image,
+  };
+}
+
+async function main(): Promise<void> {
+  if (process.env.CAPACITY_MIXED_TEST_ENABLED !== "1") throw new Error("CAPACITY_MIXED_TEST_ENABLED=1 is required");
+  const { baseUrl, runId, targetLabel, targetKind, outputPath } = readTarget();
+  const workload = readWorkload();
+  const profile = process.env.CAPACITY_TEST_PROFILE ?? "BASELINE";
+  await assertOwnedBackend(baseUrl, runId);
+
+  const hostProbe = await collectHostProbe();
+  const dockerProbe = await collectDockerProbe("unosim-sandbox:latest");
+  const toolchain = readToolchain();
   const startedAt = new Date().toISOString();
-  const measurement = await runCapacityScenario({
-    baseUrl,
-    runId,
-    scenario: "burst",
-    clientCount,
-    holdDurationMs,
-    simulationTimeoutSec,
-    restCompileCount,
-    restCompileConcurrency,
-    restCompileTimeoutMs,
-  }, {
-    createSessionCookie: async (url) => {
-      const response = await fetch(`${url}/api/status`);
-      const cookie = response.headers.get("set-cookie")?.split(";", 1)[0];
-      if (!response.ok || !cookie) throw new Error(`Could not create the test session (HTTP ${response.status})`);
-      return cookie;
-    },
-  });
+  const measurement = await runCapacityScenario({ baseUrl, runId, scenario: "burst", ...workload }, { createSessionCookie });
 
   const report = {
     schemaVersion: 1,
@@ -157,42 +199,20 @@ async function main(): Promise<void> {
     profile,
     workload: {
       backend: "host Node process in NODE_ENV=test and UNOSIM_SERVER_MODE=docker",
-      simulationStarts: clientCount,
-      simulationHoldDurationMs: holdDurationMs,
-      simulationTimeoutSec,
-      restCompileRequests: restCompileCount,
-      restCompileConcurrency,
-      restCompileTimeoutMs,
+      simulationStarts: workload.clientCount,
+      simulationHoldDurationMs: workload.holdDurationMs,
+      simulationTimeoutSec: workload.simulationTimeoutSec,
+      restCompileRequests: workload.restCompileCount,
+      restCompileConcurrency: workload.restCompileConcurrency,
+      restCompileTimeoutMs: workload.restCompileTimeoutMs,
       bothWorkloadsLaunchedConcurrently: true,
       dedicatedHostAcknowledgedByOperator: true,
     },
     fingerprint: {
       git: hostProbe.required,
-      host: {
-        platform: os.platform(),
-        kernelRelease: os.release(),
-        osVersion: os.version(),
-        architecture: os.arch(),
-        cpuModel: os.cpus()[0]?.model ?? null,
-        logicalCpus: os.cpus().length,
-        physicalMemoryBytes: hostProbe.optional.physicalMemoryBytes,
-        loadAverage: hostProbe.optional.loadAverage,
-        safetySignals: hostProbe.safetySignals,
-      },
-      docker: {
-        clientVersion: dockerProbe.clientVersion,
-        serverVersion: dockerProbe.serverVersion,
-        architecture: dockerProbe.architecture,
-        cpus: dockerProbe.cpus,
-        memoryBytes: dockerProbe.memoryBytes,
-        storageDriver: dockerProbe.storageDriver,
-        image: dockerProbe.image,
-      },
-      toolchain: {
-        arduinoCliVersion,
-        avrCoreVersion,
-        hostCheckMatches: reportedArduinoCliVersion === arduinoCliVersion && reportedAvrCoreVersion === avrCoreVersion,
-      },
+      host: describeHost(hostProbe),
+      docker: describeDocker(dockerProbe),
+      toolchain,
       runtimeCapacity: measurement.runtimeConfiguration,
     },
     summary: summarize(measurement, hostProbe.optional.physicalMemoryBytes),
