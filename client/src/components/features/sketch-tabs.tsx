@@ -93,6 +93,145 @@ function getDisplayFileName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
+interface SketchOptionsMenuProps {
+  /** Entries without a handler are not shown; New File, Load Files and Save All Files always are. */
+  readonly onNewSketch?: () => void;
+  readonly onNewFile: () => void;
+  readonly onFormatCode?: () => void;
+  readonly onRename?: () => void;
+  readonly onDelete?: () => void;
+  readonly onLoadFiles: () => void;
+  readonly onDownloadAllFiles?: () => void;
+  readonly librariesCount?: number;
+  readonly onOpenLibraries?: () => void;
+}
+
+function SketchOptionsMenu({
+  onNewSketch,
+  onNewFile,
+  onFormatCode,
+  onRename,
+  onDelete,
+  onLoadFiles,
+  onDownloadAllFiles,
+  librariesCount,
+  onOpenLibraries,
+}: SketchOptionsMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon"
+          title="Options"
+        >
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {onNewSketch && (
+          <DropdownMenuItem onClick={onNewSketch}>
+            <FilePlus2 className="h-4 w-4 mr-2" />
+            New Sketch
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onClick={onNewFile}>
+          <Plus className="h-4 w-4 mr-2" />
+          New File
+        </DropdownMenuItem>
+        {onFormatCode && (
+          <DropdownMenuItem onClick={onFormatCode}>
+            <Wand2 className="h-4 w-4 mr-2" />
+            Format Code
+          </DropdownMenuItem>
+        )}
+        {onRename && (
+          <DropdownMenuItem onClick={onRename}>
+            <Pen className="h-4 w-4 mr-2" />
+            Rename
+          </DropdownMenuItem>
+        )}
+        {onDelete && (
+          <DropdownMenuItem onClick={onDelete}>
+            <Trash2 className="h-4 w-4 mr-2" />
+            Delete File
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onLoadFiles}>
+          <Upload className="h-4 w-4 mr-2" />
+          Load Files
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onDownloadAllFiles}>
+          <Download className="h-4 w-4 mr-2" />
+          Save All Files
+        </DropdownMenuItem>
+        {onOpenLibraries && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onOpenLibraries}>
+              <Library className="h-4 w-4 mr-2" />
+              Libraries ({librariesCount ?? 0})
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+interface ReplaceSketchDialogProps {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly files: ReadonlyArray<{ name: string }> | null;
+  readonly onAddHeadersOnly: () => void;
+  readonly onReplace: () => void;
+}
+
+/** Asks before the selected files replace the sketch; adding only the headers is offered when there are any. */
+function ReplaceSketchDialog({ open, onOpenChange, files, onAddHeadersOnly, onReplace }: ReplaceSketchDialogProps) {
+  const sketchName = files?.find((f) => f.name.endsWith(".ino"))?.name;
+  const headerNames = (files ?? [])
+    .filter((f) => f.name.endsWith(".h"))
+    .map((f) => f.name);
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      <AlertDialogContent className="sm:max-w-xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Replace current sketch?</AlertDialogTitle>
+          <AlertDialogDescription>
+            <span className="font-mono text-foreground">{sketchName}</span>{" "}
+            replaces all open files of the current sketch.
+          </AlertDialogDescription>
+          {headerNames.length > 0 && (
+            <p className="text-ui-sm text-muted-foreground">
+              You can instead add only the header{" "}
+              {headerNames.length === 1 ? "file " : "files "}
+              <span className="font-mono text-foreground">{headerNames.join(", ")}</span>{" "}
+              to the current sketch.
+            </p>
+          )}
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          {headerNames.length > 0 && (
+            <AlertDialogAction variant="secondary" onClick={onAddHeadersOnly}>
+              Add headers only
+            </AlertDialogAction>
+          )}
+          <AlertDialogAction onClick={onReplace}>
+            Replace sketch
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 export function SketchTabs({
   tabs,
   activeTabId,
@@ -185,6 +324,14 @@ export function SketchTabs({
       if (renameTriggerRef) renameTriggerRef.current = null;
     };
   }, [loadFilesTriggerRef, openRenameDialog, renameTriggerRef]);
+
+  const handleRenameCommand = () => {
+    if (renameTriggerRef?.current) {
+      renameTriggerRef.current();
+    } else {
+      openRenameDialog();
+    }
+  };
 
   const handleRenameSave = () => {
     if (newName.trim() && renamingTabId) {
@@ -316,10 +463,13 @@ export function SketchTabs({
     setPendingNotice(null);
   };
 
-  const pendingSketchName = pendingFilesToLoad?.find((f) => f.name.endsWith(".ino"))?.name;
-  const pendingHeaderNames = (pendingFilesToLoad ?? [])
-    .filter((f) => f.name.endsWith(".h"))
-    .map((f) => f.name);
+  const handleReplaceOpenChange = (open: boolean) => {
+    setIsReplaceConfirmOpen(open);
+    if (!open) {
+      setPendingFilesToLoad(null);
+      setPendingNotice(null);
+    }
+  };
 
   // Keeps the current sketch and adds only the selected header files; offered only when there are any.
   const handleAddHeadersOnly = () => {
@@ -435,75 +585,17 @@ export function SketchTabs({
 
         {/* Context Menu Button */}
         <div className="flex items-center px-2 shrink-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                title="Options"
-              >
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {onFilesLoaded && (
-                <DropdownMenuItem onClick={startNewSketch}>
-                  <FilePlus2 className="h-4 w-4 mr-2" />
-                  New Sketch
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={onTabAdd}>
-                <Plus className="h-4 w-4 mr-2" />
-                New File
-              </DropdownMenuItem>
-              {onFormatCode && (
-                <DropdownMenuItem onClick={onFormatCode}>
-                  <Wand2 className="h-4 w-4 mr-2" />
-                  Format Code
-                </DropdownMenuItem>
-              )}
-              {activeTabId && (
-                <DropdownMenuItem
-                  onClick={() => {
-                    if (renameTriggerRef?.current) {
-                      renameTriggerRef.current();
-                    } else {
-                      openRenameDialog();
-                    }
-                  }}
-                >
-                  <Pen className="h-4 w-4 mr-2" />
-                  Rename
-                </DropdownMenuItem>
-              )}
-              {activeTabId && tabs[0]?.id !== activeTabId && (
-                <DropdownMenuItem
-                  onClick={() => setDeleteConfirmTabId(activeTabId)}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete File
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
-                <Upload className="h-4 w-4 mr-2" />
-                Load Files
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={onDownloadAllFiles}>
-                <Download className="h-4 w-4 mr-2" />
-                Save All Files
-              </DropdownMenuItem>
-              {onOpenLibraries && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={onOpenLibraries}>
-                    <Library className="h-4 w-4 mr-2" />
-                    Libraries ({librariesCount ?? 0})
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SketchOptionsMenu
+            onNewSketch={onFilesLoaded && startNewSketch}
+            onNewFile={onTabAdd}
+            onFormatCode={onFormatCode}
+            onRename={activeTabId ? handleRenameCommand : undefined}
+            onDelete={activeTabId && tabs[0]?.id !== activeTabId ? () => setDeleteConfirmTabId(activeTabId) : undefined}
+            onLoadFiles={() => fileInputRef.current?.click()}
+            onDownloadAllFiles={onDownloadAllFiles}
+            librariesCount={librariesCount}
+            onOpenLibraries={onOpenLibraries}
+          />
         </div>
 
         {/* Hidden file input */}
@@ -592,45 +684,13 @@ export function SketchTabs({
       </Dialog>
 
       {/* Replace Sketch Confirmation Dialog */}
-      <AlertDialog
+      <ReplaceSketchDialog
         open={isReplaceConfirmOpen}
-        onOpenChange={(open) => {
-          setIsReplaceConfirmOpen(open);
-          if (!open) {
-            setPendingFilesToLoad(null);
-            setPendingNotice(null);
-          }
-        }}
-      >
-        <AlertDialogContent className="sm:max-w-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Replace current sketch?</AlertDialogTitle>
-            <AlertDialogDescription>
-              <span className="font-mono text-foreground">{pendingSketchName}</span>{" "}
-              replaces all open files of the current sketch.
-            </AlertDialogDescription>
-            {pendingHeaderNames.length > 0 && (
-              <p className="text-ui-sm text-muted-foreground">
-                You can instead add only the header{" "}
-                {pendingHeaderNames.length === 1 ? "file " : "files "}
-                <span className="font-mono text-foreground">{pendingHeaderNames.join(", ")}</span>{" "}
-                to the current sketch.
-              </p>
-            )}
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            {pendingHeaderNames.length > 0 && (
-              <AlertDialogAction variant="secondary" onClick={handleAddHeadersOnly}>
-                Add headers only
-              </AlertDialogAction>
-            )}
-            <AlertDialogAction onClick={handleReplaceConfirmYes}>
-              Replace sketch
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={handleReplaceOpenChange}
+        files={pendingFilesToLoad}
+        onAddHeadersOnly={handleAddHeadersOnly}
+        onReplace={handleReplaceConfirmYes}
+      />
     </TabBar>
   );
 }

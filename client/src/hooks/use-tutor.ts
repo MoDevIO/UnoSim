@@ -375,9 +375,9 @@ function answerEntry(turn: TutorDialogTurn, support: TutorSupportState | null): 
   return support?.referenceShown ? { kind: "turn", turn, assisted: true } : { kind: "turn", turn };
 }
 
-/** Sends an answer; null when the request was aborted. */
-async function postDialogAnswer(body: Record<string, unknown>, signal: AbortSignal, diagnosticTraceId?: string, graphicsProfile?: string | null): Promise<{ readonly data: TutorResponse } | null> {
-  const response = await tutorDiagnosticFetch("/api/tutor/dialog", {
+/** Sends a question or dialog request; null when the request was aborted. */
+async function postTutorRequest(path: "/api/tutor/question" | "/api/tutor/dialog", body: Record<string, unknown>, signal: AbortSignal, diagnosticTraceId?: string, graphicsProfile?: string | null): Promise<{ readonly data: TutorResponse } | null> {
+  const response = await tutorDiagnosticFetch(path, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -598,33 +598,23 @@ export function useTutor(
       const courseContent = await resolveTutorCourseContent(controller.signal);
       if (controller.signal.aborted) return;
       dialogCourseContent.current = courseContent;
-      const response = await tutorDiagnosticFetch("/api/tutor/question", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          ...sketchRequestFields(sketch),
-          ...learnerRequestFields(credential, requestedModel, requestDifficulty, graphicsProfile),
-          // A new learning question starts a fresh didactic session (LearningQuestions SSOT 2.3).
-          ...getCourseContentRequest(undefined, courseContent),
-          ...startFocusField(startFocus),
-          learningSupport: true,
-        }),
-      }, { traceId: diagnosticTraceId });
-      const body: unknown = await response.json().catch(() => null);
-      if (controller.signal.aborted) return;
-      if (!response.ok) throw getTutorFailure(body);
-      const parsed = tutorResponseSchema.safeParse(normalizeTutorUmlPayload(body, graphicsProfile));
-      if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", tutorCoreStrings().errors.invalidResponse); }
-      bindTutorDiagnosticResponse(body, parsed.data);
-      setQuestion(boundTutorUmlResponse(parsed.data, []));
-      setSupport(parsed.data.support ?? null);
+      const result = await postTutorRequest("/api/tutor/question", {
+        ...sketchRequestFields(sketch),
+        ...learnerRequestFields(credential, requestedModel, requestDifficulty, graphicsProfile),
+        // A new learning question starts a fresh didactic session (LearningQuestions SSOT 2.3).
+        ...getCourseContentRequest(undefined, courseContent),
+        ...startFocusField(startFocus),
+        learningSupport: true,
+      }, controller.signal, diagnosticTraceId, graphicsProfile);
+      if (!result) return;
+      const { data } = result;
+      setQuestion(boundTutorUmlResponse(data, []));
+      setSupport(data.support ?? null);
       setCompleted(false);
-      setFocusProgress(parsed.data.focusProgress ?? null);
-      setCourseContentSession(parsed.data.courseContentSession);
-      setLastUsedModel(parsed.data.model);
-      setLastAnswerSubstitute(parsed.data.modelSubstitute === true);
+      setFocusProgress(data.focusProgress ?? null);
+      setCourseContentSession(data.courseContentSession);
+      setLastUsedModel(data.model);
+      setLastAnswerSubstitute(data.modelSubstitute === true);
       setAnswer("");
     } catch (requestError) {
       if (controller.signal.aborted || isAbortError(requestError)) return;
@@ -713,7 +703,7 @@ export function useTutor(
     activeTutorRequests.current.add(controller);
     loadingRequest.current = controller;
     try {
-      const parsed = await postDialogAnswer({
+      const parsed = await postTutorRequest("/api/tutor/dialog", {
         ...sketchRequestFields(sketch),
         history: currentHistory,
         question: currentQuestion.question,
