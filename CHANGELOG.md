@@ -83,6 +83,8 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
 
 ### Fixed
 
+- **Start** clicked while the page still loads no longer leaves the button on
+  "Compiling" although the sketch runs; such a run could not be stopped.
 - **Docker Compose** no longer pins the Tutor model list when the operator sets
   nothing, so `tutor/models.yaml` and its substitutes take effect there too.
 - **Serial Monitor** shows output at the configured baud rate; at 9600 baud and
