@@ -124,7 +124,7 @@ einem aktuellen erfolgreichen Lauf aller Gates.
 ### Entwicklung von Code, Tests und Funktionsumfang
 
 Der betrachtete Zeitraum läuft vom ersten Commit (03.12.2025) bis zum
-Commit `eebdae65c` (23.12.2026). Tabelle und Grafik wurden am 13.12. und am
+Merge-Commit `78e851dff` (23.12.2026). Tabelle und Grafik wurden am 13.12. und am
 23.12.2026 über den Repository-Stand dieses Berichts (`ebc1cc337`, 02.12.2026)
 hinaus fortgeschrieben; die übrigen Abschnitte beschreiben weiter jenen Stand.
 Die 52 Stichtagswerte wurden neu aus den jeweiligen
@@ -133,7 +133,7 @@ der letzte Commit (Commit-Datum) bis 23:59 UTC des Stichtags. Tabelle und
 Grafik erzeugt:
 
 ```bash
-node scripts/project-history.mjs --end eebdae65c --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
+node scripts/project-history.mjs --end 78e851dff --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
 ```
 
 Alle Größen sind bewusst als **Proxys** definiert:
@@ -160,7 +160,7 @@ Alle Größen sind bewusst als **Proxys** definiert:
   `.skip`, `.each`; ein `.each` zählt einmal) in `*.test.*`- und
   `*.spec.*`-Dateien (Vitest und Playwright), auch in `packages/*/tests`. Das
   ist nicht die Zahl der beim Testlauf ausgeführten Fälle.
-- **Commits kumuliert:** alle Vorfahren von `eebdae65c` mit Commit-Datum bis zum
+- **Commits kumuliert:** alle Vorfahren von `78e851dff` mit Commit-Datum bis zum
   Stichtag, Merge-Commits eingeschlossen. Ein Commit, der erst später gemergt
   wurde, zählt an seinem Commit-Datum; deshalb liegt der 12.12. jetzt um einen
   Commit und drei Tests höher als in der Fassung vom 13.12. (`89d45da92`).
@@ -240,8 +240,8 @@ den 14.12. (Abhängigkeits-Updates), 16.12. (Aktivitätsdiagramm), 20.12.
 | 14.12.2026 | 77.056 | 4.940 | 2.544 | 69 | 6.839 | 10,1 |
 | 16.12.2026 | 78.545 | 5.173 | 2.603 | 71 | 7.021 | 10,1 |
 | 20.12.2026 | 79.205 | 5.235 | 2.645 | 71 | 7.050 | 10,1 |
-| 22.12.2026 | 80.465 | 5.350 | 2.690 | 74 | 7.200 | 10,3 |
-| 23.12.2026 | 80.790 | 5.354 | 2.696 | 53 | 7.301 | 7,3 |
+| 22.12.2026 | 80.465 | 5.350 | 2.691 | 74 | 7.200 | 10,3 |
+| 23.12.2026 | 80.853 | 5.368 | 2.707 | 49 | 7.309 | 6,7 |
 
 Alle vier Reihen stehen in derselben Grafik mit **vier farblich zugeordneten,
 unabhängig skalierten Y-Achsen links** (Skalen: 0–100.000 Zeilen, 0–6.000
@@ -283,7 +283,7 @@ Ereignisse (Rauten) und Qualitäts-Tooling (Quadrate). Sie sind anhand der Commi
   11.–12.12. (Schichten, Einstellungs-Store, Fehlerformat: QA-33, QA-34,
   QA-36; #481–#483), 20.12. (UI-Komponenten nach ADR 0011, `6eadc71c7` bis
   `4eafe6103`) und 23.12. (Aufteilung der 21 Funktionen über 20: `6ce253bb0`,
-  `ee2feaf89`, `120d75282`).
+  `ee2feaf89`, `120d75282`; vier weitere: `54abe86d2`, `d6fdb38fb`).
   Die Historie belegt keine zusammenhängende mehrmonatige Refactoring-Phase;
   eine solche wird nicht eingezeichnet.
 
@@ -308,7 +308,8 @@ Nach der Pause steigt er bis zum 30.09. auf 11,8 und sinkt in der zweiten
 Aufräumwelle (KW 40–43) bis zum 18.10. auf 9,7. Danach liegt er bis zum 22.12.
 zwischen 9,4 und 11,1. Absolut wächst die Zahl von 12 (26.05.) auf 74 (22.12.;
 74 von 7.200 Funktionen, Maximum 32). Am 23.12. fällt der Wert durch die
-Aufteilung aller Funktionen über 20 von 10,3 auf 7,3 (53 von 7.301, Maximum 20).
+Aufteilung aller Funktionen über 20 und vier weiterer von 10,3 auf 6,7 (49 von
+7.309, Maximum 20).
 Anteilig liegt der Code damit deutlich unter dem Stand vor dem 23.03., aber noch
 über den 4,2 bis 6,6 des Frühjahrs.
 
@@ -349,4 +350,4 @@ Leistungswerte gelten nur für die dokumentierte Testumgebung.
 - [Kapazitätsmodell und Compile-Kalibrierung](CAPACITY_MODEL.md)
 - [Release-Gates](RELEASE_RUNBOOK.md)
 - Git-Historie des lokalen Repositories; ausgewerteter HEAD: `ebc1cc337`
-  (Entwicklungsgrafik und -tabelle: `eebdae65c`)
+  (Entwicklungsgrafik und -tabelle: `78e851dff`)

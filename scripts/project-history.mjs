@@ -1,6 +1,6 @@
 // Measures the project history for docs/PROJEKTBERICHT.md and draws its chart.
 //
-//   node scripts/project-history.mjs --end eebdae65c --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
+//   node scripts/project-history.mjs --end 78e851dff --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
 //
 // Every value comes from the Git snapshot of a measuring day, never from the working tree. A snapshot is
 // the newest commit (committer date) at or before 23:59:59 UTC of that day among the ancestors of --end.
