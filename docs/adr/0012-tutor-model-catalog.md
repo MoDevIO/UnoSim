@@ -3,6 +3,7 @@
 - Status: Proposed
 - Date: 2026-12-21
 - Owners: UnoSim maintainers and platform operators
+- Amended by: ADR 0013 (learner-chosen provider and shared model check)
 - Related: `ssot/ssot_function_definition_LearningQuestions.md` (7.3 model
   choice, TUT-07 live comparison), `ssot/ssot_function_definition_ExternalExamples.md`,
   `ssot/ssot_function_definition_CourseContent.md`, ADR 0003 (single stateful

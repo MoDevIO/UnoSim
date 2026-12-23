@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ModelCatalog } from "./model-catalog";
-import { learnedTemperatureEntries, restoreLearnedTemperatures } from "./model-profile";
+import { kiconnectTemperatures, learnedTemperatureEntries, restoreLearnedTemperatures, type LearnedTemperatures } from "./model-profile";
 
 /** How often the learned facts are written while the server runs. */
 export const MODEL_CATALOG_SAVE_INTERVAL_MS = 5 * 60_000;
@@ -11,19 +11,46 @@ interface StoreLogger {
   warn(message: string): void;
 }
 
+/** The learned facts about the models of one provider. */
+interface LearnedModelFacts {
+  readonly catalog: ModelCatalog;
+  readonly temperatures: LearnedTemperatures;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function snapshotOf({ catalog, temperatures }: LearnedModelFacts) {
+  return { catalog: catalog.toSnapshot(), temperatures: learnedTemperatureEntries(temperatures) };
+}
+
+function restoreFacts(facts: LearnedModelFacts, snapshot: unknown): void {
+  if (!isRecord(snapshot)) return;
+  facts.catalog.restore(snapshot.catalog);
+  restoreLearnedTemperatures(snapshot.temperatures, Date.now(), facts.temperatures);
+}
+
 /**
  * Keeps the learned model facts across restarts (ADR 0012): the catalog's counts and cool-downs and the
  * temperatures learned from refusals. The file holds model IDs, counts, times and temperatures only; no
  * credential, credential hash, prompt or learner data. A missing or unreadable file means an empty start.
+ * The facts about KI:connect stay at the top level, where files from before ADR 0013 have them; the other
+ * providers follow under `providers`, which an older server ignores.
  */
 export class ModelCatalogStore {
   private timer: ReturnType<typeof setInterval> | undefined;
 
+  private readonly kiconnect: LearnedModelFacts;
+
   constructor(
-    private readonly catalog: ModelCatalog,
+    catalog: ModelCatalog,
     private readonly file: string,
     private readonly logger?: StoreLogger,
-  ) {}
+    private readonly others: ReadonlyMap<string, LearnedModelFacts> = new Map(),
+  ) {
+    this.kiconnect = { catalog, temperatures: kiconnectTemperatures };
+  }
 
   async load(): Promise<void> {
     let text: string;
@@ -44,14 +71,15 @@ export class ModelCatalogStore {
       this.logger?.warn("Tutor model catalog is invalid; starting empty");
       return;
     }
-    if (typeof parsed !== "object" || parsed === null) return;
-    const { catalog, temperatures } = parsed as { catalog?: unknown; temperatures?: unknown };
-    this.catalog.restore(catalog);
-    restoreLearnedTemperatures(temperatures);
+    if (!isRecord(parsed)) return;
+    restoreFacts(this.kiconnect, parsed);
+    const providers = isRecord(parsed.providers) ? parsed.providers : {};
+    for (const [id, facts] of this.others) restoreFacts(facts, providers[id]);
   }
 
   async save(): Promise<void> {
-    const snapshot = { catalog: this.catalog.toSnapshot(), temperatures: learnedTemperatureEntries() };
+    const providers = Object.fromEntries([...this.others].map(([id, facts]) => [id, snapshotOf(facts)]));
+    const snapshot = { ...snapshotOf(this.kiconnect), ...(this.others.size > 0 ? { providers } : {}) };
     await mkdir(path.dirname(this.file), { recursive: true });
     const temporary = `${this.file}.${process.pid}.tmp`;
     await writeFile(temporary, JSON.stringify(snapshot), "utf8");

@@ -14,7 +14,8 @@ import {
   type StructuredLLMProviderRequest,
 } from "./llm-provider";
 import { CuratedModelSource } from "./curated-model-source";
-import { rememberSupportedTemperature, tutorTemperatureFor } from "./model-profile";
+import { kiconnectTemperatures, rememberSupportedTemperature, tutorTemperatureFor, type LearnedTemperatures } from "./model-profile";
+import { KICONNECT_PROVIDER, type TutorProviderDefinition } from "./provider-definitions";
 import { ModelCatalog, modelOutcomeOfError } from "./model-catalog";
 import { manualTutorModels } from "./model-preference";
 import { readChatCompletionStream } from "./chat-completion-stream";
@@ -325,8 +326,16 @@ function withSubstitute(answer: ProviderQuestionResult, substitute: boolean): Pr
   return substitute ? { ...answer, substitute: true } : answer;
 }
 
+/** What is known about the models of one provider; nothing of it applies to another provider (ADR 0013). */
+interface ProviderScope {
+  readonly definition: TutorProviderDefinition;
+  readonly temperatures: LearnedTemperatures;
+}
+
+const KICONNECT_SCOPE: ProviderScope = { definition: KICONNECT_PROVIDER, temperatures: kiconnectTemperatures };
+
+/** The client of an OpenAI-compatible provider: KI:connect unless a scope names another one (ADR 0013). */
 export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
-  private readonly baseUrl = config.tutor.baseUrl;
   private readonly modelLists = new ModelListCache();
 
   /**
@@ -340,6 +349,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     private readonly catalog: ModelCatalog = new ModelCatalog(),
     private readonly curated: CuratedModelSource = new CuratedModelSource(),
     private readonly logger?: ApprovalLogger,
+    private readonly scope: ProviderScope = KICONNECT_SCOPE,
   ) {}
 
   async listModels(credential: string, signal?: AbortSignal): Promise<readonly string[]> {
@@ -350,7 +360,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
       return cached;
     }
     return withProviderTimeout(signal, async (providerSignal) => {
-      const response = await fetch(`${this.baseUrl}/models`, {
+      const response = await fetch(`${this.scope.definition.baseUrl}/models`, {
         headers: { Authorization: `Bearer ${credential}` },
         signal: providerSignal,
       });
@@ -524,13 +534,13 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     timeoutMs: number,
     signal?: AbortSignal,
   ): Promise<unknown> {
-    const temperature = tutorTemperatureFor(model, this.curated.temperatureFor(model));
+    const temperature = tutorTemperatureFor(model, this.curated.temperatureFor(model), this.scope.temperatures);
     try {
       return await this.requestChatCompletion({ model, temperature, messages, stream: true }, credential, signal, timeoutMs);
     } catch (error) {
       const supported = error instanceof TutorProviderError ? error.supportedTemperature : undefined;
       if (supported === undefined || supported === temperature) throw error;
-      rememberSupportedTemperature(model, supported);
+      rememberSupportedTemperature(model, supported, this.scope.temperatures);
       reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "temperature-adjusted" });
       return this.requestChatCompletion({ model, temperature: supported, messages, stream: true }, credential, signal, timeoutMs);
     }
@@ -548,7 +558,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   ): Promise<unknown> {
     const streamed = requestBody.stream === true;
     return withProviderTimeout(signal, async (providerSignal, markFirstToken) => {
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
+      const response = await fetch(`${this.scope.definition.baseUrl}/chat/completions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
