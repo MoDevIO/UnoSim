@@ -42,6 +42,8 @@ export type TutorProviderErrorKind =
   | "provider-unavailable"
   | "provider-timeout"
   | "rate-limited"
+  /** The key is valid, but its account has no credit; waiting or another model does not help. */
+  | "credit-exhausted"
   | "model-unavailable"
   /** `Automatic` has no approved model the provider offers; a manual choice still works. */
   | "auto-model-unavailable"

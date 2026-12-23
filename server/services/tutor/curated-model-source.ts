@@ -4,6 +4,7 @@ import {
   curatedTemperatureFor,
   type AutomaticModel,
   type CuratedModelEntry,
+  type CuratedModelView,
   type CuratedModels,
   type TutorModelsCapability,
 } from "./curated-models";
@@ -22,7 +23,7 @@ interface CuratedModelSourceOptions {
  * last valid `tutor/models.yaml` of the default examples source, else the built-in defaults. Reading it never
  * waits for the network: a refresh runs in the background, and a missing or invalid file keeps the last valid one.
  */
-export class CuratedModelSource {
+export class CuratedModelSource implements CuratedModelView {
   private fromExamples: readonly CuratedModelEntry[] | undefined;
   private checkedAt = Number.NEGATIVE_INFINITY;
   private refreshing: Promise<void> | undefined;

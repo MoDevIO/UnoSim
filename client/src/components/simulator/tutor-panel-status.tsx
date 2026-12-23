@@ -12,6 +12,7 @@ function tutorWayOut(code: string | null): TutorWayOut | null {
   switch (code) {
     case "CREDENTIAL_REQUIRED":
     case "CREDENTIAL_INVALID":
+    case "CREDIT_EXHAUSTED":
       return "access";
     case "MODEL_UNAVAILABLE":
     case "AUTO_MODEL_UNAVAILABLE":

@@ -184,30 +184,56 @@ export function calculateNextTutorDifficulty(
 
 
 
+/** The most Tutor requests one model check sends; the learner sees it before starting one (ADR 0013). */
+export const TUTOR_MODEL_CHECK_MAX_REQUESTS = 11;
+
+const tutorModelCheckResultFields = {
+  passed: z.boolean(),
+  /** Why the check failed: no usable answers (`technical`) or wrong ratings (`subject`). */
+  reason: z.optional(z.enum(["technical", "subject"])),
+  checkedAt: z.number().check(z.int(), z.gte(0)),
+};
+/** The result of the last check of a model, shared by everyone on the instance. */
+const tutorModelCheckResultSchema = z.strictObject(tutorModelCheckResultFields);
+export type TutorModelCheckResult = z.infer<typeof tutorModelCheckResultSchema>;
+
 /**
  * How the server currently judges one offered model (ADR 0012): its curated role for `Automatic`
- * (`approved`, `fallback` = substitute, `other` = manual only) and its learned health.
+ * (`approved`, `fallback` = substitute, `checked` = substitute by a passed check, `other` = manual only) and
+ * its learned health.
  */
 export const tutorModelStatusSchema = z.strictObject({
   model: tutorModelSchema,
-  role: z.enum(["approved", "fallback", "other"]),
+  role: z.enum(["approved", "fallback", "checked", "other"]),
   health: z.enum(["healthy", "cooling-down", "probing"]),
+  check: z.optional(tutorModelCheckResultSchema),
 });
 export type TutorModelStatus = z.infer<typeof tutorModelStatusSchema>;
 
-/** The model `Automatic` would ask next, or `null` when it has none; `substitute` marks a fallback model. */
+/** The model `Automatic` would ask next, or `null` when it has none; `substitute` marks one that is not approved. */
 export const tutorAutomaticPreviewSchema = z.strictObject({
   model: z.nullable(tutorModelSchema),
   substitute: z.boolean(),
 });
 export type TutorAutomaticPreview = z.infer<typeof tutorAutomaticPreviewSchema>;
 
+/** The most models one list may name; the longest known list, OpenRouter's, has about 500 (2026-12-23). */
+export const MAX_TUTOR_MODELS = 1_024;
+
 export const tutorModelsResponseSchema = z.strictObject({
-    models: boundedArray(tutorModelSchema, 256),
+    models: boundedArray(tutorModelSchema, MAX_TUTOR_MODELS),
     /** Present when the server keeps a model catalog; older servers send only `models`. */
-    modelStatus: z.optional(boundedArray(tutorModelStatusSchema, 256)),
+    modelStatus: z.optional(boundedArray(tutorModelStatusSchema, MAX_TUTOR_MODELS)),
     automatic: z.optional(tutorAutomaticPreviewSchema),
   });
+
+/** One line of the answer of `POST /api/tutor/model-check` (ADR 0013); the last one is a result or an error. */
+export const tutorModelCheckEventSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("progress"), done: z.number().check(z.int(), z.gte(0)), total: z.number().check(z.int(), z.gte(0)) }),
+  z.strictObject({ type: z.literal("result"), ...tutorModelCheckResultFields }),
+  z.strictObject({ type: z.literal("error"), code: z.string(), message: z.string(), retryAfterSeconds: z.optional(z.number()) }),
+]);
+export type TutorModelCheckEvent = z.infer<typeof tutorModelCheckEventSchema>;
 
 /** The aspects a new learning round can start with (`POST /api/tutor/aspects`); empty fields as in a question. */
 export const tutorStartAspectsResponseSchema = z.strictObject({
@@ -264,7 +290,7 @@ const tutorResponseFields = {
    * a new question handle alone does not mean the question was closed (LearningQuestions 10.7).
    */
   questionStatus: z.optional(z.enum(["open", "closed"])),
-  /** Set when `Automatic` answered with a curated substitute model that has no subject check (ADR 0012, E1). */
+  /** Set when `Automatic` answered with a substitute model, curated or checked, that is not approved (ADR 0012, E1). */
   modelSubstitute: z.optional(z.literal(true)),
 };
 

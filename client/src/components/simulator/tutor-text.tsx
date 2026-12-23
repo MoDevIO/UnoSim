@@ -1,3 +1,4 @@
+import type { TutorConfig } from "@/hooks/use-tutor";
 import { useTutorStrings } from "@/lib/tutor-strings";
 
 /** A teacher writes code terms in backticks. */
@@ -11,20 +12,22 @@ export function TutorText({ text }: { readonly text: string }) {
   return <>{parts}</>;
 }
 
-/** The provider as learners know it; an unknown one keeps its configured name. */
-function providerName(provider: string): string {
-  return provider === "kiconnect" ? "KI:connect.nrw" : provider;
+/** The provider as learners know it; before the server's list arrives it is KI:connect. */
+function providerName({ provider, providers = [] }: TutorConfig): string {
+  return providers.find(({ id }) => id === provider)?.name ?? (provider === "kiconnect" ? "KI:connect.nrw" : provider);
 }
 
 /**
  * Who answers and what leaves the browser, before the first request (LearningQuestions 10.9): the provider,
- * the transmission of the current sketch, and that the access is the learner's personal one.
+ * the transmission of the current sketch, also beyond a broker, and that the access is the learner's personal one.
  */
-export function TutorTransparencyNote({ provider, className = "" }: { readonly provider: string; readonly className?: string }) {
+export function TutorTransparencyNote({ config, className = "" }: { readonly config: TutorConfig; readonly className?: string }) {
   const t = useTutorStrings();
+  const name = providerName(config);
+  const broker = config.providers?.some(({ id, broker: passesOn }) => id === config.provider && passesOn);
   return (
     <p className={`text-ui-sm text-muted-foreground ${className}`} data-testid="tutor-transparency">
-      {t.start.transparency(providerName(provider))}
+      {t.start.transparency(name)}{broker ? ` ${t.start.broker(name)}` : ""}
     </p>
   );
 }

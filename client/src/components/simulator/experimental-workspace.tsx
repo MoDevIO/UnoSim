@@ -318,11 +318,12 @@ function TutorPanelContent({
   const { loadModels, modelsLoading } = tutor;
 
   useEffect(() => {
-    if (!showSettings) {
+    // Without a key the list is empty; the same key entered again, also for another provider, loads it anew.
+    if (!showSettings || !credentialConfigured) {
       autoLoadedForRef.current = null;
       return;
     }
-    if (!credentialConfigured || modelsLoading || autoLoadedForRef.current === modelLoadKey) return;
+    if (modelsLoading || autoLoadedForRef.current === modelLoadKey) return;
     autoLoadedForRef.current = modelLoadKey;
     void loadModels();
   }, [credentialConfigured, modelLoadKey, showSettings, loadModels, modelsLoading]);

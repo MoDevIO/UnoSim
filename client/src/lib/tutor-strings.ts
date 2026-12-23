@@ -21,6 +21,8 @@ interface TutorStepStrings {
     readonly completed: string;
     readonly startQuestion: string;
     readonly transparency: (provider: string) => string;
+    /** Added for a provider that passes requests on (ADR 0013). */
+    readonly broker: (provider: string) => string;
   };
   readonly aspects: {
     readonly label: string;
@@ -98,10 +100,19 @@ interface TutorStepStrings {
     readonly backToQuestion: string;
     readonly title: string;
     readonly language: string;
+    /** The provider choice (ADR 0013); shown when there is one besides KI:connect. */
+    readonly provider: {
+      readonly label: string;
+      readonly responsibility: string;
+      readonly subscription: string;
+      readonly terms: (provider: string) => string;
+    };
     readonly apiKey: string;
     readonly clearKey: string;
     readonly keyNote: string;
     readonly model: string;
+    readonly modelSearch: string;
+    readonly modelMatches: (matches: number, total: number) => string;
     readonly automatic: string;
     readonly lastAnswerFrom: (model: string) => string;
     readonly chosenByAutomatic: string;
@@ -113,6 +124,19 @@ interface TutorStepStrings {
     /** Added to the last answer's model when it was a substitute (ADR 0012, E1). */
     readonly substituteAnswer: string;
     readonly automaticSubstituteNote: string;
+    /** The check of the chosen model with the learner's key and its shared result (ADR 0013). */
+    readonly modelCheck: {
+      readonly start: string;
+      readonly again: string;
+      readonly cancel: string;
+      readonly note: (requests: number) => string;
+      readonly running: (model: string, done: number, total: number) => string;
+      readonly passed: (date: string) => string;
+      readonly failedTechnical: (date: string) => string;
+      readonly failedSubject: (date: string) => string;
+      readonly passedSuffix: string;
+      readonly failedSuffix: string;
+    };
     readonly difficulty: string;
     readonly difficultyTitle: string;
     readonly effectiveDifficulty: (difficulty: number) => string;
@@ -160,6 +184,7 @@ const DE: TutorStepStrings = {
     startQuestion: "Frage starten",
     transparency: (provider) =>
       `Der Tutor nutzt ${provider} mit deinem persönlichen API-Key. Für Fragen, Rückmeldungen und Hilfen wird dein aktueller Sketch an ${provider} übertragen.`,
+    broker: (provider) => `${provider} gibt ihn an den Betreiber des gewählten Modells weiter.`,
   },
   aspects: {
     label: "Vertiefen",
@@ -238,10 +263,18 @@ const DE: TutorStepStrings = {
     backToQuestion: "Zurück zur Frage",
     title: "Einstellungen",
     language: "Sprache / Language",
+    provider: {
+      label: "Anbieter",
+      responsibility: "Du wählst Anbieter und Modell selbst und bist für Kosten und die Einhaltung der Bedingungen verantwortlich. Wie gut der Tutor fragt und bewertet, hängt vom Modell ab.",
+      subscription: "Ein Chat-Abo enthält meist keinen API-Zugang.",
+      terms: (provider) => `Bedingungen von ${provider}`,
+    },
     apiKey: "API-Key",
     clearKey: "Key löschen",
     keyNote: "Der Key bleibt nur in diesem Browser-Tab und wird nicht gespeichert.",
     model: "Modell",
+    modelSearch: "Modelle durchsuchen",
+    modelMatches: (matches, total) => `${matches} von ${total} Modellen`,
     automatic: "Automatisch",
     lastAnswerFrom: (model) => `Letzte Antwort von ${model}`,
     chosenByAutomatic: " (von „Automatisch“ gewählt)",
@@ -250,6 +283,18 @@ const DE: TutorStepStrings = {
     pausedSuffix: " – pausiert",
     substituteAnswer: " (Ersatzmodell, nicht fachlich geprüft)",
     automaticSubstituteNote: "„Automatisch“ nutzt gerade ein Ersatzmodell, weil kein fachlich geprüftes Modell verfügbar ist.",
+    modelCheck: {
+      start: "Modell prüfen",
+      again: "Modell erneut prüfen",
+      cancel: "Prüfung abbrechen",
+      note: (requests) => `Die Grundprüfung stellt dem Modell feste Testaufgaben. Sie sendet bis zu ${requests} Tutor-Anfragen mit deinem Key und verbraucht dein Kontingent. Das Ergebnis sehen alle auf diesem Server.`,
+      running: (model, done, total) => total > 0 ? `Prüfung von ${model} läuft: ${done} von ${total} Anfragen` : `Prüfung von ${model} startet …`,
+      passed: (date) => `Grundprüfung bestanden am ${date}. Das ist keine fachliche Freigabe.`,
+      failedTechnical: (date) => `Grundprüfung nicht bestanden am ${date}: Das Modell liefert keine verwertbaren Antworten.`,
+      failedSubject: (date) => `Grundprüfung nicht bestanden am ${date}: Das Modell bewertet Antworten falsch.`,
+      passedSuffix: " – Grundprüfung bestanden",
+      failedSuffix: " – Grundprüfung nicht bestanden",
+    },
     difficulty: "Startschwierigkeit (1–100)",
     difficultyTitle: "Startschwierigkeit einer Lernrunde: 1 sehr leicht, 100 sehr schwer",
     effectiveDifficulty: (difficulty) => `Aktuelle Schwierigkeit dieser Lernrunde: ${difficulty} von 100. Der Tutor passt sie nach bewerteten Antworten an.`,
@@ -290,6 +335,7 @@ const EN: TutorStepStrings = {
     startQuestion: "Start question",
     transparency: (provider) =>
       `The Tutor uses ${provider} with your personal API key. For questions, feedback and help, your current sketch is sent to ${provider}.`,
+    broker: (provider) => `${provider} passes it on to the operator of the chosen model.`,
   },
   aspects: {
     label: "Deepen",
@@ -368,10 +414,18 @@ const EN: TutorStepStrings = {
     backToQuestion: "Back to question",
     title: "Settings",
     language: "Sprache / Language",
+    provider: {
+      label: "Provider",
+      responsibility: "You choose the provider and the model yourself and are responsible for costs and for keeping to the terms. How well the Tutor asks and rates depends on the model.",
+      subscription: "A chat subscription usually does not include API access.",
+      terms: (provider) => `Terms of ${provider}`,
+    },
     apiKey: "API key",
     clearKey: "Clear key",
     keyNote: "The key stays only in this browser tab and is not stored.",
     model: "Model",
+    modelSearch: "Search models",
+    modelMatches: (matches, total) => `${matches} of ${total} models`,
     automatic: "Automatic",
     lastAnswerFrom: (model) => `Last answer from ${model}`,
     chosenByAutomatic: " (chosen by “Automatic”)",
@@ -380,6 +434,18 @@ const EN: TutorStepStrings = {
     pausedSuffix: " – paused",
     substituteAnswer: " (substitute model, not checked for subject accuracy)",
     automaticSubstituteNote: "“Automatic” is using a substitute model because no model checked for subject accuracy is available.",
+    modelCheck: {
+      start: "Check model",
+      again: "Check model again",
+      cancel: "Cancel check",
+      note: (requests) => `The basic check gives the model fixed test tasks. It sends up to ${requests} Tutor requests with your key and uses your quota. Everyone on this server sees the result.`,
+      running: (model, done, total) => total > 0 ? `Checking ${model}: ${done} of ${total} requests` : `Starting the check of ${model} …`,
+      passed: (date) => `Basic check passed on ${date}. This is not an approval of subject accuracy.`,
+      failedTechnical: (date) => `Basic check failed on ${date}: the model gives no usable answers.`,
+      failedSubject: (date) => `Basic check failed on ${date}: the model rates answers wrongly.`,
+      passedSuffix: " – basic check passed",
+      failedSuffix: " – basic check failed",
+    },
     difficulty: "Starting difficulty (1–100)",
     difficultyTitle: "Starting difficulty of a learning round: 1 very easy, 100 very hard",
     effectiveDifficulty: (difficulty) => `Current difficulty of this learning round: ${difficulty} of 100. The Tutor adjusts it after rated answers.`,

@@ -15,6 +15,9 @@ API errors have a new body (see Changed). Deploy this release before
 Course Content that contains `tutor/models.yaml`: an older server rejects the
 whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 **Automatic** now takes its models from that file, else `openai-gpt-5.6-luna`.
+The Compose file no longer sets that variable by itself; to keep exactly one
+model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
+(`http` only for a loopback address); otherwise the server does not start.
 
 ### Added
 
@@ -36,6 +39,13 @@ whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
   and marked substitutes (`fallback`), without a server release;
   `UNOSIM_TUTOR_AUTO_MODELS` still takes precedence. The Course Content quality
   gate rejects an invalid list.
+- **Tutor providers:** learners choose the **Provider** in the Tutor settings,
+  KI:connect or OpenRouter, and use their own key; a change clears the key.
+  OpenAI, Google Gemini, Anthropic and Mistral are prepared; each is offered
+  only after a check with a real key (`npm run tutor:probe -- --provider <id>`).
+  `UNOSIM_TUTOR_PROVIDERS` limits the offered ones; `kiconnect` keeps the
+  choice hidden. An account without credit has its own error message. Long
+  model lists get a search field.
 - **Tutor model selection** shows which model **Automatic** would use and marks
   substitute and paused models. Answers from a substitute model are labelled.
   A request that failed with a manually chosen model can be repeated with
@@ -43,6 +53,12 @@ whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 - **Operators** check every offered KI:connect model with `npm run tutor:probe`
   (chat, temperature, JSON, time) and get a proposal for the model list. The
   server logs a warning when KI:connect offers none of the approved models.
+- **Tutor model check:** **Check model** in the Tutor settings gives the chosen
+  model fixed test tasks with the learner's own key (up to 11 requests). Everyone
+  on the instance sees the result for 30 days (`POST /api/tutor/model-check`,
+  `storage/tutor/model-checks.json`, ADR 0013). **Automatic** uses a model that
+  passed as a marked substitute when no approved or `fallback` model is
+  available; `excluded` and `UNOSIM_TUTOR_AUTO_MODELS` still take precedence.
 
 ### Changed
 
@@ -67,6 +83,8 @@ whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 
 ### Fixed
 
+- **Docker Compose** no longer pins the Tutor model list when the operator sets
+  nothing, so `tutor/models.yaml` and its substitutes take effect there too.
 - **Serial Monitor** shows output at the configured baud rate; at 9600 baud and
   below it showed one character per frame and fell behind.
 - **Memory** no longer grows with every message while a tab stays open.

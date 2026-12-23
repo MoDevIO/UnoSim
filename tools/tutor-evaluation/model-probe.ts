@@ -4,17 +4,9 @@
  * curated model list; approval itself stays with a person and the TUT-07 live comparison.
  */
 import { curatedTierOf, type CuratedModels } from "../../server/services/tutor/curated-models";
-import { TutorProviderError } from "../../server/services/tutor/llm-provider";
+import { outcomeOfError, type ProbeOutcome } from "../../server/services/tutor/model-check";
 
-export type ProbeOutcome =
-  | "ok"
-  | "slow"
-  | "invalid-response"
-  | "rejected"
-  | "timeout"
-  | "unavailable"
-  | "credential-invalid"
-  | "rate-limited";
+export { outcomeOfError };
 
 export interface ProbeResult {
   readonly model: string;
@@ -39,28 +31,10 @@ export interface ModelListProposal {
 }
 
 /** Outcomes that stop the whole run: every further request would fail the same way. */
-export const STOPPING_OUTCOMES: ReadonlySet<ProbeOutcome> = new Set(["credential-invalid", "rate-limited"]);
+export const STOPPING_OUTCOMES: ReadonlySet<ProbeOutcome> = new Set(["credential-invalid", "credit-exhausted", "rate-limited"]);
 
 export function passed(outcome: ProbeOutcome): boolean {
   return outcome === "ok" || outcome === "slow";
-}
-
-export function outcomeOfError(error: unknown): ProbeOutcome {
-  if (!(error instanceof TutorProviderError)) return "unavailable";
-  switch (error.kind) {
-    case "credential-invalid":
-      return "credential-invalid";
-    case "rate-limited":
-      return "rate-limited";
-    case "provider-timeout":
-      return "timeout";
-    case "invalid-response":
-      return "invalid-response";
-    case "model-rejected-request":
-      return "rejected";
-    default:
-      return "unavailable";
-  }
 }
 
 interface ProbeRun {

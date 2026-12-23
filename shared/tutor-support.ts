@@ -1,3 +1,4 @@
+import { TUTOR_PROVIDER_IDS } from "./tutor-providers";
 import { z } from "./zod";
 import { TUTOR_LANGUAGES } from "./tutor-language";
 import { boardIdSchema } from "./boards";
@@ -49,6 +50,8 @@ export const tutorSupportRequestSchema = z.strictObject({
     action: tutorSupportActionSchema,
     ...tutorSupportBindingFields,
     credential: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxCredentialChars))),
+    /** The provider the key belongs to; without it KI:connect. */
+    provider: z.optional(z.enum(TUTOR_PROVIDER_IDS)),
     model: z.optional(tutorModelSchema),
     graphicsProfile: z.optional(z.literal("uml1-classic-v1")),
     difficulty: z._default(tutorDifficultySchema, TUTOR_DEFAULT_DIFFICULTY),

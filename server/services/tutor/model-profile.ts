@@ -20,42 +20,46 @@ const MODEL_TEMPERATURES: ReadonlyMap<string, number> = new Map([
 /**
  * Temperatures the provider named at run time as the only ones a model supports ("Only the default (1) value
  * is supported"), so a renamed or new model works without a release. The most recent entries only; the model
- * catalog store keeps them across restarts for {@link LEARNED_TEMPERATURE_TTL_MS} (ADR 0012).
+ * catalog store keeps them across restarts for {@link LEARNED_TEMPERATURE_TTL_MS} (ADR 0012). Each provider has
+ * its own, because the same model ID can behave differently elsewhere (ADR 0013).
  */
-const learnedTemperatures = new Map<string, { readonly temperature: number; readonly learnedAt: number }>();
+export type LearnedTemperatures = Map<string, { readonly temperature: number; readonly learnedAt: number }>;
+
+/** The temperatures learned from KI:connect, shared by every client of it in this process. */
+export const kiconnectTemperatures: LearnedTemperatures = new Map();
 const MAX_LEARNED_TEMPERATURES = 64;
 /** How long a learned temperature is kept across restarts without being observed again. */
 export const LEARNED_TEMPERATURE_TTL_MS = 30 * 24 * 60 * 60_000;
 
-function keep(model: string, temperature: number, learnedAt: number): void {
-  learnedTemperatures.delete(model);
-  learnedTemperatures.set(model, { temperature, learnedAt });
-  if (learnedTemperatures.size > MAX_LEARNED_TEMPERATURES) {
-    const oldest = learnedTemperatures.keys().next().value;
-    if (oldest !== undefined) learnedTemperatures.delete(oldest);
+function keep(learned: LearnedTemperatures, model: string, temperature: number, learnedAt: number): void {
+  learned.delete(model);
+  learned.set(model, { temperature, learnedAt });
+  if (learned.size > MAX_LEARNED_TEMPERATURES) {
+    const oldest = learned.keys().next().value;
+    if (oldest !== undefined) learned.delete(oldest);
   }
 }
 
 /** Keeps the temperature the provider named as the only one this exact model ID supports. */
-export function rememberSupportedTemperature(model: string, temperature: number): void {
-  keep(model, temperature, Date.now());
+export function rememberSupportedTemperature(model: string, temperature: number, learned = kiconnectTemperatures): void {
+  keep(learned, model, temperature, Date.now());
 }
 
 /**
  * The temperature the Tutor sends for this exact (already resolved) model ID: one the provider named at run
  * time, else one the curated model list names (ADR 0012), else the built-in profile, else the default.
  */
-export function tutorTemperatureFor(model: string, curatedTemperature?: number): number {
-  return learnedTemperatures.get(model)?.temperature ?? curatedTemperature ?? MODEL_TEMPERATURES.get(model) ?? TUTOR_TEMPERATURE;
+export function tutorTemperatureFor(model: string, curatedTemperature?: number, learned = kiconnectTemperatures): number {
+  return learned.get(model)?.temperature ?? curatedTemperature ?? MODEL_TEMPERATURES.get(model) ?? TUTOR_TEMPERATURE;
 }
 
 /** The learned temperatures in their persisted form. */
-export function learnedTemperatureEntries(): readonly { model: string; temperature: number; learnedAt: number }[] {
-  return [...learnedTemperatures].map(([model, entry]) => ({ model, ...entry }));
+export function learnedTemperatureEntries(learned: LearnedTemperatures): readonly { model: string; temperature: number; learnedAt: number }[] {
+  return [...learned].map(([model, entry]) => ({ model, ...entry }));
 }
 
 /** Takes over persisted temperatures that are still valid; anything malformed or too old is ignored. */
-export function restoreLearnedTemperatures(entries: unknown, now = Date.now()): void {
+export function restoreLearnedTemperatures(entries: unknown, now = Date.now(), learned = kiconnectTemperatures): void {
   if (!Array.isArray(entries)) return;
   for (const entry of entries.slice(-MAX_LEARNED_TEMPERATURES)) {
     if (typeof entry !== "object" || entry === null) continue;
@@ -63,6 +67,6 @@ export function restoreLearnedTemperatures(entries: unknown, now = Date.now()): 
     if (typeof model !== "string" || model.length === 0 || model.length > 128) continue;
     if (typeof temperature !== "number" || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) continue;
     if (typeof learnedAt !== "number" || learnedAt > now || learnedAt + LEARNED_TEMPERATURE_TTL_MS <= now) continue;
-    if (!learnedTemperatures.has(model)) keep(model, temperature, learnedAt);
+    if (!learned.has(model)) keep(learned, model, temperature, learnedAt);
   }
 }

@@ -14,13 +14,16 @@ import {
   tutorQuestionRequestSchema,
   tutorStartAspectsRequestSchema,
 } from "@shared/tutor-requests";
-import { config } from "../config";
+import { DEFAULT_TUTOR_PROVIDER } from "@shared/tutor-providers";
 import { Logger } from "@shared/logger";
-import { getTutorAspectsRateLimiter, getTutorRateLimiter } from "../services/rate-limiter";
+import { getTutorAspectsRateLimiter, getTutorModelCheckRateLimiter, getTutorRateLimiter } from "../services/rate-limiter";
 import { KiconnectProvider } from "../services/tutor/kiconnect-provider";
 import type { ModelCatalog } from "../services/tutor/model-catalog";
-import type { CuratedModelSource } from "../services/tutor/curated-model-source";
-import { TutorProviderError } from "../services/tutor/llm-provider";
+import { ModelCheckStore } from "../services/tutor/model-check-store";
+import { OtherTutorProviders } from "../services/tutor/other-tutor-providers";
+import { offeredTutorProviders } from "../services/tutor/provider-definitions";
+import { CuratedModelSource } from "../services/tutor/curated-model-source";
+import { withCheckedModels } from "../services/tutor/curated-models";
 import type { TutorService } from "../services/tutor/tutor-service";
 import { createTutorService } from "../services/tutor/tutor-service-factory";
 import {
@@ -29,22 +32,25 @@ import {
 } from "../services/course-content/course-content-session";
 import { TutorSupportStore } from "../services/tutor/learning-support-store";
 import {
+  answerRequestFailure,
   bindRequestAbortSignal,
   commitTutorSession,
   answeringModel,
   enforceTutorRateLimit,
-  mapProviderError,
   planningContent,
+  requireOfferedProvider,
   requireRequestCredential,
   resolveTutorContent, rememberAspectFocus,
   responseError,
   tutorSource,
+  type ChooseTutorProvider,
 } from "./tutor-route-helpers";
 import {
   handleSupportedDialog,
   openSupportSession,
   registerTutorSupportRoute,
 } from "./tutor-support.routes";
+import { registerTutorModelCheckRoute } from "./tutor-model-check.routes";
 
 type TutorRouteDeps = {
   readonly service?: TutorService;
@@ -56,6 +62,8 @@ type TutorRouteDeps = {
   };
   /** The allowance of the start screen's aspect lookup; it asks no provider. */
   readonly aspectsRateLimiter?: NonNullable<TutorRouteDeps["rateLimiter"]>;
+  /** The allowance of the model check, which sends many provider requests. */
+  readonly modelCheckRateLimiter?: NonNullable<TutorRouteDeps["rateLimiter"]>;
   readonly disableRateLimit?: boolean;
   readonly courseContent?: TutorCourseContentResolver;
   readonly sessionStore?: TutorCourseContentSessionStore;
@@ -63,6 +71,10 @@ type TutorRouteDeps = {
   /** The shared, persisted model catalog (ADR 0012); without it the provider learns on its own. */
   readonly modelCatalog?: ModelCatalog;
   readonly curatedModels?: CuratedModelSource;
+  /** The offered providers besides KI:connect (ADR 0013). */
+  readonly otherProviders?: OtherTutorProviders;
+  /** The shared results of model checks (ADR 0013); without it they live in memory. */
+  readonly modelChecks?: ModelCheckStore;
 };
 
 type GraphicsRequest = Parameters<typeof tutorSource>[0] & {
@@ -99,7 +111,19 @@ export function registerTutorRoutes(
   deps: TutorRouteDeps = {},
 ): void {
   const logger = deps.logger ?? new Logger("TutorRoutes");
-  const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, deps.curatedModels, logger));
+  const modelChecks = deps.modelChecks ?? new ModelCheckStore();
+  const kiconnectModels = withCheckedModels(
+    deps.curatedModels ?? new CuratedModelSource(),
+    (model) => modelChecks.hasPassed(DEFAULT_TUTOR_PROVIDER, model),
+  );
+  const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, kiconnectModels, logger));
+  const otherProviders = deps.otherProviders ?? new OtherTutorProviders(offeredTutorProviders(), modelChecks);
+  const offersDefault = offeredTutorProviders().some(({ id }) => id === DEFAULT_TUTOR_PROVIDER);
+  /** The service of the provider a request names; undefined when this server does not offer it. */
+  const chooseProvider: ChooseTutorProvider = (id = DEFAULT_TUTOR_PROVIDER) => {
+    const chosen = id === DEFAULT_TUTOR_PROVIDER && offersDefault ? service : otherProviders.serviceFor(id);
+    return chosen && { provider: id, service: chosen };
+  };
   const rateLimiter =
     deps.rateLimiter ??
     (deps.disableRateLimit ? undefined : getTutorRateLimiter());
@@ -112,7 +136,6 @@ export function registerTutorRoutes(
     deps.supportStore ??
     new TutorSupportStore(undefined, undefined, tutorUmlSupportLifecycle);
   const supportContext = {
-    service,
     sessionStore,
     supportStore,
     courseContent: deps.courseContent,
@@ -156,6 +179,8 @@ export function registerTutorRoutes(
       return;
     }
     if (!requireRequestCredential(req, res, parsed.data.credential)) return;
+    const chosen = requireOfferedProvider(res, chooseProvider, parsed.data.provider);
+    if (!chosen) return;
 
     try {
       const content = await resolveTutorContent(
@@ -171,7 +196,7 @@ export function registerTutorRoutes(
       if (signal.aborted) return;
       if (res.headersSent) return;
       const options = questionOptions(parsed.data);
-      const generated = await service.generateQuestion(
+      const generated = await chosen.service.generateQuestion(
         parsed.data.code,
         parsed.data.credential,
         parsed.data.model,
@@ -201,24 +226,14 @@ export function registerTutorRoutes(
         ...(generated._diagramArtifact
           ? { _diagramArtifact: generated._diagramArtifact }
           : {}),
-        provider: config.tutor.provider,
+        provider: chosen.provider,
         ...answeringModel(generated),
         ...(session ? { courseContentSession: session } : {}),
         ...(support ? { support } : {}),
       });
     } catch (error) {
       if (signal.aborted) return;
-      if (error instanceof TutorProviderError) {
-        mapProviderError(res, error);
-        return;
-      }
-      logger.error("Tutor request failed without exposing provider details");
-      responseError(
-        res,
-        500,
-        "PROVIDER_UNAVAILABLE",
-        "Die Tutor-Anfrage ist fehlgeschlagen.",
-      );
+      answerRequestFailure(res, error, () => logger.error("Tutor request failed without exposing provider details"), "Die Tutor-Anfrage ist fehlgeschlagen.");
     }
   });
 
@@ -282,34 +297,24 @@ export function registerTutorRoutes(
       return;
     }
     if (!requireRequestCredential(req, res, parsed.data.credential)) return;
+    const chosen = requireOfferedProvider(res, chooseProvider, parsed.data.provider);
+    if (!chosen) return;
 
     try {
-      const models = await service.getAvailableModels(
+      const models = await chosen.service.getAvailableModels(
         parsed.data.credential,
         signal,
       );
       // Without a model catalog the provider has no status, and the response carries the list alone.
-      const status = await service.getModelStatus(parsed.data.credential, signal);
+      const status = await chosen.service.getModelStatus(parsed.data.credential, signal);
       if (signal.aborted) return;
       res.json({
         models,
-        ...(status ? { modelStatus: status.models, automatic: status.automatic } : {}),
+        ...(status ? { modelStatus: modelChecks.withResults(chosen.provider, status.models), automatic: status.automatic } : {}),
       });
     } catch (error) {
       if (signal.aborted) return;
-      if (error instanceof TutorProviderError) {
-        mapProviderError(res, error);
-        return;
-      }
-      logger.error(
-        "Tutor model discovery failed without exposing provider details",
-      );
-      responseError(
-        res,
-        500,
-        "PROVIDER_UNAVAILABLE",
-        "Die Tutor-Modelle konnten nicht geladen werden.",
-      );
+      answerRequestFailure(res, error, () => logger.error("Tutor model discovery failed without exposing provider details"), "Die Tutor-Modelle konnten nicht geladen werden.");
     }
   });
 
@@ -328,13 +333,15 @@ export function registerTutorRoutes(
       return;
     }
     if (!requireRequestCredential(req, res, parsed.data.credential)) return;
+    const chosen = requireOfferedProvider(res, chooseProvider, parsed.data.provider);
+    if (!chosen) return;
     if (parsed.data.supportSession !== undefined) {
       await handleSupportedDialog(
         req,
         res,
         { ...parsed.data, supportSession: parsed.data.supportSession },
         signal,
-        supportContext,
+        { ...supportContext, ...chosen },
       );
       return;
     }
@@ -353,7 +360,7 @@ export function registerTutorRoutes(
       if (signal.aborted) return;
       if (res.headersSent) return;
       const options = dialogOptions(parsed.data);
-      const generated = await service.generateDialogResponse(
+      const generated = await chosen.service.generateDialogResponse(
         parsed.data.code,
         parsed.data.history,
         parsed.data.question,
@@ -375,30 +382,26 @@ export function registerTutorRoutes(
         ...(generated._diagramArtifact
           ? { _diagramArtifact: generated._diagramArtifact }
           : {}),
-        provider: config.tutor.provider,
+        provider: chosen.provider,
         ...answeringModel(generated),
         ...(session ? { courseContentSession: session } : {}),
       });
     } catch (error) {
       if (signal.aborted) return;
-      if (error instanceof TutorProviderError) {
-        mapProviderError(res, error);
-        return;
-      }
-      logger.error(
-        "Tutor dialog request failed without exposing provider details",
-      );
-      responseError(
-        res,
-        500,
-        "PROVIDER_UNAVAILABLE",
-        "Die Tutor-Anfrage ist fehlgeschlagen.",
-      );
+      answerRequestFailure(res, error, () => logger.error("Tutor dialog request failed without exposing provider details"), "Die Tutor-Anfrage ist fehlgeschlagen.");
     }
   });
 
+  registerTutorModelCheckRoute(app, {
+    chooseProvider,
+    store: modelChecks,
+    logger,
+    rateLimiter: deps.modelCheckRateLimiter ?? (deps.disableRateLimit ? undefined : getTutorModelCheckRateLimiter()),
+    disableRateLimit: deps.disableRateLimit,
+  });
   registerTutorSupportRoute(app, {
     ...supportContext,
+    chooseProvider,
     rateLimiter,
     disableRateLimit: deps.disableRateLimit,
   });

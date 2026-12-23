@@ -5,6 +5,9 @@
  *   set -a; . ./.env.local; set +a
  *   npm run tutor:probe -- --models-file ../UnoSim-Examples/tutor/models.yaml
  *
+ * `--provider <id>` probes another provider with a key of that provider, also one that is not released yet
+ * (ADR 0013). A pass is what its release needs; the curated list of KI:connect does not apply to it.
+ *
  * Exit code 0: an approved model passed. 1: none did. 2: the run could not start or the key was refused.
  * The key is read from an environment variable and never printed.
  */
@@ -12,14 +15,15 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
-import { config } from "../server/config";
 import { CuratedModelSource } from "../server/services/tutor/curated-model-source";
-import { curatedTemperatureFor, parseCuratedModelsFile, type CuratedModels } from "../server/services/tutor/curated-models";
+import { curatedTemperatureFor, NO_CURATED_MODELS, parseCuratedModelsFile, type CuratedModels } from "../server/services/tutor/curated-models";
 import { KiconnectProvider } from "../server/services/tutor/kiconnect-provider";
 import { TutorProviderError } from "../server/services/tutor/llm-provider";
 import { ModelCatalog } from "../server/services/tutor/model-catalog";
 import { manualTutorModels } from "../server/services/tutor/model-preference";
-import { TUTOR_TEMPERATURE, tutorTemperatureFor } from "../server/services/tutor/model-profile";
+import { TUTOR_TEMPERATURE, tutorTemperatureFor, type LearnedTemperatures } from "../server/services/tutor/model-profile";
+import { knownTutorProvider } from "../server/services/tutor/provider-definitions";
+import { DEFAULT_TUTOR_PROVIDER, TUTOR_PROVIDER_IDS } from "../shared/tutor-providers";
 import { createTutorService } from "../server/services/tutor/tutor-service-factory";
 import {
   probeModels,
@@ -43,6 +47,7 @@ void loop() {
 `;
 
 interface Options {
+  readonly provider: string;
   readonly modelsFile: string;
   readonly credentialEnv: string;
   readonly only: readonly string[];
@@ -56,6 +61,7 @@ function parseOptions(argv: readonly string[]): Options {
   const values = new Map<string, string>();
   for (let index = 0; index < argv.length; index += 2) values.set(argv[index] ?? "", argv[index + 1] ?? "");
   return {
+    provider: values.get("--provider") ?? DEFAULT_TUTOR_PROVIDER,
     modelsFile: path.resolve(values.get("--models-file") ?? "../UnoSim-Examples/tutor/models.yaml"),
     credentialEnv: values.get("--credential-env") ?? "UNOSIM_TUTOR_EVAL_CREDENTIAL",
     only: (values.get("--only") ?? "").split(",").filter(Boolean),
@@ -79,22 +85,30 @@ async function curatedList(file: string): Promise<{ readonly curated: CuratedMod
 async function main(): Promise<number> {
   const options = parseOptions(process.argv.slice(2));
   const credential = process.env[options.credentialEnv];
-  if (!credential) {
-    console.error(`Set ${options.credentialEnv} to a KI:connect key (for example from .env.local).`);
+  const definition = knownTutorProvider(options.provider);
+  if (!definition) {
+    console.error(`Unknown provider. Use one of ${TUTOR_PROVIDER_IDS.join(", ")}.`);
     return 2;
   }
-  const { curated, origin } = await curatedList(options.modelsFile);
+  if (!credential) {
+    console.error(`Set ${options.credentialEnv} to a key of ${definition.name} (for example from .env.local).`);
+    return 2;
+  }
+  const { curated, origin } = definition.id === DEFAULT_TUTOR_PROVIDER
+    ? await curatedList(options.modelsFile)
+    : { curated: NO_CURATED_MODELS.current(), origin: NO_CURATED_MODELS.current().origin };
   // The provider reads curated temperatures from its source; load it before the first request.
   const source = new CuratedModelSource({ load: async () => ({ status: "valid", entries: curated.entries }) });
   await source.refresh();
-  const provider = new KiconnectProvider(new ModelCatalog(), source);
+  const temperatures: LearnedTemperatures = new Map();
+  const provider = new KiconnectProvider(new ModelCatalog(), source, undefined, { definition, temperatures });
   const service = createTutorService(provider);
 
   const listed = await provider.listModels(credential);
   const chatModels = manualTutorModels(listed).filter((model) => options.only.length === 0 || options.only.includes(model));
   const models = chatModels.slice(0, options.maxModels);
   const skipped = listed.filter((model) => !models.includes(model) && (options.only.length === 0 || options.only.includes(model)));
-  console.log(`Probing ${models.length} of ${listed.length} listed models against ${config.tutor.baseUrl} …`);
+  console.log(`Probing ${models.length} of ${listed.length} listed models against ${definition.baseUrl} …`);
 
   const results = await probeModels({
     models,

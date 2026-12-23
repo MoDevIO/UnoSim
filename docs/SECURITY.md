@@ -276,7 +276,7 @@ development startup reject the flag.
   configured size, override loads may hold only part of the outbound fetch cap
   (a quarter is reserved for the default), and the source cache never evicts
   the default source.
-- Tutor credentials are request-scoped personal KI:connect keys held only in
+- Tutor credentials are request-scoped personal provider keys held only in
   browser memory; local loopback HTTP is allowed and deployed traffic must use
   HTTPS through the gateway.
 - Secrets, sketch source, cookies and raw identity-provider claims must not be

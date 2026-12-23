@@ -1006,16 +1006,17 @@ export interface TutorServiceResponse {
   readonly retained?: boolean;
 }
 
-export class TutorService {
-  /**
-   * Session concurrency contract: requests that share a pinned progression state
-   * run one after another in arrival order. Each request clones the state, waits
-   * for the provider and commits, so overlapping requests (double submit, retry
-   * after a timeout) would otherwise overwrite each other's evidence. Requests of
-   * different sessions stay concurrent.
-   */
-  private readonly sessionQueues = new WeakMap<TutorProgressionState, Promise<unknown>>();
+/**
+ * Session concurrency contract: requests that share a pinned progression state
+ * run one after another in arrival order. Each request clones the state, waits
+ * for the provider and commits, so overlapping requests (double submit, retry
+ * after a timeout) would otherwise overwrite each other's evidence. Requests of
+ * different sessions stay concurrent. All services share the queues, so the order
+ * also holds when a learner changes the provider within a session (ADR 0013).
+ */
+const sessionQueues = new WeakMap<TutorProgressionState, Promise<unknown>>();
 
+export class TutorService {
   /** Every generation goes through this provider, so each carries the language guidance of its request. */
   private readonly provider: LLMProvider;
 
@@ -1113,9 +1114,9 @@ export class TutorService {
       return request();
     };
     if (!state) return run();
-    const previous = this.sessionQueues.get(state) ?? Promise.resolve();
+    const previous = sessionQueues.get(state) ?? Promise.resolve();
     const current = previous.then(run, run);
-    this.sessionQueues.set(state, current.catch(() => undefined));
+    sessionQueues.set(state, current.catch(() => undefined));
     return current;
   }
 

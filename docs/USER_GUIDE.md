@@ -266,21 +266,35 @@ hide individually.
 
 ### Entering the API Key
 
-The Tutor uses a language model through KI:connect.nrw and needs your
-**personal KI:connect API key** for it. You get the key through your school or
-university. Another provider or another access route is currently not possible;
-without a KI:connect key the Tutor is not available. For questions,
-feedback and help, your current sketch is transmitted to KI:connect.nrw.
-Support for further providers is planned in
-[issue #243](https://github.com/MoDevIO/UnoSim/issues/243).
+The Tutor uses a language model of an AI provider and needs your **personal API
+key** for it. The provider is KI:connect.nrw, whose key you get through your
+school or university, or OpenRouter, where you create an account and a key
+yourself. For questions, feedback and help, your current sketch
+is transmitted to the provider.
+
+If your server offers more than one provider, the settings also show
+**Provider**. Changing it clears the key, the model list and the model choice, so
+a key never reaches another provider. You choose the provider and the model
+yourself and are responsible for costs and for keeping to the terms, which are
+linked there. A chat subscription usually does not include API access.
+OpenRouter also passes your sketch on to the operator of the chosen model.
+Further providers follow one by one
+([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)). Outside KI:connect
+no model is approved, so **Automatic** works only once a model has passed the check
+described below; until then, choose a model yourself.
 
 1. In the Tutor column (graduation cap icon), click **Set up Tutor**.
    Later you reach the same view through the menu **⋯ → Settings**.
 2. Enter the key under **API key**. Under **Model** you can choose a model;
-   **Automatic** is the default and uses only a model that the operator has
-   approved for it. If none is available, the Tutor reports this and offers
-   **Choose model**. Below it, after the first answer, it shows which model
-   answered last and whether **Automatic** chose it.
+   **Automatic** is the default and uses a model that the operator has approved
+   for it, or else a substitute, which the settings point out. If none is
+   available, the Tutor reports this and offers **Choose model**. Below it, after the first answer, it shows which model
+   answered last and whether **Automatic** chose it. For a model you choose
+   yourself, **Check model** gives it fixed test tasks: it sends up to 11
+   requests with your key and uses your quota. Everyone on the server then sees
+   for 30 days whether the model passed. A passed check is no approval of the
+   model's subject accuracy, but **Automatic** may then use the model as a
+   substitute when no approved one is available.
 3. Optionally set the **Starting difficulty**: 1 is very easy, 100 very hard.
    The Tutor then adjusts the difficulty itself; the settings also show the
    current value.

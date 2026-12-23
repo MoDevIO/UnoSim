@@ -1170,7 +1170,8 @@ API-Keys, Authorization-Daten und technische Sitzungsgeheimnisse sind kein Dialo
 
 ## 5. Tutor-Vertrag
 
-Der KI-Tutor ist Bestandteil von UnoSim und verwendet den Provider KI:connect.
+Der KI-Tutor ist Bestandteil von UnoSim. Er verwendet den Provider, den der Nutzer aus
+der angebotenen Liste wählt (Abschnitt 7.1), ohne Wahl KI:connect.
 Es gibt keinen Runtime-Schalter zum Deaktivieren und keinen Managed-Credential-Modus.
 Nutzer geben einen persönlichen API-Key ein.
 
@@ -1181,9 +1182,11 @@ Eigenschaften:
 - Key bleibt ausschließlich im Arbeitsspeicher des Browser-Tabs.
 - Der API-Key wird nicht in `localStorage`, `sessionStorage`, IndexedDB oder Cookies gespeichert.
 - Dialoghistorie, Antwortentwürfe, Feedbacks und `effectiveDifficulty` bleiben flüchtig im RAM.
-- `configuredDifficulty` ist die einzige Tutor-Persistenzausnahme: Diese nicht-sensitive
+- `configuredDifficulty` darf gespeichert werden: Diese nicht-sensitive
   Browserpräferenz darf unter `unoTutorConfiguredDifficulty` in `localStorage` gespeichert werden.
-- Abgesehen von dieser Difficulty-Präferenz gibt es keine Persistenz sensibler oder flüchtiger
+- Der gewählte Provider wird als ID unter `unoTutorProvider` in `localStorage` gespeichert,
+  nie zusammen mit einem Key.
+- Abgesehen von solchen nicht-sensitiven Einstellungen gibt es keine Persistenz sensibler oder flüchtiger
   Tutor-Daten nach Reload oder Schließen des Tabs.
 - Der Key wird nur für die konkrete LLM-Anfrage an das UnoSim-Backend übertragen.
 - Das Backend verwendet ihn ausschließlich request-scoped zum Aufruf des konfigurierten Providers.
@@ -1220,7 +1223,7 @@ TutorService
        │
        ▼
 LLMProvider
-       └── KI:connect / OpenAI-kompatibler Provider
+       └── ein OpenAI-kompatibler Client, je angebotenem Provider eine Instanz
 ```
 
 Der Browser DARF den externen Provider nicht direkt ansprechen.
@@ -1250,24 +1253,48 @@ Provider-spezifische URLs, Modelle, Authentifizierungsdetails und Response-Forma
 
 ### 7.1 Konfigurierbare Provider-Daten
 
-Für einen ersten technischen Pilot sind beispielsweise folgende serverseitige Konfigurationswerte zulässig:
+Die Liste der Provider gehört zu UnoSim (ADR 0013): KI:connect.nrw, OpenAI,
+Google Gemini, Anthropic, Mistral und OpenRouter, je mit ID, Anzeigename,
+Adresse und Link zu den Bedingungen. Angeboten wird ein Provider erst, wenn er
+nach einer bestandenen Prüfung mit echtem Schlüssel freigegeben ist
+(`npm run tutor:probe -- --provider <id>`); derzeit sind das KI:connect
+und OpenRouter.
+`/api/config` nennt die angebotenen Provider unter `tutorProviders`, ohne Adresse.
 
-```text
-UNOSIM_LLM_BASE_URL=<provider endpoint>
-```
+Der Betreiber muss nichts einstellen. Er kann zwei Werte setzen; ein ungültiger
+Wert verhindert den Start:
 
-Die konkreten Namen dürfen bei der Implementierung an die bestehende UnoSim-Konfigurationssystematik angepasst werden. Entscheidend ist die Trennung zwischen fachlichem Tutor-Vertrag und Provider-Konfiguration.
+- `UNOSIM_TUTOR_PROVIDERS` beschränkt die angebotenen Provider auf die genannten IDs.
+- `UNOSIM_LLM_BASE_URL` ändert nur die Adresse von KI:connect. Sie muss `https`
+  sein; `http` ist nur für eine Loopback-Adresse zulässig.
+
+Alle Provider nutzen denselben OpenAI-kompatiblen Client. Abweichungen sind
+Daten des Listeneintrags: keine Temperatur (Anthropic), Modellliste in Seiten
+(Anthropic), eigene Schlüsselprüfung bei öffentlicher Modellliste (OpenRouter),
+Kennzeichen für fehlendes Guthaben und nicht chatfähige Modelle.
 
 ### 7.2 Keine frei wählbare Provider-URL durch Studierende
 
-Der Nutzer darf nur das persönliche Credential eingeben.
+Anfragen dürfen neben dem persönlichen Credential nur die ID eines Providers
+nennen (`provider`, ohne Angabe KI:connect). Eine unbekannte oder nicht
+angebotene ID beantwortet der Server mit `INVALID_REQUEST` (HTTP 400), ohne den
+Schlüssel weiterzugeben. Antworten nennen den Provider, der geantwortet hat.
 
-Provider-Basis-URL und erlaubtes Modell werden serverseitig festgelegt. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
+Die Einstellungen zeigen die Auswahl `Anbieter`, sobald es neben KI:connect etwas
+zu wählen gibt; bietet der Server nur KI:connect an, bleibt die Ansicht ohne sie.
+Ein Wechsel bricht laufende Anfragen und eine laufende Modellprüfung ab und leert
+Key, Modellliste und Modellwahl; Frage, Antwortentwurf und Verlauf bleiben. Ein
+Key geht so nie an einen anderen Provider als den, für den er eingegeben wurde.
+Bietet der Server den gespeicherten Provider nicht mehr an, gilt KI:connect,
+sonst der erste angebotene. Ab 50 Modellen gibt es über der Modellwahl ein Suchfeld.
+
+Die Provider-Adresse legt der Server fest; einer Weiterleitung des Providers folgt er nicht. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
 
 ### 7.3 Modellwahl und Modellverfügbarkeit
 
-Für den KI:connect-Pilot MUSS die Modellliste serverseitig über den konfigurierten Provider-Endpunkt `GET /v1/models` ermittelt werden.
-Der Browser darf KI:connect nicht direkt für die Modellliste oder für Chat-Completions aufrufen.
+Die Modellliste MUSS serverseitig über den Endpunkt `GET /models` des gewählten Providers ermittelt werden (höchstens 1024 Modelle).
+Freigabeliste, eingebaute Voreinstellung und `UNOSIM_TUTOR_AUTO_MODELS` gelten nur für KI:connect; bei anderen Providern kann `Automatisch` nur Modelle mit bestandener Grundprüfung verwenden. Gelernte Fakten und Prüfergebnisse gelten je Provider.
+Der Browser darf keinen Provider direkt für die Modellliste oder für Chat-Completions aufrufen.
 
 Die Modellwahl MUSS folgende Regeln einhalten:
 
@@ -1294,9 +1321,12 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   auf die ganze Modell-ID. Für ein angebotenes Modell entscheidet der exakte
   Eintrag, sonst das erste passende Muster in Dateireihenfolge. `Automatisch`
   nimmt die angebotenen zugelassenen Modelle in Listenreihenfolge (ein Muster
-  in der Reihenfolge der Provider-Antwort) und erst danach die Ersatzmodelle.
-  Ein Modell ohne Stufe `approved` oder `fallback` wählt `Automatisch` nie,
-  auch nicht ersatzweise. Antwortet ein Ersatzmodell, zeigt der Debug-Tab
+  in der Reihenfolge der Provider-Antwort), danach die Ersatzmodelle und zuletzt
+  Modelle mit gültiger bestandener Grundprüfung (ADR 0013) in der Reihenfolge der
+  Provider-Antwort. Auch sie sind Ersatzmodelle. Ein bestandenes Ergebnis hebt
+  `excluded` nicht auf, und ist der Betreiber-Pin gesetzt (auch leer), zählt es
+  nicht. Jedes andere Modell wählt `Automatisch` nie, auch nicht ersatzweise.
+  Antwortet ein Ersatzmodell, zeigt der Debug-Tab
   `model-fallback`. Bietet der Provider kein zulässiges Modell an, antwortet
   der Server mit `AUTO_MODEL_UNAVAILABLE` (HTTP 503) und einer verständlichen
   Meldung, die auf die manuelle Modellwahl verweist. Offensichtliche
@@ -1360,21 +1390,47 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   vergleicht das Ergebnis mit der Modellliste. Bestandene, nicht gelistete
   Modelle schlägt es höchstens als `fallback` vor, nie als `approved`; eine
   Zulassung braucht weiter den Vergleich nach TUT-07.
+- Lernende können ein angebotenes Modell mit ihrem eigenen Schlüssel prüfen
+  lassen (`POST /api/tutor/model-check`, ADR 0013). Die Grundprüfung besteht aus
+  einer Tutor-Frage und sechs festen Aufgaben, je drei mit richtiger und mit
+  falscher Antwort; erwartet wird 4–5 beziehungsweise 1–2. Bis zu zwei verfehlte
+  Aufgaben werden je zweimal wiederholt und müssen dann beide Male stimmen; eine
+  Prüfung braucht so höchstens 11 Tutor-Anfragen. Sie läuft immer auf Deutsch,
+  damit das Ergebnis nicht von der Tutor-Sprache abhängt. Ungültige Antwort,
+  Ablehnung und Zeitüberschreitung zählen gegen das Modell; ungültiger Schlüssel,
+  Rate-Limit, Ausfall des Providers und Abbruch beenden die Prüfung ohne
+  Ergebnis und lassen ein vorhandenes unverändert.
+- Das Ergebnis gilt für alle auf der Instanz und liegt in
+  `storage/tutor/model-checks.json`: Provider, Modell, Version der Prüfung,
+  Zeitpunkt und Ergebnis, sonst nichts. Es verfällt nach 30 Tagen und mit einer
+  neuen Version der Prüfung. Je Modell läuft nur eine Prüfung gleichzeitig. Eine
+  bestandene Grundprüfung ist keine Zulassung; `approved` bleibt eine
+  menschliche Entscheidung nach TUT-07.
+- Die Einstellungen bieten die Prüfung beim manuell gewählten Modell an
+  (`Modell prüfen`). Vor dem Start nennen sie die Höchstzahl der Anfragen, den
+  Verbrauch des eigenen Kontingents und dass alle auf dem Server das Ergebnis
+  sehen; danach zeigen sie Fortschritt und `Prüfung abbrechen`. Die Prüfung läuft
+  bei geschlossenen Einstellungen weiter; Abbrechen, ein anderer Schlüssel und
+  das Verlassen der Seite beenden sie. `POST /api/tutor/models` liefert das
+  Ergebnis je Modell im Feld `check` von `modelStatus`; die Einstellungen zeigen
+  es mit Datum und als Zusatz in der Modellliste. Hatte `Automatisch` kein Modell
+  und besteht eines die Prüfung, oder fällt das Modell durch, das `Automatisch`
+  gerade verwenden würde, laden die Einstellungen die Modellliste neu.
 - Eine manuelle Auswahl hat Vorrang vor `Automatisch`. Die Tutor-Ansicht nennt
   das Modell der letzten Antwort und ob `Automatisch` es gewählt hat, sodass ein
   Modellwechsel sichtbar bleibt.
 - Stammt eine Antwort von `Automatisch` aus einem Ersatzmodell (Stufe
-  `fallback`), trägt sie `modelSubstitute: true` (ADR 0012, E1). Die
+  `fallback` oder bestandene Grundprüfung), trägt sie `modelSubstitute: true` (ADR 0012, E1). Die
   Einstellungen nennen das Modell der letzten Antwort dann mit dem Zusatz
   „Ersatzmodell, nicht fachlich geprüft“, der Debug-Kopf mit „(Ersatzmodell)“.
   Antworten zugelassener oder manuell gewählter Modelle tragen das Feld nicht.
 - Die Modellliste (`POST /api/tutor/models`) nennt zusätzlich je angebotenem
-  Modell seine Rolle (`approved`, `fallback` oder `other`) und seinen gelernten
+  Modell seine Rolle (`approved`, `fallback`, `checked` oder `other`) und seinen gelernten
   Zustand (`healthy`, `cooling-down` oder `probing`) sowie das Modell, das
   `Automatisch` für diesen Zugang als Nächstes fragen würde (`automatic`, mit
   `substitute`, wenn es ein Ersatzmodell ist; `null`, wenn es keins gibt). Die
   Felder sind optional; ein Server ohne Modellkatalog sendet nur `models`. Das
-  Auswahlfeld zeigt daraus `Automatisch (<Modell>)`, an Ersatzmodellen „– Ersatz“
+  Auswahlfeld zeigt daraus `Automatisch (<Modell>)`, an Modellen der Stufe `fallback` „– Ersatz“
   und an pausierten Modellen „– pausiert“; ist `Automatisch` gewählt und würde
   es ein Ersatzmodell fragen, sagt ein Hinweis das. Die Vorschau gilt zum
   Zeitpunkt des Ladens der Liste; die Anfrage selbst entscheidet neu.
@@ -1808,10 +1864,17 @@ Vor der ersten LLM-Nutzung muss erkennbar sein:
 
 - welcher Provider verwendet wird,
 - dass der aktuelle Sketch zur Fragengenerierung an diesen Provider übertragen wird,
-- ob ein persönlicher oder institutionell verwalteter Zugang verwendet wird.
+- ob ein persönlicher oder institutionell verwalteter Zugang verwendet wird,
+- bei einem vermittelnden Provider (OpenRouter), dass er den Sketch an den
+  Betreiber des gewählten Modells weitergibt.
 
 Diese Information steht sichtbar bei `Tutor einrichten`, bei `Frage starten`
 und in den `Einstellungen`; die Reduktion des Lernschritts schafft sie nicht ab.
+
+An der Auswahl `Anbieter` stehen der Link zu den Bedingungen des Providers und
+der Hinweis, dass der Nutzer Provider und Modell selbst wählt und Kosten,
+Bedingungen und Qualität verantwortet; außer bei KI:connect auch, dass ein
+Chat-Abo meist keinen API-Zugang enthält (ADR 0013).
 
 Im Debug-Mode zeigt der Tutor-Kopf den tatsächlich verwendeten Modellnamen der letzten erfolgreichen Anfrage. Bei `Automatisch` ist dies der vom Provider aufgelöste reale Modellname; außerhalb des Debug-Mode wird im Kopf kein Modellname angezeigt.
 Die Einstellungen nennen das Modell der letzten Antwort und ob `Automatisch` es gewählt hat.
@@ -2019,6 +2082,7 @@ UnoSim MUSS typische Fehler verständlich behandeln:
 
 - Credential fehlt,
 - Credential ungültig,
+- kein Guthaben auf dem Konto des Schlüssels (`CREDIT_EXHAUSTED`, HTTP 402; Aktion `Zugang prüfen`; zählt nicht gegen das Modell),
 - Provider nicht erreichbar,
 - Provider-Timeout,
 - Rate Limit / Kontingent erreicht,
@@ -2081,6 +2145,7 @@ Die Implementierung gilt erst als korrekt, wenn automatisierte Tests mindestens 
 - Key wird nicht in Browser-Storage gespeichert,
 - Reload-/Remount-Zustand enthält keinen Key,
 - Key kann explizit gelöscht werden,
+- ein Wechsel des Providers leert Key, Modellliste und Modellwahl und bricht laufende Anfragen ab; bei nur KI:connect erscheint keine Auswahl,
 - Ladezustand wird korrekt dargestellt,
 - Frage wird angezeigt,
 - Antwortfeld wird unter der Frage und deren Rückmeldung angezeigt,
@@ -2191,7 +2256,7 @@ Der erste produktnahe Pilot umfasst:
 3. optional UnoSim-Parser-/I/O-Kontext,
 4. genau eine Lernfrage pro Nutzeraktion,
 5. Provider-Abstraktion,
-6. fester KI:connect-Provider,
+6. KI:connect als Provider; weitere Provider aus der mitgelieferten Liste (Abschnitt 7.1),
 7. flüchtige persönliche API-Key-Eingabe,
 8. serverseitigen Provider-Aufruf,
 9. serverseitigen Tutor-Prompt,

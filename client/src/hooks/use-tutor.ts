@@ -3,7 +3,7 @@ import { parseApiError } from "@shared/api-error";
 import { boundTutorUmlResponse, normalizeTutorUmlPayload } from "@/lib/tutor-uml-image";
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
 import { tutorLanguageRequestField } from "@/lib/tutor-language";
-import { tutorCoreStrings } from "@/lib/tutor-core-strings";
+import { tutorCoreStrings, tutorErrorMessage } from "@/lib/tutor-core-strings";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, reportTutorGraphic, reportTutorReviewAction, reportTutorReviewRatingSummary, reportTutorReviewReset, setTutorDiagnosticsAvailable, tutorDiagnosticFetch, tutorRequestTrace } from "@/lib/tutor-diagnostics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TutorTranscriptContent, TutorTranscriptEntry } from "@/types/tutor-transcript";
@@ -16,6 +16,7 @@ import {
   type TutorAnswerRating,
   type TutorAutomaticPreview,
   type TutorDifficulty,
+  type TutorModelCheckResult,
   type TutorModelStatus,
   type TutorFocusProgress,
   type TutorResponse,
@@ -25,21 +26,28 @@ import {
 } from "@shared/tutor";
 import type { TutorSupportResponse } from "@shared/tutor-support";
 import type { SupportOutcome } from "@/lib/tutor-support-request";
+import type { TutorProviderId, TutorProviderInfo } from "@shared/tutor-providers";
 import type { BoardId } from "@shared/boards";
 import { INPUT_LIMITS } from "@shared/input-limits";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { refreshExternalExamplesCatalog, resolveTutorCourseContent, useExternalExamples } from "@/lib/external-examples";
 import { useTutorStartAspects, type TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
+import { useTutorModelCheck, type TutorModelCheck } from "@/hooks/use-tutor-model-check";
+import { useTutorProvider, type TutorAccess } from "@/hooks/use-tutor-provider";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { readSetting, TUTOR_DIFFICULTY_SETTING, writeSetting } from "@/lib/settings-store";
 
-interface TutorConfig {
+export interface TutorConfig {
   readonly provider: string;
+  /** What the server offers (ADR 0013); empty when it names none. */
+  readonly providers?: readonly TutorProviderInfo[];
 }
 
 export interface TutorPanelState {
   readonly capabilities: ServerCapabilities;
   readonly config: TutorConfig;
+  /** Another provider starts without key, model list and model choice. */
+  readonly setProvider?: (provider: TutorProviderId) => void;
   readonly credential: string;
   readonly setCredential: (value: string) => void;
   readonly clearCredential: () => void;
@@ -52,6 +60,8 @@ export interface TutorPanelState {
   readonly modelStatus?: readonly TutorModelStatus[];
   /** The model `Automatic` would ask next; null when the server sends no preview. */
   readonly automaticPreview?: TutorAutomaticPreview | null;
+  /** The learner's own check of a model (ADR 0013). */
+  readonly modelCheck?: TutorModelCheck;
   readonly configuredDifficulty: TutorDifficulty;
   readonly effectiveDifficulty: TutorDifficulty;
   readonly setConfiguredDifficulty: (value: number) => void;
@@ -157,18 +167,6 @@ function sketchRequestFields({ code, headers, entryFile, board }: TutorSketch) {
 /** The sketch as a request sends it; equal keys mean the same project, files and board. */
 const sketchKey = (sketch: TutorSketch): string => JSON.stringify(sketchRequestFields(sketch));
 
-const DEFAULT_CONFIG: TutorConfig = {
-  provider: "kiconnect",
-};
-
-/** The learner's message for a failure code, in the Tutor language chosen when it occurred. */
-function errorMessage(code: string | undefined): string {
-  const errors = tutorCoreStrings().errors;
-  // Only an own text counts: a code like "toString" finds the prototype's function, not a message.
-  const known: unknown = code ? (errors as Readonly<Record<string, unknown>>)[code] : undefined;
-  return typeof known === "string" ? known : errors.generic;
-}
-
 /** A failed Tutor request with the code the panel uses to offer the matching way out (LearningQuestions 10.7). */
 class TutorRequestError extends Error {
   constructor(readonly code: string | null, message: string) {
@@ -178,7 +176,7 @@ class TutorRequestError extends Error {
 }
 
 function getErrorMessage(body: unknown): string {
-  return errorMessage(getErrorCode(body));
+  return tutorErrorMessage(getErrorCode(body));
 }
 
 function getErrorCode(body: unknown): string | undefined {
@@ -227,13 +225,13 @@ function getRequestedModel(selectedModel: string, availableModels: readonly stri
 
 /** What every question, answer and support request says about the learner's settings. */
 function learnerRequestFields(
-  credential: string,
+  access: TutorAccess,
   requestedModel: string | undefined,
   difficulty: TutorDifficulty,
   graphicsProfile: typeof TUTOR_UML_PROFILE | null,
 ) {
   return {
-    credential,
+    ...access,
     ...(requestedModel ? { model: requestedModel } : {}),
     difficulty,
     ...aspectPlanningRequestField(),
@@ -406,13 +404,25 @@ export function useTutor(
   const lookUpStartAspects = startAspectLookup.refreshStartAspects;
   const refreshStartAspects = useCallback((input: string | TutorSketch) => lookUpStartAspects(sketchRequestFields(asTutorSketch(input))), [lookUpStartAspects]);
   const { startAspects } = startAspectLookup;
-  const [config, setConfig] = useState<TutorConfig>(DEFAULT_CONFIG);
   const [credential, setCredential] = useState("");
   const [selectedModel, setSelectedModel] = useState("auto");
   const [lastUsedModel, setLastUsedModel] = useState<string | null>(null);
   const [lastAnswerSubstitute, setLastAnswerSubstitute] = useState(false);
   const [modelStatus, setModelStatus] = useState<readonly TutorModelStatus[]>([]);
   const [automaticPreview, setAutomaticPreview] = useState<TutorAutomaticPreview | null>(null);
+  const keepCheckResult = useEventCallback((model: string, check: TutorModelCheckResult) => {
+    setModelStatus((current) => current.map((status) => status.model === model ? { ...status, check } : status));
+    // The check gave `Automatic` its first model or took its current one: the server names the new choice.
+    if (automaticPreview?.model === (check.passed ? null : model)) void loadModels();
+  });
+  const leaveProvider = useEventCallback(() => {
+    abortPendingTutorRequests();
+    setTutorCredential("");
+    setLastUsedModel(null);
+    clearError();
+  });
+  const { access, config, offerProviders, chooseProvider } = useTutorProvider(credential, leaveProvider);
+  const modelCheck = useTutorModelCheck(access, keepCheckResult);
   const [configuredDifficulty, setConfiguredDifficulty] = useState<TutorDifficulty>(() => readSetting(TUTOR_DIFFICULTY_SETTING));
   const [effectiveDifficulty, setEffectiveDifficulty] = useState<TutorDifficulty>(() => configuredDifficulty);
   const [availableModels, setAvailableModels] = useState<readonly string[]>([]);
@@ -446,7 +456,7 @@ export function useTutor(
   const error = failure?.message ?? null;
   const errorCode = failure?.code ?? null;
   const clearError = useCallback(() => setFailure(null), []);
-  const fail = useCallback((code: string) => setFailure({ message: errorMessage(code), code }), []);
+  const fail = useCallback((code: string) => setFailure({ message: tutorErrorMessage(code), code }), []);
   const failWith = useCallback((requestError: unknown, request: TutorFailedRequest) => {
     if (requestError instanceof TutorRequestError) setFailure({ message: requestError.message, code: requestError.code, request });
     else setFailure({ message: requestError instanceof Error ? requestError.message : tutorCoreStrings().errors.generic, code: null, request });
@@ -494,28 +504,27 @@ export function useTutor(
 
   useEffect(() => () => abortPendingTutorRequests(), [abortPendingTutorRequests]);
 
+  const takeProviders = useEventCallback(offerProviders);
   useEffect(() => {
     if (!canLoadConfigOnMount.current) return;
     let cancelled = false;
     fetch("/api/config", { cache: "no-store", credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Tutor configuration is unavailable.");
-        return response.json() as Promise<{ tutor?: Partial<TutorConfig>; tutorDiagnosticsAvailable?: boolean; tutorGraphics?: { profiles?: unknown; available?: boolean } }>;
+        return response.json() as Promise<{ tutor?: object; tutorProviders?: unknown; tutorDiagnosticsAvailable?: boolean; tutorGraphics?: { profiles?: unknown; available?: boolean } }>;
       })
       .then((data) => {
         if (cancelled) return;
         umlProfile.current = Array.isArray(data.tutorGraphics?.profiles) && data.tutorGraphics.profiles.includes(TUTOR_UML_PROFILE) ? TUTOR_UML_PROFILE : undefined;
         if (!data.tutor) return;
         if (typeof data.tutorDiagnosticsAvailable === "boolean") setTutorDiagnosticsAvailable(data.tutorDiagnosticsAvailable);
-        setConfig({
-          provider: data.tutor.provider ?? DEFAULT_CONFIG.provider,
-        });
+        takeProviders(data.tutorProviders);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [takeProviders]);
 
   const setTutorCredential = useCallback((value: string) => {
     setCredential(value);
@@ -543,10 +552,11 @@ export function useTutor(
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ credential }),
+        body: JSON.stringify(access),
         signal: controller.signal,
       }, { traceId: diagnosticTraceId });
       const body: unknown = await response.json().catch(() => null);
+      if (controller.signal.aborted) return;
       if (!response.ok) throw new TutorRequestError(getErrorCode(body) ?? null, getErrorMessage(body));
       const parsed = tutorModelsResponseSchema.safeParse(body);
       if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", tutorCoreStrings().errors.invalidModelList); }
@@ -566,7 +576,7 @@ export function useTutor(
       activeTutorRequests.current.delete(controller);
       setModelsLoading(false);
     }
-  }, [capabilities, credential, fail, failWith, clearError]);
+  }, [access, capabilities, credential, fail, failWith, clearError]);
 
   // An aborted request ends after its successor started; only the newest one ends the loading state.
   const finishLoading = useCallback((controller: AbortController) => {
@@ -600,7 +610,7 @@ export function useTutor(
       dialogCourseContent.current = courseContent;
       const result = await postTutorRequest("/api/tutor/question", {
         ...sketchRequestFields(sketch),
-        ...learnerRequestFields(credential, requestedModel, requestDifficulty, graphicsProfile),
+        ...learnerRequestFields(access, requestedModel, requestDifficulty, graphicsProfile),
         // A new learning question starts a fresh didactic session (LearningQuestions SSOT 2.3).
         ...getCourseContentRequest(undefined, courseContent),
         ...startFocusField(startFocus),
@@ -623,7 +633,7 @@ export function useTutor(
       activeTutorRequests.current.delete(controller);
       finishLoading(controller);
     }
-  }, [availableModels, capabilities, credential, fail, failWith, finishLoading, selectedModel, clearError]);
+  }, [access, availableModels, capabilities, credential, fail, failWith, finishLoading, selectedModel, clearError]);
 
   const resetDialog = useCallback(() => clearDialog(configuredDifficulty), [clearDialog, configuredDifficulty]);
 
@@ -708,7 +718,7 @@ export function useTutor(
         history: currentHistory,
         question: currentQuestion.question,
         answer: submittedAnswer,
-        ...learnerRequestFields(credential, requestedModel, effectiveDifficulty, graphicsProfile),
+        ...learnerRequestFields(access, requestedModel, effectiveDifficulty, graphicsProfile),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, false),
         ...binding,
@@ -727,7 +737,7 @@ export function useTutor(
       activeTutorRequests.current.delete(controller);
       finishLoading(controller);
     }
-  }, [applyAnswerResult, availableModels, courseContentSession, credential, effectiveDifficulty, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
+  }, [access, applyAnswerResult, availableModels, courseContentSession, effectiveDifficulty, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
 
   const submitAnswer = useCallback(async (input: string | TutorSketch) => {
     if (!capabilities.canUseTutor || heldNext) return;
@@ -794,7 +804,7 @@ export function useTutor(
         ...sketchRequestFields(sketch),
         history,
         action,
-        ...learnerRequestFields(credential, requestedModel, effectiveDifficulty, graphicsProfile),
+        ...learnerRequestFields(access, requestedModel, effectiveDifficulty, graphicsProfile),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, refocusPending.current),
         ...supportBinding(support, actionId),
@@ -810,7 +820,7 @@ export function useTutor(
       activeTutorRequests.current.delete(controller);
       finishLoading(controller);
     }
-  }, [applySupportResult, availableModels, capabilities, courseContentSession, credential, effectiveDifficulty, fail, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
+  }, [access, applySupportResult, availableModels, capabilities, courseContentSession, credential, effectiveDifficulty, fail, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
 
   const chooseAspect = useCallback((aspectId: string | null, sketch?: string | TutorSketch) => {
     chooseAspectFocus(aspectId);
@@ -878,6 +888,7 @@ export function useTutor(
   return useMemo(() => ({
     capabilities,
     config,
+    setProvider: chooseProvider,
     credential,
     setCredential: setTutorCredential,
     clearCredential,
@@ -887,6 +898,7 @@ export function useTutor(
     lastAnswerSubstitute,
     modelStatus,
     automaticPreview,
+    modelCheck,
     configuredDifficulty,
     effectiveDifficulty,
     setConfiguredDifficulty: updateConfiguredDifficulty,
@@ -927,6 +939,7 @@ export function useTutor(
     requestSupport,
     capabilities,
     config,
+    chooseProvider,
     credential,
     clearCredential,
     error,
@@ -957,6 +970,7 @@ export function useTutor(
     lastAnswerSubstitute,
     modelStatus,
     automaticPreview,
+    modelCheck,
     retryWithAutomaticFor,
     configuredDifficulty,
     effectiveDifficulty,

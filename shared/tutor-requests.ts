@@ -4,6 +4,7 @@ import { boardIdSchema } from "./boards";
 import { INPUT_LIMITS } from "./input-limits";
 import { projectFilesRequestFields, rejectEntryHeaderCollision } from "./schema";
 import { boundedArray } from "./bounded-array";
+import { TUTOR_PROVIDER_IDS } from "./tutor-providers";
 import {
   TUTOR_DEFAULT_DIFFICULTY,
   tutorCourseContentContextSchema,
@@ -23,6 +24,8 @@ export const tutorQuestionRequestSchema = z.strictObject({
     /** Board the sketch is written for; the Tutor's context then names it, its data type sizes and its pins. */
     board: z.optional(boardIdSchema),
     credential: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxCredentialChars))),
+    /** The provider the key belongs to; without it KI:connect. The server decides which ones it offers. */
+    provider: z.optional(z.enum(TUTOR_PROVIDER_IDS)),
     model: z.optional(tutorModelSchema),
     graphicsProfile: z.optional(z.literal("uml1-classic-v1")),
     difficulty: z._default(tutorDifficultySchema, TUTOR_DEFAULT_DIFFICULTY),
@@ -52,6 +55,16 @@ export const tutorStartAspectsRequestSchema = z.strictObject({
 
 export const tutorModelsRequestSchema = z.strictObject({
     credential: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxCredentialChars))),
+    /** The provider the key belongs to; without it KI:connect. The server decides which ones it offers. */
+    provider: z.optional(z.enum(TUTOR_PROVIDER_IDS)),
+  });
+
+/** Asks the server to check one model with the learner's key (ADR 0013). */
+export const tutorModelCheckRequestSchema = z.strictObject({
+    credential: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxCredentialChars))),
+    /** The provider the key belongs to; without it KI:connect. The server decides which ones it offers. */
+    provider: z.optional(z.enum(TUTOR_PROVIDER_IDS)),
+    model: tutorModelSchema,
   });
 
 export const tutorDialogRequestSchema = z.strictObject({
@@ -62,6 +75,8 @@ export const tutorDialogRequestSchema = z.strictObject({
     question: z.string().check(z.trim(), z.minLength(1), z.maxLength(2_000)),
     answer: z.string().check(z.trim(), z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxAnswerChars)),
     credential: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxCredentialChars))),
+    /** The provider the key belongs to; without it KI:connect. The server decides which ones it offers. */
+    provider: z.optional(z.enum(TUTOR_PROVIDER_IDS)),
     model: z.optional(tutorModelSchema),
     graphicsProfile: z.optional(z.literal("uml1-classic-v1")),
     difficulty: z._default(tutorDifficultySchema, TUTOR_DEFAULT_DIFFICULTY),

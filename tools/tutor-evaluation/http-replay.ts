@@ -85,6 +85,7 @@ const TECHNICAL_KINDS: Readonly<Record<string, string>> = {
   AUTO_MODEL_UNAVAILABLE: "auto-model-unavailable",
   MODEL_REQUEST_REJECTED: "model-rejected-request",
   CREDENTIAL_INVALID: "credential-invalid",
+  CREDIT_EXHAUSTED: "credit-exhausted",
 };
 
 interface ReplayState {

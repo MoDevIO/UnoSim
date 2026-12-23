@@ -44,6 +44,7 @@
     "scripts/record-hardware-lib.ts",
     "scripts/tutor-catalog-eval.ts",
     "scripts/tutor-model-probe.ts",
+    "scripts/tutor-model-check-calibration.ts",
     "scripts/tutor-learning-support-live.ts"
   ],
   "exclude": ["node_modules", "dist"]

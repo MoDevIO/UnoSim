@@ -50,12 +50,14 @@ const DE: TutorCoreStrings = {
   errors: {
     CREDENTIAL_REQUIRED: "Trage zuerst deinen persönlichen Tutor-API-Key ein.",
     CREDENTIAL_INVALID: "Der Tutor-Zugang wurde abgelehnt.",
+    CREDIT_EXHAUSTED: "Das Konto zu deinem API-Key hat kein Guthaben. Lade es beim Anbieter auf oder trage einen anderen Key ein.",
     PROVIDER_UNAVAILABLE: "Der Tutor-Dienst ist gerade nicht erreichbar.",
     PROVIDER_TIMEOUT: "Der Tutor-Dienst hat zu lange nicht geantwortet.",
     RATE_LIMITED: "Das Anfragelimit des Tutors ist erreicht. Bitte versuche es später erneut.",
     MODEL_UNAVAILABLE: "Das gewählte Tutor-Modell ist nicht verfügbar.",
     AUTO_MODEL_UNAVAILABLE: "Für „Automatisch“ ist kein freigegebenes Modell verfügbar. Wähle in den Einstellungen unter „Modell“ ein Modell.",
     MODEL_REQUEST_REJECTED: "Das gewählte Modell hat die Anfrage abgelehnt. Wähle in den Einstellungen unter „Modell“ ein anderes Modell.",
+    MODEL_CHECK_RUNNING: "Dieses Modell wird gerade geprüft. Öffne die Einstellungen in ein paar Minuten erneut, um das Ergebnis zu sehen.",
     INVALID_PROVIDER_RESPONSE: "Der Tutor-Dienst hat eine ungültige Antwort geliefert.",
     INVALID_REQUEST: "Die Tutor-Anfrage ist ungültig.",
     COURSE_CONTENT_STALE: "Die Kursinhalte wurden aktualisiert. Lade das Beispiel über das Menü „Examples“ neu, um weiterzumachen.",
@@ -93,12 +95,14 @@ const EN: TutorCoreStrings = {
   errors: {
     CREDENTIAL_REQUIRED: "Enter your personal Tutor API key first.",
     CREDENTIAL_INVALID: "The Tutor access was rejected.",
+    CREDIT_EXHAUSTED: "The account of your API key has no credit. Top it up with the provider or enter another key.",
     PROVIDER_UNAVAILABLE: "The Tutor service cannot be reached right now.",
     PROVIDER_TIMEOUT: "The Tutor service took too long to answer.",
     RATE_LIMITED: "The Tutor's request limit is reached. Please try again later.",
     MODEL_UNAVAILABLE: "The chosen Tutor model is not available.",
     AUTO_MODEL_UNAVAILABLE: "No approved model is available for “Automatic”. Choose a model under “Model” in the settings.",
     MODEL_REQUEST_REJECTED: "The chosen model rejected the request. Choose another model under “Model” in the settings.",
+    MODEL_CHECK_RUNNING: "This model is being checked right now. Reopen the settings in a few minutes to see the result.",
     INVALID_PROVIDER_RESPONSE: "The Tutor service returned an invalid answer.",
     INVALID_REQUEST: "The Tutor request is invalid.",
     COURSE_CONTENT_STALE: "The course content was updated. Reload the example from the “Examples” menu to continue.",
@@ -119,6 +123,14 @@ export const TUTOR_CORE_STRINGS: Readonly<Record<TutorLanguage, TutorCoreStrings
 /** The core Tutor texts of a language; without one, of the language chosen right now (for code outside React). */
 export function tutorCoreStrings(language: TutorLanguage = readTutorLanguage()): TutorCoreStrings {
   return TUTOR_CORE_STRINGS[language];
+}
+
+/** The learner's message for a failure code, in the Tutor language chosen when it occurred. */
+export function tutorErrorMessage(code: string | undefined): string {
+  const errors = tutorCoreStrings().errors;
+  // Only an own text counts: a code like "toString" finds the prototype's function, not a message.
+  const known: unknown = code ? (errors as Readonly<Record<string, unknown>>)[code] : undefined;
+  return typeof known === "string" ? known : errors.generic;
 }
 
 /** The core Tutor texts, re-rendering when the learner switches the language. */

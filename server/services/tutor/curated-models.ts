@@ -1,6 +1,6 @@
 import { z } from "@shared/zod";
 import { boundedArray } from "@shared/bounded-array";
-import { NON_CHAT_MODEL } from "./model-preference";
+import { manualTutorModels, NON_CHAT_MODEL } from "./model-preference";
 
 /**
  * Curated base data of the Tutor model catalog (ADR 0012, layer 1): which models `Automatic` may use, in which
@@ -9,9 +9,12 @@ import { NON_CHAT_MODEL } from "./model-preference";
  * built-in defaults, in this order of precedence (LearningQuestions 7.3).
  */
 
-/** `approved` models serve `Automatic`; `fallback` models only when no approved one is available (E1). */
-export type AutomaticModelTier = "approved" | "fallback";
-type CuratedTier = AutomaticModelTier | "excluded";
+type CuratedTier = "approved" | "fallback" | "excluded";
+/**
+ * `approved` models serve `Automatic`; `fallback` models only when no approved one is available (E1), and models
+ * that passed the learners' check only after those (ADR 0013, point 10). Both of the latter are substitutes.
+ */
+type AutomaticModelTier = Exclude<CuratedTier, "excluded"> | "checked";
 
 export interface CuratedModelEntry {
   /** An exact model ID, or a pattern in which `*` matches any characters (E2). */
@@ -37,6 +40,42 @@ export type TutorModelsCapability =
 export interface AutomaticModel {
   readonly model: string;
   readonly tier: AutomaticModelTier;
+}
+
+/** What the provider client asks about the curated data. */
+export interface CuratedModelView {
+  current(): CuratedModels;
+  /** The models `Automatic` may use from the provider list, in order and with their tier. */
+  automaticModels(listed: readonly string[]): readonly AutomaticModel[];
+  temperatureFor(model: string): number | undefined;
+}
+
+/** For a provider without curated data: nobody approved a model there (ADR 0013). */
+export const NO_CURATED_MODELS: CuratedModelView = {
+  current: () => ({ origin: "built-in", entries: [] }),
+  automaticModels: () => [],
+  temperatureFor: () => undefined,
+};
+
+/**
+ * Adds the models that passed the check on this instance after the curated ones, in the provider's order
+ * (ADR 0013, point 10). A person's decision stays in force: an excluded model is never added, and an operator
+ * pin, also an empty one, replaces the whole order.
+ */
+export function withCheckedModels(curated: CuratedModelView, passedCheck: (model: string) => boolean): CuratedModelView {
+  return {
+    current: () => curated.current(),
+    temperatureFor: (model) => curated.temperatureFor(model),
+    automaticModels: (listed) => {
+      const decided = curated.automaticModels(listed);
+      const inForce = curated.current();
+      if (inForce.origin === "environment") return decided;
+      const known = new Set(decided.map(({ model }) => model));
+      const checked = manualTutorModels(listed)
+        .filter((model) => !known.has(model) && curatedTierOf(model, inForce) !== "excluded" && passedCheck(model));
+      return [...decided, ...checked.map((model) => ({ model, tier: "checked" as const }))];
+    },
+  };
 }
 
 const MAX_CURATED_MODELS = 64;

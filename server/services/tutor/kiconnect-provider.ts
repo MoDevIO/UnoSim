@@ -1,7 +1,7 @@
 import { beginTutorProviderAttempt, reportTutorDiagnostic, reportTutorMermaidField, reportTutorModel, reportTutorModelList, reportTutorReviewDraft } from "./tutor-diagnostics";
 import { createHash } from "node:crypto";
 import { z } from "@shared/zod";
-import { tutorDifficultySchema, tutorAnswerRatingSchema, tutorResponseStyleSchema, type TutorContentResult } from "@shared/tutor";
+import { MAX_TUTOR_MODELS, tutorDifficultySchema, tutorAnswerRatingSchema, tutorModelSchema, tutorResponseStyleSchema, type TutorContentResult } from "@shared/tutor";
 import { config } from "../../config";
 import {
   TutorProviderError,
@@ -14,7 +14,9 @@ import {
   type StructuredLLMProviderRequest,
 } from "./llm-provider";
 import { CuratedModelSource } from "./curated-model-source";
-import { rememberSupportedTemperature, tutorTemperatureFor } from "./model-profile";
+import type { CuratedModelView } from "./curated-models";
+import { kiconnectTemperatures, rememberSupportedTemperature, tutorTemperatureFor, type LearnedTemperatures } from "./model-profile";
+import { KICONNECT_PROVIDER, type TutorProviderDefinition } from "./provider-definitions";
 import { ModelCatalog, modelOutcomeOfError } from "./model-catalog";
 import { manualTutorModels } from "./model-preference";
 import { readChatCompletionStream } from "./chat-completion-stream";
@@ -78,9 +80,14 @@ const structuredCompletionSchema = z.object({
   choices: completionChoicesSchema,
 });
 
+/** One page of a model list; entries with an ID UnoSim cannot use are left out instead of failing the list. */
 const modelsSchema = z.object({
-  data: z.array(z.object({ id: z.string().check(z.minLength(1), z.maxLength(128)) })),
+  data: z.array(z.unknown()),
+  has_more: z.optional(z.unknown()),
+  last_id: z.optional(z.unknown()),
 });
+const listedModelSchema = z.object({ id: tutorModelSchema });
+const MAX_MODEL_PAGES = 10;
 
 interface ChatCompletionRequestBody {
   readonly model: string;
@@ -104,6 +111,7 @@ function parseRetryAfter(value: string | null): number | undefined {
 
 function providerErrorForStatus(status: number, retryAfter: number | undefined): TutorProviderError {
   if (status === 401 || status === 403) return new TutorProviderError("credential-invalid");
+  if (status === 402) return new TutorProviderError("credit-exhausted");
   if (status === 404) return new TutorProviderError("model-unavailable");
   if (status === 429) return new TutorProviderError("rate-limited", retryAfter);
   if (status >= 500) return new TutorProviderError("provider-unavailable");
@@ -132,10 +140,15 @@ function supportedTemperatureOf(rejectionText: string): number | undefined {
   return temperature <= 2 ? temperature : undefined;
 }
 
-async function rejectionError(response: Response): Promise<TutorProviderError> {
-  // The text is read only to find a supported temperature; it is never logged or passed on (LearningQuestions 12.4).
-  const text = await response.text().catch(() => "");
-  return new TutorProviderError("model-rejected-request", undefined, supportedTemperatureOf(text));
+/** The error a failed response stands for. Its text is only searched, never logged or passed on (LearningQuestions 12.4). */
+async function responseFailure(response: Response, definition: TutorProviderDefinition): Promise<TutorProviderError> {
+  const { status } = response;
+  const { noCredit } = definition;
+  const saysNoCredit = noCredit?.status === status;
+  const text = status === 400 || saysNoCredit ? await response.text().catch(() => "") : "";
+  if (saysNoCredit && text.slice(0, MAX_REJECTION_TEXT).toLowerCase().includes(noCredit.text)) return new TutorProviderError("credit-exhausted");
+  if (status === 400) return new TutorProviderError("model-rejected-request", undefined, supportedTemperatureOf(text));
+  return providerErrorForStatus(status, parseRetryAfter(response.headers.get("retry-after")));
 }
 
 function extractJsonContent(content: string): unknown {
@@ -271,6 +284,17 @@ function parseProviderQuestion(body: unknown): ProviderQuestionResult {
   return { model: parsed.data.model, result: parseTutorContent(content), ...(candidate && typeof candidate === "object" && "diagram" in candidate ? { diagramProposal: candidate.diagram } : {}) };
 }
 
+function modelPageOf(body: unknown): { readonly ids: readonly string[]; readonly next?: string } {
+  const parsed = modelsSchema.safeParse(body);
+  if (!parsed.success) throw new TutorProviderError("model-unavailable");
+  const { data, has_more: hasMore, last_id: lastId } = parsed.data;
+  const ids = data.flatMap((entry) => {
+    const model = listedModelSchema.safeParse(entry);
+    return model.success ? [model.data.id] : [];
+  });
+  return hasMore === true && typeof lastId === "string" ? { ids, next: lastId } : { ids };
+}
+
 /** How long a model list is reused; it is kept per credential, under the SHA-256 of the key and never the key itself. */
 const MODEL_LIST_TTL_MS = 60_000;
 const MODEL_LIST_MAX_ENTRIES = 256;
@@ -320,13 +344,21 @@ const MIN_SWITCH_BUDGET_MS = 5_000;
 /** Failures that say the model, not the key or the learner, is the problem; only they lead to another model. */
 const SWITCHING_KINDS: ReadonlySet<string> = new Set(["provider-timeout", "provider-unavailable", "model-rejected-request", "model-unavailable"]);
 
-/** Marks an answer of a curated fallback model as a substitute (ADR 0012, E1). */
+/** Marks an answer of a model without a subject check as a substitute (ADR 0012, E1; ADR 0013, point 10). */
 function withSubstitute(answer: ProviderQuestionResult, substitute: boolean): ProviderQuestionResult {
   return substitute ? { ...answer, substitute: true } : answer;
 }
 
+/** What is known about the models of one provider; nothing of it applies to another provider (ADR 0013). */
+interface ProviderScope {
+  readonly definition: TutorProviderDefinition;
+  readonly temperatures: LearnedTemperatures;
+}
+
+const KICONNECT_SCOPE: ProviderScope = { definition: KICONNECT_PROVIDER, temperatures: kiconnectTemperatures };
+
+/** The client of an OpenAI-compatible provider: KI:connect unless a scope names another one (ADR 0013). */
 export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
-  private readonly baseUrl = config.tutor.baseUrl;
   private readonly modelLists = new ModelListCache();
 
   /**
@@ -338,8 +370,9 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
 
   constructor(
     private readonly catalog: ModelCatalog = new ModelCatalog(),
-    private readonly curated: CuratedModelSource = new CuratedModelSource(),
+    private readonly curated: CuratedModelView = new CuratedModelSource(),
     private readonly logger?: ApprovalLogger,
+    private readonly scope: ProviderScope = KICONNECT_SCOPE,
   ) {}
 
   async listModels(credential: string, signal?: AbortSignal): Promise<readonly string[]> {
@@ -350,23 +383,50 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
       return cached;
     }
     return withProviderTimeout(signal, async (providerSignal) => {
-      const response = await fetch(`${this.baseUrl}/models`, {
-        headers: { Authorization: `Bearer ${credential}` },
-        signal: providerSignal,
-      });
-      if (!response.ok) {
-        throw providerErrorForStatus(response.status, parseRetryAfter(response.headers.get("retry-after")));
-      }
-      const parsed = modelsSchema.safeParse(await response.json().catch(() => null));
-      if (!parsed.success || parsed.data.data.length === 0) {
-        throw new TutorProviderError("model-unavailable");
-      }
-      const models = [...new Set(parsed.data.data.map(({ id }) => id))];
+      const { keyCheckPath, notForChat } = this.scope.definition;
+      if (keyCheckPath) await this.readAccountResource(keyCheckPath, credential, providerSignal);
+      const listed = await this.readModelPages(credential, providerSignal);
+      const models = [...new Set(listed)].filter((model) => !notForChat?.test(model)).slice(0, MAX_TUTOR_MODELS);
+      if (models.length === 0) throw new TutorProviderError("model-unavailable");
       this.modelLists.set(credential, models);
       reportTutorModelList(models);
       this.reportApprovedModels(models);
       return models;
     });
+  }
+
+  /** Every request to the provider: the key goes to its own address only, so a redirect is an error (ADR 0013). */
+  private send(path: string, credential: string, init: RequestInit & { readonly signal: AbortSignal }): Promise<Response> {
+    return fetch(`${this.scope.definition.baseUrl}${path}`, {
+      ...init,
+      redirect: "error",
+      headers: { ...init.headers, Authorization: `Bearer ${credential}` },
+    });
+  }
+
+  /** Reads a resource that depends on nothing but the key, so a refusal is about the key. */
+  private async readAccountResource(path: string, credential: string, signal: AbortSignal): Promise<unknown> {
+    const { definition } = this.scope;
+    const response = await this.send(path, credential, { signal });
+    if (response.status === 400 && definition.invalidKeyIsBadRequest) throw new TutorProviderError("credential-invalid");
+    if (!response.ok) throw await responseFailure(response, definition);
+    return response.json().catch(() => null);
+  }
+
+  /** The usable IDs of the whole model list, page by page where the provider sends pages. */
+  private async readModelPages(credential: string, signal: AbortSignal): Promise<readonly string[]> {
+    const { modelPageSize } = this.scope.definition;
+    if (modelPageSize === undefined) return modelPageOf(await this.readAccountResource("/models", credential, signal)).ids;
+    const ids: string[] = [];
+    let after: string | undefined;
+    for (let page = 0; page < MAX_MODEL_PAGES; page++) {
+      const query = new URLSearchParams({ limit: String(modelPageSize), ...(after === undefined ? {} : { after_id: after }) });
+      const { ids: found, next } = modelPageOf(await this.readAccountResource(`/models?${query}`, credential, signal));
+      ids.push(...found);
+      if (next === undefined || next === after) break;
+      after = next;
+    }
+    return ids;
   }
 
   /**
@@ -399,7 +459,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   ): Promise<ProviderQuestionResult> {
     const identity = this.catalog.identityOf(credential);
     if (request.model !== "auto") return this.askModel(request, request.model, credential, identity, config.tutor.timeoutMs, signal);
-    const { candidates, fallback } = await this.automaticCandidates(credential, identity, signal);
+    const { candidates, substitutes } = await this.automaticCandidates(credential, identity, signal);
     const deadline = Date.now() + config.tutor.timeoutMs * MAX_MODEL_SWITCHES;
     let lastError: unknown = new TutorProviderError("auto-model-unavailable");
     for (const [index, model] of candidates.slice(0, MAX_MODEL_SWITCHES + 1).entries()) {
@@ -408,10 +468,10 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
         if (budget < MIN_SWITCH_BUDGET_MS) break;
         reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "model-switched" });
       }
-      // No approved model is available: a model of the curated fallback tier stands in (E1).
-      if (fallback.has(model)) reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "accepted", reason: "model-fallback" });
+      // No approved model is available: a curated fallback or checked model stands in (E1).
+      if (substitutes.has(model)) reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "accepted", reason: "model-fallback" });
       try {
-        return withSubstitute(await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal), fallback.has(model));
+        return withSubstitute(await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal), substitutes.has(model));
       } catch (error) {
         lastError = error;
         if (signal?.aborted || !(error instanceof TutorProviderError) || !SWITCHING_KINDS.has(error.kind)) throw error;
@@ -435,7 +495,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
         role: roleOf.get(model) ?? "other",
         health: this.catalog.healthOf(model, identity),
       })),
-      automatic: { model: next ?? null, substitute: next !== undefined && roleOf.get(next) === "fallback" },
+      automatic: { model: next ?? null, substitute: next !== undefined && roleOf.get(next) !== "approved" },
     };
   }
 
@@ -524,13 +584,13 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     timeoutMs: number,
     signal?: AbortSignal,
   ): Promise<unknown> {
-    const temperature = tutorTemperatureFor(model, this.curated.temperatureFor(model));
+    const temperature = tutorTemperatureFor(model, this.curated.temperatureFor(model), this.scope.temperatures);
     try {
       return await this.requestChatCompletion({ model, temperature, messages, stream: true }, credential, signal, timeoutMs);
     } catch (error) {
       const supported = error instanceof TutorProviderError ? error.supportedTemperature : undefined;
       if (supported === undefined || supported === temperature) throw error;
-      rememberSupportedTemperature(model, supported);
+      rememberSupportedTemperature(model, supported, this.scope.temperatures);
       reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "temperature-adjusted" });
       return this.requestChatCompletion({ model, temperature: supported, messages, stream: true }, credential, signal, timeoutMs);
     }
@@ -547,20 +607,17 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
     timeoutMs?: number,
   ): Promise<unknown> {
     const streamed = requestBody.stream === true;
+    const { definition } = this.scope;
+    const { temperature, ...withoutTemperature } = requestBody;
+    const sentBody = definition.omitTemperature ? withoutTemperature : { ...withoutTemperature, temperature };
     return withProviderTimeout(signal, async (providerSignal, markFirstToken) => {
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
+      const response = await this.send("/chat/completions", credential, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${credential}`,
-        },
-        body: JSON.stringify(requestBody),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sentBody),
         signal: providerSignal,
       });
-      if (response.status === 400) throw await rejectionError(response);
-      if (!response.ok) {
-        throw providerErrorForStatus(response.status, parseRetryAfter(response.headers.get("retry-after")));
-      }
+      if (!response.ok) throw await responseFailure(response, definition);
       if (streamed && response.body && response.headers.get("content-type")?.includes("text/event-stream")) {
         return await readChatCompletionStream(response.body, markFirstToken);
       }
@@ -570,19 +627,19 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   }
 
   /**
-   * The approved and then the fallback models the provider offers, without those cooling down; at least one,
-   * or `auto-model-unavailable`. A model that is neither is never chosen automatically (LearningQuestions 7.3).
+   * The approved, then the fallback and then the checked models the provider offers, without those cooling down; at least one,
+   * or `auto-model-unavailable`. Any other model is never chosen automatically (LearningQuestions 7.3).
    */
   private async automaticCandidates(
     credential: string,
     identity: string,
     signal?: AbortSignal,
-  ): Promise<{ readonly candidates: readonly string[]; readonly fallback: ReadonlySet<string> }> {
+  ): Promise<{ readonly candidates: readonly string[]; readonly substitutes: ReadonlySet<string> }> {
     const allowed = this.curated.automaticModels(await this.listModels(credential, signal));
     if (allowed.length === 0) throw new TutorProviderError("auto-model-unavailable");
     return {
       candidates: this.catalog.automaticCandidates(allowed.map(({ model }) => model), identity),
-      fallback: new Set(allowed.filter(({ tier }) => tier === "fallback").map(({ model }) => model)),
+      substitutes: new Set(allowed.filter(({ tier }) => tier !== "approved").map(({ model }) => model)),
     };
   }
 }
