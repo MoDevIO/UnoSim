@@ -122,6 +122,9 @@ whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 
 ### Internal
 
+- **Complexity limit**: ESLint rejects production functions with a cyclomatic
+  complexity above 20; the 21 functions above it were split, so changes there
+  are easier to review and test.
 - Dependencies updated: helmet 9, commitlint 21, jest-dom 8,
   @vitejs/plugin-react 6, concurrently 10, lint-staged 17,
   eslint-plugin-unicorn 81 and the minor and patch versions.
