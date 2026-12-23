@@ -167,11 +167,13 @@ export function useSimulationController(
 
   /** Browser runs do not need the server: stop, pause and resume work without the connection. */
   const browserRunActive = useCallback(() => hub.active === "browser", [hub]);
-  /** True if the next start runs in the browser: selected, and the latest build has an image. */
   const { runtimeKind, hostMockUsable, ensureBackendConnected, onStartOrStop, startBlockReason, uiFeedback } = params;
-  const startsInBrowser = useCallback(
+  /**
+   * True if the next start runs in the browser: selected, and the latest build has an image. Reads the
+   * current selection: a compile-and-start clicked before the server config arrived asks when its compile ends.
+   */
+  const startsInBrowser = useEventCallback(
     () => runtimeKind === "browser" && (looksLikeArtifact(compiledArtifactRef.current) || hostMockUsable === false),
-    [runtimeKind, hostMockUsable],
   );
 
   // The host mock sends its commands through the page's guarded senders; a start that cannot go out

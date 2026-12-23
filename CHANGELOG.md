@@ -83,6 +83,8 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
 
 ### Fixed
 
+- **Start** clicked while the page still loads no longer leaves the button on
+  "Compiling" although the sketch runs; such a run could not be stopped.
 - **Docker Compose** no longer pins the Tutor model list when the operator sets
   nothing, so `tutor/models.yaml` and its substitutes take effect there too.
 - **Serial Monitor** shows output at the configured baud rate; at 9600 baud and
@@ -140,6 +142,8 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
 
 ### Internal
 
+- ADR 0012 (server-side Tutor model catalog) is accepted; all its parts are
+  implemented.
 - **Complexity limit**: ESLint rejects production functions with a cyclomatic
   complexity above 20; the 21 functions above it were split, so changes there
   are easier to review and test.
