@@ -86,6 +86,13 @@ describe("differences between Tutor providers (ADR 0013)", () => {
     await expect(client.listModels("key")).rejects.toMatchObject({ kind: "credential-invalid" });
   });
 
+  it("leaves out OpenRouter's batch variants, routers and media models", async () => {
+    const unusable = ["openai/gpt-4o-mini:batch", "openrouter/auto", "typesafe/jev-router", "google/lyria-4", "google/gemini-nano-banana-3", "google/gemini-2.5-flash-image", "openai/gpt-audio", "mistralai/voxtral-small-24b-2507", "meta-llama/llama-guard-4-12b"];
+    const usable = ["openai/gpt-5.6-luna", "google/gemma-4-31b-it:free", "qwen/qwen4-35b-a3b:tee"];
+    const { client } = clientOf("openrouter", Response.json({ data: {} }), Response.json(modelList(...unusable, ...usable)));
+    await expect(client.listModels("key")).resolves.toEqual(usable);
+  });
+
   it("checks the key at OpenRouter first, because its model list is public", async () => {
     const refused = clientOf("openrouter", new Response("", { status: 401 }));
     await expect(refused.client.listModels("key")).rejects.toMatchObject({ kind: "credential-invalid" });
