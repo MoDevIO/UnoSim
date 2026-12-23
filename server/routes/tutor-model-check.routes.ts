@@ -64,16 +64,21 @@ export function registerTutorModelCheckRoute(app: Express, deps: ModelCheckRoute
       send(res, { type: "result", checkedAt, ...verdict });
     } catch (error) {
       if (signal.aborted) return;
-      if (!(error instanceof TutorProviderError)) deps.logger.error("Tutor model check failed without exposing provider details");
-      const { status, code, message, retryAfter } = providerErrorResponse(error instanceof TutorProviderError ? error : new TutorProviderError("provider-unavailable"));
-      // Before the first progress line the request can still fail with a status of its own.
-      if (!res.headersSent) responseError(res, status, code, message, retryAfter);
-      else send(res, { type: "error", code, message, ...(retryAfter === undefined ? {} : { retryAfterSeconds: retryAfter }) });
+      sendFailure(res, error, deps.logger);
     } finally {
       running.delete(check);
       if (!res.writableEnded) res.end();
     }
   });
+}
+
+function sendFailure(res: Response, error: unknown, logger: ModelCheckRouteDeps["logger"]): void {
+  const expected = error instanceof TutorProviderError;
+  if (!expected) logger.error("Tutor model check failed without exposing provider details");
+  const { status, code, message, retryAfter } = providerErrorResponse(expected ? error : new TutorProviderError("provider-unavailable"));
+  // Before the first progress line the request can still fail with a status of its own.
+  if (!res.headersSent) responseError(res, status, code, message, retryAfter);
+  else send(res, { type: "error", code, message, ...(retryAfter === undefined ? {} : { retryAfterSeconds: retryAfter }) });
 }
 
 function send(res: Response, event: TutorModelCheckEvent): void {

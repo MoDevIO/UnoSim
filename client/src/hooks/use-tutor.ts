@@ -413,7 +413,7 @@ export function useTutor(
   const keepCheckResult = useEventCallback((model: string, check: TutorModelCheckResult) => {
     setModelStatus((current) => current.map((status) => status.model === model ? { ...status, check } : status));
     // The check gave `Automatic` its first model or took its current one: the server names the new choice.
-    if (automaticPreview && automaticPreview.model === (check.passed ? null : model)) void loadModels();
+    if (automaticPreview?.model === (check.passed ? null : model)) void loadModels();
   });
   const leaveProvider = useEventCallback(() => {
     abortPendingTutorRequests();

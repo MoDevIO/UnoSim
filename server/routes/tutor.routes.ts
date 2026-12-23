@@ -24,7 +24,6 @@ import { OtherTutorProviders } from "../services/tutor/other-tutor-providers";
 import { offeredTutorProviders } from "../services/tutor/provider-definitions";
 import { CuratedModelSource } from "../services/tutor/curated-model-source";
 import { withCheckedModels } from "../services/tutor/curated-models";
-import { TutorProviderError } from "../services/tutor/llm-provider";
 import type { TutorService } from "../services/tutor/tutor-service";
 import { createTutorService } from "../services/tutor/tutor-service-factory";
 import {
@@ -33,11 +32,11 @@ import {
 } from "../services/course-content/course-content-session";
 import { TutorSupportStore } from "../services/tutor/learning-support-store";
 import {
+  answerRequestFailure,
   bindRequestAbortSignal,
   commitTutorSession,
   answeringModel,
   enforceTutorRateLimit,
-  mapProviderError,
   planningContent,
   requireOfferedProvider,
   requireRequestCredential,
@@ -234,17 +233,7 @@ export function registerTutorRoutes(
       });
     } catch (error) {
       if (signal.aborted) return;
-      if (error instanceof TutorProviderError) {
-        mapProviderError(res, error);
-        return;
-      }
-      logger.error("Tutor request failed without exposing provider details");
-      responseError(
-        res,
-        500,
-        "PROVIDER_UNAVAILABLE",
-        "Die Tutor-Anfrage ist fehlgeschlagen.",
-      );
+      answerRequestFailure(res, error, () => logger.error("Tutor request failed without exposing provider details"), "Die Tutor-Anfrage ist fehlgeschlagen.");
     }
   });
 
@@ -325,19 +314,7 @@ export function registerTutorRoutes(
       });
     } catch (error) {
       if (signal.aborted) return;
-      if (error instanceof TutorProviderError) {
-        mapProviderError(res, error);
-        return;
-      }
-      logger.error(
-        "Tutor model discovery failed without exposing provider details",
-      );
-      responseError(
-        res,
-        500,
-        "PROVIDER_UNAVAILABLE",
-        "Die Tutor-Modelle konnten nicht geladen werden.",
-      );
+      answerRequestFailure(res, error, () => logger.error("Tutor model discovery failed without exposing provider details"), "Die Tutor-Modelle konnten nicht geladen werden.");
     }
   });
 
@@ -411,19 +388,7 @@ export function registerTutorRoutes(
       });
     } catch (error) {
       if (signal.aborted) return;
-      if (error instanceof TutorProviderError) {
-        mapProviderError(res, error);
-        return;
-      }
-      logger.error(
-        "Tutor dialog request failed without exposing provider details",
-      );
-      responseError(
-        res,
-        500,
-        "PROVIDER_UNAVAILABLE",
-        "Die Tutor-Anfrage ist fehlgeschlagen.",
-      );
+      answerRequestFailure(res, error, () => logger.error("Tutor dialog request failed without exposing provider details"), "Die Tutor-Anfrage ist fehlgeschlagen.");
     }
   });
 

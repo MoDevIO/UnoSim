@@ -93,6 +93,16 @@ export function mapProviderError(res: Response, error: TutorProviderError): void
   responseError(res, status, code, message, retryAfter);
 }
 
+/** Answers a failed request: provider errors by their kind, anything else logged without details and with `message`. */
+export function answerRequestFailure(res: Response, error: unknown, logUnexpected: () => void, message: string): void {
+  if (error instanceof TutorProviderError) {
+    mapProviderError(res, error);
+    return;
+  }
+  logUnexpected();
+  responseError(res, 500, "PROVIDER_UNAVAILABLE", message);
+}
+
 export function enforceTutorRateLimit(res: Response, deps: { readonly rateLimiter?: TutorRateLimiter; readonly disableRateLimit?: boolean }): boolean {
   if (!deps.rateLimiter || deps.disableRateLimit) return true;
   const identity = res.locals.unosimIdentity as RequestIdentity | undefined;

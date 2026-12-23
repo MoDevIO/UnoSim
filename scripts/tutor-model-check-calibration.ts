@@ -47,7 +47,8 @@ async function main(): Promise<number> {
       let requests = 0;
       const verdict = await checkModel({ service, model, credential, onProgress: ({ done }) => { requests = done; } });
       if (verdict.passed === passes) asExpected++;
-      console.log(`${model} run ${run}: ${verdict.passed ? "passed" : `failed (${verdict.reason})`}, ${requests} requests`);
+      const outcome = verdict.passed ? "passed" : `failed (${verdict.reason})`;
+      console.log(`${model} run ${run}: ${outcome}, ${requests} requests`);
     }
     const accepted = runs - asExpected <= runs * TOLERATED_SHARE;
     calibrated &&= accepted;
