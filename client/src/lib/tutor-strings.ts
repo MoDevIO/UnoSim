@@ -125,6 +125,8 @@ interface TutorStepStrings {
     readonly notCompared: string;
     readonly noRecommendation: string;
     readonly allModels: (total: number) => string;
+    readonly forExperienced: string;
+    readonly freeModels: string;
     readonly allModelsNote: string;
     /** The estimated cost of 100 Tutor requests, where the provider names prices. */
     readonly modelCost: {
@@ -303,8 +305,10 @@ const DE: TutorStepStrings = {
     modelHints: { fast: "schnell", thorough: "gründlich" },
     chosenFromList: "aus der Liste gewählt",
     notCompared: "Dieses Modell ist nicht als Empfehlung hinterlegt. Der Tutor kann damit Antworten falsch bewerten.",
-    noRecommendation: "Für diesen Anbieter gibt es noch keine Empfehlung. Wähle ein Modell aus der Liste und prüfe es mit „Modell prüfen“.",
-    allModels: (total) => `Alle ${total} Modelle – für Erfahrene`,
+    noRecommendation: "Für diesen Anbieter gibt es noch keine geprüften Modelle. Du kannst dir unten selbst eins aussuchen und damit experimentieren. Der Tutor kann damit Antworten falsch bewerten. Teste das Modell zuerst mit „Modell prüfen“.",
+    allModels: (total) => `Alle ${total} Modelle`,
+    forExperienced: " – für Erfahrene",
+    freeModels: "Kostenlose Modelle",
     allModelsNote: "Die meisten Modelle sind nicht für den Tutor geprüft. Mit einem ungeprüften Modell kann er Antworten falsch bewerten.",
     modelCost: {
       about: (amount) => `ca. ${amount} je 100 Anfragen`,
@@ -471,8 +475,10 @@ const EN: TutorStepStrings = {
     modelHints: { fast: "fast", thorough: "thorough" },
     chosenFromList: "chosen from the list",
     notCompared: "This model is not among the recommendations. The Tutor may rate answers wrongly with it.",
-    noRecommendation: "There is no recommendation for this provider yet. Choose a model from the list and test it with “Check model”.",
-    allModels: (total) => `All ${total} models – for experienced users`,
+    noRecommendation: "There are no checked models for this provider yet. You can pick one below yourself and experiment with it. The Tutor may rate answers wrongly with it. Test the model with “Check model” first.",
+    allModels: (total) => `All ${total} models`,
+    forExperienced: " – for experienced users",
+    freeModels: "Free models",
     allModelsNote: "Most models have not been checked for the Tutor. With an unchecked model it may rate answers wrongly.",
     modelCost: {
       about: (amount) => `about ${amount} per 100 requests`,

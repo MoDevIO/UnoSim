@@ -63,7 +63,15 @@ function byVendor(models: readonly string[]): readonly (readonly [string, readon
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
 
-/** The select field with every model; a long list is grouped by vendor. */
+/** The groups of a long list: first the free models, then the others by vendor. Each model has one place, as a select field needs. */
+function listGroups(models: readonly string[], statusOf: StatusOf, freeLabel: string): ReturnType<typeof byVendor> {
+  const isFree = (model: string) => statusOf.get(model)?.usdPer100Requests === 0;
+  const free = models.filter(isFree);
+  const others = byVendor(models.filter((model) => !isFree(model)));
+  return free.length > 0 ? [[freeLabel, free], ...others] : others;
+}
+
+/** The select field with every model; a long list is grouped. */
 function ModelSelect({ tutor, disabled, disabledReason, models, statusOf, grouped = false }: Omit<ModelFieldProps, "labelClass"> & {
   readonly models: readonly string[];
   readonly statusOf: StatusOf;
@@ -88,11 +96,15 @@ function ModelSelect({ tutor, disabled, disabledReason, models, statusOf, groupe
     >
       <option value="auto">{automatic?.model ? t.settings.automaticWith(automatic.model) : t.settings.automatic}</option>
       {grouped
-        ? byVendor(models).map(([vendor, own]) => vendor ? <optgroup key={vendor} label={vendor}>{own.map(option)}</optgroup> : own.map(option))
+        ? listGroups(models, statusOf, t.settings.freeModels)
+          .map(([label, own]) => label ? <optgroup key={label} label={label}>{own.map(option)}</optgroup> : own.map(option))
         : models.map(option)}
     </Select>
   );
 }
+
+/** No model of this provider has passed any check yet; learners can only try one themselves. */
+const nothingChecked = (tutor: TutorPanelState) => tutor.automaticPreview?.model === null && !tutor.recommendedModels?.length;
 
 /** Every model of a long list with a search, behind a closed disclosure while there is something to recommend. */
 function AllModels({ tutor, labelClass, disabled, disabledReason, statusOf }: ModelFieldProps & { readonly statusOf: StatusOf }) {
@@ -111,8 +123,10 @@ function AllModels({ tutor, labelClass, disabled, disabledReason, statusOf }: Mo
       onToggle={(event) => { if (event.currentTarget.open !== open) setOpened(event.currentTarget.open); }}
       data-testid="tutor-all-models"
     >
-      <DisclosureSummary className="text-ui-xs">{t.allModels(tutor.availableModels.length)}</DisclosureSummary>
-      <p className={`mt-1 ${NOTE}`}>{t.allModelsNote}</p>
+      <DisclosureSummary className="text-ui-xs">
+        {t.allModels(tutor.availableModels.length)}{nothingChecked(tutor) ? "" : t.forExperienced}
+      </DisclosureSummary>
+      {!nothingChecked(tutor) && <p className={`mt-1 ${NOTE}`}>{t.allModelsNote}</p>}
       <Input
         type="search"
         value={search}
@@ -187,8 +201,8 @@ function RecommendedModels({ tutor, labelClass, disabled, disabledReason, status
           <p>{t.notCompared}</p>,
         )}
       </div>
-      {automatic?.model === null && recommended.length === 0 && (
-        <p className={`mt-2 ${NOTE}`} data-testid="tutor-no-recommendation">{t.noRecommendation}</p>
+      {nothingChecked(tutor) && (
+        <p className="mt-2 text-ui-sm text-status-warning" role="note" data-testid="tutor-no-recommendation">{t.noRecommendation}</p>
       )}
     </fieldset>
   );
