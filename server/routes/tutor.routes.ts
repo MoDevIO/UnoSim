@@ -14,12 +14,14 @@ import {
   tutorQuestionRequestSchema,
   tutorStartAspectsRequestSchema,
 } from "@shared/tutor-requests";
-import { config } from "../config";
+import { DEFAULT_TUTOR_PROVIDER } from "@shared/tutor-providers";
 import { Logger } from "@shared/logger";
 import { getTutorAspectsRateLimiter, getTutorModelCheckRateLimiter, getTutorRateLimiter } from "../services/rate-limiter";
 import { KiconnectProvider } from "../services/tutor/kiconnect-provider";
 import type { ModelCatalog } from "../services/tutor/model-catalog";
 import { ModelCheckStore } from "../services/tutor/model-check-store";
+import { OtherTutorProviders } from "../services/tutor/other-tutor-providers";
+import { offeredTutorProviders } from "../services/tutor/provider-definitions";
 import type { CuratedModelSource } from "../services/tutor/curated-model-source";
 import { TutorProviderError } from "../services/tutor/llm-provider";
 import type { TutorService } from "../services/tutor/tutor-service";
@@ -36,10 +38,12 @@ import {
   enforceTutorRateLimit,
   mapProviderError,
   planningContent,
+  requireOfferedProvider,
   requireRequestCredential,
   resolveTutorContent, rememberAspectFocus,
   responseError,
   tutorSource,
+  type ChooseTutorProvider,
 } from "./tutor-route-helpers";
 import {
   handleSupportedDialog,
@@ -67,6 +71,8 @@ type TutorRouteDeps = {
   /** The shared, persisted model catalog (ADR 0012); without it the provider learns on its own. */
   readonly modelCatalog?: ModelCatalog;
   readonly curatedModels?: CuratedModelSource;
+  /** The offered providers besides KI:connect (ADR 0013). */
+  readonly otherProviders?: OtherTutorProviders;
   /** The shared results of model checks (ADR 0013); without it they live in memory. */
   readonly modelChecks?: ModelCheckStore;
 };
@@ -106,6 +112,13 @@ export function registerTutorRoutes(
 ): void {
   const logger = deps.logger ?? new Logger("TutorRoutes");
   const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, deps.curatedModels, logger));
+  const otherProviders = deps.otherProviders ?? new OtherTutorProviders(offeredTutorProviders());
+  const offersDefault = offeredTutorProviders().some(({ id }) => id === DEFAULT_TUTOR_PROVIDER);
+  /** The service of the provider a request names; undefined when this server does not offer it. */
+  const chooseProvider: ChooseTutorProvider = (id = DEFAULT_TUTOR_PROVIDER) => {
+    const chosen = id === DEFAULT_TUTOR_PROVIDER && offersDefault ? service : otherProviders.serviceFor(id);
+    return chosen && { provider: id, service: chosen };
+  };
   const modelChecks = deps.modelChecks ?? new ModelCheckStore();
   const rateLimiter =
     deps.rateLimiter ??
@@ -119,7 +132,6 @@ export function registerTutorRoutes(
     deps.supportStore ??
     new TutorSupportStore(undefined, undefined, tutorUmlSupportLifecycle);
   const supportContext = {
-    service,
     sessionStore,
     supportStore,
     courseContent: deps.courseContent,
@@ -163,6 +175,8 @@ export function registerTutorRoutes(
       return;
     }
     if (!requireRequestCredential(req, res, parsed.data.credential)) return;
+    const chosen = requireOfferedProvider(res, chooseProvider, parsed.data.provider);
+    if (!chosen) return;
 
     try {
       const content = await resolveTutorContent(
@@ -178,7 +192,7 @@ export function registerTutorRoutes(
       if (signal.aborted) return;
       if (res.headersSent) return;
       const options = questionOptions(parsed.data);
-      const generated = await service.generateQuestion(
+      const generated = await chosen.service.generateQuestion(
         parsed.data.code,
         parsed.data.credential,
         parsed.data.model,
@@ -208,7 +222,7 @@ export function registerTutorRoutes(
         ...(generated._diagramArtifact
           ? { _diagramArtifact: generated._diagramArtifact }
           : {}),
-        provider: config.tutor.provider,
+        provider: chosen.provider,
         ...answeringModel(generated),
         ...(session ? { courseContentSession: session } : {}),
         ...(support ? { support } : {}),
@@ -289,18 +303,20 @@ export function registerTutorRoutes(
       return;
     }
     if (!requireRequestCredential(req, res, parsed.data.credential)) return;
+    const chosen = requireOfferedProvider(res, chooseProvider, parsed.data.provider);
+    if (!chosen) return;
 
     try {
-      const models = await service.getAvailableModels(
+      const models = await chosen.service.getAvailableModels(
         parsed.data.credential,
         signal,
       );
       // Without a model catalog the provider has no status, and the response carries the list alone.
-      const status = await service.getModelStatus(parsed.data.credential, signal);
+      const status = await chosen.service.getModelStatus(parsed.data.credential, signal);
       if (signal.aborted) return;
       res.json({
         models,
-        ...(status ? { modelStatus: modelChecks.withResults(config.tutor.provider, status.models), automatic: status.automatic } : {}),
+        ...(status ? { modelStatus: modelChecks.withResults(chosen.provider, status.models), automatic: status.automatic } : {}),
       });
     } catch (error) {
       if (signal.aborted) return;
@@ -335,13 +351,15 @@ export function registerTutorRoutes(
       return;
     }
     if (!requireRequestCredential(req, res, parsed.data.credential)) return;
+    const chosen = requireOfferedProvider(res, chooseProvider, parsed.data.provider);
+    if (!chosen) return;
     if (parsed.data.supportSession !== undefined) {
       await handleSupportedDialog(
         req,
         res,
         { ...parsed.data, supportSession: parsed.data.supportSession },
         signal,
-        supportContext,
+        { ...supportContext, ...chosen },
       );
       return;
     }
@@ -360,7 +378,7 @@ export function registerTutorRoutes(
       if (signal.aborted) return;
       if (res.headersSent) return;
       const options = dialogOptions(parsed.data);
-      const generated = await service.generateDialogResponse(
+      const generated = await chosen.service.generateDialogResponse(
         parsed.data.code,
         parsed.data.history,
         parsed.data.question,
@@ -382,7 +400,7 @@ export function registerTutorRoutes(
         ...(generated._diagramArtifact
           ? { _diagramArtifact: generated._diagramArtifact }
           : {}),
-        provider: config.tutor.provider,
+        provider: chosen.provider,
         ...answeringModel(generated),
         ...(session ? { courseContentSession: session } : {}),
       });
@@ -405,8 +423,7 @@ export function registerTutorRoutes(
   });
 
   registerTutorModelCheckRoute(app, {
-    service,
-    provider: config.tutor.provider,
+    chooseProvider,
     store: modelChecks,
     logger,
     rateLimiter: deps.modelCheckRateLimiter ?? (deps.disableRateLimit ? undefined : getTutorModelCheckRateLimiter()),
@@ -414,6 +431,7 @@ export function registerTutorRoutes(
   });
   registerTutorSupportRoute(app, {
     ...supportContext,
+    chooseProvider,
     rateLimiter,
     disableRateLimit: deps.disableRateLimit,
   });

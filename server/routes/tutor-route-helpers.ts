@@ -2,7 +2,8 @@ import type { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 import { config } from "../config";
 import { TutorProviderError } from "../services/tutor/llm-provider";
-import type { TutorSource } from "../services/tutor/tutor-service";
+import type { TutorService, TutorSource } from "../services/tutor/tutor-service";
+import type { TutorProviderId } from "@shared/tutor-providers";
 import type { TutorPlanningContentContext } from "../services/tutor/tutor-planning";
 import type { BoardId } from "@shared/boards";
 import type { RequestIdentity } from "../security/access-control";
@@ -32,12 +33,26 @@ export function answeringModel(generated: { readonly model: string; readonly mod
 export function responseError(
   res: Response,
   status: number,
-  code: "CREDENTIAL_REQUIRED" | "CREDENTIAL_INVALID" | "PROVIDER_UNAVAILABLE" | "PROVIDER_TIMEOUT" | "RATE_LIMITED" | "MODEL_UNAVAILABLE" | "AUTO_MODEL_UNAVAILABLE" | "MODEL_REQUEST_REJECTED" | "INVALID_PROVIDER_RESPONSE" | "INVALID_REQUEST" | "COURSE_CONTENT_STALE"
+  code: "CREDENTIAL_REQUIRED" | "CREDENTIAL_INVALID" | "CREDIT_EXHAUSTED" | "PROVIDER_UNAVAILABLE" | "PROVIDER_TIMEOUT" | "RATE_LIMITED" | "MODEL_UNAVAILABLE" | "AUTO_MODEL_UNAVAILABLE" | "MODEL_REQUEST_REJECTED" | "INVALID_PROVIDER_RESPONSE" | "INVALID_REQUEST" | "COURSE_CONTENT_STALE"
     | "MODEL_CHECK_RUNNING" | "SUPPORT_SESSION_INVALID" | "SUPPORT_CONFLICT" | "SUPPORT_LOCKED",
   message: string,
   retryAfterSeconds?: number,
 ): void {
   sendApiError(res, status, code, message, retryAfterSeconds);
+}
+
+/** The provider that answers a request, and its service. */
+export interface ChosenTutorProvider {
+  readonly provider: TutorProviderId;
+  readonly service: TutorService;
+}
+export type ChooseTutorProvider = (id: TutorProviderId | undefined) => ChosenTutorProvider | undefined;
+
+/** The provider the request names; one this server does not offer gets nothing, least of all the key (ADR 0013). */
+export function requireOfferedProvider(res: Response, choose: ChooseTutorProvider, id: TutorProviderId | undefined): ChosenTutorProvider | undefined {
+  const chosen = choose(id);
+  if (!chosen) responseError(res, 400, "INVALID_REQUEST", "Dieser Tutor-Anbieter wird hier nicht angeboten.");
+  return chosen;
 }
 
 type TutorErrorCode = Parameters<typeof responseError>[2];
@@ -54,6 +69,8 @@ export function providerErrorResponse(error: TutorProviderError): ProviderErrorR
   switch (error.kind) {
     case "credential-invalid":
       return { status: 401, code: "CREDENTIAL_INVALID", message: "Der Tutor-Zugang wurde abgelehnt." };
+    case "credit-exhausted":
+      return { status: 402, code: "CREDIT_EXHAUSTED", message: "Das Konto zu diesem Tutor-Key hat kein Guthaben." };
     case "provider-timeout":
       return { status: 504, code: "PROVIDER_TIMEOUT", message: "Der Tutor-Dienst hat zu lange nicht geantwortet." };
     case "rate-limited":

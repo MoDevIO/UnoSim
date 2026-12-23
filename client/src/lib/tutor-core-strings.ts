@@ -50,6 +50,7 @@ const DE: TutorCoreStrings = {
   errors: {
     CREDENTIAL_REQUIRED: "Trage zuerst deinen persönlichen Tutor-API-Key ein.",
     CREDENTIAL_INVALID: "Der Tutor-Zugang wurde abgelehnt.",
+    CREDIT_EXHAUSTED: "Das Konto zu deinem API-Key hat kein Guthaben. Lade es beim Anbieter auf oder trage einen anderen Key ein.",
     PROVIDER_UNAVAILABLE: "Der Tutor-Dienst ist gerade nicht erreichbar.",
     PROVIDER_TIMEOUT: "Der Tutor-Dienst hat zu lange nicht geantwortet.",
     RATE_LIMITED: "Das Anfragelimit des Tutors ist erreicht. Bitte versuche es später erneut.",
@@ -94,6 +95,7 @@ const EN: TutorCoreStrings = {
   errors: {
     CREDENTIAL_REQUIRED: "Enter your personal Tutor API key first.",
     CREDENTIAL_INVALID: "The Tutor access was rejected.",
+    CREDIT_EXHAUSTED: "The account of your API key has no credit. Top it up with the provider or enter another key.",
     PROVIDER_UNAVAILABLE: "The Tutor service cannot be reached right now.",
     PROVIDER_TIMEOUT: "The Tutor service took too long to answer.",
     RATE_LIMITED: "The Tutor's request limit is reached. Please try again later.",

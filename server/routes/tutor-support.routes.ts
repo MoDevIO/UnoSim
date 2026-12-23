@@ -11,9 +11,9 @@ import {
   type TutorSupportRequest,
   type TutorSupportResponse,
 } from "@shared/tutor-support";
+import { DEFAULT_TUTOR_PROVIDER } from "@shared/tutor-providers";
 import type { BoardId } from "@shared/boards";
 import type { Logger } from "@shared/logger";
-import { config } from "../config";
 import type { RequestIdentity } from "../security/access-control";
 import { canonicalDigest } from "../services/tutor/canonical";
 import { TutorProviderError } from "../services/tutor/llm-provider";
@@ -35,10 +35,7 @@ import {
   resolveQuestionReference,
   type QuestionReference,
 } from "../services/tutor/question-reference";
-import type {
-  TutorService,
-  TutorSource,
-} from "../services/tutor/tutor-service";
+import type { TutorSource } from "../services/tutor/tutor-service";
 import type {
   PinnedTutorCourseContent,
   TutorCourseContentResolver,
@@ -51,15 +48,17 @@ import {
   enforceTutorRateLimit,
   mapProviderError,
   planningContent,
+  requireOfferedProvider,
   requireRequestCredential,
   resolveTutorContent, rememberAspectFocus,
   responseError,
   tutorSource,
+  type ChooseTutorProvider,
+  type ChosenTutorProvider,
   type TutorRequestContent,
 } from "./tutor-route-helpers";
 
-export interface TutorSupportContext {
-  readonly service: TutorService;
+export interface TutorSupportContext extends ChosenTutorProvider {
   readonly sessionStore: TutorCourseContentSessionStore;
   readonly supportStore: TutorSupportStore;
   readonly courseContent?: TutorCourseContentResolver;
@@ -466,7 +465,7 @@ async function answerTypedHelp(
       feedback: explained.explanation,
       question: scope.question.text,
       learnerInput: input,
-      provider: config.tutor.provider,
+      provider: scope.context.provider,
       model: explained.model,
       support,
       ...(session ? { courseContentSession: session } : {}),
@@ -541,7 +540,7 @@ async function answerQuestion(
       questionStatus: generated.retained
         ? ("open" as const)
         : ("closed" as const),
-      provider: config.tutor.provider,
+      provider: context.provider,
       ...answeringModel(generated),
       support: supportStateView(
         scope.view.handle,
@@ -566,8 +565,9 @@ export async function handleSupportedDialog(
     readonly actionId?: string;
   },
   signal: AbortSignal,
-  context: TutorSupportContext,
+  deps: Omit<TutorSupportContext, "provider"> & Partial<ChosenTutorProvider>,
 ): Promise<void> {
+  const context: TutorSupportContext = { provider: DEFAULT_TUTOR_PROVIDER, ...deps };
   const binding = {
     supportSession: request.supportSession,
     questionHandle: request.questionHandle!,
@@ -622,7 +622,7 @@ async function clarifyOrHint(
     update: { question: next },
     body: supportBody(
       {
-        provider: config.tutor.provider,
+        provider: scope.context.provider,
         action: kind,
         explanation: explained.explanation,
         model: explained.model,
@@ -649,7 +649,7 @@ function reveal(scope: SupportScope): ActionResult<TutorSupportResponse> {
     update: { question: next },
     body: supportBody(
       {
-        provider: config.tutor.provider,
+        provider: scope.context.provider,
         action: "reveal",
         reference: referenceView(reference),
         model: scope.request.model ?? "reference",
@@ -708,7 +708,7 @@ async function skip(
       update: { question: { ...question, outcome: "skipped" }, ...left },
       body: supportBody(
         {
-          provider: config.tutor.provider,
+          provider: context.provider,
           action: "skip",
           completed: true,
           model: next.model,
@@ -730,7 +730,7 @@ async function skip(
     update: { question: asked, ...left },
     body: supportBody(
       {
-        provider: config.tutor.provider,
+        provider: context.provider,
         action: "skip",
         next: {
           ...nextContent,
@@ -757,7 +757,8 @@ async function skip(
 /** The explicit support actions on the asked question: `POST /api/tutor/support` (LearningQuestions 9.1, 11.3). */
 export function registerTutorSupportRoute(
   app: Express,
-  context: TutorSupportContext & {
+  deps: Omit<TutorSupportContext, keyof ChosenTutorProvider> & {
+    readonly chooseProvider: ChooseTutorProvider;
     readonly rateLimiter?: NonNullable<
       Parameters<typeof enforceTutorRateLimit>[1]["rateLimiter"]
     >;
@@ -766,7 +767,7 @@ export function registerTutorSupportRoute(
 ): void {
   app.post("/api/tutor/support", async (req, res) => {
     const signal = bindRequestAbortSignal(req, res);
-    if (!enforceTutorRateLimit(res, context)) return;
+    if (!enforceTutorRateLimit(res, deps)) return;
     const parsed = tutorSupportRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       responseError(
@@ -779,6 +780,9 @@ export function registerTutorSupportRoute(
     }
     if (!requireRequestCredential(req, res, parsed.data.credential)) return;
     const request = parsed.data;
+    const chosen = requireOfferedProvider(res, deps.chooseProvider, request.provider);
+    if (!chosen) return;
+    const context: TutorSupportContext = { ...deps, ...chosen };
     await runSupportAction(
       req,
       res,

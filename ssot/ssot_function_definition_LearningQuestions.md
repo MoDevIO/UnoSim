@@ -1250,24 +1250,39 @@ Provider-spezifische URLs, Modelle, Authentifizierungsdetails und Response-Forma
 
 ### 7.1 Konfigurierbare Provider-Daten
 
-Für einen ersten technischen Pilot sind beispielsweise folgende serverseitige Konfigurationswerte zulässig:
+Die Liste der Provider gehört zu UnoSim (ADR 0013): KI:connect.nrw, OpenAI,
+Google Gemini, Anthropic, Mistral und OpenRouter, je mit ID, Anzeigename,
+Adresse und Link zu den Bedingungen. Angeboten wird ein Provider erst, wenn er
+nach einer bestandenen Prüfung mit echtem Schlüssel freigegeben ist
+(`npm run tutor:probe -- --provider <id>`); derzeit ist das nur KI:connect.
+`/api/config` nennt die angebotenen Provider unter `tutorProviders`, ohne Adresse.
 
-```text
-UNOSIM_LLM_BASE_URL=<provider endpoint>
-```
+Der Betreiber muss nichts einstellen. Er kann zwei Werte setzen; ein ungültiger
+Wert verhindert den Start:
 
-Die konkreten Namen dürfen bei der Implementierung an die bestehende UnoSim-Konfigurationssystematik angepasst werden. Entscheidend ist die Trennung zwischen fachlichem Tutor-Vertrag und Provider-Konfiguration.
+- `UNOSIM_TUTOR_PROVIDERS` beschränkt die angebotenen Provider auf die genannten IDs.
+- `UNOSIM_LLM_BASE_URL` ändert nur die Adresse von KI:connect. Sie muss `https`
+  sein; `http` ist nur für eine Loopback-Adresse zulässig.
+
+Alle Provider nutzen denselben OpenAI-kompatiblen Client. Abweichungen sind
+Daten des Listeneintrags: keine Temperatur (Anthropic), Modellliste in Seiten
+(Anthropic), eigene Schlüsselprüfung bei öffentlicher Modellliste (OpenRouter),
+Kennzeichen für fehlendes Guthaben und nicht chatfähige Modelle.
 
 ### 7.2 Keine frei wählbare Provider-URL durch Studierende
 
-Der Nutzer darf nur das persönliche Credential eingeben.
+Anfragen dürfen neben dem persönlichen Credential nur die ID eines Providers
+nennen (`provider`, ohne Angabe KI:connect). Eine unbekannte oder nicht
+angebotene ID beantwortet der Server mit `INVALID_REQUEST` (HTTP 400), ohne den
+Schlüssel weiterzugeben. Antworten nennen den Provider, der geantwortet hat.
 
-Provider-Basis-URL und erlaubtes Modell werden serverseitig festgelegt. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
+Die Provider-Adresse legt der Server fest; einer Weiterleitung des Providers folgt er nicht. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
 
 ### 7.3 Modellwahl und Modellverfügbarkeit
 
-Für den KI:connect-Pilot MUSS die Modellliste serverseitig über den konfigurierten Provider-Endpunkt `GET /v1/models` ermittelt werden.
-Der Browser darf KI:connect nicht direkt für die Modellliste oder für Chat-Completions aufrufen.
+Die Modellliste MUSS serverseitig über den Endpunkt `GET /models` des gewählten Providers ermittelt werden (höchstens 1024 Modelle).
+Freigabeliste, eingebaute Voreinstellung und `UNOSIM_TUTOR_AUTO_MODELS` gelten nur für KI:connect; bei anderen Providern hat `Automatisch` kein zulässiges Modell. Gelernte Fakten und Prüfergebnisse gelten je Provider.
+Der Browser darf keinen Provider direkt für die Modellliste oder für Chat-Completions aufrufen.
 
 Die Modellwahl MUSS folgende Regeln einhalten:
 
@@ -2044,6 +2059,7 @@ UnoSim MUSS typische Fehler verständlich behandeln:
 
 - Credential fehlt,
 - Credential ungültig,
+- kein Guthaben auf dem Konto des Schlüssels (`CREDIT_EXHAUSTED`, HTTP 402; Aktion `Zugang prüfen`; zählt nicht gegen das Modell),
 - Provider nicht erreichbar,
 - Provider-Timeout,
 - Rate Limit / Kontingent erreicht,

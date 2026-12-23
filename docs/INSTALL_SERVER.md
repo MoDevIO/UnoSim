@@ -364,11 +364,12 @@ limits and acceptance criteria is in
 | `UNOSIM_EXAMPLES_ALLOWED_HOSTS` | `api.github.com,raw.githubusercontent.com` | allowed targets for outbound requests |
 | `UNOSIM_EXAMPLES_REFRESH_MS` | `300000` | interval between two checks for a new revision |
 | `UNOSIM_GITHUB_TOKEN` | empty | see above |
-| `UNOSIM_LLM_BASE_URL` | `https://chat.kiconnect.nrw/api/v1` | OpenAI-compatible endpoint for the tutor |
+| `UNOSIM_LLM_BASE_URL` | `https://chat.kiconnect.nrw/api/v1` | address of the KI:connect API; learners' keys are sent there, so it must be `https` (`http` only for a loopback address) |
 | `UNOSIM_LLM_TIMEOUT_MS` | `30000` | maximum duration of a tutor call |
 | `UNOSIM_LLM_FIRST_TOKEN_MS` | `15000` | a streamed tutor answer that sends nothing in this time counts as a timeout, and **Automatic** moves on to the next model; no effect if it is not shorter than `UNOSIM_LLM_TIMEOUT_MS` |
 | `UNOSIM_TUTOR_DIAGNOSTICS_ENABLED` | `false` in production/tests, `true` in development | allows limited tutor metadata in the Debug tab; the user must additionally enable debug mode; no raw dialogs or credentials |
 | `UNOSIM_TUTOR_AUTO_MODELS` | unset: `tutor/models.yaml` of the default examples source, else `openai-gpt-5.6-luna` | pin: exact model IDs that **Automatic** may use, in this order; replaces `tutor/models.yaml`; empty = **Automatic** off, manual choice only |
+| `UNOSIM_TUTOR_PROVIDERS` | empty | limits the tutor providers learners may choose, as comma-separated IDs (`kiconnect`, `openai`, `gemini`, `anthropic`, `mistral`, `openrouter`); empty = every provider released in this version, currently only `kiconnect`; an unknown ID or a list without a released provider prevents startup |
 | `TUTOR_RATE_LIMIT_MAX_REQUESTS` | `20` | tutor requests per identity and window |
 | `TUTOR_RATE_LIMIT_WINDOW_MS` | `60000` | window for the tutor limit |
 | `TUTOR_SESSION_TTL_MS` | `3600000` | idle time after which a tutor session expires; every use extends it |
@@ -456,13 +457,17 @@ The tutor sends the temperature 0.2; `openai-gpt5.5`, `openai-gpt-5.6-sol`
 and `openai-gpt-5.6-luna` accept only 1 and get this value through a fixed
 model profile in the server, even when **Automatic** selects them.
 
-The tutor currently supports only KI:connect.nrw. It needs no key on the server
-side: each person enters their personal KI:connect key in the browser (see
-[USER_GUIDE.md](USER_GUIDE.md#the-tutor)). A server-side key or another
-provider is not planned; setting `UNOSIM_LLM_BASE_URL` to a different
-OpenAI-compatible endpoint is neither tested nor supported. The generalization
-is [issue #243](https://github.com/MoDevIO/UnoSim/issues/243). If GitHub is not
-reachable, the tutor answers as a free tutor without course content.
+The tutor needs no key on the server side: each person enters their personal key
+in the browser (see [USER_GUIDE.md](USER_GUIDE.md#the-tutor)). The list of
+providers ships with UnoSim ([ADR 0013](adr/0013-tutor-provider-and-model-check.md),
+[issue #243](https://github.com/MoDevIO/UnoSim/issues/243)). OpenAI, Google
+Gemini, Anthropic, Mistral and OpenRouter are prepared, but each is offered only
+after a check with a real key; until then learners can use KI:connect.nrw only.
+The check is `npm run tutor:probe -- --provider <id>` with a key of that
+provider. `tutor/models.yaml` and `UNOSIM_TUTOR_AUTO_MODELS` apply to
+KI:connect only. Setting `UNOSIM_LLM_BASE_URL` to an endpoint other than
+KI:connect is neither tested nor supported. If GitHub is not reachable, the
+tutor answers as a free tutor without course content.
 
 Former topology and compatibility switches are rejected at startup:
 `UNOSIM_SIMULATION_MODE`, `UNOSIM_TRUST_MODE`, `FORCE_DOCKER` and

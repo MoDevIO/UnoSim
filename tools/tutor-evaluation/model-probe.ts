@@ -31,7 +31,7 @@ export interface ModelListProposal {
 }
 
 /** Outcomes that stop the whole run: every further request would fail the same way. */
-export const STOPPING_OUTCOMES: ReadonlySet<ProbeOutcome> = new Set(["credential-invalid", "rate-limited"]);
+export const STOPPING_OUTCOMES: ReadonlySet<ProbeOutcome> = new Set(["credential-invalid", "credit-exhausted", "rate-limited"]);
 
 export function passed(outcome: ProbeOutcome): boolean {
   return outcome === "ok" || outcome === "slow";

@@ -16,7 +16,8 @@ Course Content that contains `tutor/models.yaml`: an older server rejects the
 whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 **Automatic** now takes its models from that file, else `openai-gpt-5.6-luna`.
 The Compose file no longer sets that variable by itself; to keep exactly one
-model, set it in `.env`.
+model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
+(`http` only for a loopback address); otherwise the server does not start.
 
 ### Added
 
@@ -38,6 +39,11 @@ model, set it in `.env`.
   and marked substitutes (`fallback`), without a server release;
   `UNOSIM_TUTOR_AUTO_MODELS` still takes precedence. The Course Content quality
   gate rejects an invalid list.
+- **Tutor providers:** the server can serve OpenAI, Google Gemini, Anthropic,
+  Mistral and OpenRouter besides KI:connect. Each is offered only after a check
+  with a real key (`npm run tutor:probe -- --provider <id>`), so learners still
+  see KI:connect only. `UNOSIM_TUTOR_PROVIDERS` limits the offered ones. An
+  account without credit has its own error message.
 - **Tutor model selection** shows which model **Automatic** would use and marks
   substitute and paused models. Answers from a substitute model are labelled.
   A request that failed with a manually chosen model can be repeated with

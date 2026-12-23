@@ -5,19 +5,19 @@ import type { Logger } from "@shared/logger";
 import { checkModel } from "../services/tutor/model-check";
 import type { ModelCheckStore } from "../services/tutor/model-check-store";
 import { TutorProviderError } from "../services/tutor/llm-provider";
-import type { TutorService } from "../services/tutor/tutor-service";
 import {
   bindRequestAbortSignal,
   enforceTutorRateLimit,
   providerErrorResponse,
+  requireOfferedProvider,
   requireRequestCredential,
   responseError,
+  type ChooseTutorProvider,
   type TutorRateLimiter,
 } from "./tutor-route-helpers";
 
 interface ModelCheckRouteDeps {
-  readonly service: TutorService;
-  readonly provider: string;
+  readonly chooseProvider: ChooseTutorProvider;
   readonly store: ModelCheckStore;
   readonly logger: Pick<Logger, "error">;
   readonly rateLimiter?: TutorRateLimiter;
@@ -44,20 +44,23 @@ export function registerTutorModelCheckRoute(app: Express, deps: ModelCheckRoute
     }
     const { credential, model } = parsed.data;
     if (!requireRequestCredential(req, res, credential)) return;
-    if (running.has(model)) {
+    const chosen = requireOfferedProvider(res, deps.chooseProvider, parsed.data.provider);
+    if (!chosen) return;
+    const check = `${chosen.provider}\n${model}`;
+    if (running.has(check)) {
       responseError(res, 409, "MODEL_CHECK_RUNNING", "Dieses Modell wird gerade geprüft. Das Ergebnis erscheint danach für alle.");
       return;
     }
-    running.add(model);
+    running.add(check);
     try {
       const verdict = await checkModel({
-        service: deps.service,
+        service: chosen.service,
         model,
         credential,
         signal,
         onProgress: (progress) => send(res, { type: "progress", ...progress }),
       });
-      const { checkedAt } = await deps.store.record(deps.provider, model, verdict);
+      const { checkedAt } = await deps.store.record(chosen.provider, model, verdict);
       send(res, { type: "result", checkedAt, ...verdict });
     } catch (error) {
       if (signal.aborted) return;
@@ -67,7 +70,7 @@ export function registerTutorModelCheckRoute(app: Express, deps: ModelCheckRoute
       if (!res.headersSent) responseError(res, status, code, message, retryAfter);
       else send(res, { type: "error", code, message, ...(retryAfter === undefined ? {} : { retryAfterSeconds: retryAfter }) });
     } finally {
-      running.delete(model);
+      running.delete(check);
       if (!res.writableEnded) res.end();
     }
   });

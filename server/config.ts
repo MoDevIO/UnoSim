@@ -16,7 +16,9 @@ import path from "node:path";
 import { parseTrustConfig } from "./security/access-control";
 import { parseRuntimeSettings } from "./runtime-settings";
 import { examplesRefSchema } from "@shared/examples";
+import { DEFAULT_TUTOR_PROVIDER } from "@shared/tutor-providers";
 import { parseTutorAutoModels } from "./services/tutor/model-preference";
+import { parseTutorBaseUrl, parseTutorProviders } from "./services/tutor/provider-settings";
 import { TEST_RUN_ID_PATTERN } from "@shared/input-limits";
 import { normalizeRepositoryInput } from "./services/examples/source-selection";
 
@@ -746,10 +748,12 @@ export const config = {
 
   tutor: {
     diagnosticsEnabled: parseTutorDiagnosticsEnabled(process.env.UNOSIM_TUTOR_DIAGNOSTICS_ENABLED, process.env.NODE_ENV ?? "development"),
-    /** The Tutor always uses the user's personal KI:connect credential. */
-    provider: "kiconnect" as const,
-    /** Server-controlled OpenAI-compatible provider base URL. */
-    baseUrl: stripTrailingSlashes(envStr("UNOSIM_LLM_BASE_URL", "https://chat.kiconnect.nrw/api/v1")),
+    /** The provider of a request that names none (ADR 0013). */
+    provider: DEFAULT_TUTOR_PROVIDER,
+    /** The providers this server may offer; unset = all released ones (`offeredTutorProviders`). */
+    providers: parseTutorProviders(process.env.UNOSIM_TUTOR_PROVIDERS),
+    /** Base URL of KI:connect's OpenAI-compatible API. */
+    baseUrl: parseTutorBaseUrl(stripTrailingSlashes(envStr("UNOSIM_LLM_BASE_URL", "https://chat.kiconnect.nrw/api/v1"))),
     /** Provider request timeout; no provider call may outlive this window. */
     timeoutMs: envInt("UNOSIM_LLM_TIMEOUT_MS", 30_000, { min: 1_000, max: 120_000 }),
     /** A streamed Tutor answer fails as a timeout when no event arrives in this window; the total timeout still applies (ADR 0012, P6). */

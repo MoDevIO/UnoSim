@@ -39,6 +39,21 @@ export interface AutomaticModel {
   readonly tier: AutomaticModelTier;
 }
 
+/** What the provider client asks about the curated data. */
+export interface CuratedModelView {
+  current(): CuratedModels;
+  /** The models `Automatic` may use from the provider list, in order and with their tier. */
+  automaticModels(listed: readonly string[]): readonly AutomaticModel[];
+  temperatureFor(model: string): number | undefined;
+}
+
+/** For a provider without curated data: nobody approved a model there, so `Automatic` has none (ADR 0013). */
+export const NO_CURATED_MODELS: CuratedModelView = {
+  current: () => ({ origin: "built-in", entries: [] }),
+  automaticModels: () => [],
+  temperatureFor: () => undefined,
+};
+
 const MAX_CURATED_MODELS = 64;
 /** An exact ID as in `tutorModelSchema`, or a pattern that adds `*`; the first character is never `*`. */
 const MODEL_RULE = /^[A-Za-z0-9][A-Za-z0-9._:/*-]{0,127}$/;

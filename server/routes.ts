@@ -33,6 +33,8 @@ import { registerUmlRoutes } from "./routes/uml.routes";
 import { registerSketchRoutes } from "./routes/sketches.routes";
 import { ExamplesRepository } from "./services/examples/examples-repository";
 import { ModelCatalog } from "./services/tutor/model-catalog";
+import { OtherTutorProviders } from "./services/tutor/other-tutor-providers";
+import { offeredTutorProviders } from "./services/tutor/provider-definitions";
 import { ModelCatalogStore } from "./services/tutor/model-catalog-store";
 import { ModelCheckStore } from "./services/tutor/model-check-store";
 import { CuratedModelSource } from "./services/tutor/curated-model-source";
@@ -142,7 +144,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   // Learned Tutor model facts survive a restart; tests keep them in memory only (ADR 0012).
   const modelCatalog = new ModelCatalog();
-  const modelCatalogStore = config.isTest ? undefined : new ModelCatalogStore(modelCatalog, config.tutor.modelCatalogFile, logger);
+  const otherProviders = new OtherTutorProviders(offeredTutorProviders());
+  const modelCatalogStore = config.isTest ? undefined : new ModelCatalogStore(modelCatalog, config.tutor.modelCatalogFile, logger, otherProviders.facts);
   await modelCatalogStore?.load();
   modelCatalogStore?.start();
   // The curated model list comes from the default examples source only; tests never reach the network.
@@ -156,6 +159,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     courseContent: examplesRepository,
     modelCatalog,
     curatedModels,
+    otherProviders,
     modelChecks,
   });
   registerUmlRoutes(app, { disableRateLimit: config.server.disableRateLimit, logger });

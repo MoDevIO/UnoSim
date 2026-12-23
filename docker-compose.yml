@@ -51,6 +51,8 @@ services:
       # purpose: unset stays unset, and the list comes from tutor/models.yaml of the examples
       # repository. Set but empty turns Automatic off (docs/INSTALL_SERVER.md).
       - UNOSIM_TUTOR_AUTO_MODELS
+      # Limits the Tutor providers learners may choose; empty offers every released one.
+      - UNOSIM_TUTOR_PROVIDERS=${UNOSIM_TUTOR_PROVIDERS:-}
       # Opt-in metadata-only Tutor diagnostics; production defaults to disabled.
       - UNOSIM_TUTOR_DIAGNOSTICS_ENABLED=${UNOSIM_TUTOR_DIAGNOSTICS_ENABLED:-false}
       - ARDUINO_CACHE_DIR=${PWD}/server/arduino-cache

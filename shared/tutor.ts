@@ -216,10 +216,13 @@ export const tutorAutomaticPreviewSchema = z.strictObject({
 });
 export type TutorAutomaticPreview = z.infer<typeof tutorAutomaticPreviewSchema>;
 
+/** The most models one list may name; the longest known list, OpenRouter's, has about 500 (2026-12-23). */
+export const MAX_TUTOR_MODELS = 1_024;
+
 export const tutorModelsResponseSchema = z.strictObject({
-    models: boundedArray(tutorModelSchema, 256),
+    models: boundedArray(tutorModelSchema, MAX_TUTOR_MODELS),
     /** Present when the server keeps a model catalog; older servers send only `models`. */
-    modelStatus: z.optional(boundedArray(tutorModelStatusSchema, 256)),
+    modelStatus: z.optional(boundedArray(tutorModelStatusSchema, MAX_TUTOR_MODELS)),
     automatic: z.optional(tutorAutomaticPreviewSchema),
   });
 

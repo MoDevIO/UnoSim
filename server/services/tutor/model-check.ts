@@ -21,6 +21,7 @@ export type ProbeOutcome =
   | "timeout"
   | "unavailable"
   | "credential-invalid"
+  | "credit-exhausted"
   | "rate-limited";
 
 export function outcomeOfError(error: unknown): ProbeOutcome {
@@ -28,6 +29,8 @@ export function outcomeOfError(error: unknown): ProbeOutcome {
   switch (error.kind) {
     case "credential-invalid":
       return "credential-invalid";
+    case "credit-exhausted":
+      return "credit-exhausted";
     case "rate-limited":
       return "rate-limited";
     case "provider-timeout":
