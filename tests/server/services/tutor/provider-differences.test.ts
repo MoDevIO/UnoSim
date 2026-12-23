@@ -26,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("differences between Tutor providers (ADR 0013)", () => {
   it("offers only released providers, limited by the operator, and hides the address from the browser", () => {
-    expect(offeredTutorProviders(undefined).map(({ id }) => id)).toEqual(["kiconnect"]);
+    expect(offeredTutorProviders(undefined).map(({ id }) => id)).toEqual(["kiconnect", "openrouter"]);
     expect(() => offeredTutorProviders(["openai"])).toThrow(/UNOSIM_TUTOR_PROVIDERS/);
     for (const id of TUTOR_PROVIDER_IDS) {
       expect(knownTutorProvider(id)?.baseUrl).toMatch(/^https:/);

@@ -16,6 +16,9 @@ it("names the offered Tutor providers without their addresses (ADR 0013)", async
   const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/config`);
   const body = await response.json() as { tutor: unknown; tutorProviders: unknown };
 
-  expect(body.tutorProviders).toEqual([{ id: "kiconnect", name: "KI:connect.nrw", termsUrl: "https://kiconnect.nrw" }]);
+  expect(body.tutorProviders).toEqual([
+    { id: "kiconnect", name: "KI:connect.nrw", termsUrl: "https://kiconnect.nrw" },
+    { id: "openrouter", name: "OpenRouter", termsUrl: "https://openrouter.ai/terms", broker: true },
+  ]);
   expect(body.tutor).toEqual({ provider: "kiconnect" });
 });

@@ -1,6 +1,6 @@
 # ADR 0013: Learner-chosen Tutor provider and shared model check
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Owners: UnoSim maintainers and platform operators
 - Amends: ADR 0012, decision points 2, 3, 6 and 8, and E1

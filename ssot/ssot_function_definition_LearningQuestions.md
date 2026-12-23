@@ -1257,7 +1257,8 @@ Die Liste der Provider gehört zu UnoSim (ADR 0013): KI:connect.nrw, OpenAI,
 Google Gemini, Anthropic, Mistral und OpenRouter, je mit ID, Anzeigename,
 Adresse und Link zu den Bedingungen. Angeboten wird ein Provider erst, wenn er
 nach einer bestandenen Prüfung mit echtem Schlüssel freigegeben ist
-(`npm run tutor:probe -- --provider <id>`); derzeit ist das nur KI:connect.
+(`npm run tutor:probe -- --provider <id>`); derzeit sind das KI:connect
+und OpenRouter.
 `/api/config` nennt die angebotenen Provider unter `tutorProviders`, ohne Adresse.
 
 Der Betreiber muss nichts einstellen. Er kann zwei Werte setzen; ein ungültiger

@@ -89,7 +89,7 @@ const PROVIDERS: readonly TutorProviderEntry[] = [
     broker: true,
     // Besides media models: batch variants answer later, and a router picks another model for each request.
     notForChat: /:batch$|image|banana|lyria|audio|voxtral|guard|^openrouter\/|-router$/i,
-    released: false,
+    released: true,
   },
 ];
 

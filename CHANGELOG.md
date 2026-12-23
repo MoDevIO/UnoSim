@@ -39,13 +39,13 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   and marked substitutes (`fallback`), without a server release;
   `UNOSIM_TUTOR_AUTO_MODELS` still takes precedence. The Course Content quality
   gate rejects an invalid list.
-- **Tutor providers:** the server can serve OpenAI, Google Gemini, Anthropic,
-  Mistral and OpenRouter besides KI:connect. Each is offered only after a check
-  with a real key (`npm run tutor:probe -- --provider <id>`), so learners still
-  see KI:connect only. `UNOSIM_TUTOR_PROVIDERS` limits the offered ones. An
-  account without credit has its own error message. Once a server offers more
-  than one, learners choose the **Provider** in the Tutor settings; a change
-  clears the key. Long model lists get a search field.
+- **Tutor providers:** learners choose the **Provider** in the Tutor settings,
+  KI:connect or OpenRouter, and use their own key; a change clears the key.
+  OpenAI, Google Gemini, Anthropic and Mistral are prepared; each is offered
+  only after a check with a real key (`npm run tutor:probe -- --provider <id>`).
+  `UNOSIM_TUTOR_PROVIDERS` limits the offered ones; `kiconnect` keeps the
+  choice hidden. An account without credit has its own error message. Long
+  model lists get a search field.
 - **Tutor model selection** shows which model **Automatic** would use and marks
   substitute and paused models. Answers from a substitute model are labelled.
   A request that failed with a manually chosen model can be repeated with
