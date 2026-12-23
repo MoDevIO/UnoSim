@@ -1360,6 +1360,22 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   vergleicht das Ergebnis mit der Modellliste. Bestandene, nicht gelistete
   Modelle schlägt es höchstens als `fallback` vor, nie als `approved`; eine
   Zulassung braucht weiter den Vergleich nach TUT-07.
+- Lernende können ein angebotenes Modell mit ihrem eigenen Schlüssel prüfen
+  lassen (`POST /api/tutor/model-check`, ADR 0013). Die Grundprüfung besteht aus
+  einer Tutor-Frage und sechs festen Aufgaben, je drei mit richtiger und mit
+  falscher Antwort; erwartet wird 4–5 beziehungsweise 1–2. Bis zu zwei verfehlte
+  Aufgaben werden je zweimal wiederholt und müssen dann beide Male stimmen; eine
+  Prüfung braucht so höchstens 11 Tutor-Anfragen. Sie läuft immer auf Deutsch,
+  damit das Ergebnis nicht von der Tutor-Sprache abhängt. Ungültige Antwort,
+  Ablehnung und Zeitüberschreitung zählen gegen das Modell; ungültiger Schlüssel,
+  Rate-Limit, Ausfall des Providers und Abbruch beenden die Prüfung ohne
+  Ergebnis und lassen ein vorhandenes unverändert.
+- Das Ergebnis gilt für alle auf der Instanz und liegt in
+  `storage/tutor/model-checks.json`: Provider, Modell, Version der Prüfung,
+  Zeitpunkt und Ergebnis, sonst nichts. Es verfällt nach 30 Tagen und mit einer
+  neuen Version der Prüfung. Je Modell läuft nur eine Prüfung gleichzeitig. Eine
+  bestandene Grundprüfung ist keine Zulassung; `approved` bleibt eine
+  menschliche Entscheidung nach TUT-07.
 - Eine manuelle Auswahl hat Vorrang vor `Automatisch`. Die Tutor-Ansicht nennt
   das Modell der letzten Antwort und ob `Automatisch` es gewählt hat, sodass ein
   Modellwechsel sichtbar bleibt.

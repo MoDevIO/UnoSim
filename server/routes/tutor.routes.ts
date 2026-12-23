@@ -16,9 +16,10 @@ import {
 } from "@shared/tutor-requests";
 import { config } from "../config";
 import { Logger } from "@shared/logger";
-import { getTutorAspectsRateLimiter, getTutorRateLimiter } from "../services/rate-limiter";
+import { getTutorAspectsRateLimiter, getTutorModelCheckRateLimiter, getTutorRateLimiter } from "../services/rate-limiter";
 import { KiconnectProvider } from "../services/tutor/kiconnect-provider";
 import type { ModelCatalog } from "../services/tutor/model-catalog";
+import { ModelCheckStore } from "../services/tutor/model-check-store";
 import type { CuratedModelSource } from "../services/tutor/curated-model-source";
 import { TutorProviderError } from "../services/tutor/llm-provider";
 import type { TutorService } from "../services/tutor/tutor-service";
@@ -45,6 +46,7 @@ import {
   openSupportSession,
   registerTutorSupportRoute,
 } from "./tutor-support.routes";
+import { registerTutorModelCheckRoute } from "./tutor-model-check.routes";
 
 type TutorRouteDeps = {
   readonly service?: TutorService;
@@ -56,6 +58,8 @@ type TutorRouteDeps = {
   };
   /** The allowance of the start screen's aspect lookup; it asks no provider. */
   readonly aspectsRateLimiter?: NonNullable<TutorRouteDeps["rateLimiter"]>;
+  /** The allowance of the model check, which sends many provider requests. */
+  readonly modelCheckRateLimiter?: NonNullable<TutorRouteDeps["rateLimiter"]>;
   readonly disableRateLimit?: boolean;
   readonly courseContent?: TutorCourseContentResolver;
   readonly sessionStore?: TutorCourseContentSessionStore;
@@ -63,6 +67,8 @@ type TutorRouteDeps = {
   /** The shared, persisted model catalog (ADR 0012); without it the provider learns on its own. */
   readonly modelCatalog?: ModelCatalog;
   readonly curatedModels?: CuratedModelSource;
+  /** The shared results of model checks (ADR 0013); without it they live in memory. */
+  readonly modelChecks?: ModelCheckStore;
 };
 
 type GraphicsRequest = Parameters<typeof tutorSource>[0] & {
@@ -397,6 +403,14 @@ export function registerTutorRoutes(
     }
   });
 
+  registerTutorModelCheckRoute(app, {
+    service,
+    provider: config.tutor.provider,
+    store: deps.modelChecks ?? new ModelCheckStore(),
+    logger,
+    rateLimiter: deps.modelCheckRateLimiter ?? (deps.disableRateLimit ? undefined : getTutorModelCheckRateLimiter()),
+    disableRateLimit: deps.disableRateLimit,
+  });
   registerTutorSupportRoute(app, {
     ...supportContext,
     rateLimiter,

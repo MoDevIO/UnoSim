@@ -760,6 +760,8 @@ export const config = {
     autoModelsPinned: process.env.UNOSIM_TUTOR_AUTO_MODELS !== undefined,
     /** Learned model facts kept across restarts (ADR 0012); `storage/` is a mounted volume in Docker. */
     modelCatalogFile: path.join(cwd, "storage/tutor/model-catalog.json"),
+    /** Results of model checks, shared on this instance (ADR 0013). */
+    modelChecksFile: path.join(cwd, "storage/tutor/model-checks.json"),
     /** Dedicated request-scoped tutor rate limit. */
     rateLimitWindowMs: envInt("TUTOR_RATE_LIMIT_WINDOW_MS", 60_000, { min: 1_000, max: 86_400_000 }),
     rateLimitMaxRequests: envInt("TUTOR_RATE_LIMIT_MAX_REQUESTS", 20, { min: 1, max: 100 }),

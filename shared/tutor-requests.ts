@@ -54,6 +54,12 @@ export const tutorModelsRequestSchema = z.strictObject({
     credential: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxCredentialChars))),
   });
 
+/** Asks the server to check one model with the learner's key (ADR 0013). */
+export const tutorModelCheckRequestSchema = z.strictObject({
+    credential: z.optional(z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.tutor.maxCredentialChars))),
+    model: tutorModelSchema,
+  });
+
 export const tutorDialogRequestSchema = z.strictObject({
     code: z.string().check(z.minLength(1), z.maxLength(INPUT_LIMITS.compile.maxCodeChars)),
     ...projectFilesRequestFields,

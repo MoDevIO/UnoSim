@@ -428,6 +428,18 @@ none did; 2: the key was refused or the run could not start. Options:
 `--only`, `--max-models` (40), `--concurrency` (3), `--slow-ms`, `--out`,
 `--credential-env`.
 
+**Shared model checks.** A person can check an offered model with their own key
+(`POST /api/tutor/model-check`, ADR 0013). The result is shared on the instance
+and kept in `storage/tutor/model-checks.json` for 30 days: provider, model,
+check version, time and verdict, no key and no learner data. You do not have to
+do anything; deleting the file while the server is stopped discards the results.
+Developers who change the check's tasks verify them against models with a known
+TUT-07 result (up to 11 requests per model and run):
+
+```bash
+UNOSIM_TUTOR_EVAL_CREDENTIAL=<key> npm run tutor:calibrate-check -- --pass openai-gpt-5.6-luna --fail mistralai-mistral-small-4-119b-2603 --runs 5
+```
+
 Add a model only if it passes the subject-matter live comparison
 (LearningQuestions TUT-07). In the comparison of 2026-12-20, after the
 KI:connect update, with fixed models (one IT06.4 dialog, 3 samples each), only

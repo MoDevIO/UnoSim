@@ -209,6 +209,12 @@ export const tutorModelsResponseSchema = z.strictObject({
     automatic: z.optional(tutorAutomaticPreviewSchema),
   });
 
+/** One line of the answer of `POST /api/tutor/model-check` (ADR 0013); the last one is a result or an error. */
+export type TutorModelCheckEvent =
+  | { readonly type: "progress"; readonly done: number; readonly total: number }
+  | { readonly type: "result"; readonly passed: boolean; readonly reason?: "technical" | "subject"; readonly checkedAt: number }
+  | { readonly type: "error"; readonly code: string; readonly message: string; readonly retryAfterSeconds?: number };
+
 /** The aspects a new learning round can start with (`POST /api/tutor/aspects`); empty fields as in a question. */
 export const tutorStartAspectsResponseSchema = z.strictObject({
     aspectChoices: z.optional(boundedArray(tutorAspectChoiceSchema, 16)),

@@ -195,6 +195,23 @@ export class TutorAspectsRateLimiter extends IdentityRateLimiter {
 export const getTutorAspectsRateLimiter = (): TutorAspectsRateLimiter =>
   TutorAspectsRateLimiter.getInstance();
 
+/** One model check sends up to eleven provider requests, so it has a small allowance of its own (ADR 0013). */
+export class TutorModelCheckRateLimiter extends IdentityRateLimiter {
+  private static instance: TutorModelCheckRateLimiter | null = null;
+
+  private constructor(config: Partial<RateLimitConfig> = {}) {
+    super("Tutor model check", { maxRequests: 5, windowMs: 600_000, blockDurationMs: 60_000, ...config });
+  }
+
+  static getInstance(config?: Partial<RateLimitConfig>): TutorModelCheckRateLimiter {
+    TutorModelCheckRateLimiter.instance ??= new TutorModelCheckRateLimiter(config);
+    return TutorModelCheckRateLimiter.instance;
+  }
+}
+
+export const getTutorModelCheckRateLimiter = (): TutorModelCheckRateLimiter =>
+  TutorModelCheckRateLimiter.getInstance();
+
 /** Drawing an activity diagram starts a renderer process; no provider is asked. */
 export class CodeActivityRateLimiter extends IdentityRateLimiter {
   private static instance: CodeActivityRateLimiter | null = null;

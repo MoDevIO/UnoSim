@@ -45,6 +45,9 @@ model, set it in `.env`.
 - **Operators** check every offered KI:connect model with `npm run tutor:probe`
   (chat, temperature, JSON, time) and get a proposal for the model list. The
   server logs a warning when KI:connect offers none of the approved models.
+- **Tutor model check** (server): `POST /api/tutor/model-check` checks a model
+  with the learner's own key and shares the result on the instance for 30 days
+  (`storage/tutor/model-checks.json`, ADR 0013).
 
 ### Changed
 

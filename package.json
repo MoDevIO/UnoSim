@@ -65,6 +65,7 @@
     "validate:tutor-course-content": "tsx scripts/validate-tutor-course-content.mjs",
     "eval:tutor-quality:real": "tsx scripts/tutor-quality-real-provider-eval.ts",
     "eval:tutor-learning-support:live": "tsx scripts/tutor-learning-support-live.ts",
+    "tutor:calibrate-check": "tsx scripts/tutor-model-check-calibration.ts",
     "tutor:probe": "tsx scripts/tutor-model-probe.ts",
     "test:all": "npm run test:unit && npm run test:integration && npm run test:docker",
     "test:watch": "LOG_LEVEL=info vitest --project=unit-client --project=unit-node --project=unit-node-http --project=unit-emulator",
