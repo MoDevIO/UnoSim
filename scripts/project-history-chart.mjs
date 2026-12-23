@@ -15,8 +15,8 @@ const MUTED = "#52606d";
 
 const SERIES = [
   { key: "loc", color: "#1f5fa8", dash: "", max: 100_000, axisX: 280, digits: 0, end: "LOC", legend: "LOC (Sonar-Quellbereich, Proxy)" },
-  { key: "tests", color: "#c2570c", dash: "8 4", max: 5000, axisX: 218, digits: 0, end: "Tests", legend: "Testdefinitionen (it/test)" },
-  { key: "commits", color: "#14795a", dash: "1.5 4.5", max: 2500, axisX: 156, digits: 0, end: "Commits", legend: "Commits kumuliert" },
+  { key: "tests", color: "#c2570c", dash: "8 4", max: 6000, axisX: 218, digits: 0, end: "Tests", legend: "Testdefinitionen (it/test)" },
+  { key: "commits", color: "#14795a", dash: "1.5 4.5", max: 3000, axisX: 156, digits: 0, end: "Commits", legend: "Commits kumuliert" },
   { key: "complexPerThousand", color: "#b42318", dash: "5 2 1 2", max: 25, axisX: 94, digits: 1, end: "je 1.000 Fkt.", legend: "Komplexe Funktionen je 1.000 (zykl. > 15)" },
 ];
 
@@ -39,6 +39,9 @@ const EVENTS = [
   { day: "2026-10-23", text: "23.10. ATtiny85", kind: "f" },
   { day: "2026-12-01", text: "01.12. Refactoring", kind: "r" },
   { day: "2026-12-10", text: "10.–12.12. Audit + Refactoring", kind: "q" },
+  { day: "2026-12-16", text: "16.12. Aktivitätsdiagramm", kind: "f" },
+  { day: "2026-12-20", text: "20.12. UI-Refactoring", kind: "r" },
+  { day: "2026-12-23", text: "23.12. Komplexitäts-Gate + Refactoring", kind: "q" },
 ];
 
 const NOTES = [

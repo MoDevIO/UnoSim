@@ -184,7 +184,8 @@ Audit + Refactoring“ (die Marker liegen enger als eine Label-Breite).
   sichtbar.
 - Hinweis für die nächste Fortschreibung: Die Y-Achsen von Tests (5.000) und
   Commits (2.500) sind zu 98 % und 96 % ausgeschöpft; die Skalen in
-  `scripts/project-history-chart.mjs` dann anheben.
+  `scripts/project-history-chart.mjs` dann anheben. Erledigt mit der
+  Fortschreibung bis zum 23.12.2026 (6.000 und 3.000).
 
 #### Abhängigkeitsgraphen
 
