@@ -10,7 +10,7 @@ import type { TutorService } from "./tutor-service";
  */
 
 /** Raise this when the tasks or the rules change; results of another version no longer count. */
-export const MODEL_CHECK_VERSION = 1;
+export const MODEL_CHECK_VERSION = 2;
 
 /** How a request to a model ended, as `npm run tutor:probe` and the model check see it. */
 export type ProbeOutcome =
@@ -104,12 +104,13 @@ interface ModelCheckTask {
   readonly correct: boolean;
 }
 
-const FIRST_BIT_QUESTION = "Was wird im ersten Durchlauf ausgegeben, wenn `a` den Wert 200 hat?";
+const FIRST_BIT_QUESTION = "Welche Ziffer gibt die for-Schleife in ihrem ersten Durchlauf (i = 7) aus, wenn `a` den Wert 200 hat?";
 const COUNTER_QUESTION = "Wie würdest du die Veränderung von counter an der seriellen Ausgabe überprüfen?";
 
 /**
  * Tasks with a known verdict, taken from `evals/tutor-quality/anchor-corpus.yaml`. They live here because the
- * Docker image does not contain `evals/`. Right and wrong answers alternate, so a model that always gives the
+ * Docker image does not contain `evals/`. The bit question names the loop and `i`, because without course content
+ * good models took the corpus wording for the whole serial output. Right and wrong answers alternate, so a model that always gives the
  * same rating fails early.
  */
 export const MODEL_CHECK_TASKS: readonly ModelCheckTask[] = [
