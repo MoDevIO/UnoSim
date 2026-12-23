@@ -327,7 +327,7 @@ export function TutorLearningStep({ tutor, actions }: {
         {!credentialConfigured && (
           <div className="flex flex-col items-start gap-3" data-testid="tutor-setup">
             <p className="text-foreground">{t.start.intro}</p>
-            <TutorTransparencyNote provider={tutor.config.provider} />
+            <TutorTransparencyNote config={tutor.config} />
             <Button type="button" onClick={actions.openSettings} disabled={!tutor.capabilities.canConfigureTutor} data-testid="tutor-setup-action">
               {t.start.setUp}
             </Button>
@@ -351,7 +351,7 @@ export function TutorLearningStep({ tutor, actions }: {
                 {t.start.completed}
               </output>
             ) : (
-              <TutorTransparencyNote provider={tutor.config.provider} />
+              <TutorTransparencyNote config={tutor.config} />
             )}
             <Button
               type="button"

@@ -21,6 +21,8 @@ interface TutorStepStrings {
     readonly completed: string;
     readonly startQuestion: string;
     readonly transparency: (provider: string) => string;
+    /** Added for a provider that passes requests on (ADR 0013). */
+    readonly broker: (provider: string) => string;
   };
   readonly aspects: {
     readonly label: string;
@@ -98,10 +100,19 @@ interface TutorStepStrings {
     readonly backToQuestion: string;
     readonly title: string;
     readonly language: string;
+    /** The provider choice (ADR 0013); shown when there is one besides KI:connect. */
+    readonly provider: {
+      readonly label: string;
+      readonly responsibility: string;
+      readonly subscription: string;
+      readonly terms: (provider: string) => string;
+    };
     readonly apiKey: string;
     readonly clearKey: string;
     readonly keyNote: string;
     readonly model: string;
+    readonly modelSearch: string;
+    readonly modelMatches: (matches: number, total: number) => string;
     readonly automatic: string;
     readonly lastAnswerFrom: (model: string) => string;
     readonly chosenByAutomatic: string;
@@ -173,6 +184,7 @@ const DE: TutorStepStrings = {
     startQuestion: "Frage starten",
     transparency: (provider) =>
       `Der Tutor nutzt ${provider} mit deinem persönlichen API-Key. Für Fragen, Rückmeldungen und Hilfen wird dein aktueller Sketch an ${provider} übertragen.`,
+    broker: (provider) => `${provider} gibt ihn an den Betreiber des gewählten Modells weiter.`,
   },
   aspects: {
     label: "Vertiefen",
@@ -251,10 +263,18 @@ const DE: TutorStepStrings = {
     backToQuestion: "Zurück zur Frage",
     title: "Einstellungen",
     language: "Sprache / Language",
+    provider: {
+      label: "Anbieter",
+      responsibility: "Du wählst Anbieter und Modell selbst und bist für Kosten und die Einhaltung der Bedingungen verantwortlich. Wie gut der Tutor fragt und bewertet, hängt vom Modell ab.",
+      subscription: "Ein Chat-Abo enthält meist keinen API-Zugang.",
+      terms: (provider) => `Bedingungen von ${provider}`,
+    },
     apiKey: "API-Key",
     clearKey: "Key löschen",
     keyNote: "Der Key bleibt nur in diesem Browser-Tab und wird nicht gespeichert.",
     model: "Modell",
+    modelSearch: "Modelle durchsuchen",
+    modelMatches: (matches, total) => `${matches} von ${total} Modellen`,
     automatic: "Automatisch",
     lastAnswerFrom: (model) => `Letzte Antwort von ${model}`,
     chosenByAutomatic: " (von „Automatisch“ gewählt)",
@@ -315,6 +335,7 @@ const EN: TutorStepStrings = {
     startQuestion: "Start question",
     transparency: (provider) =>
       `The Tutor uses ${provider} with your personal API key. For questions, feedback and help, your current sketch is sent to ${provider}.`,
+    broker: (provider) => `${provider} passes it on to the operator of the chosen model.`,
   },
   aspects: {
     label: "Deepen",
@@ -393,10 +414,18 @@ const EN: TutorStepStrings = {
     backToQuestion: "Back to question",
     title: "Settings",
     language: "Sprache / Language",
+    provider: {
+      label: "Provider",
+      responsibility: "You choose the provider and the model yourself and are responsible for costs and for keeping to the terms. How well the Tutor asks and rates depends on the model.",
+      subscription: "A chat subscription usually does not include API access.",
+      terms: (provider) => `Terms of ${provider}`,
+    },
     apiKey: "API key",
     clearKey: "Clear key",
     keyNote: "The key stays only in this browser tab and is not stored.",
     model: "Model",
+    modelSearch: "Search models",
+    modelMatches: (matches, total) => `${matches} of ${total} models`,
     automatic: "Automatic",
     lastAnswerFrom: (model) => `Last answer from ${model}`,
     chosenByAutomatic: " (chosen by “Automatic”)",

@@ -14,6 +14,7 @@ import {
   tutorDifficultySchema,
   type TutorDifficulty,
 } from "@shared/tutor";
+import { DEFAULT_TUTOR_PROVIDER, isTutorProviderId, type TutorProviderId } from "@shared/tutor-providers";
 
 /**
  * One persisted setting: its localStorage key, the value used while nothing (or nothing valid) is
@@ -80,6 +81,14 @@ export const TUTOR_ASPECT_PLANNING_SETTING: SettingDefinition<boolean> = {
   defaultValue: true,
   parse: (raw) => raw !== "off",
   serialize: (value) => (value ? "on" : "off"),
+};
+
+/** The chosen Tutor provider (ADR 0013); its key is never stored. */
+export const TUTOR_PROVIDER_SETTING: SettingDefinition<TutorProviderId> = {
+  key: "unoTutorProvider",
+  defaultValue: DEFAULT_TUTOR_PROVIDER,
+  parse: (raw) => (isTutorProviderId(raw) ? raw : DEFAULT_TUTOR_PROVIDER),
+  serialize: String,
 };
 
 export const TUTOR_DIFFICULTY_SETTING: SettingDefinition<TutorDifficulty> = {

@@ -266,13 +266,19 @@ hide individually.
 
 ### Entering the API Key
 
-The Tutor uses a language model through KI:connect.nrw and needs your
-**personal KI:connect API key** for it. You get the key through your school or
-university. Another provider or another access route is currently not possible;
-without a KI:connect key the Tutor is not available. For questions,
-feedback and help, your current sketch is transmitted to KI:connect.nrw.
-Support for further providers is planned in
-[issue #243](https://github.com/MoDevIO/UnoSim/issues/243).
+The Tutor uses a language model of an AI provider and needs your **personal API
+key** for it. Currently the provider is KI:connect.nrw; you get that key through
+your school or university. For questions, feedback and help, your current sketch
+is transmitted to the provider.
+
+If your server offers more than one provider, the settings also show
+**Provider**. Changing it clears the key, the model list and the model choice, so
+a key never reaches another provider. You choose the provider and the model
+yourself and are responsible for costs and for keeping to the terms, which are
+linked there. A chat subscription usually does not include API access.
+Further providers follow one by one
+([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)). With them, choose a
+model yourself: **Automatic** has no approved model there.
 
 1. In the Tutor column (graduation cap icon), click **Set up Tutor**.
    Later you reach the same view through the menu **⋯ → Settings**.

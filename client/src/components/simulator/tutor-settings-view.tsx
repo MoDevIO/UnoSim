@@ -10,6 +10,7 @@ import { useTutorStrings, type TutorStrings } from "@/lib/tutor-strings";
 import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
 import type { TutorModelStatus } from "@shared/tutor";
 import { TutorModelCheckSection } from "./tutor-model-check";
+import { TutorProviderField } from "./tutor-provider-field";
 import { TutorTransparencyNote } from "./tutor-text";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -32,14 +33,34 @@ function checkSuffix({ check }: TutorModelStatus, texts: TutorStrings["settings"
   return check.passed ? texts.passedSuffix : texts.failedSuffix;
 }
 
+/** From this many models on, a search field shortens the list; OpenRouter offers several hundred. */
+const SEARCHABLE_MODELS = 50;
+
 /** The model choice with what `Automatic` would ask, the check of a chosen model and the model of the last answer. */
 function ModelField({ tutor, serverMissing }: { readonly tutor: TutorPanelState; readonly serverMissing: boolean }) {
   const t = useTutorStrings();
   const automatic = tutor.automaticPreview;
+  const [search, setSearch] = useState("");
+  const searchable = tutor.availableModels.length >= SEARCHABLE_MODELS;
+  const wanted = searchable ? search.trim().toLowerCase() : "";
+  const matches = tutor.availableModels.filter((model) => model.toLowerCase().includes(wanted));
+  // The chosen model stays in the list, else the field would show another one.
+  const listed = tutor.availableModels.filter((model) => model === tutor.selectedModel || matches.includes(model));
   const statusOf = new Map((tutor.modelStatus ?? []).map((status) => [status.model, status] as const));
   return (
     <div>
       <label htmlFor="tutor-model" className={FIELD_LABEL}>{t.settings.model}</label>
+      {searchable && (
+        <Input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder={t.settings.modelSearch}
+          aria-label={t.settings.modelSearch}
+          className="mt-1"
+          data-testid="tutor-model-search"
+        />
+      )}
       <Select
         id="tutor-model"
         value={tutor.selectedModel}
@@ -49,8 +70,13 @@ function ModelField({ tutor, serverMissing }: { readonly tutor: TutorPanelState;
         className="mt-1 w-full"
       >
         <option value="auto">{automatic?.model ? t.settings.automaticWith(automatic.model) : t.settings.automatic}</option>
-        {tutor.availableModels.map((model) => <option key={model} value={model}>{model}{modelSuffix(statusOf.get(model), t.settings)}</option>)}
+        {listed.map((model) => <option key={model} value={model}>{model}{modelSuffix(statusOf.get(model), t.settings)}</option>)}
       </Select>
+      {searchable && (
+        <output className="mt-1 block text-ui-xs text-muted-foreground" aria-live="polite" data-testid="tutor-model-matches">
+          {t.settings.modelMatches(matches.length, tutor.availableModels.length)}
+        </output>
+      )}
       {tutor.selectedModel === "auto" && automatic?.model && automatic.substitute && (
         <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-automatic-substitute">{t.settings.automaticSubstituteNote}</p>
       )}
@@ -74,7 +100,7 @@ function ModelField({ tutor, serverMissing }: { readonly tutor: TutorPanelState;
 }
 
 /**
- * Language, access, model, difficulty (LearningQuestions 10.8, 10.9) and planning by aspects; loaded when the learner opens it,
+ * Language, provider, access, model, difficulty (LearningQuestions 10.8, 10.9) and planning by aspects; loaded when the learner opens it,
  * the page's start does not need it. Opening and leaving it keep the question, the draft and the history.
  */
 export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
@@ -99,7 +125,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
       {serverMissing && (
         <output className="mt-2 text-ui-sm text-muted-foreground" aria-live="polite">{t.panel.serverRequired}</output>
       )}
-      <TutorTransparencyNote provider={tutor.config.provider} className="mt-2" />
+      <TutorTransparencyNote config={tutor.config} className="mt-2" />
 
       <div className="mt-4 flex w-full max-w-xl flex-col gap-4">
         <div>
@@ -114,6 +140,8 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
             {TUTOR_LANGUAGES.map((option) => <option key={option} value={option} lang={option}>{LANGUAGE_NAMES[option]}</option>)}
           </Select>
         </div>
+
+        <TutorProviderField tutor={tutor} labelClass={FIELD_LABEL} />
 
         <div>
           <label htmlFor="tutor-api-key" className={FIELD_LABEL}>{t.settings.apiKey}</label>

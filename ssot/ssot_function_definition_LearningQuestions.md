@@ -1170,7 +1170,8 @@ API-Keys, Authorization-Daten und technische Sitzungsgeheimnisse sind kein Dialo
 
 ## 5. Tutor-Vertrag
 
-Der KI-Tutor ist Bestandteil von UnoSim und verwendet den Provider KI:connect.
+Der KI-Tutor ist Bestandteil von UnoSim. Er verwendet den Provider, den der Nutzer aus
+der angebotenen Liste wählt (Abschnitt 7.1), ohne Wahl KI:connect.
 Es gibt keinen Runtime-Schalter zum Deaktivieren und keinen Managed-Credential-Modus.
 Nutzer geben einen persönlichen API-Key ein.
 
@@ -1181,9 +1182,11 @@ Eigenschaften:
 - Key bleibt ausschließlich im Arbeitsspeicher des Browser-Tabs.
 - Der API-Key wird nicht in `localStorage`, `sessionStorage`, IndexedDB oder Cookies gespeichert.
 - Dialoghistorie, Antwortentwürfe, Feedbacks und `effectiveDifficulty` bleiben flüchtig im RAM.
-- `configuredDifficulty` ist die einzige Tutor-Persistenzausnahme: Diese nicht-sensitive
+- `configuredDifficulty` darf gespeichert werden: Diese nicht-sensitive
   Browserpräferenz darf unter `unoTutorConfiguredDifficulty` in `localStorage` gespeichert werden.
-- Abgesehen von dieser Difficulty-Präferenz gibt es keine Persistenz sensibler oder flüchtiger
+- Der gewählte Provider wird als ID unter `unoTutorProvider` in `localStorage` gespeichert,
+  nie zusammen mit einem Key.
+- Abgesehen von solchen nicht-sensitiven Einstellungen gibt es keine Persistenz sensibler oder flüchtiger
   Tutor-Daten nach Reload oder Schließen des Tabs.
 - Der Key wird nur für die konkrete LLM-Anfrage an das UnoSim-Backend übertragen.
 - Das Backend verwendet ihn ausschließlich request-scoped zum Aufruf des konfigurierten Providers.
@@ -1220,7 +1223,7 @@ TutorService
        │
        ▼
 LLMProvider
-       └── KI:connect / OpenAI-kompatibler Provider
+       └── ein OpenAI-kompatibler Client, je angebotenem Provider eine Instanz
 ```
 
 Der Browser DARF den externen Provider nicht direkt ansprechen.
@@ -1275,6 +1278,14 @@ Anfragen dürfen neben dem persönlichen Credential nur die ID eines Providers
 nennen (`provider`, ohne Angabe KI:connect). Eine unbekannte oder nicht
 angebotene ID beantwortet der Server mit `INVALID_REQUEST` (HTTP 400), ohne den
 Schlüssel weiterzugeben. Antworten nennen den Provider, der geantwortet hat.
+
+Die Einstellungen zeigen die Auswahl `Anbieter`, sobald es neben KI:connect etwas
+zu wählen gibt; bietet der Server nur KI:connect an, bleibt die Ansicht ohne sie.
+Ein Wechsel bricht laufende Anfragen und eine laufende Modellprüfung ab und leert
+Key, Modellliste und Modellwahl; Frage, Antwortentwurf und Verlauf bleiben. Ein
+Key geht so nie an einen anderen Provider als den, für den er eingegeben wurde.
+Bietet der Server den gespeicherten Provider nicht mehr an, gilt KI:connect,
+sonst der erste angebotene. Ab 50 Modellen gibt es über der Modellwahl ein Suchfeld.
 
 Die Provider-Adresse legt der Server fest; einer Weiterleitung des Providers folgt er nicht. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
 
@@ -1848,10 +1859,17 @@ Vor der ersten LLM-Nutzung muss erkennbar sein:
 
 - welcher Provider verwendet wird,
 - dass der aktuelle Sketch zur Fragengenerierung an diesen Provider übertragen wird,
-- ob ein persönlicher oder institutionell verwalteter Zugang verwendet wird.
+- ob ein persönlicher oder institutionell verwalteter Zugang verwendet wird,
+- bei einem vermittelnden Provider (OpenRouter), dass er den Sketch an den
+  Betreiber des gewählten Modells weitergibt.
 
 Diese Information steht sichtbar bei `Tutor einrichten`, bei `Frage starten`
 und in den `Einstellungen`; die Reduktion des Lernschritts schafft sie nicht ab.
+
+An der Auswahl `Anbieter` stehen der Link zu den Bedingungen des Providers und
+der Hinweis, dass der Nutzer Provider und Modell selbst wählt und Kosten,
+Bedingungen und Qualität verantwortet; außer bei KI:connect auch, dass ein
+Chat-Abo meist keinen API-Zugang enthält (ADR 0013).
 
 Im Debug-Mode zeigt der Tutor-Kopf den tatsächlich verwendeten Modellnamen der letzten erfolgreichen Anfrage. Bei `Automatisch` ist dies der vom Provider aufgelöste reale Modellname; außerhalb des Debug-Mode wird im Kopf kein Modellname angezeigt.
 Die Einstellungen nennen das Modell der letzten Antwort und ob `Automatisch` es gewählt hat.
@@ -2122,6 +2140,7 @@ Die Implementierung gilt erst als korrekt, wenn automatisierte Tests mindestens 
 - Key wird nicht in Browser-Storage gespeichert,
 - Reload-/Remount-Zustand enthält keinen Key,
 - Key kann explizit gelöscht werden,
+- ein Wechsel des Providers leert Key, Modellliste und Modellwahl und bricht laufende Anfragen ab; bei nur KI:connect erscheint keine Auswahl,
 - Ladezustand wird korrekt dargestellt,
 - Frage wird angezeigt,
 - Antwortfeld wird unter der Frage und deren Rückmeldung angezeigt,
@@ -2232,7 +2251,7 @@ Der erste produktnahe Pilot umfasst:
 3. optional UnoSim-Parser-/I/O-Kontext,
 4. genau eine Lernfrage pro Nutzeraktion,
 5. Provider-Abstraktion,
-6. fester KI:connect-Provider,
+6. KI:connect als Provider; weitere Provider aus der mitgelieferten Liste (Abschnitt 7.1),
 7. flüchtige persönliche API-Key-Eingabe,
 8. serverseitigen Provider-Aufruf,
 9. serverseitigen Tutor-Prompt,

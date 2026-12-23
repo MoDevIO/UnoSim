@@ -566,14 +566,18 @@ An instance may receive traffic only after a successful readiness check.
 
 This section describes which data UnoSim processes and where it goes. It does
 not replace a data protection assessment. Whether the institution approves the
-tutor and KI:connect.nrw is the operator's decision (see
+tutor and its providers is the operator's decision (see
 [SSOT LearningQuestions](../ssot/ssot_function_definition_LearningQuestions.md)).
 
-**Tutor and KI:connect.nrw.** For questions, feedback and hints, the browser
+**Tutor and its providers.** For questions, feedback and hints, the browser
 sends the current sketch and, depending on the action, the dialog so far as well
 as the answer or follow-up question to the UnoSim server, which forwards them to
-the provider. The target is
-`UNOSIM_LLM_BASE_URL`, default `https://chat.kiconnect.nrw/api/v1`. In the
+the provider. For KI:connect.nrw the target is
+`UNOSIM_LLM_BASE_URL`, default `https://chat.kiconnect.nrw/api/v1`; for another
+provider it is the address that ships with UnoSim. Learners choose among the
+offered providers and are responsible for that provider's terms and costs;
+`UNOSIM_TUTOR_PROVIDERS` limits the choice. OpenRouter passes the sketch on to
+the operator of the chosen model. In the
 browser the personal API key is held only in the page's working memory (not in
 `localStorage`), goes to the server in the request body with every tutor
 request, and is passed on there to the provider as `Authorization: Bearer`. The
@@ -616,7 +620,8 @@ empty) only the built-in examples remain.
 `unoExperimentalWorkspaceLayout`, `unoExternalExamplesSelection`, `unoFontScale`,
 `unoPinMonitorVisible`, `unoSelectedBoard`, `unoSerialLineEnding`,
 `unoShowCompileOutput`, `unoSimulationEngine`, `unoToastDuration`,
-`unoTutorAspectPlanning`, `unoTutorConfiguredDifficulty` and `unoTutorLanguage`.
+`unoTutorAspectPlanning`, `unoTutorConfiguredDifficulty`,
+`unoTutorLanguage` and `unoTutorProvider` (the chosen provider, without its key).
 Sketches, tutor answers and the API key are not among them.
 
 The one exception to "no sketches in the browser" is the draft of the open

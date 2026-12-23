@@ -2,6 +2,10 @@
 export const TUTOR_PROVIDER_IDS = ["kiconnect", "openai", "gemini", "anthropic", "mistral", "openrouter"] as const;
 export type TutorProviderId = (typeof TUTOR_PROVIDER_IDS)[number];
 
+export function isTutorProviderId(value: unknown): value is TutorProviderId {
+  return (TUTOR_PROVIDER_IDS as readonly unknown[]).includes(value);
+}
+
 /** The provider of a request that names none, as every client sent it before ADR 0013. */
 export const DEFAULT_TUTOR_PROVIDER: TutorProviderId = "kiconnect";
 

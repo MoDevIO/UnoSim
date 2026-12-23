@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseApiError } from "@shared/api-error";
 import { tutorModelCheckEventSchema, type TutorModelCheckEvent, type TutorModelCheckResult } from "@shared/tutor";
+import type { TutorAccess } from "@/hooks/use-tutor-provider";
 import { tutorErrorMessage } from "@/lib/tutor-core-strings";
 
 /** What the settings show about the learner's own check; a finished one shows as the model's shared result. */
@@ -30,12 +31,12 @@ async function* checkEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<Tu
   }
 }
 
-async function requestCheck(credential: string, model: string, signal: AbortSignal, onProgress: (done: number, total: number) => void): Promise<TutorModelCheckResult> {
+async function requestCheck(access: TutorAccess, model: string, signal: AbortSignal, onProgress: (done: number, total: number) => void): Promise<TutorModelCheckResult> {
   const response = await fetch("/api/tutor/model-check", {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ credential, model }),
+    body: JSON.stringify({ ...access, model }),
     signal,
   });
   if (!response.ok) throw new ModelCheckFailure(tutorErrorMessage(parseApiError(await response.json().catch(() => null))?.code));
@@ -52,9 +53,9 @@ async function requestCheck(credential: string, model: string, signal: AbortSign
 
 /**
  * Checks a model with the learner's key (ADR 0013). The check goes on while the settings are closed; it stops
- * when the learner cancels it, changes the key or leaves the page, because the key is bound to the open request.
+ * when the learner cancels it, changes the provider or the key, or leaves the page, because the key is bound to the open request.
  */
-export function useTutorModelCheck(credential: string, onResult: (model: string, result: TutorModelCheckResult) => void): TutorModelCheck {
+export function useTutorModelCheck(access: TutorAccess, onResult: (model: string, result: TutorModelCheckResult) => void): TutorModelCheck {
   const [run, setRun] = useState<TutorModelCheckRun | null>(null);
   const active = useRef<AbortController | null>(null);
 
@@ -64,7 +65,7 @@ export function useTutorModelCheck(credential: string, onResult: (model: string,
     setRun(null);
   }, []);
 
-  useEffect(() => cancel, [cancel, credential]);
+  useEffect(() => cancel, [access, cancel]);
 
   const start = useCallback(async (model: string) => {
     if (active.current) return;
@@ -72,7 +73,7 @@ export function useTutorModelCheck(credential: string, onResult: (model: string,
     active.current = controller;
     setRun({ status: "running", model, done: 0, total: 0 });
     try {
-      const result = await requestCheck(credential, model, controller.signal, (done, total) => {
+      const result = await requestCheck(access, model, controller.signal, (done, total) => {
         if (active.current === controller) setRun({ status: "running", model, done, total });
       });
       if (active.current !== controller) return;
@@ -86,7 +87,7 @@ export function useTutorModelCheck(credential: string, onResult: (model: string,
       // Ends the request in every case, also after an unreadable line.
       controller.abort();
     }
-  }, [credential, onResult]);
+  }, [access, onResult]);
 
   return useMemo(() => ({ run, start, cancel }), [run, start, cancel]);
 }

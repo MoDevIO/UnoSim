@@ -43,7 +43,9 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   Mistral and OpenRouter besides KI:connect. Each is offered only after a check
   with a real key (`npm run tutor:probe -- --provider <id>`), so learners still
   see KI:connect only. `UNOSIM_TUTOR_PROVIDERS` limits the offered ones. An
-  account without credit has its own error message.
+  account without credit has its own error message. Once a server offers more
+  than one, learners choose the **Provider** in the Tutor settings; a change
+  clears the key. Long model lists get a search field.
 - **Tutor model selection** shows which model **Automatic** would use and marks
   substitute and paused models. Answers from a substitute model are labelled.
   A request that failed with a manually chosen model can be repeated with
