@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerTutorRoutes } from "../../../server/routes/tutor.routes";
 import { MODEL_CHECK_TASKS } from "../../../server/services/tutor/model-check";
 import { ModelCheckStore } from "../../../server/services/tutor/model-check-store";
+import { tutorModelsResponseSchema } from "../../../shared/tutor";
 import { TutorProviderError } from "../../../server/services/tutor/llm-provider";
 
 const MODEL = "vendor-model";
@@ -59,6 +60,24 @@ describe("POST /api/tutor/model-check (ADR 0013)", () => {
     expect(events.at(-2)).toEqual({ type: "progress", done: 7, total: 7 });
     expect(events.at(-1)).toEqual({ type: "result", passed: true, checkedAt: expect.any(Number) });
     expect(store.resultOf("kiconnect", MODEL)).toMatchObject({ passed: true });
+  });
+
+  it("shows the result to another person on the instance", async () => {
+    const status = { model: MODEL, role: "other", health: "healthy" };
+    const unchecked = { model: "unchecked-model", role: "other", health: "healthy" };
+    const service = {
+      ...checkedService(),
+      getModelStatus: vi.fn().mockResolvedValue({ models: [status, unchecked], automatic: { model: null, substitute: false } }),
+    };
+    const { url } = await start(service);
+    const checked = (await lines(await post(url, { credential: "first-learner", model: MODEL }))).at(-1);
+
+    const response = await fetch(`${url}/api/tutor/models`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ credential: "second-learner" }),
+    });
+    const body = await response.json();
+    expect(body.modelStatus).toEqual([{ ...status, check: { passed: true, checkedAt: checked.checkedAt } }, unchecked]);
+    expect(tutorModelsResponseSchema.safeParse(body).success).toBe(true);
   });
 
   it("answers a refused key with its status and leaves the stored result alone", async () => {

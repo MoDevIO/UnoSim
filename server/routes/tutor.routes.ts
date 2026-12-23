@@ -106,6 +106,7 @@ export function registerTutorRoutes(
 ): void {
   const logger = deps.logger ?? new Logger("TutorRoutes");
   const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, deps.curatedModels, logger));
+  const modelChecks = deps.modelChecks ?? new ModelCheckStore();
   const rateLimiter =
     deps.rateLimiter ??
     (deps.disableRateLimit ? undefined : getTutorRateLimiter());
@@ -299,7 +300,7 @@ export function registerTutorRoutes(
       if (signal.aborted) return;
       res.json({
         models,
-        ...(status ? { modelStatus: status.models, automatic: status.automatic } : {}),
+        ...(status ? { modelStatus: modelChecks.withResults(config.tutor.provider, status.models), automatic: status.automatic } : {}),
       });
     } catch (error) {
       if (signal.aborted) return;
@@ -406,7 +407,7 @@ export function registerTutorRoutes(
   registerTutorModelCheckRoute(app, {
     service,
     provider: config.tutor.provider,
-    store: deps.modelChecks ?? new ModelCheckStore(),
+    store: modelChecks,
     logger,
     rateLimiter: deps.modelCheckRateLimiter ?? (deps.disableRateLimit ? undefined : getTutorModelCheckRateLimiter()),
     disableRateLimit: deps.disableRateLimit,

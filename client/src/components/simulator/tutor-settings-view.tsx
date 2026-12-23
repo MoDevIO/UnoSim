@@ -6,9 +6,10 @@ import type { TutorPanelState } from "@/hooks/use-tutor";
 import { getStatusTextClass } from "@/lib/status-semantics";
 import { readTutorAspectPlanning, writeTutorAspectPlanning } from "@/lib/tutor-aspect-preference";
 import { useTutorLanguage, writeTutorLanguage } from "@/lib/tutor-language";
-import { useTutorStrings } from "@/lib/tutor-strings";
+import { useTutorStrings, type TutorStrings } from "@/lib/tutor-strings";
 import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
 import type { TutorModelStatus } from "@shared/tutor";
+import { TutorModelCheckSection } from "./tutor-model-check";
 import { TutorTransparencyNote } from "./tutor-text";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -19,9 +20,57 @@ const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
 const LANGUAGE_NAMES: Readonly<Record<TutorLanguage, string>> = { de: "Deutsch", en: "English" };
 
 /** What the learner sees after a model's name: a curated substitute, a model paused after failures (ADR 0012). */
-function modelSuffix(status: TutorModelStatus | undefined, texts: { readonly substituteSuffix: string; readonly pausedSuffix: string }): string {
+function modelSuffix(status: TutorModelStatus | undefined, texts: TutorStrings["settings"]): string {
   if (!status) return "";
-  return `${status.role === "fallback" ? texts.substituteSuffix : ""}${status.health === "cooling-down" ? texts.pausedSuffix : ""}`;
+  const substitute = status.role === "fallback" ? texts.substituteSuffix : "";
+  const paused = status.health === "cooling-down" ? texts.pausedSuffix : "";
+  return `${substitute}${checkSuffix(status, texts.modelCheck)}${paused}`;
+}
+
+function checkSuffix({ check }: TutorModelStatus, texts: TutorStrings["settings"]["modelCheck"]): string {
+  if (!check) return "";
+  return check.passed ? texts.passedSuffix : texts.failedSuffix;
+}
+
+/** The model choice with what `Automatic` would ask, the check of a chosen model and the model of the last answer. */
+function ModelField({ tutor, serverMissing }: { readonly tutor: TutorPanelState; readonly serverMissing: boolean }) {
+  const t = useTutorStrings();
+  const automatic = tutor.automaticPreview;
+  const statusOf = new Map((tutor.modelStatus ?? []).map((status) => [status.model, status] as const));
+  return (
+    <div>
+      <label htmlFor="tutor-model" className={FIELD_LABEL}>{t.settings.model}</label>
+      <Select
+        id="tutor-model"
+        value={tutor.selectedModel}
+        onChange={(event) => tutor.setSelectedModel(event.target.value)}
+        disabled={tutor.modelsLoading || serverMissing}
+        title={serverMissing ? t.panel.serverRequired : undefined}
+        className="mt-1 w-full"
+      >
+        <option value="auto">{automatic?.model ? t.settings.automaticWith(automatic.model) : t.settings.automatic}</option>
+        {tutor.availableModels.map((model) => <option key={model} value={model}>{model}{modelSuffix(statusOf.get(model), t.settings)}</option>)}
+      </Select>
+      {tutor.selectedModel === "auto" && automatic?.model && automatic.substitute && (
+        <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-automatic-substitute">{t.settings.automaticSubstituteNote}</p>
+      )}
+      {tutor.modelCheck && tutor.selectedModel !== "auto" && (
+        <TutorModelCheckSection
+          model={tutor.selectedModel}
+          result={statusOf.get(tutor.selectedModel)?.check}
+          check={tutor.modelCheck}
+          disabled={tutor.modelsLoading || serverMissing}
+        />
+      )}
+      {tutor.lastUsedModel && (
+        <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-model-in-use">
+          {t.settings.lastAnswerFrom(tutor.lastUsedModel)}
+          {tutor.lastAnswerSubstitute ? t.settings.substituteAnswer : ""}
+          {tutor.selectedModel === "auto" ? t.settings.chosenByAutomatic : ""}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -38,8 +87,6 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
   const language = useTutorLanguage();
   const serverMissing = !tutor.capabilities.canUseTutor;
   const [aspectPlanning, setAspectPlanning] = useState(readTutorAspectPlanning);
-  const automatic = tutor.automaticPreview;
-  const statusOf = new Map((tutor.modelStatus ?? []).map((status) => [status.model, status] as const));
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 py-4 text-left pr-[calc(1rem+var(--ui-floating-nav-inset))]" data-testid="tutor-api-key-view">
       <div>
@@ -91,30 +138,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
           <p className="mt-1 text-ui-xs text-muted-foreground">{t.settings.keyNote}</p>
         </div>
 
-        <div>
-          <label htmlFor="tutor-model" className={FIELD_LABEL}>{t.settings.model}</label>
-          <Select
-            id="tutor-model"
-            value={tutor.selectedModel}
-            onChange={(event) => tutor.setSelectedModel(event.target.value)}
-            disabled={tutor.modelsLoading || serverMissing}
-            title={serverMissing ? t.panel.serverRequired : undefined}
-            className="mt-1 w-full"
-          >
-            <option value="auto">{automatic?.model ? t.settings.automaticWith(automatic.model) : t.settings.automatic}</option>
-            {tutor.availableModels.map((model) => <option key={model} value={model}>{model}{modelSuffix(statusOf.get(model), t.settings)}</option>)}
-          </Select>
-          {tutor.selectedModel === "auto" && automatic?.model && automatic.substitute && (
-            <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-automatic-substitute">{t.settings.automaticSubstituteNote}</p>
-          )}
-          {tutor.lastUsedModel && (
-            <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-model-in-use">
-              {t.settings.lastAnswerFrom(tutor.lastUsedModel)}
-              {tutor.lastAnswerSubstitute ? t.settings.substituteAnswer : ""}
-              {tutor.selectedModel === "auto" ? t.settings.chosenByAutomatic : ""}
-            </p>
-          )}
-        </div>
+        <ModelField tutor={tutor} serverMissing={serverMissing} />
 
         <div>
           <label htmlFor="tutor-difficulty" className={FIELD_LABEL}>{t.settings.difficulty}</label>

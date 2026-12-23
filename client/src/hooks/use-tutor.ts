@@ -3,7 +3,7 @@ import { parseApiError } from "@shared/api-error";
 import { boundTutorUmlResponse, normalizeTutorUmlPayload } from "@/lib/tutor-uml-image";
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
 import { tutorLanguageRequestField } from "@/lib/tutor-language";
-import { tutorCoreStrings } from "@/lib/tutor-core-strings";
+import { tutorCoreStrings, tutorErrorMessage } from "@/lib/tutor-core-strings";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, reportTutorGraphic, reportTutorReviewAction, reportTutorReviewRatingSummary, reportTutorReviewReset, setTutorDiagnosticsAvailable, tutorDiagnosticFetch, tutorRequestTrace } from "@/lib/tutor-diagnostics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TutorTranscriptContent, TutorTranscriptEntry } from "@/types/tutor-transcript";
@@ -16,6 +16,7 @@ import {
   type TutorAnswerRating,
   type TutorAutomaticPreview,
   type TutorDifficulty,
+  type TutorModelCheckResult,
   type TutorModelStatus,
   type TutorFocusProgress,
   type TutorResponse,
@@ -30,6 +31,7 @@ import { INPUT_LIMITS } from "@shared/input-limits";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 import { refreshExternalExamplesCatalog, resolveTutorCourseContent, useExternalExamples } from "@/lib/external-examples";
 import { useTutorStartAspects, type TutorStartAspectsState } from "@/hooks/use-tutor-start-aspects";
+import { useTutorModelCheck, type TutorModelCheck } from "@/hooks/use-tutor-model-check";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { readSetting, TUTOR_DIFFICULTY_SETTING, writeSetting } from "@/lib/settings-store";
 
@@ -52,6 +54,8 @@ export interface TutorPanelState {
   readonly modelStatus?: readonly TutorModelStatus[];
   /** The model `Automatic` would ask next; null when the server sends no preview. */
   readonly automaticPreview?: TutorAutomaticPreview | null;
+  /** The learner's own check of a model (ADR 0013). */
+  readonly modelCheck?: TutorModelCheck;
   readonly configuredDifficulty: TutorDifficulty;
   readonly effectiveDifficulty: TutorDifficulty;
   readonly setConfiguredDifficulty: (value: number) => void;
@@ -161,14 +165,6 @@ const DEFAULT_CONFIG: TutorConfig = {
   provider: "kiconnect",
 };
 
-/** The learner's message for a failure code, in the Tutor language chosen when it occurred. */
-function errorMessage(code: string | undefined): string {
-  const errors = tutorCoreStrings().errors;
-  // Only an own text counts: a code like "toString" finds the prototype's function, not a message.
-  const known: unknown = code ? (errors as Readonly<Record<string, unknown>>)[code] : undefined;
-  return typeof known === "string" ? known : errors.generic;
-}
-
 /** A failed Tutor request with the code the panel uses to offer the matching way out (LearningQuestions 10.7). */
 class TutorRequestError extends Error {
   constructor(readonly code: string | null, message: string) {
@@ -178,7 +174,7 @@ class TutorRequestError extends Error {
 }
 
 function getErrorMessage(body: unknown): string {
-  return errorMessage(getErrorCode(body));
+  return tutorErrorMessage(getErrorCode(body));
 }
 
 function getErrorCode(body: unknown): string | undefined {
@@ -413,6 +409,10 @@ export function useTutor(
   const [lastAnswerSubstitute, setLastAnswerSubstitute] = useState(false);
   const [modelStatus, setModelStatus] = useState<readonly TutorModelStatus[]>([]);
   const [automaticPreview, setAutomaticPreview] = useState<TutorAutomaticPreview | null>(null);
+  const keepCheckResult = useCallback((model: string, check: TutorModelCheckResult) => {
+    setModelStatus((current) => current.map((status) => status.model === model ? { ...status, check } : status));
+  }, []);
+  const modelCheck = useTutorModelCheck(credential, keepCheckResult);
   const [configuredDifficulty, setConfiguredDifficulty] = useState<TutorDifficulty>(() => readSetting(TUTOR_DIFFICULTY_SETTING));
   const [effectiveDifficulty, setEffectiveDifficulty] = useState<TutorDifficulty>(() => configuredDifficulty);
   const [availableModels, setAvailableModels] = useState<readonly string[]>([]);
@@ -446,7 +446,7 @@ export function useTutor(
   const error = failure?.message ?? null;
   const errorCode = failure?.code ?? null;
   const clearError = useCallback(() => setFailure(null), []);
-  const fail = useCallback((code: string) => setFailure({ message: errorMessage(code), code }), []);
+  const fail = useCallback((code: string) => setFailure({ message: tutorErrorMessage(code), code }), []);
   const failWith = useCallback((requestError: unknown, request: TutorFailedRequest) => {
     if (requestError instanceof TutorRequestError) setFailure({ message: requestError.message, code: requestError.code, request });
     else setFailure({ message: requestError instanceof Error ? requestError.message : tutorCoreStrings().errors.generic, code: null, request });
@@ -887,6 +887,7 @@ export function useTutor(
     lastAnswerSubstitute,
     modelStatus,
     automaticPreview,
+    modelCheck,
     configuredDifficulty,
     effectiveDifficulty,
     setConfiguredDifficulty: updateConfiguredDifficulty,
@@ -957,6 +958,7 @@ export function useTutor(
     lastAnswerSubstitute,
     modelStatus,
     automaticPreview,
+    modelCheck,
     retryWithAutomaticFor,
     configuredDifficulty,
     effectiveDifficulty,

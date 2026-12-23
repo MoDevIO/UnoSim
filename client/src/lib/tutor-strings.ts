@@ -113,6 +113,19 @@ interface TutorStepStrings {
     /** Added to the last answer's model when it was a substitute (ADR 0012, E1). */
     readonly substituteAnswer: string;
     readonly automaticSubstituteNote: string;
+    /** The check of the chosen model with the learner's key and its shared result (ADR 0013). */
+    readonly modelCheck: {
+      readonly start: string;
+      readonly again: string;
+      readonly cancel: string;
+      readonly note: (requests: number) => string;
+      readonly running: (model: string, done: number, total: number) => string;
+      readonly passed: (date: string) => string;
+      readonly failedTechnical: (date: string) => string;
+      readonly failedSubject: (date: string) => string;
+      readonly passedSuffix: string;
+      readonly failedSuffix: string;
+    };
     readonly difficulty: string;
     readonly difficultyTitle: string;
     readonly effectiveDifficulty: (difficulty: number) => string;
@@ -250,6 +263,18 @@ const DE: TutorStepStrings = {
     pausedSuffix: " – pausiert",
     substituteAnswer: " (Ersatzmodell, nicht fachlich geprüft)",
     automaticSubstituteNote: "„Automatisch“ nutzt gerade ein Ersatzmodell, weil kein fachlich geprüftes Modell verfügbar ist.",
+    modelCheck: {
+      start: "Modell prüfen",
+      again: "Modell erneut prüfen",
+      cancel: "Prüfung abbrechen",
+      note: (requests) => `Die Grundprüfung stellt dem Modell feste Testaufgaben. Sie sendet bis zu ${requests} Tutor-Anfragen mit deinem Key und verbraucht dein Kontingent. Das Ergebnis sehen alle auf diesem Server.`,
+      running: (model, done, total) => total > 0 ? `Prüfung von ${model} läuft: ${done} von ${total} Anfragen` : `Prüfung von ${model} startet …`,
+      passed: (date) => `Grundprüfung bestanden am ${date}. Das ist keine fachliche Freigabe.`,
+      failedTechnical: (date) => `Grundprüfung nicht bestanden am ${date}: Das Modell liefert keine verwertbaren Antworten.`,
+      failedSubject: (date) => `Grundprüfung nicht bestanden am ${date}: Das Modell bewertet Antworten falsch.`,
+      passedSuffix: " – Grundprüfung bestanden",
+      failedSuffix: " – Grundprüfung nicht bestanden",
+    },
     difficulty: "Startschwierigkeit (1–100)",
     difficultyTitle: "Startschwierigkeit einer Lernrunde: 1 sehr leicht, 100 sehr schwer",
     effectiveDifficulty: (difficulty) => `Aktuelle Schwierigkeit dieser Lernrunde: ${difficulty} von 100. Der Tutor passt sie nach bewerteten Antworten an.`,
@@ -380,6 +405,18 @@ const EN: TutorStepStrings = {
     pausedSuffix: " – paused",
     substituteAnswer: " (substitute model, not checked for subject accuracy)",
     automaticSubstituteNote: "“Automatic” is using a substitute model because no model checked for subject accuracy is available.",
+    modelCheck: {
+      start: "Check model",
+      again: "Check model again",
+      cancel: "Cancel check",
+      note: (requests) => `The basic check gives the model fixed test tasks. It sends up to ${requests} Tutor requests with your key and uses your quota. Everyone on this server sees the result.`,
+      running: (model, done, total) => total > 0 ? `Checking ${model}: ${done} of ${total} requests` : `Starting the check of ${model} …`,
+      passed: (date) => `Basic check passed on ${date}. This is not an approval of subject accuracy.`,
+      failedTechnical: (date) => `Basic check failed on ${date}: the model gives no usable answers.`,
+      failedSubject: (date) => `Basic check failed on ${date}: the model rates answers wrongly.`,
+      passedSuffix: " – basic check passed",
+      failedSuffix: " – basic check failed",
+    },
     difficulty: "Starting difficulty (1–100)",
     difficultyTitle: "Starting difficulty of a learning round: 1 very easy, 100 very hard",
     effectiveDifficulty: (difficulty) => `Current difficulty of this learning round: ${difficulty} of 100. The Tutor adjusts it after rated answers.`,

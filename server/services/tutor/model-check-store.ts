@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "@shared/zod";
-import { tutorModelSchema } from "@shared/tutor";
+import { tutorModelSchema, type TutorModelStatus } from "@shared/tutor";
 import { MODEL_CHECK_VERSION, type ModelCheckVerdict } from "./model-check";
 
 /** A result counts for this long; the provider may change a model behind the same ID. */
@@ -48,6 +48,16 @@ export class ModelCheckStore {
   resultOf(provider: string, model: string): StoredModelCheck | undefined {
     const result = this.results.get(ModelCheckStore.keyOf(provider, model));
     return result && this.counts(result) ? result : undefined;
+  }
+
+  /** The model status with the check results learners may see; an unchecked model stays as it is. */
+  withResults(provider: string, models: readonly TutorModelStatus[]): readonly TutorModelStatus[] {
+    return models.map((status) => {
+      const result = this.resultOf(provider, status.model);
+      if (!result) return status;
+      const { passed, reason, checkedAt } = result;
+      return { ...status, check: { passed, checkedAt, ...(reason ? { reason } : {}) } };
+    });
   }
 
   /** Replaces the result of an earlier check and returns the stored one once it is written. */

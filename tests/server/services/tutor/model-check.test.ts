@@ -8,6 +8,7 @@ import {
   MODEL_CHECK_TASKS,
   MODEL_CHECK_VERSION,
 } from "../../../../server/services/tutor/model-check";
+import { TUTOR_MODEL_CHECK_MAX_REQUESTS } from "../../../../shared/tutor";
 import { MODEL_CHECK_TTL_MS, ModelCheckStore } from "../../../../server/services/tutor/model-check-store";
 import { TutorProviderError, type TutorProviderErrorKind } from "../../../../server/services/tutor/llm-provider";
 import { currentTutorLanguage, withTutorLanguage } from "../../../../server/services/tutor/tutor-language";
@@ -57,6 +58,8 @@ describe("Tutor model check (ADR 0013)", () => {
     const onProgress = vi.fn();
     await expect(run(service, { onProgress })).resolves.toEqual({ passed: true });
     expect(requestsOf(service)).toBe(MODEL_CHECK_MAX_REQUESTS);
+    // The number the learner sees before starting a check.
+    expect(TUTOR_MODEL_CHECK_MAX_REQUESTS).toBe(MODEL_CHECK_MAX_REQUESTS);
     expect(onProgress).toHaveBeenLastCalledWith({ done: 11, total: 11 });
   });
 

@@ -1376,6 +1376,15 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   neuen Version der Prüfung. Je Modell läuft nur eine Prüfung gleichzeitig. Eine
   bestandene Grundprüfung ist keine Zulassung; `approved` bleibt eine
   menschliche Entscheidung nach TUT-07.
+- Die Einstellungen bieten die Prüfung beim manuell gewählten Modell an
+  (`Modell prüfen`). Vor dem Start nennen sie die Höchstzahl der Anfragen, den
+  Verbrauch des eigenen Kontingents und dass alle auf dem Server das Ergebnis
+  sehen; danach zeigen sie Fortschritt und `Prüfung abbrechen`. Die Prüfung läuft
+  bei geschlossenen Einstellungen weiter; Abbrechen, ein anderer Schlüssel und
+  das Verlassen der Seite beenden sie. `POST /api/tutor/models` liefert das
+  Ergebnis je Modell im Feld `check` von `modelStatus`; die Einstellungen zeigen
+  es mit Datum und als Zusatz in der Modellliste. `Automatisch` berücksichtigt
+  Prüfergebnisse nicht.
 - Eine manuelle Auswahl hat Vorrang vor `Automatisch`. Die Tutor-Ansicht nennt
   das Modell der letzten Antwort und ob `Automatisch` es gewählt hat, sodass ein
   Modellwechsel sichtbar bleibt.

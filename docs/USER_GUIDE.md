@@ -280,7 +280,11 @@ Support for further providers is planned in
    **Automatic** is the default and uses only a model that the operator has
    approved for it. If none is available, the Tutor reports this and offers
    **Choose model**. Below it, after the first answer, it shows which model
-   answered last and whether **Automatic** chose it.
+   answered last and whether **Automatic** chose it. For a model you choose
+   yourself, **Check model** gives it fixed test tasks: it sends up to 11
+   requests with your key and uses your quota. Everyone on the server then sees
+   for 30 days whether the model passed. A passed check is no approval of the
+   model's subject accuracy.
 3. Optionally set the **Starting difficulty**: 1 is very easy, 100 very hard.
    The Tutor then adjusts the difficulty itself; the settings also show the
    current value.
