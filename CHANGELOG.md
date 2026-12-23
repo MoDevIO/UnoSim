@@ -15,6 +15,8 @@ API errors have a new body (see Changed). Deploy this release before
 Course Content that contains `tutor/models.yaml`: an older server rejects the
 whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 **Automatic** now takes its models from that file, else `openai-gpt-5.6-luna`.
+The Compose file no longer sets that variable by itself; to keep exactly one
+model, set it in `.env`.
 
 ### Added
 
@@ -67,6 +69,8 @@ whole Tutor bundle of such content. Without `UNOSIM_TUTOR_AUTO_MODELS`,
 
 ### Fixed
 
+- **Docker Compose** no longer pins the Tutor model list when the operator sets
+  nothing, so `tutor/models.yaml` and its substitutes take effect there too.
 - **Serial Monitor** shows output at the configured baud rate; at 9600 baud and
   below it showed one character per frame and fell behind.
 - **Memory** no longer grows with every message while a tab stays open.
