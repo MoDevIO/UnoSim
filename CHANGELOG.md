@@ -142,6 +142,8 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
 
 ### Internal
 
+- ADR 0014 (proposed) and a plan describe model recommendations per Tutor
+  provider.
 - ADR 0012 (server-side Tutor model catalog) is accepted; all its parts are
   implemented.
 - The unit tests for free and answering deployment ports no longer fail when a

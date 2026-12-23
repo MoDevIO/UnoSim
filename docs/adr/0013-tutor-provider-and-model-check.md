@@ -4,6 +4,7 @@
 - Date: 2026-12-23
 - Owners: UnoSim maintainers and platform operators
 - Amends: ADR 0012, decision points 2, 3, 6 and 8, and E1
+- Proposed amendment: ADR 0014 (curated model recommendations per provider)
 - Related: [issue #243](https://github.com/MoDevIO/UnoSim/issues/243),
   `ssot/ssot_function_definition_LearningQuestions.md` (5, 6, 7, 10.9, 18),
   `ssot/ssot_function_definition_TutorQualityEvaluation.md`,
