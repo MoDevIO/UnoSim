@@ -341,31 +341,18 @@ export class CurriculumTutorAdapter implements TutorPlanningExtension {
     const exampleContextId = snapshot.exampleId ?? requestedExampleId;
     const annotation = exampleContextId === undefined ? undefined : snapshot.exampleTutorAnnotation;
     if (snapshot.tutor?.status !== "valid" || (snapshot.tutor.topics.length === 0 && annotation?.focus === undefined)) return null;
+    const topics = snapshot.tutor.topics;
     const facts = this.factExtractor.extract(code);
-    const inline = inlineFocusMatch(exampleContextId, annotation, code);
-    // The teacher's focus runs first; by default the Tutor then continues freely, without repository Topics.
-    const aspectFlow = this.aspectDefinitions(snapshot, requestedExampleId) !== undefined;
-    const focusThenFree = exampleContextId !== undefined && annotation?.focus !== undefined && (aspectFlow || (annotation.afterFocus ?? "free") === "free");
-    // With the aspect flow the Topic catalog does not plan: only the teacher's focus is matched here.
-    const matches = focusThenFree || aspectFlow ? [] : this.topicMatcher.match(snapshot.tutor.topics, facts);
-    const orderedMatches = [...(inline ? [inline] : []), ...orderTopicMatches(matches, annotation)];
-    const state = snapshot.progressionState ?? createTutorProgressionState(snapshot.revision);
-    const resetsRevision = state.revision !== snapshot.revision;
-    const view = resetsRevision ? createTutorProgressionState(snapshot.revision) : state;
+    const { inline, focusThenFree, matches } = this.candidateMatches({ topics, facts, code, annotation, exampleContextId, aspectFlow: this.aspectDefinitions(snapshot, requestedExampleId) !== undefined });
+    const { state, view, resetsRevision } = progressionView(snapshot);
     const learnStrategy = this.resolveSnapshotStrategy(snapshot, annotation, "LEARN");
-    const classifications = classifyMatches(orderedMatches, facts, history, view, difficulty, learnStrategy.strategy);
-    // The question the learner acts on keeps its Topic selected, focus or not, even when that Topic has no
-    // other question left: its answer must still be recorded (LearningQuestions R-SUP-3, review N2).
-    const bound = boundQuestion === undefined ? undefined : classifications.find(({ match }) => boundToTopic(match.topic, view, boundQuestion, history));
-    // A finished focus (mastered, or out of questions) hands over to the free Tutor.
-    const retryPending = bound !== undefined || (inline !== undefined && focusRetryPending(inline.topic, view));
-    const open = focusThenFree && !retryPending ? classifications.filter(({ classification }) => classification.status === "probeable") : classifications;
-    const selected = bound ?? selectProgressionMatch(open, view);
+    const classifications = classifyMatches(matches, facts, history, view, difficulty, learnStrategy.strategy);
+    const { selected, retryPending } = selectMatch(classifications, { view, history, inline, focusThenFree, boundQuestion });
     if (!selected) return { state, revision: snapshot.revision, resetsRevision, selection: null };
     const topic = selected.match.topic;
     const phase = phaseForTopic(view, topic.id, selected.classification.status);
-    const extensionTargetTopicId = resolveExtensionTarget(snapshot.tutor.topics, view.activeTopicId, view.phase ?? "LEARN", topic.id);
-    const expansionBrief = resolveExpansionBrief(snapshot.tutor.topics, topic, phase, view);
+    const extensionTargetTopicId = resolveExtensionTarget(topics, view.activeTopicId, view.phase ?? "LEARN", topic.id);
+    const expansionBrief = resolveExpansionBrief(topics, topic, phase, view);
     return {
       state,
       revision: snapshot.revision,
@@ -380,6 +367,24 @@ export class CurriculumTutorAdapter implements TutorPlanningExtension {
         ...(expansionBrief ? { expansionBrief } : {}),
       },
     };
+  }
+
+  /** The Topics that may plan for this request, in order: the teacher's focus first, then the repository's. */
+  private candidateMatches(input: {
+    readonly topics: readonly CurriculumTopic[];
+    readonly facts: ReturnType<SketchFactExtractor["extract"]>;
+    readonly code: string;
+    readonly annotation: ExampleTutorAnnotation | undefined;
+    readonly exampleContextId: string | undefined;
+    readonly aspectFlow: boolean;
+  }): { readonly inline: TopicMatch | undefined; readonly focusThenFree: boolean; readonly matches: readonly TopicMatch[] } {
+    const { annotation, exampleContextId, aspectFlow } = input;
+    const inline = inlineFocusMatch(exampleContextId, annotation, input.code);
+    // The teacher's focus runs first; by default the Tutor then continues freely, without repository Topics.
+    const focusThenFree = exampleContextId !== undefined && annotation?.focus !== undefined && (aspectFlow || (annotation.afterFocus ?? "free") === "free");
+    // With the aspect flow the Topic catalog does not plan: only the teacher's focus is matched here.
+    const repositoryMatches = focusThenFree || aspectFlow ? [] : this.topicMatcher.match(input.topics, input.facts);
+    return { inline, focusThenFree, matches: [...(inline ? [inline] : []), ...orderTopicMatches(repositoryMatches, annotation)] };
   }
 
   private resolveSnapshotStrategy(
@@ -484,6 +489,33 @@ function selectProgressionMatch(
     ?? classifications.find(({ classification }) => classification.status === "unresolved")
     ?? (state.activeTopicId ? classifications.find(({ match }) => match.topic.id === state.activeTopicId) : undefined)
     ?? classifications.find(({ classification }) => classification.status === "mastered");
+}
+
+/** The session state to read: as if it had been reset when it belongs to another revision. */
+function progressionView(snapshot: TutorPlanningContentContext): { readonly state: TutorProgressionState; readonly view: TutorProgressionState; readonly resetsRevision: boolean } {
+  const state = snapshot.progressionState ?? createTutorProgressionState(snapshot.revision);
+  const resetsRevision = state.revision !== snapshot.revision;
+  return { state, view: resetsRevision ? createTutorProgressionState(snapshot.revision) : state, resetsRevision };
+}
+
+function selectMatch(
+  classifications: readonly ClassifiedTopicMatch[],
+  input: {
+    readonly view: TutorProgressionState;
+    readonly history: readonly TutorDialogTurn[];
+    readonly inline: TopicMatch | undefined;
+    readonly focusThenFree: boolean;
+    readonly boundQuestion: string | undefined;
+  },
+): { readonly selected: ClassifiedTopicMatch | undefined; readonly retryPending: boolean } {
+  const { view, history, inline, focusThenFree, boundQuestion } = input;
+  // The question the learner acts on keeps its Topic selected, focus or not, even when that Topic has no
+  // other question left: its answer must still be recorded (LearningQuestions R-SUP-3, review N2).
+  const bound = boundQuestion === undefined ? undefined : classifications.find(({ match }) => boundToTopic(match.topic, view, boundQuestion, history));
+  // A finished focus (mastered, or out of questions) hands over to the free Tutor.
+  const retryPending = bound !== undefined || (inline !== undefined && focusRetryPending(inline.topic, view));
+  const open = focusThenFree && !retryPending ? classifications.filter(({ classification }) => classification.status === "probeable") : classifications;
+  return { selected: bound ?? selectProgressionMatch(open, view), retryPending };
 }
 
 function resolveExtensionTarget(

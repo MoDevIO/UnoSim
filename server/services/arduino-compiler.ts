@@ -64,6 +64,35 @@ export interface CompileRequestOptions {
   hexCacheDir?: string;
 }
 
+/** What a compile step contributes to the result; the parser findings are added once, for every outcome. */
+type CompileOutcome = Omit<CompilationResult, "parserMessages" | "ioRegistry">;
+
+/** The paths of one compile. All of them are removed afterwards. */
+interface CompileWorkspace {
+  readonly baseTempDir: string;
+  readonly sketchDir: string;
+  readonly sketchFile: string;
+  /**
+   * One build directory per compile, removed afterwards: the HEX lives on in the
+   * caches. Without --build-path arduino-cli would keep a directory per (random)
+   * sketch path in its own cache.
+   */
+  readonly buildPath: string;
+}
+
+interface CompileJob {
+  readonly code: string;
+  readonly headers?: Array<{ name: string; content: string }>;
+  readonly options?: CompileRequestOptions;
+  readonly sketchHash: string;
+  readonly hexCacheDir: string;
+  readonly startedAt: bigint;
+}
+
+function failedOutcome(stderr: string | undefined, errors: CompilationError[] = []): CompileOutcome {
+  return { success: false, output: "", stderr, errors, arduinoCliStatus: "error" };
+}
+
 export class ArduinoCompiler {
   private readonly tempDir = join(process.cwd(), "temp");
   private readonly logger = new Logger("ArduinoCompiler");
@@ -165,6 +194,38 @@ export class ArduinoCompiler {
     tempRoot?: string,
     options?: CompileRequestOptions,
   ): Promise<CompilationResult> {
+    const workspace = await this.createWorkspace(tempRoot, options);
+
+    // Pre-compilation validation and parsing
+    const parser = new CodeParser(undefined, undefined, options?.board);
+    const sourceProject = buildCompileSourceProject(code, headers, options?.entryFile);
+    const parserMessages = [
+      ...parser.parseAllProject(sourceProject),
+      ...reservedNamesValidator.validateReservedNames(code),
+    ];
+    const ioRegistry: IOPinRecord[] = [];
+    const job: CompileJob = {
+      code,
+      headers,
+      options,
+      sketchHash: this.buildSketchHash(code, headers, options),
+      hexCacheDir: options?.hexCacheDir || this.defaultHexCacheDir,
+      startedAt: process.hrtime.bigint(),
+    };
+
+    try {
+      const outcome = this.rejectSketch(code, sourceProject) ?? await this.buildSketch(job, workspace);
+      return { ...outcome, parserMessages, ioRegistry };
+    } catch (error) {
+      const outcome = failedOutcome(`Compilation failed: ${error instanceof Error ? error.message : String(error)}`);
+      return { ...outcome, parserMessages, ioRegistry };
+    } finally {
+      await robustCleanupDir(workspace.buildPath);
+      await this._cleanupSketchDirs(workspace.sketchDir, workspace.baseTempDir, tempRoot);
+    }
+  }
+
+  private async createWorkspace(tempRoot?: string, options?: CompileRequestOptions): Promise<CompileWorkspace> {
     const sketchId = randomUUID();
 
     // Ensure provided tempRoot exists (important for Worker pool and deterministic tests)
@@ -177,127 +238,94 @@ export class ArduinoCompiler {
       tempRoot || (await mkdtemp(join(getFastTmpBaseDir(), "unosim-")));
 
     const sketchDir = resolvePathWithinRoot(baseTempDir, sketchId);
-    const sketchFile = resolvePathWithinRoot(sketchDir, `${sketchId}.ino`);
-    // One build directory per compile, removed afterwards: the HEX lives on in the
-    // caches. Without --build-path arduino-cli would keep a directory per (random)
-    // sketch path in its own cache.
-    const buildPath = options?.buildPath ?? resolvePathWithinRoot(baseTempDir, `${sketchId}-build`);
-
-    // Pre-compilation validation and parsing
-    const parser = new CodeParser(undefined, undefined, options?.board);
-    const sourceProject = buildCompileSourceProject(code, headers, options?.entryFile);
-    const parserMessages = parser.parseAllProject(sourceProject);
-    const reservedNameMessages = reservedNamesValidator.validateReservedNames(code);
-    const allParserMessages = [...parserMessages, ...reservedNameMessages];
-    const ioRegistry: IOPinRecord[] = [];
-    const sketchHash = this.buildSketchHash(code, headers, options);
-    const hexCacheDir = options?.hexCacheDir || this.defaultHexCacheDir;
-    const compileStartedAt = process.hrtime.bigint();
-
-    try {
-      // 0. An include must not make the preprocessor read and echo a file outside
-      // the project. In the local profile arduino-cli runs in the backend; in the
-      // compile sandbox this stays as an additional layer (plan 4.10).
-      const unsafeIncludes = findUnsafeIncludes(sourceProject);
-      if (unsafeIncludes.length > 0) {
-        return {
-          success: false,
-          output: "",
-          stderr: unsafeIncludes.map(({ file, line, message }) => `${file}:${line}: error: ${message}`).join("\n"),
-          errors: unsafeIncludes.map(({ file, line, message }) => ({ file, line, column: 1, type: "error" as const, message })),
-          arduinoCliStatus: "error",
-          parserMessages: allParserMessages,
-          ioRegistry,
-        };
-      }
-
-      // 1. Validate sketch has required entry points
-      const validation = this.validateSketchEntrypoints(code);
-      if (!validation.valid) {
-        return {
-          success: false,
-          output: "",
-          stderr: validation.errorMessage,
-          errors: [],
-          arduinoCliStatus: "error",
-          parserMessages: allParserMessages,
-          ioRegistry,
-        };
-      }
-
-      const { fqbn, board, identity } = await this.identityOf(sketchHash, options);
-
-      // 2. Answer from the instant or HEX cache when an entry exists under the current identity.
-      const cached = await this.lookupCachedBuild(sketchHash, hexCacheDir, compileStartedAt, identity);
-      if (cached) {
-        return {
-          success: true,
-          output: cached.output,
-          stderr: undefined,
-          errors: [],
-          binary: cached.binary,
-          ...(cached.artifact ? { artifact: cached.artifact } : {}),
-          arduinoCliStatus: "success",
-          parserMessages: allParserMessages,
-          ioRegistry,
-        };
-      }
-
-      // 3. Create directories and process headers
-      await mkdir(sketchDir, { recursive: true });
-      await mkdir(buildPath, { recursive: true }).catch(() => {});
-      if (options?.buildCachePath) {
-        await mkdir(options.buildCachePath, { recursive: true }).catch(() => {});
-      }
-
-      const { processedCode, lineOffset } = await processHeaderIncludes(
-        code,
-        headers,
-        sketchDir,
-        options?.entryFile,
-      );
-      await writeFile(sketchFile, processedCode);
-
-      // 4. Run Arduino CLI compilation
-      const cliConfig: CLICompileConfig = {
-        fqbn,
-        buildPath,
-        buildCachePath: options?.buildCachePath || this.defaultBuildCachePath,
-        ...(options?.libraries && options.libraries.length > 0 ? { libraryDirs: options.libraries.map((library) => library.dir) } : {}),
-      };
-      const cliResult = await this.toolchain.compile(sketchFile, cliConfig, this.processExecutor);
-
-      // 5. Handle result (success or error)
-      const settled = await this.settleCliResult(cliResult, { sketchHash, hexCacheDir, lineOffset, board, identity });
-
-      return {
-        success: cliResult.success,
-        output: settled.cliOutput,
-        stderr: settled.cliErrors || undefined,
-        errors: settled.parsedErrors,
-        binary: cliResult.binary,
-        ...(settled.artifact ? { artifact: settled.artifact } : {}),
-        arduinoCliStatus: cliResult.success ? "success" : "error",
-        parserMessages: allParserMessages,
-        ioRegistry,
-      };
-    } catch (error) {
-      return {
-        success: false,
-        output: "",
-        stderr: `Compilation failed: ${error instanceof Error ? error.message : String(error)}`,
-        errors: [],
-        arduinoCliStatus: "error",
-        parserMessages: allParserMessages,
-        ioRegistry,
-      };
-    } finally {
-      await robustCleanupDir(buildPath);
-      await this._cleanupSketchDirs(sketchDir, baseTempDir, tempRoot);
-    }
+    return {
+      baseTempDir,
+      sketchDir,
+      sketchFile: resolvePathWithinRoot(sketchDir, `${sketchId}.ino`),
+      buildPath: options?.buildPath ?? resolvePathWithinRoot(baseTempDir, `${sketchId}-build`),
+    };
   }
 
+  /** The findings that keep a sketch from being compiled at all; `undefined` when it may be built. */
+  private rejectSketch(code: string, sourceProject: SourceProject): CompileOutcome | undefined {
+    // An include must not make the preprocessor read and echo a file outside
+    // the project. In the local profile arduino-cli runs in the backend; in the
+    // compile sandbox this stays as an additional layer (plan 4.10).
+    const unsafeIncludes = findUnsafeIncludes(sourceProject);
+    if (unsafeIncludes.length > 0) {
+      return failedOutcome(
+        unsafeIncludes.map(({ file, line, message }) => `${file}:${line}: error: ${message}`).join("\n"),
+        unsafeIncludes.map(({ file, line, message }) => ({ file, line, column: 1, type: "error" as const, message })),
+      );
+    }
 
+    const validation = this.validateSketchEntrypoints(code);
+    return validation.valid ? undefined : failedOutcome(validation.errorMessage);
+  }
+
+  /** Answers from the instant or HEX cache when an entry exists under the current identity, else compiles. */
+  private async buildSketch(job: CompileJob, workspace: CompileWorkspace): Promise<CompileOutcome> {
+    const { fqbn, board, identity } = await this.identityOf(job.sketchHash, job.options);
+
+    const cached = await this.lookupCachedBuild(job.sketchHash, job.hexCacheDir, job.startedAt, identity);
+    if (cached) {
+      return {
+        success: true,
+        output: cached.output,
+        stderr: undefined,
+        errors: [],
+        binary: cached.binary,
+        ...(cached.artifact ? { artifact: cached.artifact } : {}),
+        arduinoCliStatus: "success",
+      };
+    }
+
+    const lineOffset = await this.writeSketchFiles(job, workspace);
+    const cliResult = await this.toolchain.compile(
+      workspace.sketchFile,
+      this.cliConfigOf(fqbn, workspace.buildPath, job.options),
+      this.processExecutor,
+    );
+    const settled = await this.settleCliResult(cliResult, { sketchHash: job.sketchHash, hexCacheDir: job.hexCacheDir, lineOffset, board, identity });
+
+    return {
+      success: cliResult.success,
+      output: settled.cliOutput,
+      stderr: settled.cliErrors || undefined,
+      errors: settled.parsedErrors,
+      binary: cliResult.binary,
+      ...(settled.artifact ? { artifact: settled.artifact } : {}),
+      arduinoCliStatus: cliResult.success ? "success" : "error",
+    };
+  }
+
+  /** Creates the directories and writes the sketch with its headers; returns the line offset of the sketch. */
+  private async writeSketchFiles({ code, headers, options }: CompileJob, workspace: CompileWorkspace): Promise<number> {
+    await mkdir(workspace.sketchDir, { recursive: true });
+    await mkdir(workspace.buildPath, { recursive: true }).catch(() => {});
+    if (options?.buildCachePath) {
+      await mkdir(options.buildCachePath, { recursive: true }).catch(() => {});
+    }
+
+    const { processedCode, lineOffset } = await processHeaderIncludes(
+      code,
+      headers,
+      workspace.sketchDir,
+      options?.entryFile,
+    );
+    await writeFile(workspace.sketchFile, processedCode);
+    return lineOffset;
+  }
+
+  private cliConfigOf(fqbn: string, buildPath: string, options?: CompileRequestOptions): CLICompileConfig {
+    const libraries = options?.libraries ?? [];
+    return {
+      fqbn,
+      buildPath,
+      buildCachePath: options?.buildCachePath || this.defaultBuildCachePath,
+      ...(libraries.length > 0 ? { libraryDirs: libraries.map((library) => library.dir) } : {}),
+    };
+  }
 
   /** Turns the CLI result into output, errors and, on success, the cached build with its artifact. */
   private async settleCliResult(

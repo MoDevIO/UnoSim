@@ -63,25 +63,33 @@ export class ArduinoOutputParser {
     line: string,
     processStartTime: number | null,
   ): ParsedStderrOutput {
-    // Priority 1: Registry markers (start/end)
+    return (
+      this.parseRegistryLine(line) ??
+      this.parsePinState(line) ??
+      this.parseTimeFrozen(line) ??
+      this.parseSerialEventLine(line, processStartTime) ??
+      this.parseIgnoredLine(line) ?? { type: "text", line } // Regular text (error/warning message)
+    );
+  }
+
+  /** Priority 1 and 2: registry markers (start/end), then registry pin data. */
+  private parseRegistryLine(line: string): ParsedStderrOutput | null {
     if (ArduinoOutputParser.PATTERNS.registryStart.test(line)) {
       return { type: "registry_start" };
     }
     if (ArduinoOutputParser.PATTERNS.registryEnd.test(line)) {
       return { type: "registry_end" };
     }
+    const match = ArduinoOutputParser.PATTERNS.registryPin.exec(line);
+    const pinRecord = match ? this.parseRegistryPin(match) : null;
+    return pinRecord ? { type: "registry_pin", pinRecord } : null;
+  }
 
-    // Priority 2: Registry pin data
-    const registryPinMatch = ArduinoOutputParser.PATTERNS.registryPin.exec(line);
-    if (registryPinMatch) {
-      const pinRecord = this.parseRegistryPin(registryPinMatch);
-      if (pinRecord) {
-        return { type: "registry_pin", pinRecord };
-      }
-    }
+  /** Priority 3: pin state changes (mode, digital value, PWM value). */
+  private parsePinState(line: string): ParsedStderrOutput | null {
+    const { pinMode, pinValue, pinPwm } = ArduinoOutputParser.PATTERNS;
 
-    // Priority 3: Pin state changes
-    const pinModeMatch = ArduinoOutputParser.PATTERNS.pinMode.exec(line);
+    const pinModeMatch = pinMode.exec(line);
     if (pinModeMatch) {
       return {
         type: "pin_mode",
@@ -90,7 +98,7 @@ export class ArduinoOutputParser {
       };
     }
 
-    const pinValueMatch = ArduinoOutputParser.PATTERNS.pinValue.exec(line);
+    const pinValueMatch = pinValue.exec(line);
     if (pinValueMatch) {
       return {
         type: "pin_value",
@@ -99,7 +107,7 @@ export class ArduinoOutputParser {
       };
     }
 
-    const pinPwmMatch = ArduinoOutputParser.PATTERNS.pinPwm.exec(line);
+    const pinPwmMatch = pinPwm.exec(line);
     if (pinPwmMatch) {
       return {
         type: "pin_pwm",
@@ -108,60 +116,58 @@ export class ArduinoOutputParser {
       };
     }
 
-    // The runner stops the process for a pause only after this acknowledgement.
-    const timeFrozenMatch = ArduinoOutputParser.PATTERNS.timeFrozen.exec(line);
-    if (timeFrozenMatch) {
-      return { type: "time_frozen", pause: Number.parseInt(timeFrozenMatch[1]) };
-    }
+    return null;
+  }
 
-    // Priority 4: Serial events
-    const serialEventMatch = ArduinoOutputParser.PATTERNS.serialEvent.exec(line);
-    if (serialEventMatch) {
-      const parsed = this.parseSerialEvent(
-        serialEventMatch[1],
-        serialEventMatch[2],
-        processStartTime,
-      );
-      if (parsed) {
-        return parsed;
-      }
-    }
+  /** The runner stops the process for a pause only after this acknowledgement. */
+  private parseTimeFrozen(line: string): ParsedStderrOutput | null {
+    const match = ArduinoOutputParser.PATTERNS.timeFrozen.exec(line);
+    return match ? { type: "time_frozen", pause: Number.parseInt(match[1]) } : null;
+  }
 
-    // Priority 5: Debug markers (ignore these)
-    if (
-      ArduinoOutputParser.PATTERNS.digitalRead.test(line) ||
-      ArduinoOutputParser.PATTERNS.pinSet.test(line) ||
-      ArduinoOutputParser.PATTERNS.stdinRecv.test(line) ||
-      ArduinoOutputParser.PATTERNS.timeResumed.test(line)
-    ) {
+  /** Priority 4: serial events; an undecodable event falls through to the later priorities. */
+  private parseSerialEventLine(line: string, processStartTime: number | null): ParsedStderrOutput | null {
+    const match = ArduinoOutputParser.PATTERNS.serialEvent.exec(line);
+    return match ? this.parseSerialEvent(match[1], match[2], processStartTime) : null;
+  }
+
+  /** Priority 5 and 6: debug markers and fragments of interrupted protocol messages. */
+  private parseIgnoredLine(line: string): ParsedStderrOutput | null {
+    if (this.isDebugMarker(line)) return { type: "ignored" };
+    if (this.isProtocolFragment(line)) {
+      logger.debug("Ignoring partial simulator protocol fragment");
       return { type: "ignored" };
     }
+    return null;
+  }
 
-    // Priority 6: Protocol fragments (from interrupted writes during SIGSTOP/SIGCONT
-    // or from thread-interleaved stderr output before the cerrMutex fix).
-    // These occur when C++ is mid-write of a [[...]] message when SIGSTOP arrives,
-    // or when two threads wrote to stderr concurrently without proper locking.
-    // After SIGCONT, the rest of the message (e.g., "]]") arrives as a separate chunk.
-    //
-    // Patterns to catch:
-    //   "]]"                           standalone closing brackets
-    //   "[["                           standalone opening brackets
-    //   "[[SERIAL_EVENT:" (no "]]")    partial protocol header
-    //   "4579:WzAw...Cg==]]"           tail of a split SERIAL_EVENT (timestamp:base64]])
-    //   "WzAwMDAwMl0g...Cg==]]"        base64 tail + closing brackets
-    if (
+  private isDebugMarker(line: string): boolean {
+    const { digitalRead, pinSet, stdinRecv, timeResumed } = ArduinoOutputParser.PATTERNS;
+    return [digitalRead, pinSet, stdinRecv, timeResumed].some((marker) => marker.test(line));
+  }
+
+  /**
+   * Protocol fragments come from interrupted writes during SIGSTOP/SIGCONT
+   * or from thread-interleaved stderr output before the cerrMutex fix.
+   * These occur when C++ is mid-write of a [[...]] message when SIGSTOP arrives,
+   * or when two threads wrote to stderr concurrently without proper locking.
+   * After SIGCONT, the rest of the message (e.g., "]]") arrives as a separate chunk.
+   *
+   * Patterns to catch:
+   *   "]]"                           standalone closing brackets
+   *   "[["                           standalone opening brackets
+   *   "[[SERIAL_EVENT:" (no "]]")    partial protocol header
+   *   "4579:WzAw...Cg==]]"           tail of a split SERIAL_EVENT (timestamp:base64]])
+   *   "WzAwMDAwMl0g...Cg==]]"        base64 tail + closing brackets
+   */
+  private isProtocolFragment(line: string): boolean {
+    return (
       line === "]]" ||
       line === "[[" ||
       (/^\[\[.{0,50}$/.test(line) && !line.includes("]]")) ||  // Partial [[... without closing
       /^[A-Za-z0-9+/=:]+\]\]$/.test(line) ||                // timestamp:base64 tail + ]]
       /^\d+:[A-Za-z0-9+/=]+/.test(line)                        // timestamp:base64 (no brackets)
-    ) {
-      logger.debug("Ignoring partial simulator protocol fragment");
-      return { type: "ignored" };
-    }
-
-    // Default: Regular text (error/warning message)
-    return { type: "text", line };
+    );
   }
 
   /**

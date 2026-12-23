@@ -912,6 +912,20 @@ function numberedUmlSources({ code, headers, entryFile, board }: Omit<UmlCodeCon
     files: files.map(([file, text]) => ({ file, lines: text.split("\n").map((line, index) => `${index + 1}| ${line}`) })),
   };
 }
+/** The project as the diagram pipeline reads it. */
+function umlSources(code: string, source: TutorSource): Omit<UmlCodeContext, "question"> {
+  return {
+    code,
+    entryFile: source.entryFile ?? "sketch.ino",
+    board: source.board ?? "uno",
+    headers: Object.fromEntries((source.headers ?? []).map(({ name, content }) => [name, content])),
+  };
+}
+
+/** The provider's diagram belongs to its own question only, not to one the planner put in its place. */
+function proposalFor(question: string, primaryQuestion: string, diagramProposal: unknown): unknown {
+  return question === primaryQuestion ? diagramProposal : undefined;
+}
 const UML_OPTIONAL_GUIDANCE = "Der UML-Vorschlag ist optional; die Anwendung fordert keinen nach.";
 function questionGraphicRequest(profile?: TutorGraphicsProfile, sources?: Omit<UmlCodeContext, "question">) {
   if (!profile) return { request: { systemPrompt: TUTOR_SYSTEM_PROMPT }, userGuidance: "" };
@@ -919,6 +933,15 @@ function questionGraphicRequest(profile?: TutorGraphicsProfile, sources?: Omit<U
   const systemPrompt = TUTOR_SYSTEM_PROMPT.replace(TUTOR_MERMAID_GUIDANCE, "").replace(" und optional mermaid.", " und optional diagram.") + directives;
   const userGuidance = sources ? `${directives}\n${UML_SOURCE_CONTEXT_GUIDANCE}\n${JSON.stringify(numberedUmlSources(sources))}` : directives;
   return { request: { systemPrompt }, userGuidance };
+}
+
+/** The checked provider result of an answer; a normal turn must carry the rating of that answer. */
+function validateRatedAnswer(result: TutorContentResult, difficulty: TutorDifficulty): TutorContentResult {
+  const validated = stripProviderPlanningMetadata(validateLearningQuestion(result, difficulty));
+  if (validated.responseStyle === "normal" && validated.answerRating === undefined) {
+    throw new TutorProviderError("invalid-response");
+  }
+  return validated;
 }
 
 /** Prompt options of an answer in the learning-support cycle; none without it. */
@@ -1020,7 +1043,7 @@ export class TutorService {
     if (result.responseStyle !== "normal") return input.retained?.graphic
       ? { result: { ...text, ...input.retained.graphic }, ...(input.retained.diagramArtifact ? { _diagramArtifact: input.retained.diagramArtifact } : {}) }
       : { result: text };
-    const codeContext: UmlCodeContext = { question: result.question, code: input.code, entryFile: input.source.entryFile ?? "sketch.ino", board: input.source.board ?? "uno", headers: Object.fromEntries((input.source.headers ?? []).map(h => [h.name, h.content])) };
+    const codeContext: UmlCodeContext = { question: result.question, ...umlSources(input.code, input.source) };
     // An assignment that asks for a diagram gets the one the application builds from the code (stage 3).
     const own = this.planningExtension?.questionGraphic?.({ code: input.sketchText, currentQuestion: result.question, courseContent: input.courseContent });
     const proposal = (own && activityExcerptProposal(codeContext, own.siteCode, own.kind === "activity-error")) ?? input.proposal;
@@ -1175,6 +1198,44 @@ export class TutorService {
     return planningResult;
   }
 
+  /** Strategy (the planned turn's own one first) and model of a provider request, with an abort check after each. */
+  private async resolveStrategyAndModel(planningResult: PlanningResult | null, input: {
+    readonly sketchText: string;
+    readonly courseContent: TutorPlanningContentContext | undefined;
+    readonly requestedModel: string | undefined;
+    readonly credential: string;
+    readonly signal: AbortSignal | undefined;
+  }): Promise<{ readonly strategy: StrategyResolution; readonly model: string }> {
+    const strategy = strategyFromPlanningResult(planningResult) ?? await this.resolveStrategy(input.sketchText, input.courseContent, input.signal);
+    throwIfTutorRequestAborted(input.signal);
+    const model = await this.resolveModel(input.requestedModel, input.credential, input.signal);
+    throwIfTutorRequestAborted(input.signal);
+    return { strategy, model };
+  }
+
+  /** The response of a turn a provider answered, with the focus state of the session it was committed to. */
+  private deliveredTurn(graphic: { readonly result: TutorContentResult; readonly _diagramArtifact?: TutorUmlArtifactHandle }, turn: {
+    readonly model: string;
+    readonly substitute: true | undefined;
+    readonly sketchText: string;
+    readonly courseContent: TutorPlanningContentContext | undefined;
+    readonly followUpSource: TutorFollowUpSource;
+  }): TutorServiceResponse {
+    return {
+      model: turn.model,
+      ...substituteOf(turn.substitute),
+      result: this.withFocusProgress(graphic.result, turn.sketchText, turn.courseContent),
+      ...(graphic._diagramArtifact ? { _diagramArtifact: graphic._diagramArtifact } : {}),
+      followUpSource: turn.followUpSource,
+    };
+  }
+
+  /** A skip without a further Course Content question ends open, with the focus state reached (R-SUP-4). */
+  private completedSkip(sketchText: string, requestedModel: string | undefined, courseContent: TutorPlanningContentContext | undefined): TutorNextQuestionResponse {
+    const summary = this.planningExtension?.focusProgress?.({ code: sketchText, courseContent, focusAsked: false });
+    return { completed: true, model: requestedModel ?? "auto", ...(summary ? { focusProgress: summary.progress } : {}) };
+  }
+
   private async generateQuestionInSession(request: TutorQuestionRequest): Promise<TutorNextQuestionResponse> {
     const { code, requestedModel, difficulty, courseContent, signal, graphicsProfile, options = {} } = request;
     throwIfTutorRequestAborted(signal);
@@ -1187,16 +1248,12 @@ export class TutorService {
     const planningResult = await this.planQuestion(request, sketchText, transaction);
     if (options.completeWhenBlocked && isTutorPlanningBlocked(planningResult)) {
       transaction.commit();
-      const summary = this.planningExtension?.focusProgress?.({ code: sketchText, courseContent, focusAsked: false });
-      return { completed: true, model: requestedModel ?? "auto", ...(summary ? { focusProgress: summary.progress } : {}) };
+      return this.completedSkip(sketchText, requestedModel, courseContent);
     }
     const plan = planningResult && isTutorPlan(planningResult) ? planningResult : undefined;
-    const strategy = strategyFromPlanningResult(planningResult) ?? await this.resolveStrategy(sketchText, transaction.courseContent, signal);
-    throwIfTutorRequestAborted(signal);
-    const model = await this.resolveModel(requestedModel, requestCredential, signal);
-    throwIfTutorRequestAborted(signal);
+    const { strategy, model } = await this.resolveStrategyAndModel(planningResult, { sketchText, courseContent: transaction.courseContent, requestedModel, credential: requestCredential, signal });
     const context = reviewedContext(buildTutorContext(code, source));
-    const graphics = questionGraphicRequest(graphicsProfile, { code, headers: Object.fromEntries((source.headers ?? []).map(header => [header.name, header.content])), entryFile: source.entryFile ?? "sketch.ino", board: source.board ?? "uno" });
+    const graphics = questionGraphicRequest(graphicsProfile, umlSources(code, source));
     const providerResult: ProviderQuestionResult = await this.provider.generateLearningQuestion(
       {
         model,
@@ -1220,18 +1277,14 @@ export class TutorService {
     if (!plan && repeatsAvoidedQuestion(validatedResult.question, options.avoidQuestions)) throw new TutorProviderError("invalid-response");
     const final = finalizeInitialQuestion(validatedResult, planningResult, strategy, plan, sketchText);
     throwIfTutorRequestAborted(signal);
-    const graphic = await this.finalGraphics(final.result, { profile: graphicsProfile, proposal: final.result.question === providerResult.result.question ? providerResult.diagramProposal : undefined, code, source, sketchText, signal, courseContent: transaction.courseContent });
-    const graphicResult = graphic.result;
+    const graphic = await this.finalGraphics(final.result, { profile: graphicsProfile, proposal: proposalFor(final.result.question, providerResult.result.question, providerResult.diagramProposal), code, source, sketchText, signal, courseContent: transaction.courseContent });
     throwIfTutorRequestAborted(signal);
     if (final.accepted) transaction.commit();
-    const { answerRating: _initialAnswerRating, ...initialResult } = graphicResult;
-    return {
-      model: providerResult.model,
-      ...substituteOf(providerResult.substitute),
-      result: this.withFocusProgress(initialResult, sketchText, courseContent),
-      ...(graphic._diagramArtifact ? { _diagramArtifact: graphic._diagramArtifact } : {}),
+    const { answerRating: _initialAnswerRating, ...initialResult } = graphic.result;
+    return this.deliveredTurn({ ...graphic, result: initialResult }, {
+      model: providerResult.model, substitute: providerResult.substitute, sketchText, courseContent,
       followUpSource: final.accepted && plan ? "planner" : "provider",
-    };
+    });
   }
 
   async generateDialogResponse(...args: TutorDialogArguments): Promise<TutorServiceResponse> {
@@ -1254,11 +1307,8 @@ export class TutorService {
     // answered question, not a question planned afterwards.
     const currentPlanningResult = await this.planAnsweredQuestion(sketchText, parsedHistory, question, difficulty, transaction.courseContent, signal, support !== undefined);
     throwIfTutorRequestAborted(signal);
-    const strategy = strategyFromPlanningResult(currentPlanningResult) ?? await this.resolveStrategy(sketchText, transaction.courseContent, signal);
-    throwIfTutorRequestAborted(signal);
-    const model = await this.resolveModel(requestedModel, requestCredential, signal);
-    throwIfTutorRequestAborted(signal);
-    const graphics = questionGraphicRequest(graphicsProfile, { code, headers: Object.fromEntries((source.headers ?? []).map(header => [header.name, header.content])), entryFile: source.entryFile ?? "sketch.ino", board: source.board ?? "uno" });
+    const { strategy, model } = await this.resolveStrategyAndModel(currentPlanningResult, { sketchText, courseContent: transaction.courseContent, requestedModel, credential: requestCredential, signal });
+    const graphics = questionGraphicRequest(graphicsProfile, umlSources(code, source));
     // The follow-up's assignment depends on the rating this call produces, so the prompt carries one per rating.
     const followUps = await this.previewFollowUps({ code: sketchText, history: parsedHistory, currentQuestion: question, difficulty, courseContent: transaction.courseContent, supportCycle: support !== undefined }, signal);
     const providerResult = await this.provider.generateLearningQuestion(
@@ -1277,10 +1327,7 @@ export class TutorService {
       ...(signal ? [signal] : []),
     );
     throwIfTutorRequestAborted(signal);
-    const providerValidated = stripProviderPlanningMetadata(validateLearningQuestion(providerResult.result, difficulty));
-    if (providerValidated.responseStyle === "normal" && providerValidated.answerRating === undefined) {
-      throw new TutorProviderError("invalid-response");
-    }
+    const providerValidated = validateRatedAnswer(providerResult.result, difficulty);
     const validatedResult = support ? applyReferenceGrade(providerValidated, answer, support.reference) : providerValidated;
     if (support) {
       return this.completeSupportedAnswer(validatedResult, {
@@ -1301,18 +1348,14 @@ export class TutorService {
     const final = finalizeTutorResult(finalResult, applyStrategyMetadata(validatedResult, strategy), sketchText);
     throwIfTutorRequestAborted(signal);
     const graphic = graphicsProfile || final.result.question !== question
-      ? await this.finalGraphics(final.result, { profile: graphicsProfile, proposal: final.result.question === providerResult.result.question ? providerResult.diagramProposal : undefined, code, source, sketchText, signal, courseContent: transaction.courseContent })
+      ? await this.finalGraphics(final.result, { profile: graphicsProfile, proposal: proposalFor(final.result.question, providerResult.result.question, providerResult.diagramProposal), code, source, sketchText, signal, courseContent: transaction.courseContent })
       : { result: final.result };
-    const graphicResult = graphic.result;
     throwIfTutorRequestAborted(signal);
     if (final.accepted) transaction.commit();
-    return {
-      model: providerResult.model,
-      ...substituteOf(providerResult.substitute),
-      result: this.withFocusProgress(graphicResult, sketchText, courseContent),
-      ...(graphic._diagramArtifact ? { _diagramArtifact: graphic._diagramArtifact } : {}),
+    return this.deliveredTurn(graphic, {
+      model: providerResult.model, substitute: providerResult.substitute, sketchText, courseContent,
       followUpSource: final.accepted ? followUp.followUpSource : "provider",
-    };
+    });
   }
 
   /** A reply that leads away from the sketch: the philosophical fallback, without a provider call. */
@@ -1383,19 +1426,15 @@ export class TutorService {
     const final = finalizeTutorResult(withStrategy, fallback, code, validatedResult);
     throwIfTutorRequestAborted(signal);
     const graphic = context.graphicsProfile || (!retained && final.result.question !== question)
-      ? await this.finalGraphics(final.result, { profile: context.graphicsProfile, proposal: final.result.question === context.primaryQuestion ? context.diagramProposal : undefined, code: context.originalCode, source: context.source, sketchText: code, signal, courseContent: transaction.courseContent, ...(retained && final.result.question === question ? { retained: support } : {}) })
+      ? await this.finalGraphics(final.result, { profile: context.graphicsProfile, proposal: proposalFor(final.result.question, context.primaryQuestion, context.diagramProposal), code: context.originalCode, source: context.source, sketchText: code, signal, courseContent: transaction.courseContent, ...(retained && final.result.question === question ? { retained: support } : {}) })
       : { result: withRetainedGraphic(final.result, question, support) };
-    const graphicResult = graphic.result;
     throwIfTutorRequestAborted(signal);
     if (final.accepted) transaction.commit();
-    return {
-      model: context.model,
-      ...substituteOf(context.modelSubstitute),
-      result: this.withFocusProgress(graphicResult, code, context.courseContent),
-      ...(graphic._diagramArtifact ? { _diagramArtifact: graphic._diagramArtifact } : {}),
+    const turn = this.deliveredTurn(graphic, {
+      model: context.model, substitute: context.modelSubstitute, sketchText: code, courseContent: context.courseContent,
       followUpSource: final.accepted ? followUpSource : "provider",
-      retained,
-    };
+    });
+    return { ...turn, retained };
   }
 
   /** A weak answer: the same question stays, with the planner's view of it when it has one (R-SUP-3). */
