@@ -16,6 +16,9 @@ void loop() {
   delay(50);
 }`;
 
+/** Long enough in setup() that the pin is operated before pinMode and analogRead have run. */
+const SLOW_SETUP_SKETCH = ANALOG_SKETCH.replace("115200);", "115200);\n  Serial.println(\"setup\");\n  delay(5000);\n  pinMode(A0, INPUT);");
+
 async function open(page: Page): Promise<void> {
   await page.addInitScript((engine) => globalThis.localStorage.setItem(engine, "browser"), ENGINE_KEY);
   await page.goto("/");
@@ -112,4 +115,26 @@ test.describe("analog pin dialog: auto-apply", () => {
     await expect.poll(() => lastA0(page), { timeout: 10_000 }).toBe(420);
     await expect(page.getByRole("dialog")).toBeVisible();
   });
+
+  for (const how of ["click", "keyboard"] as const) {
+    test(`a pin opens the dialog by ${how} before the sketch has used it, and the value reaches the sketch`, async ({ page }) => {
+      await open(page);
+      await page.evaluate((sketch) => {
+        const editor = (globalThis as unknown as Record<string, unknown>).__MONACO_EDITOR__ as { setValue: (value: string) => void };
+        editor.setValue(sketch);
+      }, SLOW_SETUP_SKETCH);
+      await page.getByRole("button", { name: /start simulation/i }).click();
+      await expect(serial(page)).toContainText("setup", { timeout: COMPILE_TIMEOUT });
+
+      const pin = page.locator("#pin-A0-click");
+      if (how === "click") await pin.click();
+      else await pin.press("Enter");
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.locator('input[type="number"]').fill("700");
+      expect(await serial(page).textContent()).not.toContain("A0=");
+
+      await expect.poll(() => lastA0(page), { timeout: 15_000 }).toBe(700);
+      await expect(page.getByRole("dialog")).toBeVisible();
+    });
+  }
 });

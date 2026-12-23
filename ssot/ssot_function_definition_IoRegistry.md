@@ -86,6 +86,9 @@ statische Analyse nicht mehr, sondern wird mit ihr zusammengeführt
 * Vor dem ersten Snapshot und nach dem Lauf gilt allein die aktuelle statische
   Analyse.
 * `A0` und `14` bezeichnen denselben Pin.
+* Dasselbe gilt für die analogen Pins des Boards (`mergeAnalogPins`): Ein Pin, den
+  der Sketch per `analogRead` liest, ist ab dem Start bedienbar und öffnet den
+  Analogdialog, auch bevor der Lauf den Zugriff meldet; Laufzeitfunde kommen hinzu.
 
 
 # Übermittlung via Telemetry-Messages.
