@@ -133,13 +133,30 @@ async function assertPublicHost(hostname: string): Promise<void> {
   }
 }
 
+/** Private and reserved IPv4 blocks: the first octet and the range of the second one. */
+const PRIVATE_IPV4_BLOCKS: ReadonlyArray<{ readonly first: number; readonly second: readonly [from: number, to: number] }> = [
+  { first: 0, second: [0, 255] },
+  { first: 10, second: [0, 255] },
+  { first: 100, second: [64, 127] },
+  { first: 127, second: [0, 255] },
+  { first: 169, second: [254, 254] },
+  { first: 172, second: [16, 31] },
+  { first: 192, second: [168, 168] },
+];
+const IPV4_MAPPED_PREFIX = "::ffff:";
+/** Unspecified address and loopback. */
+const RESERVED_IPV6_ADDRESSES: ReadonlySet<string> = new Set(["::", "::1"]);
+/** Unique local addresses (fc00::/7) and link-local addresses (fe80::/10). */
+const PRIVATE_IPV6_PREFIXES = ["fc", "fd", "fe8", "fe9", "fea", "feb"] as const;
+
+function isPrivateIPv4(address: string): boolean {
+  const [a, b] = address.split(".").map(Number);
+  return PRIVATE_IPV4_BLOCKS.some(({ first, second: [from, to] }) => a === first && b >= from && b <= to);
+}
+
 function isPrivateAddress(address: string): boolean {
-  if (isIP(address) === 4) {
-    const octets = address.split(".").map(Number);
-    const [a, b] = octets;
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
+  if (isIP(address) === 4) return isPrivateIPv4(address);
   const normalized = address.toLowerCase();
-  if (normalized.startsWith("::ffff:")) return isPrivateAddress(normalized.slice("::ffff:".length));
-  return normalized === "::" || normalized === "::1" || normalized.startsWith("fc") || normalized.startsWith("fd") || normalized.startsWith("fe8") || normalized.startsWith("fe9") || normalized.startsWith("fea") || normalized.startsWith("feb");
+  if (normalized.startsWith(IPV4_MAPPED_PREFIX)) return isPrivateAddress(normalized.slice(IPV4_MAPPED_PREFIX.length));
+  return RESERVED_IPV6_ADDRESSES.has(normalized) || PRIVATE_IPV6_PREFIXES.some((prefix) => normalized.startsWith(prefix));
 }

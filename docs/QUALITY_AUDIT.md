@@ -184,7 +184,8 @@ Audit + Refactoring“ (die Marker liegen enger als eine Label-Breite).
   sichtbar.
 - Hinweis für die nächste Fortschreibung: Die Y-Achsen von Tests (5.000) und
   Commits (2.500) sind zu 98 % und 96 % ausgeschöpft; die Skalen in
-  `scripts/project-history-chart.mjs` dann anheben.
+  `scripts/project-history-chart.mjs` dann anheben. Erledigt mit der
+  Fortschreibung bis zum 23.12.2026 (6.000 und 3.000).
 
 #### Abhängigkeitsgraphen
 
@@ -1136,10 +1137,10 @@ umgesetzt (1.1).
 - **`style-src 'unsafe-inline'` in der CSP:** React und Radix setzen
   Inline-Styles; ein Nonce deckt Style-Attribute nicht ab. Das Risiko ist
   gering, solange `script-src` streng bleibt.
-- **52 Funktionen mit zyklomatischer Komplexität über 15:** Die Cognitive
-  Complexity (Sonar S3776) hat 0 Befunde; die größten (`sim-cockpit.tsx:162`
-  mit 32, `curriculum-tutor-adapter.ts:340` mit 29) bei der nächsten
-  fachlichen Änderung zerlegen.
+- **52 Funktionen mit zyklomatischer Komplexität über 15:** überholt seit dem
+  2026-12-23. Die 21 Funktionen über 20 (größte: `SimCockpit` mit 32) sind
+  zerlegt, und ESLint begrenzt Produktionscode auf 20. Der Rest (16–20) steht
+  als `COMPLEXITY-15` in [OPEN_POINTS.md](OPEN_POINTS.md#maintenance).
 - **`@types/node` 26:** bleibt bei 24 wie die Laufzeit.
 - **Doppelte Unit-Läufe in der CI** (Shards und Coverage): bewusst so
   (Clean-Room-Nachweis gegenüber Coverage).

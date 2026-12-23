@@ -43,6 +43,7 @@ import {
   type EffectiveCapacityConfiguration,
 } from "./capacity-scenario-runner";
 import { writeCalibrationArtifacts } from "./capacity-calibration-report";
+import { isAdmissionValidated, isClassroomComplete } from "./capacity-classroom-validation";
 import { createDefaultHostSampler } from "./capacity-scenario-runner";
 import { type CompileLoadMeasurement, type CompileLoadStep, measureCompileLoad, planCompileLoad } from "./capacity-compile-load";
 
@@ -774,14 +775,8 @@ function buildClassroomRecommendations(
   const complete = isClassroomComplete(classroom, config.expectedUsers);
   const queue = buildQueueRecommendation(classroom, complete, config);
   const slot = buildSlotRecommendation(classroom, phases.startup, startupSlotWaitP99Ms, startupSlotWaitMaxMs);
-  const admission = buildAdmissionRecommendation(classroom, complete, config.expectedUsers);
+  const admission = buildAdmissionRecommendation(classroom, config.expectedUsers);
   return { queue, slot, admission };
-}
-
-function isClassroomComplete(classroom: ClassroomMeasurement | null, expectedUsers: number): boolean {
-  return classroom !== null && classroom.requested === expectedUsers && classroom.admitted >= expectedUsers
-    && classroom.started === expectedUsers && classroom.successful === expectedUsers
-    && classroom.rejected === 0 && classroom.failed === 0 && classroom.incomplete === 0 && classroom.errors.length === 0;
 }
 
 function buildQueueRecommendation(classroom: ClassroomMeasurement | null, complete: boolean, config: CalibrationCliConfig): Recommendation<number> {
@@ -810,35 +805,42 @@ function buildSlotRecommendation(classroom: ClassroomMeasurement | null, startup
   };
 }
 
-function buildAdmissionRecommendation(classroom: ClassroomMeasurement | null, complete: boolean, expectedUsers: number): Recommendation<number> {
-  const cleanup = classroom?.cleanup;
-  const valid = complete && classroom !== null && classroom.runtimeConfiguration.simulationAdmissionMax >= expectedUsers
-    && cleanup?.remainingCapacityContainers === 0 && cleanup.activeSimulationCount === 0 && cleanup.queueWaiting === 0
-    && cleanup.admissionCurrent === 0 && cleanup.sandboxStartActive === 0 && cleanup.sandboxStartWaiting === 0;
-  if (valid) return { value: expectedUsers, status: "recommended", confidence: "HIGH", measuredBasis: [`admission envelope of ${expectedUsers} users completed successfully`], warnings: [] };
+function buildAdmissionRecommendation(classroom: ClassroomMeasurement | null, expectedUsers: number): Recommendation<number> {
+  if (isAdmissionValidated(classroom, expectedUsers)) return { value: expectedUsers, status: "recommended", confidence: "HIGH", measuredBasis: [`admission envelope of ${expectedUsers} users completed successfully`], warnings: [] };
   return { value: null, status: "not-calibrated", confidence: "LOW", measuredBasis: [`requested admission envelope: ${expectedUsers} users`], warnings: ["The expected-users classroom phase did not complete a successful admission validation."] };
 }
 
-export async function runCalibration(
+type ResolvedDependencies = {
+  now: () => number;
+  collectHost: NonNullable<CalibrationDependencies["collectHostProbe"]>;
+  collectDocker: NonNullable<CalibrationDependencies["collectDockerProbe"]>;
+  verifyBuildArtifacts: () => void;
+  /** What the measuring phases call. */
+  measuring: Pick<CalibrationPhaseContext, "measureControl" | "runScenario" | "startBackend" | "countOwnedContainers" | "measureCompile">;
+};
+
+function resolveDependencies(dependencies: CalibrationDependencies): ResolvedDependencies {
+  return {
+    now: dependencies.now ?? Date.now,
+    collectHost: dependencies.collectHostProbe ?? (() => collectHostProbe()),
+    collectDocker: dependencies.collectDockerProbe ?? ((image) => collectDockerProbe(image)),
+    verifyBuildArtifacts: dependencies.verifyBuildArtifacts ?? (() => assertCalibrationBuildArtifacts()),
+    measuring: {
+      measureControl: dependencies.measureDockerControlLatency ?? ((image, parallelism, samples) => measureDockerControlLatency(image, parallelism, samples)),
+      runScenario: dependencies.runScenario ?? ((options) => runCapacityScenario(options)),
+      startBackend: dependencies.startBackend ?? defaultStartBackend,
+      countOwnedContainers: dependencies.ownedContainerCount ?? ownedContainerCount,
+      measureCompile: dependencies.measureCompileLoad ?? defaultMeasureCompileLoad,
+    },
+  };
+}
+
+/** Probes the host and Docker; a failure still leaves a report behind before it is thrown. */
+async function probeEnvironment(
   config: CalibrationCliConfig,
-  dependencies: CalibrationDependencies = {},
-): Promise<CalibrationRunResult> {
-  const now = dependencies.now ?? Date.now;
-  const collectHost = dependencies.collectHostProbe ?? (() => collectHostProbe());
-  const collectDocker = dependencies.collectDockerProbe ?? ((image: string) => collectDockerProbe(image));
-  const measureControl = dependencies.measureDockerControlLatency ?? ((image: string, parallelism: number, samples: number) => measureDockerControlLatency(image, parallelism, samples));
-  const runScenario = dependencies.runScenario ?? ((options: CapacityScenarioOptions) => runCapacityScenario(options));
-  const startBackend = dependencies.startBackend ?? defaultStartBackend;
-  const countOwnedContainers = dependencies.ownedContainerCount ?? ownedContainerCount;
-  const verifyBuildArtifacts = dependencies.verifyBuildArtifacts ?? (() => assertCalibrationBuildArtifacts());
-  const measureCompile = dependencies.measureCompileLoad ?? defaultMeasureCompileLoad;
-  const image = process.env.DOCKER_SANDBOX_IMAGE ?? DEFAULT_IMAGE;
-  const startedAt = now();
-  const deadline = startedAt + config.maxDurationMin * 60_000;
-  const safetyEvents: SafetyEvent[] = [];
-  console.log(`UnoSim Capacity Calibration\nPolicy: expected users=${config.expectedUsers}, target CPU=${config.targetCpuPercent}%, hard CPU=${config.maxCpuPercent}%, max wait=${config.maxUserWaitSec}s, duration=${config.maxDurationMin}min`);
-  // Dry runs start no backend, so only measuring runs need the built client.
-  if (!config.dryRun) verifyBuildArtifacts();
+  image: string,
+  { collectHost, collectDocker }: ResolvedDependencies,
+): Promise<{ host: HostProbe; docker: DockerProbe }> {
   let host = unavailableHostProbe();
   let docker = unavailableDockerProbe(image);
   try {
@@ -850,47 +852,68 @@ export async function runCalibration(
     await writeCalibrationArtifacts(failedCalibrationResult(config, host, docker, message), config.outputDir);
     throw error;
   }
-  if (!host.safetySignals.cpuAvailable || !host.safetySignals.memoryAvailable) {
-    if (!config.dryRun) throw new Error("Required CPU and memory safety probes are unavailable");
+  const { cpuAvailable, memoryAvailable } = host.safetySignals;
+  if (!config.dryRun && !(cpuAvailable && memoryAvailable)) {
+    throw new Error("Required CPU and memory safety probes are unavailable");
   }
+  return { host, docker };
+}
+
+function planCalibration(config: CalibrationCliConfig, logicalCpus: number): CalibrationRunResult["plan"] {
+  const activeCandidates = planActiveCandidates(config, logicalCpus);
+  const startupCandidates = [...new Set([8, 12, 16, 20, 24, 32].filter((value) => value <= Math.max(activeCandidates.at(-1) ?? 1, 1)))];
+  // The worker pool starts at most 8 workers (compilation-worker-pool.ts).
+  const compileSteps = config.compilePhase === "measure" ? planCompileLoad(config.expectedUsers, Math.min(8, integerEnv("WORKER_COUNT", 8))) : [];
+  return {
+    activeCandidates, startupCandidates, classroomDurationSec: FIXED_CLASSROOM_DURATION_SEC,
+    ...(compileSteps.length > 0 ? { compileSteps } : {}),
+  };
+}
+
+/** The result of a dry run: nothing was measured and nothing stopped early. */
+function unmeasuredPhases(): PhaseRunResult {
+  return {
+    phases: { dockerControl: [], active: [], startup: [], classroom: null },
+    partial: false,
+    stopReason: null,
+    cleanup: emptyCleanup(),
+    startupSlotWaitP99Ms: null,
+    startupSlotWaitMaxMs: null,
+  };
+}
+
+export async function runCalibration(
+  config: CalibrationCliConfig,
+  dependencies: CalibrationDependencies = {},
+): Promise<CalibrationRunResult> {
+  const resolved = resolveDependencies(dependencies);
+  const { now } = resolved;
+  const image = process.env.DOCKER_SANDBOX_IMAGE ?? DEFAULT_IMAGE;
+  const startedAt = now();
+  const deadline = startedAt + config.maxDurationMin * 60_000;
+  const safetyEvents: SafetyEvent[] = [];
+  console.log(`UnoSim Capacity Calibration\nPolicy: expected users=${config.expectedUsers}, target CPU=${config.targetCpuPercent}%, hard CPU=${config.maxCpuPercent}%, max wait=${config.maxUserWaitSec}s, duration=${config.maxDurationMin}min`);
+  // Dry runs start no backend, so only measuring runs need the built client.
+  if (!config.dryRun) resolved.verifyBuildArtifacts();
+  const { host, docker } = await probeEnvironment(config, image, resolved);
   const baseCapacity = currentCapacityConfiguration();
   const classroomQueueTimeoutMs = measurementQueueTimeoutMs(
     baseCapacity.simulationQueueTimeoutMs,
     config.maxUserWaitSec,
     FIXED_CLASSROOM_DURATION_SEC,
   );
-  const activeCandidates = planActiveCandidates(config, host.required.logicalCpus);
-  const startupCandidates = [...new Set([8, 12, 16, 20, 24, 32].filter((value) => value <= Math.max(activeCandidates.at(-1) ?? 1, 1)))];
-  // The worker pool starts at most 8 workers (compilation-worker-pool.ts).
-  const compileSteps = config.compilePhase === "measure" ? planCompileLoad(config.expectedUsers, Math.min(8, integerEnv("WORKER_COUNT", 8))) : [];
-  const plan = {
-    activeCandidates, startupCandidates, classroomDurationSec: FIXED_CLASSROOM_DURATION_SEC as 60,
-    ...(compileSteps.length > 0 ? { compileSteps } : {}),
-  };
+  const plan = planCalibration(config, host.required.logicalCpus);
+  const { activeCandidates, startupCandidates, compileSteps = [] } = plan;
 
   const minimumMemory = Math.max(2 * 1024 ** 3, (host.optional.physicalMemoryBytes ?? 0) * 0.1);
-  let phases: CalibrationRunResult["phases"] = { dockerControl: [], active: [], startup: [], classroom: null };
-  let partial = false;
-  let stopReason: string | null = null;
-  let cleanup = emptyCleanup();
-  let startupSlotWaitP99Ms: number | null = null;
-  let startupSlotWaitMaxMs: number | null = null;
-  if (!config.dryRun) {
-    const phaseResult = await runCalibrationPhases({
-      config, baseCapacity, classroomQueueTimeoutMs, deadline, now, image, host, minimumMemory,
-      activeCandidates, startupCandidates, measureControl, runScenario, startBackend, countOwnedContainers,
-      measureCompile, compileSteps, safetyEvents,
-      lastCleanup: emptyCleanup(),
-    });
-    phases = phaseResult.phases;
-    partial = phaseResult.partial;
-    stopReason = phaseResult.stopReason;
-    cleanup = phaseResult.cleanup;
-    startupSlotWaitP99Ms = phaseResult.startupSlotWaitP99Ms;
-    startupSlotWaitMaxMs = phaseResult.startupSlotWaitMaxMs;
-  }
+  const measured = config.dryRun ? unmeasuredPhases() : await runCalibrationPhases({
+    config, baseCapacity, classroomQueueTimeoutMs, deadline, now, image, host, minimumMemory,
+    activeCandidates, startupCandidates, ...resolved.measuring, compileSteps, safetyEvents,
+    lastCleanup: emptyCleanup(),
+  });
+  const { phases, partial, stopReason, cleanup } = measured;
   const recommendations = buildCalibrationRecommendations(
-    config, phases, baseCapacity, startupSlotWaitP99Ms, startupSlotWaitMaxMs,
+    config, phases, baseCapacity, measured.startupSlotWaitP99Ms, measured.startupSlotWaitMaxMs,
   );
   const confidence = scoreCalibrationConfidence(
     phases.active.length + phases.startup.length + (phases.classroom ? 1 : 0),

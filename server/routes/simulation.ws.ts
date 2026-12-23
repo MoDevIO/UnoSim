@@ -860,6 +860,30 @@ export function registerSimulationWebSocket(
     },
   });
 
+  /** A test run ID is accepted only in test mode and only in its safe form. */
+  function acceptedTestRunId(url: string): string | undefined {
+    if (!(deps.acceptTestRunIds ?? config.isTest)) return undefined;
+    const requested = new URLSearchParams(url.split("?")[1] || "").get("testRunId");
+    return requested && TEST_RUN_ID_PATTERN.test(requested) ? requested : undefined;
+  }
+
+  /** Tells a new client the state of its session and, in test mode, answers its test run ID. */
+  function sendInitialMessages(ws: WebSocket, testRunId: string | undefined) {
+    const clientState = sessionManager.get(ws);
+    let status: "paused" | "running" | "stopped" = "stopped";
+    if (clientState?.isPaused) status = "paused";
+    else if (clientState?.isRunning) status = "running";
+    sendMessageToClient(ws, { type: WSMessageType.SIMULATION_STATUS, status });
+
+    if (testRunId) {
+      sendMessageToClient(ws, {
+        type: WSMessageType.HANDSHAKE,
+        testRunId,
+        protocolVersion: WEBSOCKET_PROTOCOL_VERSION,
+      });
+    }
+  }
+
   wss.on("connection", (ws, req) => {
     const authorization = getRequestAuthorization(req, deps.trust);
     if (!authorization.allowed) {
@@ -869,14 +893,7 @@ export function registerSimulationWebSocket(
     const identity = authorization.identity;
     connectionLimiter.opened(identity.subject);
     ws.once("close", () => connectionLimiter.closed(identity.subject));
-    const url = req.url || "";
-    const urlParams = new URLSearchParams(url.split("?")[1] || "");
-    const requestedTestRunId = urlParams.get("testRunId") || undefined;
-    // A test run ID is accepted only in test mode and only in its safe form.
-    const testRunId =
-      (deps.acceptTestRunIds ?? config.isTest) && requestedTestRunId && TEST_RUN_ID_PATTERN.test(requestedTestRunId)
-        ? requestedTestRunId
-        : undefined;
+    const testRunId = acceptedTestRunId(req.url || "");
     const testRunIdSuffix = testRunId ? ` [testRunId: ${testRunId}]` : "";
 
     _wsConnectAttempts++;
@@ -900,27 +917,7 @@ export function registerSimulationWebSocket(
       metricsState: null,
     });
 
-    const clientState = sessionManager.get(ws);
-    let simStatus: "paused" | "running" | "stopped";
-    if (clientState?.isPaused) {
-      simStatus = "paused";
-    } else if (clientState?.isRunning) {
-      simStatus = "running";
-    } else {
-      simStatus = "stopped";
-    }
-    sendMessageToClient(ws, {
-      type: WSMessageType.SIMULATION_STATUS,
-      status: simStatus,
-    });
-
-    if (testRunId) {
-      sendMessageToClient(ws, {
-        type: WSMessageType.HANDSHAKE,
-        testRunId,
-        protocolVersion: WEBSOCKET_PROTOCOL_VERSION,
-      });
-    }
+    sendInitialMessages(ws, testRunId);
 
     answeredPing.set(ws, true);
     ws.on("pong", () => answeredPing.set(ws, true));

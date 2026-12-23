@@ -1,5 +1,5 @@
 import type { RuntimeKind } from "@shared/boards";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import clsx from "clsx";
 import { CircleCheck, CircleX } from "lucide-react";
 import { ToolbarStatusIcon } from "@/components/ui/toolbar-status-icon";
@@ -88,6 +88,33 @@ function isWsError(wsState: ConnectionState, hasEverConnected: boolean): boolean
   return hasEverConnected;
 }
 
+function slotLabel(workerIndex: number | undefined, workerTotal: number | undefined): string | null {
+  if (workerIndex === undefined || workerTotal === undefined) return null;
+  return `#${workerIndex + 1}/${workerTotal}`;
+}
+
+function isSimulationActive(status: SimulationStatus): boolean {
+  return status === "running" || status === "paused" || status === "queued";
+}
+
+function usesBrowserEngine({ browserRun, engine }: Pick<SimCockpitProps, "browserRun" | "engine">): boolean {
+  return browserRun?.active === true || engine === "browser";
+}
+
+/** Shows `value` at once when `showAtOnce` is set; otherwise the previous one stays readable for STATE_MIN_MS. */
+function useReadableState<T>(value: T, showAtOnce: boolean): T {
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    if (showAtOnce) {
+      setShown(value);
+      return undefined;
+    }
+    const timer = setTimeout(() => setShown(value), STATE_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [value, showAtOnce]);
+  return shown;
+}
+
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 interface StatCellProps {
@@ -118,6 +145,95 @@ function StatCell({ label, value, valueClass }: StatCellProps) {
 
 function ColSep() {
   return <div className="w-px h-5 bg-cockpit-ink/10 self-center mx-0.5 shrink-0" />;
+}
+
+function InfoSep() {
+  return <span className="text-cockpit-ink/30">|</span>;
+}
+
+/** HTTP dot, and the compile slot while a compilation is in progress. */
+function CompilationInfo({ status, slot }: { readonly status: CompilationStatus; readonly slot: string | null }) {
+  return (
+    <span className="flex items-center gap-1">
+      <span className="text-cockpit-ink/50">HTTP:</span>
+      <StatusDot
+        status={compilationStatusTone(status)}
+        label={compilationStatusLabel(status)}
+        pulse={status === "compiling"}
+      />
+      {slot && (
+        <>
+          <InfoSep />
+          <span className="text-cockpit-ink/50">SLOT:</span>
+          <span className="text-cockpit-ink/50">{slot}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** A run of the browser engine: the engine and, once known, the real-time factor. */
+function BrowserRunInfo({ realTimeFactor }: { readonly realTimeFactor: number | undefined }) {
+  return (
+    <span className="flex items-center gap-1" data-testid="browser-run-info">
+      <span className="text-cockpit-ink/50">ENGINE:</span>
+      <span className="text-accent-cyan font-bold font-mono whitespace-nowrap">BROWSER</span>
+      {realTimeFactor !== undefined && (
+        <>
+          <InfoSep />
+          <span className="text-accent-cyan font-bold font-mono whitespace-nowrap" data-testid="real-time-factor">
+            {`×${realTimeFactor.toFixed(2)}`}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** The server-side simulation (Legacy): the WS dot, and the runner slot while a simulation is active. */
+function ServerRunInfo({ isLegacy, wsState, hasEverConnected, slot }: {
+  readonly isLegacy: boolean;
+  readonly wsState: ConnectionState;
+  readonly hasEverConnected: boolean;
+  readonly slot: string | null;
+}) {
+  return (
+    <span className="flex items-center gap-1">
+      {isLegacy && (
+        <>
+          <span className="text-cockpit-ink/50">ENGINE:</span>
+          <span className="text-status-warning font-bold font-mono whitespace-nowrap" data-testid="legacy-engine-info">LEGACY</span>
+          <InfoSep />
+        </>
+      )}
+      <span className="text-cockpit-ink/50">WS:</span>
+      <StatusDot
+        status={wsStatusTone(wsState, hasEverConnected)}
+        label={wsStatusLabel(wsState, hasEverConnected)}
+        pulse={wsState === "connecting" || wsState === "reconnecting"}
+      />
+      {slot && (
+        <>
+          <InfoSep />
+          <span className="text-accent-cyan font-bold font-mono whitespace-nowrap">{slot}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** Normal mode: icon-only server status. */
+function ServerStatusIcon({ reachable }: { readonly reachable: boolean }) {
+  return (
+    <ToolbarStatusIcon
+      className="hidden lg:flex"
+      icon={reachable
+        ? <CircleCheck aria-hidden="true" />
+        : <CircleX aria-hidden="true" />}
+      label={reachable ? "Server connected" : "Server offline"}
+      status={reachable ? "success" : "error"}
+    />
+  );
 }
 
 // ── Component interface ───────────────────────────────────────────────────────
@@ -161,167 +277,53 @@ export const SimCockpit: React.FC<SimCockpitProps> = React.memo(({
   pendingExternalStart = false,
 }) => {
 
-  // ── Compilation dot visual delay ───────────────────────────────────────
-  // Keep the blue dot visible for at least STATE_MIN_MS even on fast compiles.
-  const [visualCompStatus, setVisualCompStatus] = useState<CompilationStatus>(compilationStatus);
-  const httpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (compilationStatus === "compiling") {
-      if (httpTimerRef.current) clearTimeout(httpTimerRef.current);
-      setVisualCompStatus("compiling");
-    } else {
-      httpTimerRef.current = setTimeout(() => {
-        setVisualCompStatus(compilationStatus);
-      }, STATE_MIN_MS);
-    }
-    return () => {
-      if (httpTimerRef.current) {
-        clearTimeout(httpTimerRef.current);
-        httpTimerRef.current = null;
-      }
-    };
-  }, [compilationStatus]);
-
-  // ── Client state visual delay ──────────────────────────────────────────
-  // Show active states immediately; delay the downgrade back to IDLE so it
-  // stays readable for at least STATE_MIN_MS.
+  // The blue dot stays visible for at least STATE_MIN_MS, even on fast compiles.
+  const visualCompStatus = useReadableState(compilationStatus, compilationStatus === "compiling");
+  // Active states show immediately; only the downgrade back to IDLE is delayed.
   const clientState = deriveClientState(simulationStatus, compilationStatus, pendingExternalStart);
-  const [visualClientState, setVisualClientState] = useState<ClientState>(clientState);
-  const clientStateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const visualClientState = useReadableState(clientState, clientState !== "IDLE");
 
-  useEffect(() => {
-    if (clientState === "IDLE") {
-      clientStateTimerRef.current = setTimeout(() => {
-        setVisualClientState(clientState);
-      }, STATE_MIN_MS);
-    } else {
-      if (clientStateTimerRef.current) clearTimeout(clientStateTimerRef.current);
-      setVisualClientState(clientState);
-    }
-    return () => {
-      if (clientStateTimerRef.current) {
-        clearTimeout(clientStateTimerRef.current);
-        clientStateTimerRef.current = null;
-      }
-    };
-  }, [clientState]);
-
-  const wsError = isWsError(wsConnectionState, wsHasEverConnected);
+  if (!debugMode) return <ServerStatusIcon reachable={backendReachable} />;
 
   // ── Debug mode: 3-group status row ───────────────────────────────────
-  if (debugMode) {
-    // Compile slot: only visible while a compilation is in progress.
-    const compileSlotVal = visualCompStatus === "compiling"
-      && !wsError
-      && workerIndex !== undefined
-      && workerTotal !== undefined
-      ? `#${workerIndex + 1}/${workerTotal}`
-      : null;
-
-    // Simulation runner: only visible while simulation is active (running/paused/queued).
-    const simActive = simulationStatus === "running" || simulationStatus === "paused" || simulationStatus === "queued";
-    const simSlotVal = simActive
-      && !wsError
-      && workerIndex !== undefined
-      && workerTotal !== undefined
-      ? `#${workerIndex + 1}/${workerTotal}`
-      : null;
-
-    const showsBrowserEngine = browserRun?.active === true || engine === "browser";
-    return (
-      <div
-        className="hidden lg:flex items-center gap-2 text-[10px] font-medium"
-        data-testid="sim-cockpit-debug"
-      >
-        {/* GROUP 1: CLIENT state */}
-        <StatCell
-          label="CLIENT"
-          value={<span data-testid="client-state-badge">{visualClientState}</span>}
-          valueClass={clientStateColor(visualClientState)}
-        />
-
-        <ColSep />
-
-        {/* GROUP 2: COMPILATION — HTTP dot + slot (slot only while compiling) */}
-        <StatCell
-          label="COMPILATION"
-          value={(
-            <span className="flex items-center gap-1">
-              <span className="text-cockpit-ink/50">HTTP:</span>
-              <StatusDot
-                status={compilationStatusTone(visualCompStatus)}
-                label={compilationStatusLabel(visualCompStatus)}
-                pulse={visualCompStatus === "compiling"}
-              />
-              {compileSlotVal && (
-                <>
-                  <span className="text-cockpit-ink/30">|</span>
-                  <span className="text-cockpit-ink/50">SLOT:</span>
-                  <span className="text-cockpit-ink/50">{compileSlotVal}</span>
-                </>
-              )}
-            </span>
-          )}
-        />
-
-        <ColSep />
-
-        {/* GROUP 3: SIMULATION — the engine always; a browser run adds the real-time factor, the server-side
-            simulation (Legacy) adds the WS dot and the runner slot */}
-        <StatCell
-          label="SIMULATION"
-          value={showsBrowserEngine ? (
-            <span className="flex items-center gap-1" data-testid="browser-run-info">
-              <span className="text-cockpit-ink/50">ENGINE:</span>
-              <span className="text-accent-cyan font-bold font-mono whitespace-nowrap">BROWSER</span>
-              {browserRun?.realTimeFactor !== undefined && (
-                <>
-                  <span className="text-cockpit-ink/30">|</span>
-                  <span className="text-accent-cyan font-bold font-mono whitespace-nowrap" data-testid="real-time-factor">
-                    {`×${browserRun.realTimeFactor.toFixed(2)}`}
-                  </span>
-                </>
-              )}
-            </span>
-          ) : (
-            <span className="flex items-center gap-1">
-              {engine === "host-mock" && (
-                <>
-                  <span className="text-cockpit-ink/50">ENGINE:</span>
-                  <span className="text-status-warning font-bold font-mono whitespace-nowrap" data-testid="legacy-engine-info">LEGACY</span>
-                  <span className="text-cockpit-ink/30">|</span>
-                </>
-              )}
-              <span className="text-cockpit-ink/50">WS:</span>
-              <StatusDot
-                status={wsStatusTone(wsConnectionState, wsHasEverConnected)}
-                label={wsStatusLabel(wsConnectionState, wsHasEverConnected)}
-                pulse={wsConnectionState === "connecting" || wsConnectionState === "reconnecting"}
-              />
-              {!wsError && simSlotVal && (
-                <>
-                  <span className="text-cockpit-ink/30">|</span>
-                  <span className="text-accent-cyan font-bold font-mono whitespace-nowrap">{simSlotVal}</span>
-                </>
-              )}
-            </span>
-          )}
-        />
-      </div>
-    );
-  }
-
-  // ── Normal mode: icon-only server status ─────────────────────────────
+  const slot = isWsError(wsConnectionState, wsHasEverConnected) ? null : slotLabel(workerIndex, workerTotal);
   return (
-    <ToolbarStatusIcon
-      className="hidden lg:flex"
-      icon={backendReachable
-        ? <CircleCheck aria-hidden="true" />
-        : <CircleX aria-hidden="true" />}
-      label={backendReachable ? "Server connected" : "Server offline"}
-      status={backendReachable ? "success" : "error"}
-    />
+    <div
+      className="hidden lg:flex items-center gap-2 text-[10px] font-medium"
+      data-testid="sim-cockpit-debug"
+    >
+      {/* GROUP 1: CLIENT state */}
+      <StatCell
+        label="CLIENT"
+        value={<span data-testid="client-state-badge">{visualClientState}</span>}
+        valueClass={clientStateColor(visualClientState)}
+      />
+
+      <ColSep />
+
+      {/* GROUP 2: COMPILATION */}
+      <StatCell
+        label="COMPILATION"
+        value={<CompilationInfo status={visualCompStatus} slot={visualCompStatus === "compiling" ? slot : null} />}
+      />
+
+      <ColSep />
+
+      {/* GROUP 3: SIMULATION — the engine of the run decides what is worth showing */}
+      <StatCell
+        label="SIMULATION"
+        value={usesBrowserEngine({ browserRun, engine })
+          ? <BrowserRunInfo realTimeFactor={browserRun?.realTimeFactor} />
+          : (
+            <ServerRunInfo
+              isLegacy={engine === "host-mock"}
+              wsState={wsConnectionState}
+              hasEverConnected={wsHasEverConnected}
+              slot={isSimulationActive(simulationStatus) ? slot : null}
+            />
+          )}
+      />
+    </div>
   );
 });
 

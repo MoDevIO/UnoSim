@@ -76,6 +76,8 @@ When making changes, update the responsible normative source first.
 - [QUALITY_AUDIT.md](QUALITY_AUDIT.md) – quality audit according to ISO/IEC 25010
   with a documentation and repository review (as of `2026-12-10`) and a
   work plan that an agent session can work through on its own.
+- [COMPLEXITY_PLAN.md](COMPLEXITY_PLAN.md) – targets, steps, and the remaining
+  functions for reducing the cyclomatic complexity.
 - [PROJEKTBERICHT.md](PROJEKTBERICHT.md) – compact report on development,
   effort, product features, and quality metrics.
 - [PROJEKTBERICHT_GLIEDERUNG.md](PROJEKTBERICHT_GLIEDERUNG.md) – fillable

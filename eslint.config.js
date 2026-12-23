@@ -90,6 +90,17 @@ export default [
     },
   },
   {
+    // Production code: no function above 20 independent paths. Sonar limits the cognitive complexity
+    // (S3776) but does not count `?.`, `??` and default parameters, so this limit is a second one.
+    files: [
+      "client/src/**/*.{ts,tsx}", "server/**/*.ts", "shared/**/*.ts", "tools/**/*.ts", "scripts/**/*.ts",
+      "packages/avr-emulator/src/**/*.ts",
+    ],
+    rules: {
+      complexity: ["error", 20],
+    },
+  },
+  {
     // File names in the client are kebab-case; identifiers stay camelCase/PascalCase (docs/TESTING_STANDARDS.md).
     files: ["client/src/**/*.{ts,tsx}"],
     plugins: { unicorn },

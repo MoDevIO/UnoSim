@@ -362,17 +362,30 @@ export interface ParsedExamplesConfig {
   githubToken?: string;
 }
 
+function parseExamplesAllowedHosts(env: NodeJS.ProcessEnv, nodeEnv: string): string[] {
+  const defaultAllowedHosts = nodeEnv === "production" ? "" : "api.github.com,raw.githubusercontent.com";
+  return (env.UNOSIM_EXAMPLES_ALLOWED_HOSTS ?? defaultAllowedHosts).split(",").map((host) => host.trim().toLowerCase()).filter(Boolean);
+}
+
+/** The repository and its ref; without a source input only the built-in examples are used. */
+function resolveExamplesRepository(sourceInput: string, configuredRef: string): { repository: string | null; ref: string } {
+  if (!sourceInput) {
+    if (configuredRef) throw new Error("UNOSIM_EXAMPLES_SOURCE is required when UNOSIM_EXAMPLES_REF is configured");
+    return { repository: null, ref: "" };
+  }
+  const repository = normalizeRepositoryInput(sourceInput, { allowRawGithub: true });
+  if (!repository) throw new Error("UNOSIM_EXAMPLES_SOURCE must be a public GitHub repository slug or repository URL");
+  const ref = configuredRef || "main";
+  if (!examplesRefSchema.safeParse(ref).success) throw new Error("UNOSIM_EXAMPLES_REF has an invalid ref syntax");
+  return { repository, ref };
+}
+
 function resolveExamplesSourceConfig(env: NodeJS.ProcessEnv, nodeEnv: string): Pick<ParsedExamplesConfig, "mode" | "source" | "ref" | "repository" | "allowedHosts"> {
   const sourceInput = (env.UNOSIM_EXAMPLES_SOURCE ?? "ttbombadil/unosim-examples").trim();
   const configuredRef = (env.UNOSIM_EXAMPLES_REF ?? "").trim();
-  const defaultAllowedHosts = nodeEnv === "production" ? "" : "api.github.com,raw.githubusercontent.com";
-  const allowedHosts = (env.UNOSIM_EXAMPLES_ALLOWED_HOSTS ?? defaultAllowedHosts).split(",").map((host) => host.trim().toLowerCase()).filter(Boolean);
+  const allowedHosts = parseExamplesAllowedHosts(env, nodeEnv);
   if (env.UNOSIM_EXAMPLES_CHANNEL !== undefined) throw new Error("UNOSIM_EXAMPLES_CHANNEL is no longer supported; configure UNOSIM_EXAMPLES_REF instead");
-  if (!sourceInput && configuredRef) throw new Error("UNOSIM_EXAMPLES_SOURCE is required when UNOSIM_EXAMPLES_REF is configured");
-  const repository = sourceInput ? normalizeRepositoryInput(sourceInput, { allowRawGithub: true }) : null;
-  if (sourceInput && !repository) throw new Error("UNOSIM_EXAMPLES_SOURCE must be a public GitHub repository slug or repository URL");
-  const ref = repository ? configuredRef || "main" : "";
-  if (ref && !examplesRefSchema.safeParse(ref).success) throw new Error("UNOSIM_EXAMPLES_REF has an invalid ref syntax");
+  const { repository, ref } = resolveExamplesRepository(sourceInput, configuredRef);
   if (repository && nodeEnv === "production" && allowedHosts.length === 0) throw new Error("UNOSIM_EXAMPLES_ALLOWED_HOSTS is required for external examples in production");
   return { mode: repository ? "repository-ref" : "builtin", source: repository ?? "", ref, repository, allowedHosts };
 }

@@ -124,16 +124,16 @@ einem aktuellen erfolgreichen Lauf aller Gates.
 ### Entwicklung von Code, Tests und Funktionsumfang
 
 Der betrachtete Zeitraum läuft vom ersten Commit (03.12.2025) bis zum
-Merge-Commit `738d6f0f2` auf `main` (12.12.2026). Tabelle und Grafik wurden am
-13.12.2026 über den Repository-Stand dieses Berichts (`ebc1cc337`, 02.12.2026)
+Merge-Commit `78e851dff` (23.12.2026). Tabelle und Grafik wurden am 13.12. und am
+23.12.2026 über den Repository-Stand dieses Berichts (`ebc1cc337`, 02.12.2026)
 hinaus fortgeschrieben; die übrigen Abschnitte beschreiben weiter jenen Stand.
-Die 47 Stichtagswerte wurden neu aus den jeweiligen
+Die 52 Stichtagswerte wurden neu aus den jeweiligen
 Git-Snapshots ermittelt, nicht aus dem Arbeitsverzeichnis. Als Snapshot gilt
 der letzte Commit (Commit-Datum) bis 23:59 UTC des Stichtags. Tabelle und
 Grafik erzeugt:
 
 ```bash
-node scripts/project-history.mjs --end 738d6f0f2 --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
+node scripts/project-history.mjs --end 78e851dff --svg docs/PROJEKTBERICHT_ENTWICKLUNG.svg --table
 ```
 
 Alle Größen sind bewusst als **Proxys** definiert:
@@ -146,11 +146,10 @@ Alle Größen sind bewusst als **Proxys** definiert:
   die Zählung ist ein pragmatischer `ncloc`-Proxy, kein Ersatz für Sonars
   sprachspezifische Analyzer. Sonar-Historie ist erst ab 07.04.2026 verfügbar;
   die volle Projektlaufzeit bleibt deshalb eine reproduzierbare Git-Snapshot-
-  Messung. Zum Vergleich: Eine SonarQube-Analyse von `main` meldete am
-  12.12.2026 um 18:44 UTC `ncloc=70.432`; der Git-Snapshot-Proxy desselben
-  Stichtags beträgt 76.617. Der Proxy bildet den Quellbereich ab, ist wegen
-  des anderen Analysezeitpunkts und der vereinfachten Zählung aber nicht
-  zahlenidentisch mit Sonars Messwert.
+  Messung. Zum Vergleich: Die SonarQube-Analyse des Commits `eebdae65c` vom
+  23.12.2026 meldet `ncloc=74.476`; der Git-Snapshot-Proxy desselben Commits
+  beträgt 80.790. Der Proxy bildet den Quellbereich ab, ist wegen der
+  vereinfachten Zählung aber nicht zahlenidentisch mit Sonars Messwert.
   *Definitionsänderung:* Das Paket `packages/avr-emulator/src` existiert erst
   ab dem 18.10.2026; davor zählt der Pfad 0 Zeilen. *Verschiebung:* Das
   Offline-Tooling der Tutor-Evaluation (`server/services/tutor/evaluation`,
@@ -161,8 +160,10 @@ Alle Größen sind bewusst als **Proxys** definiert:
   `.skip`, `.each`; ein `.each` zählt einmal) in `*.test.*`- und
   `*.spec.*`-Dateien (Vitest und Playwright), auch in `packages/*/tests`. Das
   ist nicht die Zahl der beim Testlauf ausgeführten Fälle.
-- **Commits kumuliert:** alle Vorfahren von `738d6f0f2` mit Commit-Datum bis zum
-  Stichtag, Merge-Commits eingeschlossen.
+- **Commits kumuliert:** alle Vorfahren von `78e851dff` mit Commit-Datum bis zum
+  Stichtag, Merge-Commits eingeschlossen. Ein Commit, der erst später gemergt
+  wurde, zählt an seinem Commit-Datum; deshalb liegt der 12.12. jetzt um einen
+  Commit und drei Tests höher als in der Fassung vom 13.12. (`89d45da92`).
 - **Komplexität:** TS/TSX-Funktionen und -Methoden mit zyklomatischer
   Komplexität über 15 **je 1.000 TS/TSX-Funktionen** im Sonar-Quellbereich.
   Die absolute Zahl wächst mit der Codegröße; erst die Normierung zeigt, ob
@@ -183,7 +184,9 @@ Die Stichtage sind dicht um die Wachstumsschübe und Refactorings gelegt
 (Dezember bis Februar im Abstand von Tagen bis Wochen, 22.–25.03. täglich) sowie
 um die Pause (letzter Commit 26.05., Zwischenstände 30.06. und 01.08., 01.09.,
 Wiederaufnahme 02.09.). Die Fortschreibung misst den 05. und 07.12. (Beta 2 und
-3) sowie den 10. bis 12.12. (Qualitätsaudit und seine Umsetzung) einzeln.
+3) sowie den 10. bis 12.12. (Qualitätsaudit und seine Umsetzung) einzeln, danach
+den 14.12. (Abhängigkeits-Updates), 16.12. (Aktivitätsdiagramm), 20.12.
+(UI-Refactoring) sowie den 22. und 23.12. (vor und nach dem Abbau der Komplexität).
 
 | Stichtag | Sonar-Bereich (Codezeilen-Proxy) | Testdefinitionen | Commits kumuliert | Funktionen > 15 | Funktionen gesamt | je 1.000 Funktionen |
 |---|---:|---:|---:|---:|---:|---:|
@@ -233,11 +236,16 @@ Wiederaufnahme 02.09.). Die Fortschreibung misst den 05. und 07.12. (Beta 2 und
 | 07.12.2026 | 75.966 | 4.762 | 2.246 | 68 | 6.683 | 10,2 |
 | 10.12.2026 | 76.293 | 4.830 | 2.332 | 70 | 6.724 | 10,4 |
 | 11.12.2026 | 76.397 | 4.861 | 2.362 | 69 | 6.733 | 10,2 |
-| 12.12.2026 | 76.617 | 4.879 | 2.396 | 69 | 6.755 | 10,2 |
+| 12.12.2026 | 76.617 | 4.882 | 2.397 | 69 | 6.755 | 10,2 |
+| 14.12.2026 | 77.056 | 4.940 | 2.544 | 69 | 6.839 | 10,1 |
+| 16.12.2026 | 78.545 | 5.173 | 2.603 | 71 | 7.021 | 10,1 |
+| 20.12.2026 | 79.205 | 5.235 | 2.645 | 71 | 7.050 | 10,1 |
+| 22.12.2026 | 80.465 | 5.350 | 2.691 | 74 | 7.200 | 10,3 |
+| 23.12.2026 | 80.853 | 5.368 | 2.707 | 49 | 7.309 | 6,7 |
 
 Alle vier Reihen stehen in derselben Grafik mit **vier farblich zugeordneten,
-unabhängig skalierten Y-Achsen links** (Skalen: 0–100.000 Zeilen, 0–5.000
-Testdefinitionen, 0–2.500 Commits, 0–25 komplexe Funktionen je 1.000). Linien
+unabhängig skalierten Y-Achsen links** (Skalen: 0–100.000 Zeilen, 0–6.000
+Testdefinitionen, 0–3.000 Commits, 0–25 komplexe Funktionen je 1.000). Linien
 verbinden nur die Messpunkte; dazwischen sind keine Werte gemessen.
 
 ![Liniendiagramm von LOC, Testdefinitionen, kumulierten Commits und dem Anteil komplexer Funktionen über die Projektlaufzeit](PROJEKTBERICHT_ENTWICKLUNG.svg)
@@ -251,7 +259,8 @@ Ereignisse (Rauten) und Qualitäts-Tooling (Quadrate). Sie sind anhand der Commi
   (`cd0bcec08`; Merge des API-Branches am 07.05., `91c53222d`).
 - Externe Repo-Beispiele 07.09. (`d8a26ff19`; Browser-Einstellungen 11.09.,
   `b20e259f3`), Tutor-Integration 09.09. (`e9f82bcad`), Browser-Emulation als
-  Standard 19.10. (`a468714ad`), ATtiny85-Preview 23.10. (`833ac5a79`).
+  Standard 19.10. (`a468714ad`), ATtiny85-Preview 23.10. (`833ac5a79`),
+  Aktivitätsdiagramm des Codes 16.12. (`a819b956e`, Merge `3380a92fe`).
 - Qualitäts-Tooling: Am 23.03.2026 kommen mit dem Merge `006acbf82`
   (Refactoring Learnings #65) `sonar-project.properties`, `knip.json`,
   `eslint.config.js` und `check-leaks.sh` ins Repository, am selben Tag folgt
@@ -261,24 +270,28 @@ Ereignisse (Rauten) und Qualitäts-Tooling (Quadrate). Sie sind anhand der Commi
   zusammen und teilen sich ein Label. Am 10.12. kommt das Qualitätsaudit
   (Prüfstand `dec4dce64`, Arbeitsplan #441); seine 46 Aufgaben sind bis zum
   12.12. umgesetzt, darunter Testcode im Typcheck (QA-22–24) und Schichtregeln
-  (QA-33). Audit und Refactoring 11.–12.12. teilen sich ein Label. Weitere, nicht eingezeichnete
-  Einführungen: `run-tests.sh` 03.02. (`cc551164f`), Husky/commitlint 04.02.
+  (QA-33). Audit und Refactoring 11.–12.12. teilen sich ein Label. Am 23.12.
+  begrenzt ESLint die zyklomatische Komplexität des Produktionscodes auf 20
+  (`9c2701584`); das Label umfasst auch das zugehörige Refactoring. Weitere, nicht
+  eingezeichnete Einführungen: `run-tests.sh` 03.02. (`cc551164f`), Husky/commitlint 04.02.
   (`6b9f4c5b3`, `32e885e70`), Release-Gates 07.09. (`58cad3322`),
   dependency-cruiser 16.11. (`c41c84ae5`).
 - Refactoring: 16.–22.02. (30 Commits mit `refactor`-Präfix in Kalenderwoche 8,
   Autorendatum), 23.–24.03. (nummerierte Serie, `006acbf82` bis `b6bec5003`),
   02.–06.09. (37 `refactor`-Commits in Kalenderwoche 36), 01.12.
-  (Client-State-/Runtime-Refactoring, `2dba84682`, `4b0e2ab6a`, `b01111f6d`)
-  und 11.–12.12. (Schichten, Einstellungs-Store, Fehlerformat: QA-33, QA-34,
-  QA-36; #481–#483).
+  (Client-State-/Runtime-Refactoring, `2dba84682`, `4b0e2ab6a`, `b01111f6d`),
+  11.–12.12. (Schichten, Einstellungs-Store, Fehlerformat: QA-33, QA-34,
+  QA-36; #481–#483), 20.12. (UI-Komponenten nach ADR 0011, `6eadc71c7` bis
+  `4eafe6103`) und 23.12. (Aufteilung der 21 Funktionen über 20: `6ce253bb0`,
+  `ee2feaf89`, `120d75282`; vier weitere: `54abe86d2`, `d6fdb38fb`).
   Die Historie belegt keine zusammenhängende mehrmonatige Refactoring-Phase;
   eine solche wird nicht eingezeichnet.
 
 Bei Bereichen wie Mega-2560- und Nano-Preview (19.–21.10.) wurde auf ein
 eigenes Label verzichtet, um den Platz oberhalb des Plots nicht zu überfüllen.
 
-Zwischen dem 22. und 25.03. steigt die gezählte LOC-Menge von 22.640 auf 26.474
-und fällt danach auf 24.909. Das liegt zeitlich in der nummerierten
+Zwischen dem 22. und 23.03. steigt die gezählte LOC-Menge von 22.708 auf 26.595
+und fällt bis zum 25.03. auf 25.252. Das liegt zeitlich in der nummerierten
 Refactoring-Serie; die Gleichzeitigkeit belegt nicht, dass jede Zeilenänderung
 ausschließlich durch sie verursacht wurde.
 
@@ -291,12 +304,14 @@ dem 07. und 23.03. gibt es keinen Commit. Die Sonar-Fix-Commits vom 24.03. bis
 Mitte April (z. B. „S3776“) betreffen die Cognitive Complexity und verändern
 diese Messgröße kaum; bis zum 06.09. bleibt der Wert zwischen 4,2 und 6,6.
 
-Nach der Pause steigt er bis zum 30.09. auf 9,2 und sinkt in der zweiten
-Aufräumwelle (KW 40–43) bis zum 18.10. auf 6,9. Danach liegt er zwischen 7,1
-und 9,5; am 02.12. bei 8,6 (53 von 6.176 Funktionen), am 12.12. bei 8,8 (52 von
-5.890; der Nenner sinkt durch die Verschiebung des Evaluation-Toolings).
-Absolut wächst die Zahl von 12 (26.05.) auf 52 bis 53; anteilig bleibt der
-Code damit deutlich unter dem Stand vor dem 23.03.
+Nach der Pause steigt er bis zum 30.09. auf 11,8 und sinkt in der zweiten
+Aufräumwelle (KW 40–43) bis zum 18.10. auf 9,7. Danach liegt er bis zum 22.12.
+zwischen 9,4 und 11,1. Absolut wächst die Zahl von 12 (26.05.) auf 74 (22.12.;
+74 von 7.200 Funktionen, Maximum 32). Am 23.12. fällt der Wert durch die
+Aufteilung aller Funktionen über 20 und vier weiterer von 10,3 auf 6,7 (49 von
+7.309, Maximum 20).
+Anteilig liegt der Code damit deutlich unter dem Stand vor dem 23.03., aber noch
+über den 4,2 bis 6,6 des Frühjahrs.
 
 **Pause:** Zwischen dem letzten Commit am 26.05.2026 und dem nächsten am
 02.09.2026 liegen 99 Tage ohne Commit (27.05.–01.09.; geprüft nach Autoren-
@@ -335,4 +350,4 @@ Leistungswerte gelten nur für die dokumentierte Testumgebung.
 - [Kapazitätsmodell und Compile-Kalibrierung](CAPACITY_MODEL.md)
 - [Release-Gates](RELEASE_RUNBOOK.md)
 - Git-Historie des lokalen Repositories; ausgewerteter HEAD: `ebc1cc337`
-  (Entwicklungsgrafik und -tabelle: `738d6f0f2`)
+  (Entwicklungsgrafik und -tabelle: `78e851dff`)

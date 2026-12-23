@@ -188,31 +188,17 @@ interface SerialMonitorViewProps {
   readonly baudRate: number;
 }
 
-export function SerialMonitorView(props: SerialMonitorViewProps) {
-  const {
-    renderedSerialOutput,
-    serialOutput,
-    isConnected,
-    capabilities,
-    simulationStatus,
-    handleSerialSend,
-    handleClearSerialOutput,
-    showSerialMonitor,
-    showSerialPlotter,
-    serialViewMode,
-    cycleSerialViewMode,
-    autoScrollEnabled,
-    setAutoScrollEnabled,
-    serialInputValue,
-    setSerialInputValue,
-    handleSerialInputSend,
-    debugMode,
-    telemetryData,
-    baudRate,
-  } = props;
-  const serialPort = props.serialPort ?? 0;
-  const serialPortCount = props.serialPortCount ?? 1;
+interface SerialRate {
+  readonly telegramsPerSecond: number;
+  readonly bytesPerTelegram: number;
+}
 
+/** The serial rate from the telemetry of the run, or counted here from the received output without one. */
+function useSerialRate(
+  telemetryData: SerialMonitorViewProps["telemetryData"],
+  serialOutput: OutputLine[],
+  renderedSerialOutput: OutputLine[],
+): SerialRate {
   const lastTelemetry = telemetryData?.last;
   const serialTelegramsPerSecond = lastTelemetry?.serialOutputPerSecond ?? 0;
   const serialBytesPerSecond = lastTelemetry?.serialBytesPerSecond ?? 0;
@@ -264,12 +250,126 @@ export function SerialMonitorView(props: SerialMonitorViewProps) {
     return () => clearInterval(interval);
   }, []);
 
-  const effectiveTelegramsPerSecond =
-    serialTelegramsPerSecond > 0 ? serialTelegramsPerSecond : fallbackSerialTelemetry.telegramsPerSecond;
-  const effectiveBytesPerTelegram =
-    serialTelegramsPerSecond > 0 
-      ? (serialBytesPerSecond / serialTelegramsPerSecond) 
-      : fallbackSerialTelemetry.bytesPerTelegram;
+  if (serialTelegramsPerSecond <= 0) return fallbackSerialTelemetry;
+  return {
+    telegramsPerSecond: serialTelegramsPerSecond,
+    bytesPerTelegram: serialBytesPerSecond / serialTelegramsPerSecond,
+  };
+}
+
+function TelemetryCell({ label, children }: { readonly label: string; readonly children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col leading-tight">
+      <span className="uppercase tracking-wider text-muted-foreground" style={{ fontSize: "calc(9px * var(--ui-font-scale))" }}>{label}</span>
+      <span className="font-mono text-accent-cyan" style={{ fontSize: "calc(11px * var(--ui-font-scale))" }}>{children}</span>
+    </div>
+  );
+}
+
+function SerialTelemetry({ baudRate, rate }: { readonly baudRate: number; readonly rate: SerialRate }) {
+  return (
+    <div className="ml-2 flex items-center gap-3 border-l pl-4">
+      <TelemetryCell label="Baud">{baudRate}</TelemetryCell>
+      <TelemetryCell label="Tel/s">{rate.telegramsPerSecond.toFixed(0)}/s</TelemetryCell>
+      <TelemetryCell label="Bytes/Telegramm">{rate.bytesPerTelegram.toFixed(0)} B</TelemetryCell>
+    </div>
+  );
+}
+
+function SerialHeaderActions({
+  serialViewMode,
+  cycleSerialViewMode,
+  autoScrollEnabled,
+  setAutoScrollEnabled,
+  handleClearSerialOutput,
+}: Pick<SerialMonitorViewProps, "serialViewMode" | "cycleSerialViewMode" | "autoScrollEnabled" | "setAutoScrollEnabled" | "handleClearSerialOutput">) {
+  return (
+    <>
+      <ToolbarIconButton
+        icon={getSerialViewIcon(serialViewMode)}
+        label={SERIAL_VIEW_LABELS[serialViewMode]}
+        onClick={cycleSerialViewMode}
+        data-testid="button-serial-view-toggle"
+      />
+      <ToolbarIconButton
+        icon={<ChevronsDown className="h-4 w-4" />}
+        label={autoScrollEnabled ? "Autoscroll on" : "Autoscroll off"}
+        status={autoScrollEnabled ? "info" : "muted"}
+        onClick={() => setAutoScrollEnabled(!autoScrollEnabled)}
+        disabled={serialViewMode === "plotter"}
+        aria-pressed={autoScrollEnabled}
+        data-testid="button-autoscroll"
+      />
+      <ToolbarIconButton
+        icon={<Trash2 className="h-4 w-4" />}
+        label="Clear serial output"
+        onClick={handleClearSerialOutput}
+        data-testid="button-clear-serial"
+      />
+    </>
+  );
+}
+
+function SerialInputBar({
+  serialPort,
+  capabilities,
+  simulationStatus,
+  serialInputValue,
+  setSerialInputValue,
+  handleSerialInputSend,
+}: Pick<SerialMonitorViewProps, "capabilities" | "simulationStatus" | "serialInputValue" | "setSerialInputValue" | "handleSerialInputSend"> & {
+  readonly serialPort: number;
+}) {
+  const needsServer = capabilities !== undefined && !capabilities.canUseRealtimeControls;
+  return (
+    <div className="p-3 shrink-0">
+      <div className="w-full">
+        <InputGroup
+          type="text"
+          placeholder={serialPort === 0 ? "Send to Arduino..." : `Send to ${serialPortName(serialPort)}...`}
+          value={serialInputValue}
+          onChange={(e) => setSerialInputValue(e.target.value)}
+          onSubmit={() => handleSerialInputSend(getSerialLineEnding())}
+          title={needsServer ? "Server connection required" : undefined}
+          submitDisabled={!serialInputValue.trim()}
+          disabled={simulationStatus !== "running" || needsServer}
+        />
+      </div>
+      {needsServer && (
+        <output className="mt-1 text-ui-xs text-muted-foreground" aria-live="polite">
+          Server connection required
+        </output>
+      )}
+    </div>
+  );
+}
+
+export function SerialMonitorView(props: SerialMonitorViewProps) {
+  const {
+    renderedSerialOutput,
+    serialOutput,
+    isConnected,
+    capabilities,
+    simulationStatus,
+    handleSerialSend,
+    handleClearSerialOutput,
+    showSerialMonitor,
+    showSerialPlotter,
+    serialViewMode,
+    cycleSerialViewMode,
+    autoScrollEnabled,
+    setAutoScrollEnabled,
+    serialInputValue,
+    setSerialInputValue,
+    handleSerialInputSend,
+    debugMode,
+    telemetryData,
+    baudRate,
+  } = props;
+  const serialPort = props.serialPort ?? 0;
+  const serialPortCount = props.serialPortCount ?? 1;
+  const serialRate = useSerialRate(telemetryData, serialOutput, renderedSerialOutput);
+  const showsTelemetry = debugMode && (simulationStatus === "running" || simulationStatus === "paused");
 
   return (
     <div className="h-full flex flex-col">
@@ -279,51 +379,16 @@ export function SerialMonitorView(props: SerialMonitorViewProps) {
           <PanelHeader
             title="Serial Output"
             icon={<Monitor className="!h-5 !w-5" aria-hidden="true" strokeWidth={1.5} />}
-            leadingContent={debugMode && (simulationStatus === "running" || simulationStatus === "paused") ? (
-              <div className="ml-2 flex items-center gap-3 border-l pl-4">
-                <div className="flex flex-col leading-tight">
-                  <span className="uppercase tracking-wider text-muted-foreground" style={{ fontSize: "calc(9px * var(--ui-font-scale))" }}>Baud</span>
-                  <span className="font-mono text-accent-cyan" style={{ fontSize: "calc(11px * var(--ui-font-scale))" }}>{baudRate}</span>
-                </div>
-                <div className="flex flex-col leading-tight">
-                  <span className="uppercase tracking-wider text-muted-foreground" style={{ fontSize: "calc(9px * var(--ui-font-scale))" }}>Tel/s</span>
-                  <span className="font-mono text-accent-cyan" style={{ fontSize: "calc(11px * var(--ui-font-scale))" }}>
-                    {effectiveTelegramsPerSecond.toFixed(0)}/s
-                  </span>
-                </div>
-                <div className="flex flex-col leading-tight">
-                  <span className="uppercase tracking-wider text-muted-foreground" style={{ fontSize: "calc(9px * var(--ui-font-scale))" }}>Bytes/Telegramm</span>
-                  <span className="font-mono text-accent-cyan" style={{ fontSize: "calc(11px * var(--ui-font-scale))" }}>
-                    {effectiveBytesPerTelegram.toFixed(0)} B
-                  </span>
-                </div>
-              </div>
-            ) : undefined}
-            actions={
-              <>
-              <ToolbarIconButton
-                icon={getSerialViewIcon(serialViewMode)}
-                label={SERIAL_VIEW_LABELS[serialViewMode]}
-                onClick={cycleSerialViewMode}
-                data-testid="button-serial-view-toggle"
+            leadingContent={showsTelemetry ? <SerialTelemetry baudRate={baudRate} rate={serialRate} /> : undefined}
+            actions={(
+              <SerialHeaderActions
+                serialViewMode={serialViewMode}
+                cycleSerialViewMode={cycleSerialViewMode}
+                autoScrollEnabled={autoScrollEnabled}
+                setAutoScrollEnabled={setAutoScrollEnabled}
+                handleClearSerialOutput={handleClearSerialOutput}
               />
-              <ToolbarIconButton
-                icon={<ChevronsDown className="h-4 w-4" />}
-                label={autoScrollEnabled ? "Autoscroll on" : "Autoscroll off"}
-                status={autoScrollEnabled ? "info" : "muted"}
-                onClick={() => setAutoScrollEnabled(!autoScrollEnabled)}
-                disabled={serialViewMode === "plotter"}
-                aria-pressed={autoScrollEnabled}
-                data-testid="button-autoscroll"
-              />
-              <ToolbarIconButton
-                icon={<Trash2 className="h-4 w-4" />}
-                label="Clear serial output"
-                onClick={handleClearSerialOutput}
-                data-testid="button-clear-serial"
-              />
-              </>
-            }
+            )}
           />
 
           {serialPortCount > 1 && props.setSerialPort && (
@@ -348,28 +413,14 @@ export function SerialMonitorView(props: SerialMonitorViewProps) {
           </div>
         </div>
       </div>
-      <div className="p-3 shrink-0">
-        <div className="w-full">
-          <InputGroup
-            type="text"
-            placeholder={serialPort === 0 ? "Send to Arduino..." : `Send to ${serialPortName(serialPort)}...`}
-            value={serialInputValue}
-            onChange={(e) => setSerialInputValue(e.target.value)}
-            onSubmit={() => handleSerialInputSend(getSerialLineEnding())}
-            title={capabilities && !capabilities.canUseRealtimeControls ? "Server connection required" : undefined}
-            submitDisabled={!serialInputValue.trim()}
-            disabled={
-              simulationStatus !== "running" ||
-              (capabilities !== undefined && !capabilities.canUseRealtimeControls)
-            }
-          />
-        </div>
-        {capabilities && !capabilities.canUseRealtimeControls && (
-          <output className="mt-1 text-ui-xs text-muted-foreground" aria-live="polite">
-            Server connection required
-          </output>
-        )}
-      </div>
+      <SerialInputBar
+        serialPort={serialPort}
+        capabilities={capabilities}
+        simulationStatus={simulationStatus}
+        serialInputValue={serialInputValue}
+        setSerialInputValue={setSerialInputValue}
+        handleSerialInputSend={handleSerialInputSend}
+      />
     </div>
   );
 }

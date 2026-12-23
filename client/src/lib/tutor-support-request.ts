@@ -32,11 +32,14 @@ export async function sendTutorSupportAction(
   return parsed.data;
 }
 
-/** What the learner sees of a support result, and the question that follows a skip. */
-export function supportOutcome(result: TutorSupportResponse, question: string): {
+export interface SupportOutcome {
   readonly entry: TutorTranscriptContent;
+  /** Only after a skip: the next question, or `null` when the round is complete. */
   readonly next?: TutorResponse | null;
-} {
+}
+
+/** What the learner sees of a support result, and the question that follows a skip. */
+export function supportOutcome(result: TutorSupportResponse, question: string): SupportOutcome {
   switch (result.action) {
     case "clarify":
       return { entry: { kind: "clarification", question, text: result.explanation ?? "" } };

@@ -23,6 +23,8 @@ import {
   type TutorSupportAction,
   type TutorSupportState,
 } from "@shared/tutor";
+import type { TutorSupportResponse } from "@shared/tutor-support";
+import type { SupportOutcome } from "@/lib/tutor-support-request";
 import type { BoardId } from "@shared/boards";
 import { INPUT_LIMITS } from "@shared/input-limits";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
@@ -223,6 +225,23 @@ function getRequestedModel(selectedModel: string, availableModels: readonly stri
   return availableModels.includes(selectedModel) ? selectedModel : undefined;
 }
 
+/** What every question, answer and support request says about the learner's settings. */
+function learnerRequestFields(
+  credential: string,
+  requestedModel: string | undefined,
+  difficulty: TutorDifficulty,
+  graphicsProfile: typeof TUTOR_UML_PROFILE | null,
+) {
+  return {
+    credential,
+    ...(requestedModel ? { model: requestedModel } : {}),
+    difficulty,
+    ...aspectPlanningRequestField(),
+    ...tutorLanguageRequestField(),
+    ...(graphicsProfile ? { graphicsProfile } : {}),
+  };
+}
+
 function getCourseContentRequest(
   courseContentSession: string | undefined,
   courseContent: TutorCourseContentContext | undefined,
@@ -356,9 +375,9 @@ function answerEntry(turn: TutorDialogTurn, support: TutorSupportState | null): 
   return support?.referenceShown ? { kind: "turn", turn, assisted: true } : { kind: "turn", turn };
 }
 
-/** Sends an answer; null when the request was aborted. */
-async function postDialogAnswer(body: Record<string, unknown>, signal: AbortSignal, diagnosticTraceId?: string, graphicsProfile?: string | null): Promise<{ readonly data: TutorResponse } | null> {
-  const response = await tutorDiagnosticFetch("/api/tutor/dialog", {
+/** Sends a question or dialog request; null when the request was aborted. */
+async function postTutorRequest(path: "/api/tutor/question" | "/api/tutor/dialog", body: Record<string, unknown>, signal: AbortSignal, diagnosticTraceId?: string, graphicsProfile?: string | null): Promise<{ readonly data: TutorResponse } | null> {
+  const response = await tutorDiagnosticFetch(path, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -579,38 +598,23 @@ export function useTutor(
       const courseContent = await resolveTutorCourseContent(controller.signal);
       if (controller.signal.aborted) return;
       dialogCourseContent.current = courseContent;
-      const response = await tutorDiagnosticFetch("/api/tutor/question", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          ...sketchRequestFields(sketch),
-          credential,
-          ...(requestedModel ? { model: requestedModel } : {}),
-          difficulty: requestDifficulty,
-          ...aspectPlanningRequestField(),
-          ...tutorLanguageRequestField(),
-        ...(graphicsProfile ? { graphicsProfile } : {}),
-          // A new learning question starts a fresh didactic session (LearningQuestions SSOT 2.3).
-          ...getCourseContentRequest(undefined, courseContent),
-          ...startFocusField(startFocus),
-          learningSupport: true,
-        }),
-      }, { traceId: diagnosticTraceId });
-      const body: unknown = await response.json().catch(() => null);
-      if (controller.signal.aborted) return;
-      if (!response.ok) throw getTutorFailure(body);
-      const parsed = tutorResponseSchema.safeParse(normalizeTutorUmlPayload(body, graphicsProfile));
-      if (!parsed.success) { rejectTutorDiagnosticResponse(body); throw new TutorRequestError("INVALID_PROVIDER_RESPONSE", tutorCoreStrings().errors.invalidResponse); }
-      bindTutorDiagnosticResponse(body, parsed.data);
-      setQuestion(boundTutorUmlResponse(parsed.data, []));
-      setSupport(parsed.data.support ?? null);
+      const result = await postTutorRequest("/api/tutor/question", {
+        ...sketchRequestFields(sketch),
+        ...learnerRequestFields(credential, requestedModel, requestDifficulty, graphicsProfile),
+        // A new learning question starts a fresh didactic session (LearningQuestions SSOT 2.3).
+        ...getCourseContentRequest(undefined, courseContent),
+        ...startFocusField(startFocus),
+        learningSupport: true,
+      }, controller.signal, diagnosticTraceId, graphicsProfile);
+      if (!result) return;
+      const { data } = result;
+      setQuestion(boundTutorUmlResponse(data, []));
+      setSupport(data.support ?? null);
       setCompleted(false);
-      setFocusProgress(parsed.data.focusProgress ?? null);
-      setCourseContentSession(parsed.data.courseContentSession);
-      setLastUsedModel(parsed.data.model);
-      setLastAnswerSubstitute(parsed.data.modelSubstitute === true);
+      setFocusProgress(data.focusProgress ?? null);
+      setCourseContentSession(data.courseContentSession);
+      setLastUsedModel(data.model);
+      setLastAnswerSubstitute(data.modelSubstitute === true);
       setAnswer("");
     } catch (requestError) {
       if (controller.signal.aborted || isAbortError(requestError)) return;
@@ -699,17 +703,12 @@ export function useTutor(
     activeTutorRequests.current.add(controller);
     loadingRequest.current = controller;
     try {
-      const parsed = await postDialogAnswer({
+      const parsed = await postTutorRequest("/api/tutor/dialog", {
         ...sketchRequestFields(sketch),
         history: currentHistory,
         question: currentQuestion.question,
         answer: submittedAnswer,
-        credential,
-        ...(requestedModel ? { model: requestedModel } : {}),
-        difficulty: effectiveDifficulty,
-        ...aspectPlanningRequestField(),
-        ...tutorLanguageRequestField(),
-        ...(graphicsProfile ? { graphicsProfile } : {}),
+        ...learnerRequestFields(credential, requestedModel, effectiveDifficulty, graphicsProfile),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, false),
         ...binding,
@@ -756,6 +755,21 @@ export function useTutor(
     setHeldNext(null);
   }, [heldNext]);
 
+  /** Shows what a support action brought: its entry in the history and, after a skip, the next question or the end. */
+  const applySupportResult = useCallback((result: TutorSupportResponse, { entry, next }: SupportOutcome) => {
+    setCourseContentSession(result.courseContentSession ?? courseContentSession);
+    if (result.focusProgress) setFocusProgress(result.focusProgress);
+    setTranscript((current) => [...current, withEntryId(entry)]);
+    if (next !== undefined) {
+      setAnswer("");
+      const bounded = next && boundTutorUmlResponse(next, []);
+      if (bounded) bindTutorDiagnosticResponse(next, bounded);
+      setQuestion(bounded);
+      setCompleted(bounded === null);
+    }
+    setSupport(result.support ?? null);
+  }, [courseContentSession]);
+
   const requestSupport = useCallback(async (action: TutorSupportAction, input: string | TutorSketch, repeatedActionId?: string, diagnosticTraceId?: string, graphicsProfile: typeof TUTOR_UML_PROFILE | null = umlProfile.current ?? null) => {
     if (!capabilities.canUseTutor || !question || !support || heldNext) return;
     clearError();
@@ -780,32 +794,14 @@ export function useTutor(
         ...sketchRequestFields(sketch),
         history,
         action,
-        credential,
-        ...(requestedModel ? { model: requestedModel } : {}),
-        difficulty: effectiveDifficulty,
-        ...aspectPlanningRequestField(),
-        ...tutorLanguageRequestField(),
-        ...(graphicsProfile ? { graphicsProfile } : {}),
+        ...learnerRequestFields(credential, requestedModel, effectiveDifficulty, graphicsProfile),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, refocusPending.current),
         ...supportBinding(support, actionId),
       }, controller.signal, getTutorFailure, diagnosticTraceId, graphicsProfile);
       if (!result || controller.signal.aborted) return;
       pendingAction.current = null;
-      setCourseContentSession(result.courseContentSession ?? courseContentSession);
-      if (result.focusProgress) setFocusProgress(result.focusProgress);
-      const outcome = supportOutcome(result, currentQuestion.question);
-      setTranscript((current) => [...current, withEntryId(outcome.entry)]);
-      if (outcome.next !== undefined) {
-        setAnswer("");
-        if (outcome.next) {
-          const bounded = boundTutorUmlResponse(outcome.next, []);
-          bindTutorDiagnosticResponse(outcome.next, bounded);
-          setQuestion(bounded);
-        } else setQuestion(null);
-        setCompleted(outcome.next === null);
-      }
-      setSupport(result.support ?? null);
+      applySupportResult(result, supportOutcome(result, currentQuestion.question));
     } catch (requestError) {
       if (controller.signal.aborted || isAbortError(requestError)) return;
       failWith(requestError, { kind: "support", graphicsProfile, action, sketch, actionId, diagnosticTraceId: tutorRequestTrace(controller.signal) });
@@ -814,7 +810,7 @@ export function useTutor(
       activeTutorRequests.current.delete(controller);
       finishLoading(controller);
     }
-  }, [availableModels, capabilities, courseContentSession, credential, effectiveDifficulty, fail, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
+  }, [applySupportResult, availableModels, capabilities, courseContentSession, credential, effectiveDifficulty, fail, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
 
   const chooseAspect = useCallback((aspectId: string | null, sketch?: string | TutorSketch) => {
     chooseAspectFocus(aspectId);

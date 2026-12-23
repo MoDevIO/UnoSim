@@ -12,6 +12,44 @@ import {
 import { getStatusTextClass } from "@/lib/status-semantics";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
 
+type SettingsMessage = { kind: "error" | "success"; text: string };
+type CatalogSource = NonNullable<ReturnType<typeof useExternalExamples>["catalog"]>["source"];
+
+/** What a failed operation tells the user; nothing when a later one cancelled it. */
+function failureMessage(error: unknown, fallback: string): SettingsMessage | null {
+  if (error instanceof DOMException && error.name === "AbortError") return null;
+  return { kind: "error", text: error instanceof ExternalExamplesError ? error.message : fallback };
+}
+
+function SourceStatus({ source, validatedRevision }: {
+  readonly source: CatalogSource | undefined;
+  readonly validatedRevision: string | null;
+}) {
+  const revision = source?.revision ?? validatedRevision;
+  return (
+    <div className="mt-3 space-y-1 text-ui-xs text-muted-foreground">
+      {revision && (
+        <div>
+          Active revision:{" "}
+          <code className="break-all">
+            {revision}
+          </code>
+        </div>
+      )}
+      {source?.stale && (
+        <div className="text-status-warning">
+          The last known good snapshot is currently active (stale).
+        </div>
+      )}
+      {source?.tutor && (
+        <div>
+          Tutor content: {getTutorContentLabel(source.tutor.status)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ExternalExamplesSettings({
   open = true,
   capabilities = getServerCapabilities(true),
@@ -22,10 +60,7 @@ export function ExternalExamplesSettings({
   const { override, catalog } = useExternalExamples();
   const [repository, setRepository] = React.useState("");
   const [ref, setRef] = React.useState("");
-  const [message, setMessage] = React.useState<{
-    kind: "error" | "success";
-    text: string;
-  } | null>(null);
+  const [message, setMessage] = React.useState<SettingsMessage | null>(null);
   const [validatedRevision, setValidatedRevision] = React.useState<
     string | null
   >(null);
@@ -55,7 +90,11 @@ export function ExternalExamplesSettings({
 
   React.useEffect(() => () => controller.current?.abort(), []);
 
-  const source = catalog?.source;
+  const showFailure = (error: unknown, fallback: string) => {
+    const failure = failureMessage(error, fallback);
+    if (failure) setMessage(failure);
+  };
+
   const validateDraft = async (): Promise<ReturnType<
     typeof normalizeSelection
   > | null> => {
@@ -81,17 +120,7 @@ export function ExternalExamplesSettings({
       }
       return currentOperation === operation.current ? selection : null;
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError")
-        return null;
-      if (currentOperation === operation.current) {
-        setMessage({
-          kind: "error",
-          text:
-            error instanceof ExternalExamplesError
-              ? error.message
-              : "Could not validate the selection.",
-        });
-      }
+      if (currentOperation === operation.current) showFailure(error, "Could not validate the selection.");
       return null;
     } finally {
       if (currentOperation === operation.current) setBusy(null);
@@ -114,15 +143,7 @@ export function ExternalExamplesSettings({
           text: "External Examples override applied.",
         });
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setMessage({
-          kind: "error",
-          text:
-            error instanceof ExternalExamplesError
-              ? error.message
-              : "Could not reload examples.",
-        });
-      }
+      showFailure(error, "Could not reload examples.");
     } finally {
       setBusy(null);
     }
@@ -139,19 +160,13 @@ export function ExternalExamplesSettings({
       await refreshExternalExamplesCatalog();
       setMessage({ kind: "success", text: "Using the server default again." });
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setMessage({
-          kind: "error",
-          text:
-            error instanceof ExternalExamplesError
-              ? error.message
-              : "Could not reload the default examples.",
-        });
-      }
+      showFailure(error, "Could not reload the default examples.");
     } finally {
       setBusy(null);
     }
   };
+
+  const locked = busy !== null || !capabilities.canUseServerExamples;
 
   return (
     <section
@@ -181,7 +196,7 @@ export function ExternalExamplesSettings({
             setValidatedRevision(null);
           }}
           placeholder="owner/repository or GitHub URL"
-          disabled={busy !== null || !capabilities.canUseServerExamples}
+          disabled={locked}
         />
         <label className="text-ui-sm" htmlFor="external-examples-ref">
           Ref
@@ -194,29 +209,10 @@ export function ExternalExamplesSettings({
             setValidatedRevision(null);
           }}
           placeholder="main"
-          disabled={busy !== null || !capabilities.canUseServerExamples}
+          disabled={locked}
         />
       </div>
-      <div className="mt-3 space-y-1 text-ui-xs text-muted-foreground">
-        {(source?.revision ?? validatedRevision) && (
-          <div>
-            Active revision:{" "}
-            <code className="break-all">
-              {source?.revision ?? validatedRevision}
-            </code>
-          </div>
-        )}
-        {source?.stale && (
-          <div className="text-status-warning">
-            The last known good snapshot is currently active (stale).
-          </div>
-        )}
-        {source?.tutor && (
-          <div>
-            Tutor content: {getTutorContentLabel(source.tutor.status)}
-          </div>
-        )}
-      </div>
+      <SourceStatus source={catalog?.source} validatedRevision={validatedRevision} />
       {message && (
         <output
           aria-live="polite"
@@ -231,7 +227,7 @@ export function ExternalExamplesSettings({
           variant="outline"
           size="sm"
           onClick={() => void validateDraft()}
-          disabled={busy !== null || !capabilities.canUseServerExamples}
+          disabled={locked}
         >
           Validate
         </Button>
@@ -239,7 +235,7 @@ export function ExternalExamplesSettings({
           type="button"
           size="sm"
           onClick={() => void apply()}
-          disabled={busy !== null || !repository || !ref || !capabilities.canUseServerExamples}
+          disabled={locked || !repository || !ref}
         >
           Apply
         </Button>
@@ -248,7 +244,7 @@ export function ExternalExamplesSettings({
           variant="outline"
           size="sm"
           onClick={() => void reset()}
-          disabled={busy !== null || !override || !capabilities.canUseServerExamples}
+          disabled={locked || !override}
         >
           Reset to default
         </Button>
