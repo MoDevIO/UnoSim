@@ -199,13 +199,22 @@ describe("assertPortFree", () => {
 
 describe("isPortAnswering", () => {
   it("is true while something listens and false after it stopped", async () => {
-    const server = createServer();
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const port = (server.address() as { port: number }).port;
-
-    expect(await isPortAnswering(port)).toBe(true);
-
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-    expect(await isPortAnswering(port)).toBe(false);
+    // As above, a parallel test file can be given the released port at once and answer there: try again with
+    // another port. A helper that always says true still fails every attempt.
+    const stillAnswering: number[] = [];
+    let stopped = false;
+    while (!stopped && stillAnswering.length < 5) {
+      const server = createServer();
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const port = (server.address() as { port: number }).port;
+      try {
+        expect(await isPortAnswering(port)).toBe(true);
+      } finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+      stopped = !(await isPortAnswering(port));
+      if (!stopped) stillAnswering.push(port);
+    }
+    expect(stopped, `still answering after release: ${stillAnswering.join(", ")}`).toBe(true);
   });
 });
