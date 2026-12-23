@@ -21,6 +21,7 @@ import { useSimulatorKeyboardShortcuts } from "@/hooks/use-simulator-keyboard-sh
 import { useWebSocketHandler } from "@/hooks/use-websocket-handler";
 import { useSimulationStore } from "@/hooks/use-simulation-store";
 import { useSketchAnalysis } from "@/hooks/use-sketch-analysis";
+import { mergeAnalogPins } from "@/lib/analog-pins";
 import { useTelemetryStore } from "@/hooks/use-telemetry-store";
 import { useDebugConsole } from "@/hooks/use-debug-console";
 import { useEditorCommands } from "@/hooks/use-editor-commands";
@@ -625,6 +626,9 @@ export function useArduinoSimulatorPage() {
     setAnalogPinsUsed,
   ]);
 
+  // A start clears the runtime list; the pins the source reads stay operable until the run reports its own.
+  const boardAnalogPins = useMemo(() => mergeAnalogPins(_analogPins, analogPinsUsed), [_analogPins, analogPinsUsed]);
+
   const effectiveIoRegistry = useIoRegistryView({ registries: ioRegistries, sourceProject, boardId, compilationStatus, simulationStatus });
 
   const { handleSerialSend, handleClearSerialOutput } =
@@ -895,7 +899,7 @@ export function useArduinoSimulatorPage() {
     pins: {
       batchStats,
       handlePinToggle,
-      analogPinsUsed,
+      analogPinsUsed: boardAnalogPins,
       handleAnalogChange,
       pinMonitorVisible,
       pinStates,
