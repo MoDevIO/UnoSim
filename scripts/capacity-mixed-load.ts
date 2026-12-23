@@ -93,7 +93,7 @@ function summarize(measurement: Awaited<ReturnType<typeof runCapacityScenario>>,
   };
 }
 
-const TARGET_KINDS = ["production", "representative-staging"];
+const TARGET_KINDS = new Set(["production", "representative-staging"]);
 
 /** The owned backend under load and where the report goes. */
 function readTarget() {
@@ -102,7 +102,7 @@ function readTarget() {
   const targetLabel = process.env.CAPACITY_MIXED_TARGET_LABEL ?? "";
   const targetKind = process.env.CAPACITY_MIXED_TARGET_KIND ?? "";
   const outputPath = resolve(process.env.CAPACITY_MIXED_OUTPUT_PATH ?? "./capacity-test-results/mixed-capacity.json");
-  if (!baseUrl || !runId || !targetLabel || !TARGET_KINDS.includes(targetKind)) {
+  if (!baseUrl || !runId || !targetLabel || !TARGET_KINDS.has(targetKind)) {
     throw new Error("Owned backend URL, run ID, target label, and target kind are required");
   }
   return { baseUrl, runId, targetLabel, targetKind, outputPath };

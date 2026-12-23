@@ -79,12 +79,8 @@ export function sendEventToParent(
   (globalThis.parent ?? globalThis).postMessage(event, targetOrigin);
 }
 
-/** The message of an event from the allowed sender; `null` for everything else, which is dropped silently. */
-function acceptedMessage(event: MessageEvent, allowedOrigin: string): SimulatorMessage | null {
-  if (allowedOrigin !== "*" && event.origin !== allowedOrigin) return null;
-  // Embedded, only the embedding page itself may drive the simulator.
-  if (globalThis.parent !== globalThis.window && event.source !== globalThis.parent) return null;
-  const message = event.data;
+/** The simulator message in the data of an event, or `null` if it is something else. */
+function simulatorMessageOf(message: MessageEvent["data"]): SimulatorMessage | null {
   if (typeof message !== "object" || message === null || typeof message.type !== "string") return null;
   return message as SimulatorMessage;
 }
@@ -266,7 +262,10 @@ export function useExternalApi(params: UseExternalApiParams): void {
     };
 
     const handleMessage = (event: MessageEvent): void => {
-      const message = acceptedMessage(event, allowedOrigin);
+      if (allowedOrigin !== "*" && event.origin !== allowedOrigin) return;
+      // Embedded, only the embedding page itself may drive the simulator.
+      if (globalThis.parent !== globalThis.window && event.source !== globalThis.parent) return;
+      const message = simulatorMessageOf(event.data);
       // Unknown actions are ignored silently; `hasOwn` also covers names like "constructor".
       if (message && Object.hasOwn(actionHandlers, message.type)) actionHandlers[message.type](message.payload);
     };
