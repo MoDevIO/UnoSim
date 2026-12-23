@@ -23,16 +23,33 @@ type UseSimulatorKeyboardShortcutsOptions = {
   toast: ToastFn;
 };
 
-function runShortcut(
-  event: KeyboardEvent,
-  matches: boolean,
-  shouldRun: boolean,
-  action: () => void,
-): boolean {
-  if (!matches) return false;
+interface Shortcut {
+  /** `hasModifier`: the platform's modifier (⌘ on macOS, Ctrl elsewhere) is held. */
+  readonly matches: (event: KeyboardEvent, hasModifier: boolean) => boolean;
+  /** A matching key that may not run is still kept from the browser. */
+  readonly enabled: boolean;
+  readonly run: () => void;
+}
+
+const isCompileAndStartKey: Shortcut["matches"] = (event, hasModifier) =>
+  hasModifier && event.key.toLowerCase() === "u";
+
+const isFormatKey: Shortcut["matches"] = (event, hasModifier) =>
+  hasModifier && event.shiftKey && event.key.toLowerCase() === "f";
+
+/** Option+N types a dead key on macOS, so the physical key decides. */
+const isNewSketchKey: Shortcut["matches"] = (event, hasModifier) =>
+  hasModifier && event.altKey && !event.shiftKey && event.code === "KeyN";
+
+const isNewFileKey: Shortcut["matches"] = (event, hasModifier) =>
+  hasModifier && event.altKey && event.shiftKey && (event.key.toLowerCase() === "n" || event.code === "KeyN");
+
+/** Runs the first shortcut that matches; the others do not see the key. */
+function runShortcut(event: KeyboardEvent, hasModifier: boolean, shortcuts: readonly Shortcut[]): void {
+  const shortcut = shortcuts.find(({ matches }) => matches(event, hasModifier));
+  if (!shortcut) return;
   event.preventDefault();
-  if (shouldRun) action();
-  return true;
+  if (shortcut.enabled) shortcut.run();
 }
 
 /** An Escape inside an open dialog belongs to the dialog (close, Cancel), not to Stop. */
@@ -86,55 +103,25 @@ export function useSimulatorKeyboardShortcuts({
 
   // Application-level hotkeys (F5, Escape, ⌘/Ctrl+U)
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Always allow global shortcuts, even when focus is inside an editor/input.
-      // (Avoid blocking them for the main editor textarea etc.)
-      const isModifierPressed = isMac ? e.metaKey : e.ctrlKey;
-
+    const canStop = simulationStatus === "running" && capabilities.canSimulate;
+    const canCompile = capabilities.canCompile && !compilePending;
+    const shortcuts: Shortcut[] = [
       // F5: Compile only
-      if (runShortcut(e, e.key === "F5", capabilities.canCompile && !compilePending, handleCompile)) return;
-
+      { matches: (e) => e.key === "F5", enabled: canCompile, run: handleCompile },
       // Escape: Stop simulation, unless it closes a dialog
-      if (runShortcut(
-        e,
-        e.key === "Escape" && !isInsideDialog(e.target) && simulationStatus === "running" && capabilities.canSimulate,
-        true,
-        handleStop,
-      )) return;
-
+      { matches: (e) => canStop && e.key === "Escape" && !isInsideDialog(e.target), enabled: true, run: handleStop },
       // Meta/Ctrl + U: Compile and start
-      if (runShortcut(
-        e,
-        isModifierPressed && e.key.toLowerCase() === "u",
-        capabilities.canCompile && capabilities.canSimulate && !compilePending && !startPending,
-        handleCompileAndStart,
-      )) return;
-
+      { matches: isCompileAndStartKey, enabled: canCompile && capabilities.canSimulate && !startPending, run: handleCompileAndStart },
       // Meta/Ctrl + Shift + F: Format code
-      if (runShortcut(
-        e,
-        isModifierPressed && e.shiftKey && e.key.toLowerCase() === "f",
-        true,
-        handleFormatCode,
-      )) return;
-
-      // Meta/Ctrl + Alt + N: New sketch. Option+N types a dead key on macOS, so the physical key decides.
-      if (handleNewSketch && runShortcut(
-        e,
-        isModifierPressed && e.altKey && !e.shiftKey && e.code === "KeyN",
-        true,
-        handleNewSketch,
-      )) return;
-
+      { matches: isFormatKey, enabled: true, run: handleFormatCode },
+      // Meta/Ctrl + Alt + N: New sketch
+      ...(handleNewSketch ? [{ matches: isNewSketchKey, enabled: true, run: handleNewSketch }] : []),
       // Meta/Ctrl + Alt + Shift + N: New file (less likely to be caught by browser menu shortcuts)
-      runShortcut(
-        e,
-        isModifierPressed && e.altKey && e.shiftKey &&
-          (e.key === "n" || e.key === "N" || e.code === "KeyN"),
-        true,
-        handleNewFile,
-      );
-    };
+      { matches: isNewFileKey, enabled: true, run: handleNewFile },
+    ];
+
+    // The shortcuts also work while focus is inside an editor or input, for example the main editor.
+    const handleKeyDown = (e: KeyboardEvent) => runShortcut(e, isMac ? e.metaKey : e.ctrlKey, shortcuts);
 
     globalThis.addEventListener("keydown", handleKeyDown, { capture: true });
     return () => globalThis.removeEventListener("keydown", handleKeyDown, { capture: true });

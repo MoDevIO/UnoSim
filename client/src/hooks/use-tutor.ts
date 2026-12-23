@@ -23,6 +23,8 @@ import {
   type TutorSupportAction,
   type TutorSupportState,
 } from "@shared/tutor";
+import type { TutorSupportResponse } from "@shared/tutor-support";
+import type { SupportOutcome } from "@/lib/tutor-support-request";
 import type { BoardId } from "@shared/boards";
 import { INPUT_LIMITS } from "@shared/input-limits";
 import { getServerCapabilities, type ServerCapabilities } from "@/lib/server-capabilities";
@@ -221,6 +223,23 @@ const AUTOMATIC_WAY_OUT_CODES: ReadonlySet<string> = new Set([
 function getRequestedModel(selectedModel: string, availableModels: readonly string[]): string | undefined {
   if (selectedModel === "auto") return undefined;
   return availableModels.includes(selectedModel) ? selectedModel : undefined;
+}
+
+/** What every question, answer and support request says about the learner's settings. */
+function learnerRequestFields(
+  credential: string,
+  requestedModel: string | undefined,
+  difficulty: TutorDifficulty,
+  graphicsProfile: typeof TUTOR_UML_PROFILE | null,
+) {
+  return {
+    credential,
+    ...(requestedModel ? { model: requestedModel } : {}),
+    difficulty,
+    ...aspectPlanningRequestField(),
+    ...tutorLanguageRequestField(),
+    ...(graphicsProfile ? { graphicsProfile } : {}),
+  };
 }
 
 function getCourseContentRequest(
@@ -586,12 +605,7 @@ export function useTutor(
         signal: controller.signal,
         body: JSON.stringify({
           ...sketchRequestFields(sketch),
-          credential,
-          ...(requestedModel ? { model: requestedModel } : {}),
-          difficulty: requestDifficulty,
-          ...aspectPlanningRequestField(),
-          ...tutorLanguageRequestField(),
-        ...(graphicsProfile ? { graphicsProfile } : {}),
+          ...learnerRequestFields(credential, requestedModel, requestDifficulty, graphicsProfile),
           // A new learning question starts a fresh didactic session (LearningQuestions SSOT 2.3).
           ...getCourseContentRequest(undefined, courseContent),
           ...startFocusField(startFocus),
@@ -704,12 +718,7 @@ export function useTutor(
         history: currentHistory,
         question: currentQuestion.question,
         answer: submittedAnswer,
-        credential,
-        ...(requestedModel ? { model: requestedModel } : {}),
-        difficulty: effectiveDifficulty,
-        ...aspectPlanningRequestField(),
-        ...tutorLanguageRequestField(),
-        ...(graphicsProfile ? { graphicsProfile } : {}),
+        ...learnerRequestFields(credential, requestedModel, effectiveDifficulty, graphicsProfile),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, false),
         ...binding,
@@ -756,6 +765,21 @@ export function useTutor(
     setHeldNext(null);
   }, [heldNext]);
 
+  /** Shows what a support action brought: its entry in the history and, after a skip, the next question or the end. */
+  const applySupportResult = useCallback((result: TutorSupportResponse, { entry, next }: SupportOutcome) => {
+    setCourseContentSession(result.courseContentSession ?? courseContentSession);
+    if (result.focusProgress) setFocusProgress(result.focusProgress);
+    setTranscript((current) => [...current, withEntryId(entry)]);
+    if (next !== undefined) {
+      setAnswer("");
+      const bounded = next && boundTutorUmlResponse(next, []);
+      if (bounded) bindTutorDiagnosticResponse(next, bounded);
+      setQuestion(bounded);
+      setCompleted(bounded === null);
+    }
+    setSupport(result.support ?? null);
+  }, [courseContentSession]);
+
   const requestSupport = useCallback(async (action: TutorSupportAction, input: string | TutorSketch, repeatedActionId?: string, diagnosticTraceId?: string, graphicsProfile: typeof TUTOR_UML_PROFILE | null = umlProfile.current ?? null) => {
     if (!capabilities.canUseTutor || !question || !support || heldNext) return;
     clearError();
@@ -780,32 +804,14 @@ export function useTutor(
         ...sketchRequestFields(sketch),
         history,
         action,
-        credential,
-        ...(requestedModel ? { model: requestedModel } : {}),
-        difficulty: effectiveDifficulty,
-        ...aspectPlanningRequestField(),
-        ...tutorLanguageRequestField(),
-        ...(graphicsProfile ? { graphicsProfile } : {}),
+        ...learnerRequestFields(credential, requestedModel, effectiveDifficulty, graphicsProfile),
         ...getCourseContentRequest(courseContentSession, dialogCourseContent.current),
         ...aspectRequestFields(question, aspectFocusRef.current, refocusPending.current),
         ...supportBinding(support, actionId),
       }, controller.signal, getTutorFailure, diagnosticTraceId, graphicsProfile);
       if (!result || controller.signal.aborted) return;
       pendingAction.current = null;
-      setCourseContentSession(result.courseContentSession ?? courseContentSession);
-      if (result.focusProgress) setFocusProgress(result.focusProgress);
-      const outcome = supportOutcome(result, currentQuestion.question);
-      setTranscript((current) => [...current, withEntryId(outcome.entry)]);
-      if (outcome.next !== undefined) {
-        setAnswer("");
-        if (outcome.next) {
-          const bounded = boundTutorUmlResponse(outcome.next, []);
-          bindTutorDiagnosticResponse(outcome.next, bounded);
-          setQuestion(bounded);
-        } else setQuestion(null);
-        setCompleted(outcome.next === null);
-      }
-      setSupport(result.support ?? null);
+      applySupportResult(result, supportOutcome(result, currentQuestion.question));
     } catch (requestError) {
       if (controller.signal.aborted || isAbortError(requestError)) return;
       failWith(requestError, { kind: "support", graphicsProfile, action, sketch, actionId, diagnosticTraceId: tutorRequestTrace(controller.signal) });
@@ -814,7 +820,7 @@ export function useTutor(
       activeTutorRequests.current.delete(controller);
       finishLoading(controller);
     }
-  }, [availableModels, capabilities, courseContentSession, credential, effectiveDifficulty, fail, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
+  }, [applySupportResult, availableModels, capabilities, courseContentSession, credential, effectiveDifficulty, fail, failWith, finishLoading, heldNext, history, question, selectedModel, clearError, support]);
 
   const chooseAspect = useCallback((aspectId: string | null, sketch?: string | TutorSketch) => {
     chooseAspectFocus(aspectId);

@@ -79,6 +79,16 @@ export function sendEventToParent(
   (globalThis.parent ?? globalThis).postMessage(event, targetOrigin);
 }
 
+/** The message of an event from the allowed sender; `null` for everything else, which is dropped silently. */
+function acceptedMessage(event: MessageEvent, allowedOrigin: string): SimulatorMessage | null {
+  if (allowedOrigin !== "*" && event.origin !== allowedOrigin) return null;
+  // Embedded, only the embedding page itself may drive the simulator.
+  if (globalThis.parent !== globalThis.window && event.source !== globalThis.parent) return null;
+  const message = event.data;
+  if (typeof message !== "object" || message === null || typeof message.type !== "string") return null;
+  return message as SimulatorMessage;
+}
+
 /**
  * Hook that listens for inbound `window.postMessage` messages and
  * dispatches them to the appropriate simulator callbacks.
@@ -232,63 +242,33 @@ export function useExternalApi(params: UseExternalApiParams): void {
       sendMessageToParent({ type: SimulatorActionType.GET_SERVER_STATUS, success: true, data: status }, allowedOrigin);
     };
 
-    const handleMessage = (event: MessageEvent): void => {
-      if (allowedOrigin !== "*" && event.origin !== allowedOrigin) return;
-      // Embedded, only the embedding page itself may drive the simulator.
-      if (globalThis.parent !== globalThis.window && event.source !== globalThis.parent) return;
-      const msg = event.data;
-      if (typeof msg !== "object" || msg === null || typeof msg.type !== "string") return;
-      const message = msg as SimulatorMessage;
+    /** An action without payload: run it, then confirm it. */
+    const confirmed = (type: SimulatorActionType, run: () => void) => (): void => {
+      run();
+      sendMessageToParent({ type, success: true }, allowedOrigin);
+    };
 
-      switch (message.type) {
-        case SimulatorActionType.LOAD_CODE:
-          handleLoadCode(message.payload);
-          break;
-        case SimulatorActionType.START_SIMULATION:
-          onStartSimulation();
-          sendMessageToParent({ type: SimulatorActionType.START_SIMULATION, success: true }, allowedOrigin);
-          break;
-        case SimulatorActionType.STOP_SIMULATION:
-          onStopSimulation();
-          sendMessageToParent({ type: SimulatorActionType.STOP_SIMULATION, success: true }, allowedOrigin);
-          break;
-        case SimulatorActionType.PAUSE_SIMULATION:
-          onPauseSimulation();
-          sendMessageToParent({ type: SimulatorActionType.PAUSE_SIMULATION, success: true }, allowedOrigin);
-          break;
-        case SimulatorActionType.RESUME_SIMULATION:
-          onResumeSimulation();
-          sendMessageToParent({ type: SimulatorActionType.RESUME_SIMULATION, success: true }, allowedOrigin);
-          break;
-        case SimulatorActionType.SET_PIN_STATE:
-          handlePinState(message.payload);
-          break;
-        case SimulatorActionType.GET_PIN_STATE:
-          handleGetPinState(message.payload);
-          break;
-        case SimulatorActionType.BATCH_SET_PIN_STATE:
-          handleBatchSetPinState(message.payload);
-          break;
-        case SimulatorActionType.SERIAL_INPUT:
-          handleSerialInput(message.payload);
-          break;
-        case SimulatorActionType.SET_SIMULATION_TIMEOUT:
-          handleSetTimeout(message.payload);
-          break;
-        case SimulatorActionType.SET_OUTPUT_TAB:
-          handleSetOutputTab(message.payload);
-          break;
-        case SimulatorActionType.GET_SIMULATION_STATE:
-          handleGetState();
-          break;
-        case SimulatorActionType.GET_SERVER_STATUS:
-          handleGetServerStatus();
-          break;
-        case SimulatorActionType.GET_STATE:
-          handleGetFullState();
-          break;
-        // default: silently ignore unknown actions
-      }
+    const actionHandlers: Record<SimulatorActionType, (payload: unknown) => void> = {
+      [SimulatorActionType.LOAD_CODE]: handleLoadCode,
+      [SimulatorActionType.START_SIMULATION]: confirmed(SimulatorActionType.START_SIMULATION, onStartSimulation),
+      [SimulatorActionType.STOP_SIMULATION]: confirmed(SimulatorActionType.STOP_SIMULATION, onStopSimulation),
+      [SimulatorActionType.PAUSE_SIMULATION]: confirmed(SimulatorActionType.PAUSE_SIMULATION, onPauseSimulation),
+      [SimulatorActionType.RESUME_SIMULATION]: confirmed(SimulatorActionType.RESUME_SIMULATION, onResumeSimulation),
+      [SimulatorActionType.SET_PIN_STATE]: handlePinState,
+      [SimulatorActionType.GET_PIN_STATE]: handleGetPinState,
+      [SimulatorActionType.BATCH_SET_PIN_STATE]: handleBatchSetPinState,
+      [SimulatorActionType.SERIAL_INPUT]: handleSerialInput,
+      [SimulatorActionType.SET_SIMULATION_TIMEOUT]: handleSetTimeout,
+      [SimulatorActionType.SET_OUTPUT_TAB]: handleSetOutputTab,
+      [SimulatorActionType.GET_SIMULATION_STATE]: handleGetState,
+      [SimulatorActionType.GET_SERVER_STATUS]: handleGetServerStatus,
+      [SimulatorActionType.GET_STATE]: handleGetFullState,
+    };
+
+    const handleMessage = (event: MessageEvent): void => {
+      const message = acceptedMessage(event, allowedOrigin);
+      // Unknown actions are ignored silently; `hasOwn` also covers names like "constructor".
+      if (message && Object.hasOwn(actionHandlers, message.type)) actionHandlers[message.type](message.payload);
     };
 
     globalThis.addEventListener("message", handleMessage);

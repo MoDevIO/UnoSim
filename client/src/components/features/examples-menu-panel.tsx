@@ -53,6 +53,22 @@ interface ExampleDetail {
   libraries?: LibraryRequirement[];
 }
 
+/** The board an example is made for when that is not the active one. */
+function otherBoardOf(example: Example): BoardId | undefined {
+  return example.board === getActiveBoard() ? undefined : example.board;
+}
+
+async function boardPromptFor(exampleBoard: BoardId): Promise<ExampleBoardPrompt | undefined> {
+  const { boards } = await loadRuntimeConfig();
+  return exampleBoardPrompt(exampleBoard, boards.find((board) => board.id === getActiveBoard()), boards);
+}
+
+/** The repository snapshot an external example comes from; none for a built-in one. */
+function externalContextOf({ id, source, repository, ref, revision }: Example) {
+  if (source !== "external" || !repository || !ref || !revision) return null;
+  return { repository, ref, revision, exampleId: id };
+}
+
 export interface ExamplesMenuProps {
   readonly onLoadExample: (
     files: Array<{ name: string; path?: string; content: string }>,
@@ -271,20 +287,21 @@ export function ExamplesMenuPanel({
     };
   }, [open]);
 
+  /** Shows the board question if there is one; true when the load must not go on now. */
+  const stopsForBoard = async (example: Example, exampleBoard: BoardId, selection: typeof selectionRef.current): Promise<boolean> => {
+    const prompt = await boardPromptFor(exampleBoard);
+    if (selection !== selectionRef.current) return true;
+    if (prompt) setBoardQuestion({ example, prompt });
+    return prompt !== undefined;
+  };
+
   const handleLoadExample = async (example: Example, boardConfirmed = false) => {
     const selection = selectionRef.current;
     if (!capabilitiesRef.current.canUseServerExamples) return;
     if (loadingExampleId) return;
     // An example for another board asks first: switch the board, load anyway, or cancel (plan P4.6).
-    if (!boardConfirmed && example.board && example.board !== getActiveBoard()) {
-      const { boards } = await loadRuntimeConfig();
-      if (selection !== selectionRef.current) return;
-      const prompt = exampleBoardPrompt(example.board, boards.find((board) => board.id === getActiveBoard()), boards);
-      if (prompt) {
-        setBoardQuestion({ example, prompt });
-        return;
-      }
-    }
+    const otherBoard = boardConfirmed ? undefined : otherBoardOf(example);
+    if (otherBoard && await stopsForBoard(example, otherBoard, selection)) return;
     setLoadingExampleId(example.id);
     try {
       const unchanged = onBeginExampleLoad?.() ?? (() => true);
@@ -295,9 +312,7 @@ export function ExamplesMenuPanel({
         return;
       }
       const displayName = example.title;
-      setActiveExternalExampleContext(example.source === "external" && example.repository && example.ref && example.revision
-        ? { repository: example.repository, ref: example.ref, revision: example.revision, exampleId: example.id }
-        : null);
+      setActiveExternalExampleContext(externalContextOf(example));
       onLoadExample(detail.files, displayName);
       onExampleLibraries?.(detail.libraries ?? []);
       toast({

@@ -717,77 +717,63 @@ export function DesktopMenuBar({
   );
 }
 
-/**
- * Unified App Header Component
- * 
- * Provides consistent layout for:
- * - Desktop navbar with menu buttons and centered simulate button
- * - Mobile header with centered simulate button
- * 
- * Features:
- * - Consistent button sizing via --ui-button-height
- * - Proper spacing and overflow handling
- * - Responsive design
- * - Accessibility support
- */
-export const AppHeader: React.FC<AppHeaderProps> = ({
-  isMobile = false,
-  simulationStatus,
-  compilationStatus,
-  dockerGccPhase,
-  pendingExternalStart,
-  simulateDisabled,
-  capabilities = getServerCapabilities(true),
-  isCompiling,
-  isStarting,
-  isStopping,
-  isPausing,
-  isResuming,
-  onSimulate,
-  onStop,
-  onPause,
-  onResume,
-  board,
-  boards,
-  boardId,
-  onBoardChange,
-  baudRate,
-  simulationTimeout,
-  onTimeoutChange,
-  isMac,
-  onNewSketch,
-  onFileAdd,
-  onFileRename,
-  onFormatCode,
-  onLoadFiles,
-  onDownloadAllFiles,
-  onOpenLibraries,
-  onSettings,
-  onUndo,
-  onRedo,
-  onCut,
-  onCopy,
-  onPaste,
-  onSelectAll,
-  onGoToLine,
-  onFind,
-  onCompile,
-  onCompileAndStart,
-  onOutputPanelToggle,
-  showCompilationOutput,
-  workspaceControls,
-  rightSlot,
-}) => {
-  const isLoading =
-    isCompiling || isStarting || isStopping || isPausing || isResuming;
+/** Compiling, waiting for a slot or starting: the simulate button shows a spinner. */
+const BUSY_CLIENT_STATES: ReadonlySet<ClientState> = new Set<ClientState>([
+  "QUEUED_FOR_COMPILING",
+  "COMPILING",
+  "QUEUED_FOR_SIMULATION",
+  "RUNNING_STARTING",
+]);
 
+/** Everything the simulate button and the pause button at its end need, for both headers. */
+interface SimulateControl {
+  readonly clientState: ClientState;
+  readonly disabled: boolean;
+  readonly isLoading: boolean;
+  readonly isRunning: boolean;
+  readonly isPausing: boolean;
+  readonly label: string;
+  readonly text: string;
+  readonly title: string | undefined;
+  readonly onClick: () => void;
+  readonly onPause: () => void;
+}
+
+function _simulateControl(
+  props: AppHeaderProps,
+  capabilities: ServerCapabilities,
+): SimulateControl {
+  const { simulationStatus, isPausing, onPause } = props;
+  const clientState = _deriveClientStateForButton(
+    simulationStatus,
+    props.compilationStatus,
+    props.dockerGccPhase,
+    props.pendingExternalStart ?? false,
+  );
+  const isOperationPending =
+    props.isCompiling || props.isStarting || props.isStopping || isPausing || props.isResuming;
+  return {
+    clientState,
+    disabled: props.simulateDisabled || !capabilities.canSimulate,
+    isLoading: isOperationPending || BUSY_CLIENT_STATES.has(clientState),
+    isRunning: simulationStatus === "running",
+    isPausing,
+    label: _getSimulateAriaLabel(clientState),
+    text: _getSimulateText(clientState),
+    title: capabilities.canSimulate ? undefined : "Server connection required",
+    onClick: _getSimulateAction(simulationStatus, props.onStop, props.onResume, props.onSimulate),
+    onPause,
+  };
+}
+
+/** Keeps the simulate button in the middle of the header, but never on top of the menus left of it. */
+function useHeaderCenter() {
   const headerRef = React.useRef<HTMLElement | null>(null);
   const leftGroupRef = React.useRef<HTMLDivElement | null>(null);
   const centerGroupRef = React.useRef<HTMLDivElement | null>(null);
   const [centerLeft, setCenterLeft] = React.useState<number | null>(null);
 
   React.useLayoutEffect(() => {
-    if (isMobile) return;
     const headerEl = headerRef.current;
     const leftEl = leftGroupRef.current;
     const centerEl = centerGroupRef.current;
@@ -803,131 +789,97 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     observer.observe(leftEl);
     observer.observe(centerEl);
     return () => observer.disconnect();
-  }, [isMobile]);
+  }, []);
 
-  const simulateAction = _getSimulateAction(simulationStatus, onStop, onResume, onSimulate);
-  const serverSimulationDisabled = simulateDisabled || !capabilities.canSimulate;
-  const clientState = _deriveClientStateForButton(
-    simulationStatus,
-    compilationStatus,
-    dockerGccPhase,
-    pendingExternalStart ?? false,
+  return { headerRef, leftGroupRef, centerGroupRef, centerLeft };
+}
+
+function SimulatePauseButton({ simulate, isMobile }: { readonly simulate: SimulateControl; readonly isMobile: boolean }) {
+  if (simulate.clientState !== "RUNNING") return null;
+  return (
+    <PauseButton
+      isPausing={simulate.isPausing}
+      simulateDisabled={simulate.disabled}
+      isLoading={simulate.isLoading}
+      onPause={simulate.onPause}
+      isMobile={isMobile}
+    />
   );
-  const simulateLabel = _getSimulateAriaLabel(clientState);
-  const simulateText = _getSimulateText(clientState);
-  const isRunning = simulationStatus === "running";
-  const isLoadingFull =
-    isLoading ||
-    clientState === "QUEUED_FOR_COMPILING" || clientState === "COMPILING" ||
-    clientState === "QUEUED_FOR_SIMULATION" || clientState === "RUNNING_STARTING";
-  const pauseProps = {
-    isPausing,
-    simulateDisabled: serverSimulationDisabled,
-    isLoading: isLoadingFull,
-    onPause,
-    isMobile,
-  };
+}
 
-  // Desktop Header
-  if (!isMobile) {
-    return (
-      <header
-        ref={headerRef}
-        className="app-navbar app-region-drag backdrop-blur shadow-lg bg-card border-b border-border px-[var(--header-padding-x)] py-[var(--header-padding-y)] relative flex items-center overflow-x-hidden overflow-y-hidden whitespace-nowrap w-full h-[var(--ui-header-height)]"
+function DesktopHeader({ simulate, menuBar, workspaceControls, rightSlot }: {
+  readonly simulate: SimulateControl;
+  readonly menuBar: React.ReactNode;
+  readonly workspaceControls: React.ReactNode;
+  readonly rightSlot: React.ReactNode;
+}) {
+  const { headerRef, leftGroupRef, centerGroupRef, centerLeft } = useHeaderCenter();
+  return (
+    <header
+      ref={headerRef}
+      className="app-navbar app-region-drag backdrop-blur shadow-lg bg-card border-b border-border px-[var(--header-padding-x)] py-[var(--header-padding-y)] relative flex items-center overflow-x-hidden overflow-y-hidden whitespace-nowrap w-full h-[var(--ui-header-height)]"
+    >
+      {/* Left: Logo + Title */}
+      <div
+        ref={leftGroupRef}
+        className="flex items-center gap-4 min-w-0 shrink-0 justify-start"
       >
-        {/* Left: Logo + Title */}
-        <div
-          ref={leftGroupRef}
-          className="flex items-center gap-4 min-w-0 shrink-0 justify-start"
-        >
-          <div className="flex items-center gap-2 min-w-0 shrink-0">
-            <Cpu
-              className="text-panel-title opacity-95 h-5 w-5 shrink-0"
-              strokeWidth={1.67}
-            />
-            <h1 className="ui-type-toolbar font-semibold truncate select-none">
-              UnoSim
-            </h1>
-          </div>
-
-          {/* Menu Bar */}
-          <DesktopMenuBar
-            isMac={isMac}
-            canCompile={capabilities.canCompile}
-            board={board}
-            boards={boards}
-            boardId={boardId}
-            onBoardChange={onBoardChange}
-            baudRate={baudRate}
-            simulationTimeout={simulationTimeout}
-            showCompilationOutput={showCompilationOutput}
-            {...(onNewSketch ? { onNewSketch } : {})}
-            onFileAdd={onFileAdd}
-            onFileRename={onFileRename}
-            onFormatCode={onFormatCode}
-            onLoadFiles={onLoadFiles}
-            onDownloadAllFiles={onDownloadAllFiles}
-            {...(onOpenLibraries ? { onOpenLibraries } : {})}
-            onSettings={onSettings}
-            onUndo={onUndo}
-            onRedo={onRedo}
-            onCut={onCut}
-            onCopy={onCopy}
-            onPaste={onPaste}
-            onSelectAll={onSelectAll}
-            onGoToLine={onGoToLine}
-            onFind={onFind}
-            onCompile={onCompile}
-            onCompileAndStart={onCompileAndStart}
-            onOutputPanelToggle={onOutputPanelToggle}
-            onTimeoutChange={onTimeoutChange}
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
+          <Cpu
+            className="text-panel-title opacity-95 h-5 w-5 shrink-0"
+            strokeWidth={1.67}
           />
+          <h1 className="ui-type-toolbar font-semibold truncate select-none">
+            UnoSim
+          </h1>
         </div>
+        {menuBar}
+      </div>
 
-        <div className="flex-1" />
+      <div className="flex-1" />
 
-        {/* Center: Simulate Button */}
-        <div
-          ref={centerGroupRef}
-          className="absolute top-1/2"
-          style={{
-            left: centerLeft ? `${centerLeft}px` : "50%",
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          <div className="relative flex items-stretch h-fit">
-            <Button
-              onClick={simulateAction}
-              disabled={serverSimulationDisabled}
-              variant="ghost"
-              className={_getDesktopSimulateButtonClass(clientState, serverSimulationDisabled)}
-              data-testid="button-simulate-toggle"
-              aria-label={simulateLabel}
-              title={capabilities.canSimulate ? undefined : "Server connection required"}
-            >
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
-                <DesktopSimulateIcon isLoading={isLoadingFull} isRunning={isRunning} />
-                <span className="font-semibold leading-none">{simulateText}</span>
-              </div>
-            </Button>
-            {clientState === "RUNNING" && <PauseButton {...pauseProps} />}
-            {workspaceControls && (
-              <div className="absolute left-[calc(100%+var(--space-sm))] top-1/2 -translate-y-1/2">
-                {workspaceControls}
-              </div>
-            )}
-          </div>
+      {/* Center: Simulate Button */}
+      <div
+        ref={centerGroupRef}
+        className="absolute top-1/2"
+        style={{
+          left: centerLeft ? `${centerLeft}px` : "50%",
+          transform: "translate(-50%, -50%)",
+        }}
+      >
+        <div className="relative flex items-stretch h-fit">
+          <Button
+            onClick={simulate.onClick}
+            disabled={simulate.disabled}
+            variant="ghost"
+            className={_getDesktopSimulateButtonClass(simulate.clientState, simulate.disabled)}
+            data-testid="button-simulate-toggle"
+            aria-label={simulate.label}
+            title={simulate.title}
+          >
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
+              <DesktopSimulateIcon isLoading={simulate.isLoading} isRunning={simulate.isRunning} />
+              <span className="font-semibold leading-none">{simulate.text}</span>
+            </div>
+          </Button>
+          <SimulatePauseButton simulate={simulate} isMobile={false} />
+          {workspaceControls && (
+            <div className="absolute left-[calc(100%+var(--space-sm))] top-1/2 -translate-y-1/2">
+              {workspaceControls}
+            </div>
+          )}
         </div>
+      </div>
 
-        {/* Right: Optional telemetry/extra controls */}
-        <div className="flex-1 flex items-center justify-end min-w-0">
-          {rightSlot}
-        </div>
-      </header>
-    );
-  }
+      {/* Right: Optional telemetry/extra controls */}
+      <div className="flex-1 flex items-center justify-end min-w-0">
+        {rightSlot}
+      </div>
+    </header>
+  );
+}
 
-  // Mobile Header (simplified)
+function MobileHeader({ simulate }: { readonly simulate: SimulateControl }) {
   return (
     <header
       data-mobile-header
@@ -935,19 +887,78 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     >
       <div className="flex items-center gap-2 relative h-full">
         <Button
-          onClick={simulateAction}
-          disabled={serverSimulationDisabled}
+          onClick={simulate.onClick}
+          disabled={simulate.disabled}
           variant="ghost"
-          className={_getMobileSimulateButtonClass(clientState, serverSimulationDisabled)}
+          className={_getMobileSimulateButtonClass(simulate.clientState, simulate.disabled)}
           data-testid="button-simulate-toggle-mobile"
-          aria-label={simulateLabel}
-          title={capabilities.canSimulate ? undefined : "Server connection required"}
+          aria-label={simulate.label}
+          title={simulate.title}
         >
-          <MobileSimulateContent isLoading={isLoadingFull} isRunning={isRunning} text={simulateText} />
+          <MobileSimulateContent isLoading={simulate.isLoading} isRunning={simulate.isRunning} text={simulate.text} />
         </Button>
-        {clientState === "RUNNING" && <PauseButton {...pauseProps} />}
+        <SimulatePauseButton simulate={simulate} isMobile />
       </div>
     </header>
+  );
+}
+
+/**
+ * Unified App Header Component
+ * 
+ * Provides consistent layout for:
+ * - Desktop navbar with menu buttons and centered simulate button
+ * - Mobile header with centered simulate button
+ * 
+ * Features:
+ * - Consistent button sizing via --ui-button-height
+ * - Proper spacing and overflow handling
+ * - Responsive design
+ * - Accessibility support
+ */
+export const AppHeader: React.FC<AppHeaderProps> = (props) => {
+  const { isMobile = false, capabilities = getServerCapabilities(true), onNewSketch, onOpenLibraries } = props;
+  const simulate = _simulateControl(props, capabilities);
+  if (isMobile) return <MobileHeader simulate={simulate} />;
+  return (
+    <DesktopHeader
+      simulate={simulate}
+      workspaceControls={props.workspaceControls}
+      rightSlot={props.rightSlot}
+      menuBar={(
+        <DesktopMenuBar
+          isMac={props.isMac}
+          canCompile={capabilities.canCompile}
+          board={props.board}
+          boards={props.boards}
+          boardId={props.boardId}
+          onBoardChange={props.onBoardChange}
+          baudRate={props.baudRate}
+          simulationTimeout={props.simulationTimeout}
+          showCompilationOutput={props.showCompilationOutput}
+          {...(onNewSketch ? { onNewSketch } : {})}
+          onFileAdd={props.onFileAdd}
+          onFileRename={props.onFileRename}
+          onFormatCode={props.onFormatCode}
+          onLoadFiles={props.onLoadFiles}
+          onDownloadAllFiles={props.onDownloadAllFiles}
+          {...(onOpenLibraries ? { onOpenLibraries } : {})}
+          onSettings={props.onSettings}
+          onUndo={props.onUndo}
+          onRedo={props.onRedo}
+          onCut={props.onCut}
+          onCopy={props.onCopy}
+          onPaste={props.onPaste}
+          onSelectAll={props.onSelectAll}
+          onGoToLine={props.onGoToLine}
+          onFind={props.onFind}
+          onCompile={props.onCompile}
+          onCompileAndStart={props.onCompileAndStart}
+          onOutputPanelToggle={props.onOutputPanelToggle}
+          onTimeoutChange={props.onTimeoutChange}
+        />
+      )}
+    />
   );
 };
 

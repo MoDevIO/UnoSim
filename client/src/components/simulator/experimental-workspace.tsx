@@ -161,38 +161,22 @@ function TutorMenu({ tutor, tutorReady, onSettings, onNewRound }: {
   );
 }
 
-function TutorPlaceholder({
-  className,
-  style,
-  code = "",
-  sketch,
-  tutor,
-  debugMode = false,
-}: {
-  readonly className?: string;
-  readonly style?: React.CSSProperties;
-  readonly code?: string;
-  /** The whole project and board; without it the Tutor sees `code` alone. */
-  readonly sketch?: TutorSketch;
-  readonly tutor?: TutorPanelState;
-  readonly debugMode?: boolean;
-}) {
-  const t = useTutorCoreStrings();
-  const tutorLanguage = useTutorLanguage();
-  const [view, setView] = useState<TutorView>("step");
-  const tutorReady = tutor ? canTutorRequest(tutor) : false;
-  const tutorIdentityClassName = getStatusTextClass(tutorReady ? "success" : "idle");
-  const request = sketch ?? code;
-  const hasHistory = tutor ? tutor.transcript.length > 0 || tutor.focusProgress !== null : false;
-  // The start screen offers the aspects of the sketch before the first question.
-  const startScreen = tutor !== undefined && view === "step" && tutor.capabilities.canUseTutor
-    && tutor.credential.trim().length > 0 && tutor.question === null && readTutorAspectPlanning();
-  const refreshStartAspects = tutor?.refreshStartAspects;
-  useEffect(() => {
-    if (startScreen && refreshStartAspects) refreshStartAspects(request);
-  }, [refreshStartAspects, request, startScreen]);
+/** The start screen offers the aspects of the sketch before the first question. */
+function showsStartScreen(tutor: TutorPanelState | undefined, view: TutorView): boolean {
+  if (!tutor || view !== "step" || !canTutorRequest(tutor)) return false;
+  return tutor.question === null && readTutorAspectPlanning();
+}
 
-  const actions: TutorPanelActions | null = tutor ? {
+function hasTutorHistory(tutor: TutorPanelState): boolean {
+  return tutor.transcript.length > 0 || tutor.focusProgress !== null;
+}
+
+function tutorPanelActions(
+  tutor: TutorPanelState,
+  request: string | TutorSketch,
+  setView: (view: TutorView) => void,
+): TutorPanelActions {
+  return {
     startQuestion: () => {
       ensureExternalExamplesCatalog();
       void tutor.generateQuestion(request, startAspectFocus(tutor.startAspects, tutor.aspectFocus));
@@ -213,7 +197,88 @@ function TutorPlaceholder({
     continueToNextQuestion: tutor.continueToNextQuestion,
     retry: tutor.retryFor(request),
     retryWithAutomatic: tutor.retryWithAutomaticFor?.(request) ?? null,
-  } : null;
+  };
+}
+
+function TutorHeaderActions({ tutor, tutorReady, view, setView, actions, debugMode }: {
+  readonly tutor: TutorPanelState;
+  readonly tutorReady: boolean;
+  readonly view: TutorView;
+  readonly setView: (value: TutorView) => void;
+  readonly actions: TutorPanelActions;
+  readonly debugMode: boolean;
+}) {
+  const t = useTutorCoreStrings();
+  return (
+    <>
+      {debugMode && tutor.lastUsedModel && (
+        <span
+          className="max-w-32 truncate text-ui-xs text-muted-foreground"
+          data-testid="tutor-last-used-model"
+          title={t.panel.lastUsedModel(tutor.lastUsedModel)}
+        >
+          {tutor.lastUsedModel}
+          {tutor.lastAnswerSubstitute ? t.panel.substituteModel : ""}
+        </span>
+      )}
+      {hasTutorHistory(tutor) && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="px-2"
+          aria-pressed={view === "history"}
+          onClick={() => setView(view === "history" ? "step" : "history")}
+          data-testid="tutor-history-action"
+        >
+          <History aria-hidden="true" />
+          {t.panel.history}
+        </Button>
+      )}
+      <TutorMenu tutor={tutor} tutorReady={tutorReady} onSettings={actions.openSettings} onNewRound={actions.startNewRound} />
+    </>
+  );
+}
+
+function TutorEmptyPanel() {
+  return (
+    <div className="flex flex-1 items-start justify-start p-4 text-left text-muted-foreground">
+      <div className="w-full rounded-md border border-dashed p-4">
+        <p className="font-medium text-foreground">Learning questions panel</p>
+        <p className="mt-1 text-ui-sm">Placeholder for the future Tutor integration.</p>
+      </div>
+    </div>
+  );
+}
+
+function TutorPlaceholder({
+  className,
+  style,
+  code = "",
+  sketch,
+  tutor,
+  debugMode = false,
+}: {
+  readonly className?: string;
+  readonly style?: React.CSSProperties;
+  readonly code?: string;
+  /** The whole project and board; without it the Tutor sees `code` alone. */
+  readonly sketch?: TutorSketch;
+  readonly tutor?: TutorPanelState;
+  readonly debugMode?: boolean;
+}) {
+  const tutorLanguage = useTutorLanguage();
+  const [view, setView] = useState<TutorView>("step");
+  const tutorReady = tutor ? canTutorRequest(tutor) : false;
+  const tutorIdentityClassName = getStatusTextClass(tutorReady ? "success" : "idle");
+  const request = sketch ?? code;
+  const startScreen = showsStartScreen(tutor, view);
+  const refreshStartAspects = tutor?.refreshStartAspects;
+  useEffect(() => {
+    if (startScreen && refreshStartAspects) refreshStartAspects(request);
+  }, [refreshStartAspects, request, startScreen]);
+
+  const panel = tutor ? { tutor, view, setView, actions: tutorPanelActions(tutor, request, setView) } : null;
 
   return (
     <section
@@ -227,51 +292,9 @@ function TutorPlaceholder({
         <PanelHeader
           title={<span className={tutorIdentityClassName}>Tutor</span>}
           icon={<TutorStatusIcon tutor={tutor} tutorReady={tutorReady} />}
-          actions={tutor && actions ? (
-            <>
-              {debugMode && tutor.lastUsedModel && (
-                <span
-                  className="max-w-32 truncate text-ui-xs text-muted-foreground"
-                  data-testid="tutor-last-used-model"
-                  title={t.panel.lastUsedModel(tutor.lastUsedModel)}
-                >
-                  {tutor.lastUsedModel}
-                  {tutor.lastAnswerSubstitute ? t.panel.substituteModel : ""}
-                </span>
-              )}
-              {hasHistory && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="px-2"
-                  aria-pressed={view === "history"}
-                  onClick={() => setView(view === "history" ? "step" : "history")}
-                  data-testid="tutor-history-action"
-                >
-                  <History aria-hidden="true" />
-                  {t.panel.history}
-                </Button>
-              )}
-              <TutorMenu tutor={tutor} tutorReady={tutorReady} onSettings={actions.openSettings} onNewRound={actions.startNewRound} />
-            </>
-          ) : undefined}
+          actions={panel ? <TutorHeaderActions {...panel} tutorReady={tutorReady} debugMode={debugMode} /> : undefined}
         />
-        {tutor && actions ? (
-          <TutorPanelContent
-            tutor={tutor}
-            view={view}
-            setView={setView}
-            actions={actions}
-          />
-        ) : (
-          <div className="flex flex-1 items-start justify-start p-4 text-left text-muted-foreground">
-            <div className="w-full rounded-md border border-dashed p-4">
-              <p className="font-medium text-foreground">Learning questions panel</p>
-              <p className="mt-1 text-ui-sm">Placeholder for the future Tutor integration.</p>
-            </div>
-          </div>
-        )}
+        {panel ? <TutorPanelContent {...panel} /> : <TutorEmptyPanel />}
       </div>
     </section>
   );
