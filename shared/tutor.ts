@@ -199,17 +199,18 @@ export type TutorModelCheckResult = z.infer<typeof tutorModelCheckResultSchema>;
 
 /**
  * How the server currently judges one offered model (ADR 0012): its curated role for `Automatic`
- * (`approved`, `fallback` = substitute, `other` = manual only) and its learned health.
+ * (`approved`, `fallback` = substitute, `checked` = substitute by a passed check, `other` = manual only) and
+ * its learned health.
  */
 export const tutorModelStatusSchema = z.strictObject({
   model: tutorModelSchema,
-  role: z.enum(["approved", "fallback", "other"]),
+  role: z.enum(["approved", "fallback", "checked", "other"]),
   health: z.enum(["healthy", "cooling-down", "probing"]),
   check: z.optional(tutorModelCheckResultSchema),
 });
 export type TutorModelStatus = z.infer<typeof tutorModelStatusSchema>;
 
-/** The model `Automatic` would ask next, or `null` when it has none; `substitute` marks a fallback model. */
+/** The model `Automatic` would ask next, or `null` when it has none; `substitute` marks one that is not approved. */
 export const tutorAutomaticPreviewSchema = z.strictObject({
   model: z.nullable(tutorModelSchema),
   substitute: z.boolean(),
@@ -289,7 +290,7 @@ const tutorResponseFields = {
    * a new question handle alone does not mean the question was closed (LearningQuestions 10.7).
    */
   questionStatus: z.optional(z.enum(["open", "closed"])),
-  /** Set when `Automatic` answered with a curated substitute model that has no subject check (ADR 0012, E1). */
+  /** Set when `Automatic` answered with a substitute model, curated or checked, that is not approved (ADR 0012, E1). */
   modelSubstitute: z.optional(z.literal(true)),
 };
 

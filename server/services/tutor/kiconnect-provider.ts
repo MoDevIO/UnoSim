@@ -344,7 +344,7 @@ const MIN_SWITCH_BUDGET_MS = 5_000;
 /** Failures that say the model, not the key or the learner, is the problem; only they lead to another model. */
 const SWITCHING_KINDS: ReadonlySet<string> = new Set(["provider-timeout", "provider-unavailable", "model-rejected-request", "model-unavailable"]);
 
-/** Marks an answer of a curated fallback model as a substitute (ADR 0012, E1). */
+/** Marks an answer of a model without a subject check as a substitute (ADR 0012, E1; ADR 0013, point 10). */
 function withSubstitute(answer: ProviderQuestionResult, substitute: boolean): ProviderQuestionResult {
   return substitute ? { ...answer, substitute: true } : answer;
 }
@@ -459,7 +459,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   ): Promise<ProviderQuestionResult> {
     const identity = this.catalog.identityOf(credential);
     if (request.model !== "auto") return this.askModel(request, request.model, credential, identity, config.tutor.timeoutMs, signal);
-    const { candidates, fallback } = await this.automaticCandidates(credential, identity, signal);
+    const { candidates, substitutes } = await this.automaticCandidates(credential, identity, signal);
     const deadline = Date.now() + config.tutor.timeoutMs * MAX_MODEL_SWITCHES;
     let lastError: unknown = new TutorProviderError("auto-model-unavailable");
     for (const [index, model] of candidates.slice(0, MAX_MODEL_SWITCHES + 1).entries()) {
@@ -468,10 +468,10 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
         if (budget < MIN_SWITCH_BUDGET_MS) break;
         reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "replayed", reason: "model-switched" });
       }
-      // No approved model is available: a model of the curated fallback tier stands in (E1).
-      if (fallback.has(model)) reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "accepted", reason: "model-fallback" });
+      // No approved model is available: a curated fallback or checked model stands in (E1).
+      if (substitutes.has(model)) reportTutorDiagnostic({ origin: "provider", stage: "provider", outcome: "accepted", reason: "model-fallback" });
       try {
-        return withSubstitute(await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal), fallback.has(model));
+        return withSubstitute(await this.askModel(request, model, credential, identity, Math.min(config.tutor.timeoutMs, budget), signal), substitutes.has(model));
       } catch (error) {
         lastError = error;
         if (signal?.aborted || !(error instanceof TutorProviderError) || !SWITCHING_KINDS.has(error.kind)) throw error;
@@ -495,7 +495,7 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
         role: roleOf.get(model) ?? "other",
         health: this.catalog.healthOf(model, identity),
       })),
-      automatic: { model: next ?? null, substitute: next !== undefined && roleOf.get(next) === "fallback" },
+      automatic: { model: next ?? null, substitute: next !== undefined && roleOf.get(next) !== "approved" },
     };
   }
 
@@ -627,19 +627,19 @@ export class KiconnectProvider implements LLMProvider, StructuredLLMProvider {
   }
 
   /**
-   * The approved and then the fallback models the provider offers, without those cooling down; at least one,
-   * or `auto-model-unavailable`. A model that is neither is never chosen automatically (LearningQuestions 7.3).
+   * The approved, then the fallback and then the checked models the provider offers, without those cooling down; at least one,
+   * or `auto-model-unavailable`. Any other model is never chosen automatically (LearningQuestions 7.3).
    */
   private async automaticCandidates(
     credential: string,
     identity: string,
     signal?: AbortSignal,
-  ): Promise<{ readonly candidates: readonly string[]; readonly fallback: ReadonlySet<string> }> {
+  ): Promise<{ readonly candidates: readonly string[]; readonly substitutes: ReadonlySet<string> }> {
     const allowed = this.curated.automaticModels(await this.listModels(credential, signal));
     if (allowed.length === 0) throw new TutorProviderError("auto-model-unavailable");
     return {
       candidates: this.catalog.automaticCandidates(allowed.map(({ model }) => model), identity),
-      fallback: new Set(allowed.filter(({ tier }) => tier === "fallback").map(({ model }) => model)),
+      substitutes: new Set(allowed.filter(({ tier }) => tier !== "approved").map(({ model }) => model)),
     };
   }
 }

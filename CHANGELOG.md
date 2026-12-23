@@ -56,7 +56,9 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
 - **Tutor model check:** **Check model** in the Tutor settings gives the chosen
   model fixed test tasks with the learner's own key (up to 11 requests). Everyone
   on the instance sees the result for 30 days (`POST /api/tutor/model-check`,
-  `storage/tutor/model-checks.json`, ADR 0013).
+  `storage/tutor/model-checks.json`, ADR 0013). **Automatic** uses a model that
+  passed as a marked substitute when no approved or `fallback` model is
+  available; `excluded` and `UNOSIM_TUTOR_AUTO_MODELS` still take precedence.
 
 ### Changed
 

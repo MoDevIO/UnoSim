@@ -144,15 +144,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   // Learned Tutor model facts survive a restart; tests keep them in memory only (ADR 0012).
   const modelCatalog = new ModelCatalog();
-  const otherProviders = new OtherTutorProviders(offeredTutorProviders());
+  const modelChecks = new ModelCheckStore(config.isTest ? undefined : config.tutor.modelChecksFile, logger);
+  await modelChecks.load();
+  const otherProviders = new OtherTutorProviders(offeredTutorProviders(), modelChecks);
   const modelCatalogStore = config.isTest ? undefined : new ModelCatalogStore(modelCatalog, config.tutor.modelCatalogFile, logger, otherProviders.facts);
   await modelCatalogStore?.load();
   modelCatalogStore?.start();
   // The curated model list comes from the default examples source only; tests never reach the network.
   const curatedModels = new CuratedModelSource(config.isTest ? {} : { load: () => examplesRepository.defaultTutorModels(), logger });
   curatedModels.start();
-  const modelChecks = new ModelCheckStore(config.isTest ? undefined : config.tutor.modelChecksFile, logger);
-  await modelChecks.load();
   registerTutorRoutes(app, {
     logger,
     disableRateLimit: config.server.disableRateLimit,

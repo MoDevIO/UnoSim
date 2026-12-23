@@ -22,7 +22,8 @@ import type { ModelCatalog } from "../services/tutor/model-catalog";
 import { ModelCheckStore } from "../services/tutor/model-check-store";
 import { OtherTutorProviders } from "../services/tutor/other-tutor-providers";
 import { offeredTutorProviders } from "../services/tutor/provider-definitions";
-import type { CuratedModelSource } from "../services/tutor/curated-model-source";
+import { CuratedModelSource } from "../services/tutor/curated-model-source";
+import { withCheckedModels } from "../services/tutor/curated-models";
 import { TutorProviderError } from "../services/tutor/llm-provider";
 import type { TutorService } from "../services/tutor/tutor-service";
 import { createTutorService } from "../services/tutor/tutor-service-factory";
@@ -111,15 +112,19 @@ export function registerTutorRoutes(
   deps: TutorRouteDeps = {},
 ): void {
   const logger = deps.logger ?? new Logger("TutorRoutes");
-  const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, deps.curatedModels, logger));
-  const otherProviders = deps.otherProviders ?? new OtherTutorProviders(offeredTutorProviders());
+  const modelChecks = deps.modelChecks ?? new ModelCheckStore();
+  const kiconnectModels = withCheckedModels(
+    deps.curatedModels ?? new CuratedModelSource(),
+    (model) => modelChecks.hasPassed(DEFAULT_TUTOR_PROVIDER, model),
+  );
+  const service = deps.service ?? createTutorService(new KiconnectProvider(deps.modelCatalog, kiconnectModels, logger));
+  const otherProviders = deps.otherProviders ?? new OtherTutorProviders(offeredTutorProviders(), modelChecks);
   const offersDefault = offeredTutorProviders().some(({ id }) => id === DEFAULT_TUTOR_PROVIDER);
   /** The service of the provider a request names; undefined when this server does not offer it. */
   const chooseProvider: ChooseTutorProvider = (id = DEFAULT_TUTOR_PROVIDER) => {
     const chosen = id === DEFAULT_TUTOR_PROVIDER && offersDefault ? service : otherProviders.serviceFor(id);
     return chosen && { provider: id, service: chosen };
   };
-  const modelChecks = deps.modelChecks ?? new ModelCheckStore();
   const rateLimiter =
     deps.rateLimiter ??
     (deps.disableRateLimit ? undefined : getTutorRateLimiter());

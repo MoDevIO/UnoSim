@@ -392,8 +392,10 @@ KI:connect currently offers. The list comes from the first of these sources
    rereads it with the examples refresh (`UNOSIM_EXAMPLES_REFRESH_MS`).
 3. The built-in default `openai-gpt-5.6-luna`.
 
-**Automatic** never uses a model outside approved and fallback: if none is
-offered, it reports that a model must be chosen manually. A manual model
+After approved and fallback models, **Automatic** uses models that passed the
+check a learner ran on this server (**Check model**, valid for 30 days), also
+marked as substitutes (ADR 0013). To prevent this, mark a model as `excluded` or
+set the pin, which replaces the whole order. If no model is left, it reports that a model must be chosen manually. A manual model
 choice by the person takes precedence. An embedding, reranking or speech model
 in the pin, or an invalid pin entry, prevents startup.
 

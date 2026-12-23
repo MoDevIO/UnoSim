@@ -50,6 +50,11 @@ export class ModelCheckStore {
     return result && this.counts(result) ? result : undefined;
   }
 
+  /** Whether this model passed a check that still counts, so `Automatic` may use it as a substitute. */
+  hasPassed(provider: string, model: string): boolean {
+    return this.resultOf(provider, model)?.passed === true;
+  }
+
   /** The model status with the check results learners may see; an unchecked model stays as it is. */
   withResults(provider: string, models: readonly TutorModelStatus[]): readonly TutorModelStatus[] {
     return models.map((status) => {

@@ -20,7 +20,7 @@ const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
 /** Each language in its own words, so that a learner who does not read the current one still finds theirs. */
 const LANGUAGE_NAMES: Readonly<Record<TutorLanguage, string>> = { de: "Deutsch", en: "English" };
 
-/** What the learner sees after a model's name: a curated substitute, a model paused after failures (ADR 0012). */
+/** What the learner sees after a model's name: a curated substitute, a check result, a model paused after failures (ADR 0012). */
 function modelSuffix(status: TutorModelStatus | undefined, texts: TutorStrings["settings"]): string {
   if (!status) return "";
   const substitute = status.role === "fallback" ? texts.substituteSuffix : "";
