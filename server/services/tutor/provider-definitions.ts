@@ -34,7 +34,10 @@ interface TutorProviderEntry extends TutorProviderDefinition, TutorProviderInfo 
 export const KICONNECT_PROVIDER: TutorProviderEntry = {
   id: "kiconnect",
   name: "KI:connect.nrw",
-  baseUrl: config.tutor.baseUrl,
+  // Read when it is used: a copy made while the module loads would miss a later change of the configuration.
+  get baseUrl() {
+    return config.tutor.baseUrl;
+  },
   termsUrl: "https://kiconnect.nrw",
   released: true,
 };
