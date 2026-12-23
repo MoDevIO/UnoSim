@@ -46,6 +46,14 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   `UNOSIM_TUTOR_PROVIDERS` limits the offered ones; `kiconnect` keeps the
   choice hidden. An account without credit has its own error message. Long
   model lists get a search field.
+- **Tutor model recommendations:** for a provider with a long model list
+  (OpenRouter) the Tutor settings lead with **Automatic** and up to four
+  recommended models with their evidence; the full list is collapsed, grouped by
+  vendor and searchable. `tutor/models.yaml` can hold entries and recommendations
+  for every provider (schema version 2, ADR 0014); version 1 stays valid. Update
+  every server before the examples repository changes to version 2.
+- **Tutor costs:** the settings show an estimated cost per 100 requests for each
+  model whose provider lists prices, currently OpenRouter.
 - **Tutor model selection** shows which model **Automatic** would use and marks
   substitute and paused models. Answers from a substitute model are labelled.
   A request that failed with a manually chosen model can be repeated with
@@ -142,8 +150,8 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
 
 ### Internal
 
-- ADR 0014 (proposed) and a plan describe model recommendations per Tutor
-  provider.
+- ADR 0014 (model recommendations per Tutor provider) is accepted. The Tutor
+  quality evaluation and the model probe accept `--provider`.
 - ADR 0012 (server-side Tutor model catalog) is accepted; all its parts are
   implemented.
 - The unit tests for free and answering deployment ports no longer fail when a

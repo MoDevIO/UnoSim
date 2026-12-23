@@ -1,6 +1,6 @@
 # ADR 0014: Curated Tutor model recommendations per provider
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Owners: UnoSim maintainers and platform operators
 - Amends: ADR 0013, decision points 6 and 10; ADR 0012, decision point 2
@@ -39,10 +39,9 @@ only after somebody on the same instance has run a model check.
    on this instance.
 
 3. **A person can recommend a model.** An `approved` or `fallback` entry with an
-   exact ID may carry a display name, one of the fixed hints `fast` or
-   `thorough`, and one of the fixed cost levels `low`, `medium` or `high`. Hints
-   and levels are codes, which the UI translates; the file supplies no other
-   text for the UI. At most four models per provider are recommended.
+   exact ID may carry a display name and one of the fixed hints `fast` or
+   `thorough`. Hints are codes, which the UI translates; the file supplies no
+   other text for the UI. At most four models per provider are recommended.
 
 4. **An approval holds for one provider.** `approved` needs a passed TUT-07
    comparison through that same provider. An approval at KI:connect says nothing
@@ -62,6 +61,13 @@ only after somebody on the same instance has run a model check.
    settings state this and open the full list. UnoSim does not guess from model
    names, popularity or price.
 
+8. **The settings show an estimated cost** for every model whose price the
+   provider's model list names in a known unit; today that is OpenRouter. The
+   server computes US dollars for 100 typical Tutor requests (3,000 tokens in,
+   1,000 out) from the list prices. The UI calls it an estimate and says that
+   models that think for long can cost much more. Without a price it shows none.
+   A cost never influences `Automatic` or the recommendations.
+
 ## Alternatives considered
 
 - **Better search and filters only.** Still expects learners to know what makes
@@ -73,8 +79,9 @@ only after somebody on the same instance has run a model check.
   0013 and blocks learners whenever the recommended models are unavailable.
 - **Recommendations in the UnoSim release.** Needs a release for every change of
   the market, which ADR 0012 set out to avoid.
-- **Live prices instead of cost levels.** Exact, but only some providers report
-  them, and a price per million tokens means little to learners.
+- **Cost levels maintained by hand** (`low`, `medium`, `high`). Work for every
+  provider, but become outdated and cover only the recommended models. The
+  provider's prices, converted to 100 requests, cover the whole list.
 - **A separate file for recommendations.** Two files could contradict each other
   about the same model.
 
@@ -83,7 +90,11 @@ only after somebody on the same instance has run a model check.
 - Learners can enter a key and start without choosing a model, once a provider
   has at least one curated entry.
 - Whoever merges into the examples repository now also influences what learners
-  spend. Cost levels are maintained by hand and can become outdated.
+  spend.
+- The cost estimate can be off by several times, because the number of tokens
+  depends on the model, the sketch and the length of the dialog. The basis was
+  measured with the basic check at OpenRouter on 2026-12-23: 2,900 to 6,000
+  tokens in and 660 to 1,700 out per request.
 - Each approval costs a TUT-07 run with a key of that provider. The comparison
   scripts must be able to address every provider.
 - OpenRouter may serve one model ID from different hosts, so an approval is

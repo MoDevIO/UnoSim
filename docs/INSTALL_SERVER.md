@@ -392,6 +392,13 @@ KI:connect currently offers. The list comes from the first of these sources
    rereads it with the examples refresh (`UNOSIM_EXAMPLES_REFRESH_MS`).
 3. The built-in default `openai-gpt-5.6-luna`.
 
+The pin and the built-in default apply to KI:connect only. With schema version 2,
+`tutor/models.yaml` can also hold entries for the other providers and recommend
+up to four models per provider in the Tutor settings (ADR 0014); an entry counts
+only for its provider. An older server rejects a version 2 file, so update every
+server before the examples repository changes to it. For OpenRouter the settings
+also show an estimated cost per model, computed from the prices in its model list.
+
 After approved and fallback models, **Automatic** uses models that passed the
 check a learner ran on this server (**Check model**, valid for 30 days), also
 marked as substitutes (ADR 0013). To prevent this, mark a model as `excluded` or

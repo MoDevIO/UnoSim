@@ -1161,6 +1161,7 @@ Modell (R-ID-4) und einem Wegwerf-Ausgabeverzeichnis:
 
 ```sh
 npm run eval:tutor-quality:real -- \
+  [--provider <provider-id>] \
   --model <fixed-tutor-model-id> \
   --judge-model <fixed-judge-model-id> \
   --credential-env UNOSIM_TUTOR_EVAL_CREDENTIAL \
@@ -1175,6 +1176,9 @@ npm run eval:tutor-quality:real -- \
   Werte übergeben (R-RUN-4). Tutor und Judge verwenden verschiedene
   Variablennamen. Ohne `--judge-model` laufen nur die Tutor-Ausführung und die
   deterministischen Prüfungen.
+- `--provider` wählt den Provider für Tutor und Judge (ohne Angabe KI:connect);
+  beide Credentials müssen zu ihm gehören. Der Bericht nennt ihn. Eine Freigabe
+  gilt nur für diesen Provider (ADR 0014).
 - Der Judge fragt mit Temperatur 0 und passt sie nicht an (LearningQuestions
   7.3). Ein Judge-Modell muss diesen Wert annehmen; die GPT-5.6-Modelle von
   KI:connect lehnen ihn ab. Empfohlen seit 2026-12-20: `qwen3-8-27b` mit

@@ -1286,14 +1286,25 @@ Ein Wechsel bricht laufende Anfragen und eine laufende Modellprüfung ab und lee
 Key, Modellliste und Modellwahl; Frage, Antwortentwurf und Verlauf bleiben. Ein
 Key geht so nie an einen anderen Provider als den, für den er eingegeben wurde.
 Bietet der Server den gespeicherten Provider nicht mehr an, gilt KI:connect,
-sonst der erste angebotene. Ab 50 Modellen gibt es über der Modellwahl ein Suchfeld.
+sonst der erste angebotene.
+
+Ab 50 Modellen führt die Modellwahl mit Empfehlungen (ADR 0014): eine Gruppe aus
+Optionsfeldern mit `Automatisch` und höchstens vier empfohlenen Modellen, jedes
+mit seinem Nachweis (fachlich geprüft, Ersatzmodell oder Grundprüfung bestanden)
+und, falls bekannt, Hinweis und Kosten. Darunter liegt eingeklappt die ganze
+Liste, nach Hersteller gruppiert, mit Suchfeld und der Warnung, dass der Tutor
+mit einem ungeprüften Modell Antworten falsch bewerten kann. Ein dort gewähltes
+Modell erscheint mit dieser Warnung als weiteres Optionsfeld. Hat `Automatisch`
+kein Modell, ist die ganze Liste offen; ohne Empfehlung sagt die Ansicht das. Bei
+weniger als 50 Modellen bleibt es bei einem einfachen Auswahlfeld.
 
 Die Provider-Adresse legt der Server fest; einer Weiterleitung des Providers folgt er nicht. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
 
 ### 7.3 Modellwahl und Modellverfügbarkeit
 
 Die Modellliste MUSS serverseitig über den Endpunkt `GET /models` des gewählten Providers ermittelt werden (höchstens 1024 Modelle).
-Freigabeliste, eingebaute Voreinstellung und `UNOSIM_TUTOR_AUTO_MODELS` gelten nur für KI:connect; bei anderen Providern kann `Automatisch` nur Modelle mit bestandener Grundprüfung verwenden. Gelernte Fakten und Prüfergebnisse gelten je Provider.
+Eingebaute Voreinstellung und `UNOSIM_TUTOR_AUTO_MODELS` gelten nur für KI:connect. `tutor/models.yaml` kann Einträge für jeden Provider enthalten (ADR 0014); ein Eintrag gilt nur für seinen Provider. Ohne Eintrag kann `Automatisch` bei anderen Providern nur Modelle mit bestandener Grundprüfung verwenden.
+`POST /api/tutor/models` nennt unter `recommended` höchstens vier angebotene Modelle: zuerst Einträge mit `recommend` (`approved` vor `fallback`), dann Modelle mit bestandener Grundprüfung. Modelle mit nicht bestandener Grundprüfung und ausgeschlossene Modelle fehlen dort. Gelernte Fakten und Prüfergebnisse gelten je Provider.
 Der Browser darf keinen Provider direkt für die Modellliste oder für Chat-Completions aufrufen.
 
 Die Modellwahl MUSS folgende Regeln einhalten:
@@ -1875,6 +1886,14 @@ An der Auswahl `Anbieter` stehen der Link zu den Bedingungen des Providers und
 der Hinweis, dass der Nutzer Provider und Modell selbst wählt und Kosten,
 Bedingungen und Qualität verantwortet; außer bei KI:connect auch, dass ein
 Chat-Abo meist keinen API-Zugang enthält (ADR 0013).
+
+Nennt die Modellliste des Providers Preise in bekannter Einheit (derzeit nur
+OpenRouter), zeigen die Einstellungen je Modell geschätzte Kosten in US-Dollar je
+100 Tutor-Anfragen (Grundlage: 3000 Eingabe- und 1000 Ausgabe-Token je Anfrage).
+Ein Hinweis nennt sie Schätzungen und sagt, dass lange nachdenkende Modelle
+deutlich mehr kosten können und über den Key des Nutzers abgerechnet wird. Ohne
+Preis steht dort nichts. Kosten beeinflussen weder `Automatisch` noch die
+Empfehlungen (ADR 0014).
 
 Im Debug-Mode zeigt der Tutor-Kopf den tatsächlich verwendeten Modellnamen der letzten erfolgreichen Anfrage. Bei `Automatisch` ist dies der vom Provider aufgelöste reale Modellname; außerhalb des Debug-Mode wird im Kopf kein Modellname angezeigt.
 Die Einstellungen nennen das Modell der letzten Antwort und ob `Automatisch` es gewählt hat.

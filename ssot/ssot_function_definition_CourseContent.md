@@ -613,7 +613,35 @@ models:
     tier: fallback
 ~~~
 
-Höchstens 64 Einträge; jedes `model` kommt nur einmal vor. Ein Eintrag mit `*`
+Schema-Version 1 gilt nur für KI:connect. Version 2 ordnet die Einträge den
+Providern zu (ADR 0014):
+
+~~~yaml
+schemaVersion: 2
+providers:
+  kiconnect:
+    - model: openai-gpt-5.6-luna
+      tier: approved
+      temperature: 1
+      check: { date: 2026-12-20, reference: TUT-07 live comparison }
+  openrouter:
+    - model: vendor/model-a
+      tier: approved
+      check: { date: 2027-01-10, reference: TUT-07 live comparison }
+      recommend:            # optional, nur in Version 2
+        name: Model A       # 1 bis 60 Zeichen, keine Steuerzeichen
+        hint: fast          # optional: fast | thorough
+~~~
+
+Zulässig sind nur Provider-IDs, die UnoSim kennt; eine Adresse nennt die Datei
+nie. Ein Nachweis unter `check` gilt nur für den Provider, bei dem der Vergleich
+lief. Fehlt `kiconnect`, hat KI:connect eine leere Liste. `recommend` empfiehlt
+ein Modell in den Tutor-Einstellungen: nur bei exakter Modell-ID, nur mit Stufe
+`approved` oder `fallback`, höchstens viermal je Provider. Eine Anwendung, die
+Version 2 nicht kennt, weist die Datei ab; ein Repository stellt daher erst um,
+nachdem jede verwendende Anwendung sie unterstützt.
+
+Höchstens 64 Einträge je Provider; jedes `model` kommt dort nur einmal vor. Ein Eintrag mit `*`
 ist ein Muster, das auf die ganze Modell-ID passt. Ein exakter Eintrag darf
 kein offensichtliches Nicht-Chat-Modell nennen. Unbekannte Felder sind
 ungültig.
