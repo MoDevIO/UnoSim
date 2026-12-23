@@ -18,6 +18,9 @@ import { DEFAULT_TUTOR_PROVIDER } from "@shared/tutor-providers";
 import { Logger } from "@shared/logger";
 import { getTutorAspectsRateLimiter, getTutorModelCheckRateLimiter, getTutorRateLimiter } from "../services/rate-limiter";
 import { KiconnectProvider } from "../services/tutor/kiconnect-provider";
+import type { TutorModelStatus } from "@shared/tutor";
+import type { ProviderModelStatus } from "../services/tutor/llm-provider";
+import { recommendedModels } from "../services/tutor/model-recommendations";
 import type { ModelCatalog } from "../services/tutor/model-catalog";
 import { ModelCheckStore } from "../services/tutor/model-check-store";
 import { OtherTutorProviders } from "../services/tutor/other-tutor-providers";
@@ -104,6 +107,12 @@ function dialogOptions(
   return data.graphicsProfile === undefined
     ? source
     : [source[0], undefined, data.graphicsProfile];
+}
+
+/** What the settings show about the listed models, with the shared check results (ADR 0012 to 0014). */
+function modelChoiceOf(status: ProviderModelStatus, modelStatus: readonly TutorModelStatus[]) {
+  const recommended = recommendedModels(modelStatus, status.recommendable ?? []);
+  return { modelStatus, automatic: status.automatic, ...(recommended.length > 0 ? { recommended } : {}) };
 }
 
 export function registerTutorRoutes(
@@ -308,10 +317,7 @@ export function registerTutorRoutes(
       // Without a model catalog the provider has no status, and the response carries the list alone.
       const status = await chosen.service.getModelStatus(parsed.data.credential, signal);
       if (signal.aborted) return;
-      res.json({
-        models,
-        ...(status ? { modelStatus: modelChecks.withResults(chosen.provider, status.models), automatic: status.automatic } : {}),
-      });
+      res.json({ models, ...(status ? modelChoiceOf(status, modelChecks.withResults(chosen.provider, status.models)) : {}) });
     } catch (error) {
       if (signal.aborted) return;
       answerRequestFailure(res, error, () => logger.error("Tutor model discovery failed without exposing provider details"), "Die Tutor-Modelle konnten nicht geladen werden.");

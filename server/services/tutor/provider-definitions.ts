@@ -18,6 +18,8 @@ export interface TutorProviderDefinition {
   readonly keyCheckPath?: string;
   /** The model list answers an invalid key with HTTP 400 instead of 401. */
   readonly invalidKeyIsBadRequest?: true;
+  /** The model list names prices in US dollars per token, so the server can estimate costs (ADR 0014). */
+  readonly listsPrices?: true;
   /** How the provider says that an account has no credit, besides HTTP 402. */
   readonly noCredit?: { readonly status: number; readonly text: string };
   /** Listed models that cannot answer a chat request, besides the ones every provider's list is cleared of. */
@@ -86,6 +88,7 @@ const PROVIDERS: readonly TutorProviderEntry[] = [
     baseUrl: "https://openrouter.ai/api/v1",
     termsUrl: "https://openrouter.ai/terms",
     keyCheckPath: "/key",
+    listsPrices: true,
     broker: true,
     // Besides media models: batch variants answer later, and a router picks another model for each request.
     notForChat: /:batch$|image|banana|lyria|audio|voxtral|guard|^openrouter\/|-router$/i,

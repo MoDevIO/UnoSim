@@ -1,4 +1,5 @@
 import type { TutorAutomaticPreview, TutorContentResult, TutorModelStatus } from "@shared/tutor";
+import type { CuratedModelEntry } from "./curated-models";
 
 export interface LLMProviderRequest {
   /** Called after alias/automatic selection with the callable ID actually sent, not response metadata. */
@@ -77,4 +78,6 @@ export interface LLMProvider {
 export interface ProviderModelStatus {
   readonly models: readonly TutorModelStatus[];
   readonly automatic: TutorAutomaticPreview;
+  /** The curated entries a person recommends to learners (ADR 0014); absent when there is none. */
+  readonly recommendable?: readonly CuratedModelEntry[];
 }

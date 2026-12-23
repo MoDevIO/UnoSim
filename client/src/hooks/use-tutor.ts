@@ -15,6 +15,7 @@ import {
   tutorResponseSchema,
   type TutorAnswerRating,
   type TutorAutomaticPreview,
+  type TutorModelRecommendation,
   type TutorDifficulty,
   type TutorModelCheckResult,
   type TutorModelStatus,
@@ -60,6 +61,8 @@ export interface TutorPanelState {
   readonly modelStatus?: readonly TutorModelStatus[];
   /** The model `Automatic` would ask next; null when the server sends no preview. */
   readonly automaticPreview?: TutorAutomaticPreview | null;
+  /** The models the server recommends for a choice by hand, best evidence first (ADR 0014). */
+  readonly recommendedModels?: readonly TutorModelRecommendation[];
   /** The learner's own check of a model (ADR 0013). */
   readonly modelCheck?: TutorModelCheck;
   readonly configuredDifficulty: TutorDifficulty;
@@ -410,6 +413,7 @@ export function useTutor(
   const [lastAnswerSubstitute, setLastAnswerSubstitute] = useState(false);
   const [modelStatus, setModelStatus] = useState<readonly TutorModelStatus[]>([]);
   const [automaticPreview, setAutomaticPreview] = useState<TutorAutomaticPreview | null>(null);
+  const [recommendedModels, setRecommendedModels] = useState<readonly TutorModelRecommendation[]>([]);
   const keepCheckResult = useEventCallback((model: string, check: TutorModelCheckResult) => {
     setModelStatus((current) => current.map((status) => status.model === model ? { ...status, check } : status));
     // The check gave `Automatic` its first model or took its current one: the server names the new choice.
@@ -564,12 +568,14 @@ export function useTutor(
       setAvailableModels(parsed.data.models);
       setModelStatus(parsed.data.modelStatus ?? []);
       setAutomaticPreview(parsed.data.automatic ?? null);
+      setRecommendedModels(parsed.data.recommended ?? []);
       setSelectedModel((current) => current === "auto" || parsed.data.models.includes(current) ? current : "auto");
     } catch (requestError) {
       if (controller.signal.aborted || isAbortError(requestError)) return;
       setAvailableModels([]);
       setModelStatus([]);
       setAutomaticPreview(null);
+      setRecommendedModels([]);
       setSelectedModel("auto");
       failWith(requestError, { kind: "models", diagnosticTraceId: tutorRequestTrace(controller.signal) });
     } finally {
@@ -898,6 +904,7 @@ export function useTutor(
     lastAnswerSubstitute,
     modelStatus,
     automaticPreview,
+    recommendedModels,
     modelCheck,
     configuredDifficulty,
     effectiveDifficulty,
@@ -970,6 +977,7 @@ export function useTutor(
     lastAnswerSubstitute,
     modelStatus,
     automaticPreview,
+    recommendedModels,
     modelCheck,
     retryWithAutomaticFor,
     configuredDifficulty,

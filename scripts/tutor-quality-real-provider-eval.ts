@@ -24,8 +24,13 @@ import {
 } from "../tools/tutor-evaluation/real-provider-evaluation";
 import { KiconnectProvider } from "../server/services/tutor/kiconnect-provider";
 import type { LLMProvider } from "../server/services/tutor/llm-provider";
+import { ModelCatalog } from "../server/services/tutor/model-catalog";
+import { knownTutorProvider, type TutorProviderDefinition } from "../server/services/tutor/provider-definitions";
+import { DEFAULT_TUTOR_PROVIDER, isTutorProviderId, TUTOR_PROVIDER_IDS, type TutorProviderId } from "../shared/tutor-providers";
 
 export interface TutorQualityCliOptions {
+  /** The provider of Tutor and Judge; KI:connect when it is not named. */
+  readonly provider?: TutorProviderId;
   readonly model: string;
   readonly samples: number;
   readonly maxCalls: number;
@@ -83,7 +88,13 @@ type OptionDraft = {
   -readonly [Key in Exclude<keyof TutorQualityCliOptions, "cases">]?: TutorQualityCliOptions[Key];
 } & { readonly cases: string[] };
 
+function parseProvider(value: string): TutorProviderId {
+  if (!isTutorProviderId(value)) throw new Error(`--provider must be one of ${TUTOR_PROVIDER_IDS.join(", ")}`);
+  return value;
+}
+
 const OPTION_READERS = new Map<string, (draft: OptionDraft, value: string, flag: string) => void>([
+  ["--provider", (draft, value) => { draft.provider = parseProvider(value); }],
   ["--model", (draft, value) => { draft.model = value; }],
   ["--samples", (draft, value, flag) => { draft.samples = parsePositiveInteger(value, flag, false, MAX_TUTOR_QUALITY_SAMPLES); }],
   ["--max-calls", (draft, value, flag) => { draft.maxCalls = parsePositiveInteger(value, flag, true, MAX_TUTOR_QUALITY_CALLS); }],
@@ -128,6 +139,7 @@ export function parseTutorQualityCliArgs(argv: readonly string[]): TutorQualityC
   }
   const { samples = 1, maxCalls = 20, corpusPath = DEFAULT_CORPUS_PATH, credentialEnv = DEFAULT_CREDENTIAL_ENV, cases } = draft;
   return {
+    ...(draft.provider === undefined ? {} : { provider: draft.provider }),
     ...requireTutorOptions(draft),
     samples,
     maxCalls,
@@ -261,6 +273,18 @@ export function readTutorQualityGitState(cwd: string, outputDir: string): TutorQ
   return { sha, trackedClean, relevantUntrackedClean };
 }
 
+/** KI:connect's address only where the environment changes it; another provider's address is always fixed. */
+function endpointOriginOf(definition: TutorProviderDefinition, environment: NodeJS.ProcessEnv): string | undefined {
+  const address = definition.id === DEFAULT_TUTOR_PROVIDER ? environment.UNOSIM_LLM_BASE_URL : definition.baseUrl;
+  return address ? new URL(address).origin : undefined;
+}
+
+/** The client for one provider with facts of its own, so that a run neither uses nor changes what a server learned. */
+function evaluationProvider(definition: TutorProviderDefinition): LLMProvider {
+  if (definition.id === DEFAULT_TUTOR_PROVIDER) return new KiconnectProvider();
+  return new KiconnectProvider(new ModelCatalog(), undefined, undefined, { definition, temperatures: new Map() });
+}
+
 export async function runTutorQualityCli(
   argv: readonly string[],
   dependencies: TutorQualityCliDependencies = {},
@@ -274,14 +298,16 @@ export async function runTutorQualityCli(
   if (unknownCases.length) throw new Error(`Unknown Tutor Quality case: ${unknownCases.join(", ")}`);
   const scenarios = requestedCases.size ? loadedScenarios.filter(({ id }) => requestedCases.has(id)) : loadedScenarios;
   const git = dependencies.git ?? readTutorQualityGitState(cwd, options.outputDir);
-  const provider = dependencies.provider ?? new KiconnectProvider();
+  const definition = knownTutorProvider(options.provider ?? DEFAULT_TUTOR_PROVIDER);
+  if (!definition) throw new Error("Unknown Tutor provider");
+  const provider = dependencies.provider ?? evaluationProvider(definition);
   const credential = environment[options.credentialEnv];
   const judgeCredential = options.judgeModel ? environment[options.judgeCredentialEnv] : undefined;
   return runTutorQualityEvaluation({
     scenarios,
     provider,
-    providerId: "kiconnect",
-    endpointOrigin: environment.UNOSIM_LLM_BASE_URL ? new URL(environment.UNOSIM_LLM_BASE_URL).origin : undefined,
+    providerId: definition.id,
+    endpointOrigin: endpointOriginOf(definition, environment),
     ...(credential ? { credential } : {}),
     requestedModel: options.model,
     ...(options.judgeModel ? { judgeModel: options.judgeModel } : {}),

@@ -24,7 +24,7 @@ import {
   effectiveTutorStrategySchema,
   type EffectiveTutorStrategy,
 } from "../tutor/strategy/effective-tutor-strategy";
-import { parseCuratedModelsFile, type TutorModelsCapability } from "../tutor/curated-models";
+import { parseTutorModels, type TutorModelsCapability } from "../tutor/curated-models";
 import type { ExampleRecord } from "../examples/examples-schema";
 import type { FullCommitSha, RepositorySlug } from "@shared/examples";
 
@@ -130,7 +130,9 @@ export class CourseContentLoader {
         + tutor.strategies.reduce((sum, strategy) => sum + JSON.stringify(strategy).length, 0)
         + (tutor.aspects ?? []).reduce((sum, aspect) => sum + JSON.stringify(aspect).length, 0)
       : 0;
-    const modelBytes = tutorModels.status === "valid" ? JSON.stringify(tutorModels.entries).length : 0;
+    const modelBytes = tutorModels.status === "valid"
+      ? JSON.stringify([tutorModels.entries, ...(tutorModels.otherProviders?.values() ?? [])]).length
+      : 0;
     const contentBytes = exampleBytes + tutorBytes + modelBytes;
     if (contentBytes > config.examples.maxTotalBytes) {
       throw new ExamplesError("INVALID_SNAPSHOT", "Course Content exceeds the total size limit");
@@ -157,7 +159,7 @@ export class CourseContentLoader {
     try {
       const source = await this.fetcher.fetchText(relativeUrl(base, manifest.models.path), config.examples.maxFileBytes, signal);
       verifyDigest(source, manifest.models.sha256, "models");
-      return { status: "valid", entries: parseCuratedModelsFile(parseSafeYaml(source)) };
+      return parseTutorModels(parseSafeYaml(source));
     } catch (error) {
       if (signal?.aborted) throw signal.reason ?? error;
       return { status: "invalid", reason: error instanceof Error ? error.message : "Tutor models file is invalid" };

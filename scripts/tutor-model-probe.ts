@@ -6,7 +6,8 @@
  *   npm run tutor:probe -- --models-file ../UnoSim-Examples/tutor/models.yaml
  *
  * `--provider <id>` probes another provider with a key of that provider, also one that is not released yet
- * (ADR 0013). A pass is what its release needs; the curated list of KI:connect does not apply to it.
+ * (ADR 0013). A pass is what its release needs. The curated list then holds the entries for that provider only
+ * (ADR 0014).
  *
  * Exit code 0: an approved model passed. 1: none did. 2: the run could not start or the key was refused.
  * The key is read from an environment variable and never printed.
@@ -23,7 +24,7 @@ import { ModelCatalog } from "../server/services/tutor/model-catalog";
 import { manualTutorModels } from "../server/services/tutor/model-preference";
 import { TUTOR_TEMPERATURE, tutorTemperatureFor, type LearnedTemperatures } from "../server/services/tutor/model-profile";
 import { knownTutorProvider } from "../server/services/tutor/provider-definitions";
-import { DEFAULT_TUTOR_PROVIDER, TUTOR_PROVIDER_IDS } from "../shared/tutor-providers";
+import { DEFAULT_TUTOR_PROVIDER, TUTOR_PROVIDER_IDS, type TutorProviderId } from "../shared/tutor-providers";
 import { createTutorService } from "../server/services/tutor/tutor-service-factory";
 import {
   probeModels,
@@ -72,13 +73,13 @@ function parseOptions(argv: readonly string[]): Options {
   };
 }
 
-/** The curated list from the given file, else the list the server would use without one. */
-async function curatedList(file: string): Promise<{ readonly curated: CuratedModels; readonly origin: "file" | CuratedModels["origin"] }> {
+/** The provider's curated list from the given file, else the list the server would use without one. */
+async function curatedList(file: string, provider: TutorProviderId): Promise<{ readonly curated: CuratedModels; readonly origin: "file" | CuratedModels["origin"] }> {
   if (existsSync(file)) {
-    const entries = parseCuratedModelsFile(parseYaml(await readFile(file, "utf8"), { schema: "core", uniqueKeys: true }));
+    const entries = parseCuratedModelsFile(parseYaml(await readFile(file, "utf8"), { schema: "core", uniqueKeys: true }), provider);
     return { curated: { origin: "examples", entries }, origin: "file" };
   }
-  const curated = new CuratedModelSource().current();
+  const curated = (provider === DEFAULT_TUTOR_PROVIDER ? new CuratedModelSource() : NO_CURATED_MODELS).current();
   return { curated, origin: curated.origin };
 }
 
@@ -94,9 +95,7 @@ async function main(): Promise<number> {
     console.error(`Set ${options.credentialEnv} to a key of ${definition.name} (for example from .env.local).`);
     return 2;
   }
-  const { curated, origin } = definition.id === DEFAULT_TUTOR_PROVIDER
-    ? await curatedList(options.modelsFile)
-    : { curated: NO_CURATED_MODELS.current(), origin: NO_CURATED_MODELS.current().origin };
+  const { curated, origin } = await curatedList(options.modelsFile, definition.id);
   // The provider reads curated temperatures from its source; load it before the first request.
   const source = new CuratedModelSource({ load: async () => ({ status: "valid", entries: curated.entries }) });
   await source.refresh();

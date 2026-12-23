@@ -1,3 +1,4 @@
+import type { TutorProviderId } from "@shared/tutor-providers";
 import { config } from "../../config";
 import {
   automaticModels,
@@ -25,6 +26,7 @@ interface CuratedModelSourceOptions {
  */
 export class CuratedModelSource implements CuratedModelView {
   private fromExamples: readonly CuratedModelEntry[] | undefined;
+  private forOtherProviders: ReadonlyMap<TutorProviderId, readonly CuratedModelEntry[]> = new Map();
   private checkedAt = Number.NEGATIVE_INFINITY;
   private refreshing: Promise<void> | undefined;
   private lastProblem: string | undefined;
@@ -52,6 +54,22 @@ export class CuratedModelSource implements CuratedModelView {
 
   temperatureFor(model: string): number | undefined {
     return curatedTemperatureFor(model, this.current());
+  }
+
+  /**
+   * The entries of `tutor/models.yaml` for a provider besides KI:connect (ADR 0014). The operator pin and the
+   * built-in defaults name KI:connect models and never apply here.
+   */
+  viewFor(provider: TutorProviderId): CuratedModelView {
+    const current = (): CuratedModels => {
+      this.refreshWhenDue();
+      return { origin: "examples", entries: this.forOtherProviders.get(provider) ?? [] };
+    };
+    return {
+      current,
+      automaticModels: (listed) => automaticModels(listed, current()),
+      temperatureFor: (model) => curatedTemperatureFor(model, current()),
+    };
   }
 
   /** Loads the file now; at most one load runs at a time. */
@@ -84,6 +102,7 @@ export class CuratedModelSource implements CuratedModelView {
     }
     if (capability.status === "valid") {
       this.fromExamples = capability.entries;
+      this.forOtherProviders = capability.otherProviders ?? new Map();
       this.lastProblem = undefined;
       this.reportApproval(capability.entries);
       return;

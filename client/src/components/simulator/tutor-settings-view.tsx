@@ -6,10 +6,9 @@ import type { TutorPanelState } from "@/hooks/use-tutor";
 import { getStatusTextClass } from "@/lib/status-semantics";
 import { readTutorAspectPlanning, writeTutorAspectPlanning } from "@/lib/tutor-aspect-preference";
 import { useTutorLanguage, writeTutorLanguage } from "@/lib/tutor-language";
-import { useTutorStrings, type TutorStrings } from "@/lib/tutor-strings";
+import { useTutorStrings } from "@/lib/tutor-strings";
 import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
-import type { TutorModelStatus } from "@shared/tutor";
-import { TutorModelCheckSection } from "./tutor-model-check";
+import { TutorModelField } from "./tutor-model-field";
 import { TutorProviderField } from "./tutor-provider-field";
 import { TutorTransparencyNote } from "./tutor-text";
 import { Input } from "@/components/ui/input";
@@ -19,85 +18,6 @@ const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
 
 /** Each language in its own words, so that a learner who does not read the current one still finds theirs. */
 const LANGUAGE_NAMES: Readonly<Record<TutorLanguage, string>> = { de: "Deutsch", en: "English" };
-
-/** What the learner sees after a model's name: a curated substitute, a check result, a model paused after failures (ADR 0012). */
-function modelSuffix(status: TutorModelStatus | undefined, texts: TutorStrings["settings"]): string {
-  if (!status) return "";
-  const substitute = status.role === "fallback" ? texts.substituteSuffix : "";
-  const paused = status.health === "cooling-down" ? texts.pausedSuffix : "";
-  return `${substitute}${checkSuffix(status, texts.modelCheck)}${paused}`;
-}
-
-function checkSuffix({ check }: TutorModelStatus, texts: TutorStrings["settings"]["modelCheck"]): string {
-  if (!check) return "";
-  return check.passed ? texts.passedSuffix : texts.failedSuffix;
-}
-
-/** From this many models on, a search field shortens the list; OpenRouter offers several hundred. */
-const SEARCHABLE_MODELS = 50;
-
-/** The model choice with what `Automatic` would ask, the check of a chosen model and the model of the last answer. */
-function ModelField({ tutor, serverMissing }: { readonly tutor: TutorPanelState; readonly serverMissing: boolean }) {
-  const t = useTutorStrings();
-  const automatic = tutor.automaticPreview;
-  const [search, setSearch] = useState("");
-  const searchable = tutor.availableModels.length >= SEARCHABLE_MODELS;
-  const wanted = searchable ? search.trim().toLowerCase() : "";
-  const matches = tutor.availableModels.filter((model) => model.toLowerCase().includes(wanted));
-  // The chosen model stays in the list, else the field would show another one.
-  const listed = tutor.availableModels.filter((model) => model === tutor.selectedModel || matches.includes(model));
-  const statusOf = new Map((tutor.modelStatus ?? []).map((status) => [status.model, status] as const));
-  return (
-    <div>
-      <label htmlFor="tutor-model" className={FIELD_LABEL}>{t.settings.model}</label>
-      {searchable && (
-        <Input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t.settings.modelSearch}
-          aria-label={t.settings.modelSearch}
-          className="mt-1"
-          data-testid="tutor-model-search"
-        />
-      )}
-      <Select
-        id="tutor-model"
-        value={tutor.selectedModel}
-        onChange={(event) => tutor.setSelectedModel(event.target.value)}
-        disabled={tutor.modelsLoading || serverMissing}
-        title={serverMissing ? t.panel.serverRequired : undefined}
-        className="mt-1 w-full"
-      >
-        <option value="auto">{automatic?.model ? t.settings.automaticWith(automatic.model) : t.settings.automatic}</option>
-        {listed.map((model) => <option key={model} value={model}>{model}{modelSuffix(statusOf.get(model), t.settings)}</option>)}
-      </Select>
-      {searchable && (
-        <output className="mt-1 block text-ui-xs text-muted-foreground" aria-live="polite" data-testid="tutor-model-matches">
-          {t.settings.modelMatches(matches.length, tutor.availableModels.length)}
-        </output>
-      )}
-      {tutor.selectedModel === "auto" && automatic?.model && automatic.substitute && (
-        <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-automatic-substitute">{t.settings.automaticSubstituteNote}</p>
-      )}
-      {tutor.modelCheck && tutor.selectedModel !== "auto" && (
-        <TutorModelCheckSection
-          model={tutor.selectedModel}
-          result={statusOf.get(tutor.selectedModel)?.check}
-          check={tutor.modelCheck}
-          disabled={tutor.modelsLoading || serverMissing}
-        />
-      )}
-      {tutor.lastUsedModel && (
-        <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-model-in-use">
-          {t.settings.lastAnswerFrom(tutor.lastUsedModel)}
-          {tutor.lastAnswerSubstitute ? t.settings.substituteAnswer : ""}
-          {tutor.selectedModel === "auto" ? t.settings.chosenByAutomatic : ""}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * Language, provider, access, model, difficulty (LearningQuestions 10.8, 10.9) and planning by aspects; loaded when the learner opens it,
@@ -166,7 +86,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
           <p className="mt-1 text-ui-xs text-muted-foreground">{t.settings.keyNote}</p>
         </div>
 
-        <ModelField tutor={tutor} serverMissing={serverMissing} />
+        <TutorModelField tutor={tutor} serverMissing={serverMissing} labelClass={FIELD_LABEL} />
 
         <div>
           <label htmlFor="tutor-difficulty" className={FIELD_LABEL}>{t.settings.difficulty}</label>

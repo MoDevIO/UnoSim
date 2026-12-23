@@ -1,6 +1,7 @@
 import type { TutorLanguage } from "@shared/tutor-language";
 import { TUTOR_CORE_STRINGS, type TutorCoreStrings } from "./tutor-core-strings";
 import { useTutorLanguage } from "./tutor-language";
+import type { TutorModelRecommendation } from "@shared/tutor";
 
 type Count = (count: number) => string;
 
@@ -113,6 +114,25 @@ interface TutorStepStrings {
     readonly model: string;
     readonly modelSearch: string;
     readonly modelMatches: (matches: number, total: number) => string;
+    /** The recommendations above a long model list (ADR 0014). */
+    readonly modelChoice: string;
+    readonly automaticRecommended: string;
+    readonly automaticUses: (model: string) => string;
+    readonly automaticNone: string;
+    readonly evidence: Readonly<Record<TutorModelRecommendation["evidence"], string>>;
+    readonly modelHints: Readonly<Record<NonNullable<TutorModelRecommendation["hint"]>, string>>;
+    readonly chosenFromList: string;
+    readonly notCompared: string;
+    readonly noRecommendation: string;
+    readonly allModels: (total: number) => string;
+    readonly allModelsNote: string;
+    /** The estimated cost of 100 Tutor requests, where the provider names prices. */
+    readonly modelCost: {
+      readonly about: (amount: string) => string;
+      readonly below: (amount: string) => string;
+      readonly free: string;
+      readonly note: string;
+    };
     readonly automatic: string;
     readonly lastAnswerFrom: (model: string) => string;
     readonly chosenByAutomatic: string;
@@ -275,6 +295,23 @@ const DE: TutorStepStrings = {
     model: "Modell",
     modelSearch: "Modelle durchsuchen",
     modelMatches: (matches, total) => `${matches} von ${total} Modellen`,
+    modelChoice: "Modellwahl",
+    automaticRecommended: "Automatisch (empfohlen)",
+    automaticUses: (model) => `nutzt zurzeit ${model}`,
+    automaticNone: "zurzeit kein Modell verfügbar",
+    evidence: { approved: "fachlich geprüft", fallback: "Ersatzmodell, nicht fachlich geprüft", checked: "Grundprüfung bestanden, nicht fachlich geprüft" },
+    modelHints: { fast: "schnell", thorough: "gründlich" },
+    chosenFromList: "aus der Liste gewählt",
+    notCompared: "Dieses Modell ist nicht als Empfehlung hinterlegt. Der Tutor kann damit Antworten falsch bewerten.",
+    noRecommendation: "Für diesen Anbieter gibt es noch keine Empfehlung. Wähle ein Modell aus der Liste und prüfe es mit „Modell prüfen“.",
+    allModels: (total) => `Alle ${total} Modelle – für Erfahrene`,
+    allModelsNote: "Die meisten Modelle sind nicht für den Tutor geprüft. Mit einem ungeprüften Modell kann er Antworten falsch bewerten.",
+    modelCost: {
+      about: (amount) => `ca. ${amount} je 100 Anfragen`,
+      below: (amount) => `unter ${amount} je 100 Anfragen`,
+      free: "laut Preisliste kostenlos",
+      note: "Die Kosten sind Schätzungen aus den Listenpreisen des Anbieters. Modelle, die lange nachdenken, können deutlich mehr kosten. Abgerechnet wird über deinen Key.",
+    },
     automatic: "Automatisch",
     lastAnswerFrom: (model) => `Letzte Antwort von ${model}`,
     chosenByAutomatic: " (von „Automatisch“ gewählt)",
@@ -426,6 +463,23 @@ const EN: TutorStepStrings = {
     model: "Model",
     modelSearch: "Search models",
     modelMatches: (matches, total) => `${matches} of ${total} models`,
+    modelChoice: "Model choice",
+    automaticRecommended: "Automatic (recommended)",
+    automaticUses: (model) => `currently uses ${model}`,
+    automaticNone: "no model available at the moment",
+    evidence: { approved: "checked for subject accuracy", fallback: "substitute model, not checked for subject accuracy", checked: "basic check passed, not checked for subject accuracy" },
+    modelHints: { fast: "fast", thorough: "thorough" },
+    chosenFromList: "chosen from the list",
+    notCompared: "This model is not among the recommendations. The Tutor may rate answers wrongly with it.",
+    noRecommendation: "There is no recommendation for this provider yet. Choose a model from the list and test it with “Check model”.",
+    allModels: (total) => `All ${total} models – for experienced users`,
+    allModelsNote: "Most models have not been checked for the Tutor. With an unchecked model it may rate answers wrongly.",
+    modelCost: {
+      about: (amount) => `about ${amount} per 100 requests`,
+      below: (amount) => `under ${amount} per 100 requests`,
+      free: "free according to the price list",
+      note: "Costs are estimates from the provider's list prices. Models that think for long can cost much more. Your key is billed.",
+    },
     automatic: "Automatic",
     lastAnswerFrom: (model) => `Last answer from ${model}`,
     chosenByAutomatic: " (chosen by “Automatic”)",

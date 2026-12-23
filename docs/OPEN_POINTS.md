@@ -65,6 +65,7 @@ group is not a priority.
 | TUTOR-TELEMETRY | Targeted questions about what actually happens during the run (pins, outputs, timings) | – | Which runtime data goes to the AI service? |
 | TUTOR-COURSE | Instructors specify topics and learning objectives and configure the Tutor per course. | [ADR 0006](adr/0006-unified-course-content-and-tutor-strategy.md) | What should be configurable beyond today's content in Course Content? |
 | TUTOR-PROVIDER | Learners choose KI:connect.nrw or OpenRouter and enter their own key. OpenAI, Google Gemini, Anthropic and Mistral are prepared but not released. | [ADR 0013](adr/0013-tutor-provider-and-model-check.md), [provider-definitions.ts](../server/services/tutor/provider-definitions.ts), [issue #243](https://github.com/MoDevIO/UnoSim/issues/243) | A key per provider: `npm run tutor:probe -- --provider <id>`, a model check and one learning round by hand, then `released: true` |
+| TUTOR-MODEL-CHOICE | Compare the candidates at OpenRouter (TUT-07) and publish the passing ones as recommendations in `tutor/models.yaml`; until then the settings say that there is none. The software side is done. | [Plan](TUTOR_MODEL_CHOICE_PLAN.md) steps 6 and 7, [ADR 0014](adr/0014-tutor-model-recommendations.md) | Budget for the TUT-07 comparison at OpenRouter |
 | TUTOR-QUOTA | Central AI quotas for institutions | – | Needs a server key; ADR 0013 covers personal keys only |
 | TUTOR-PLUGIN | Separate the Tutor from the simulator like a plugin | – | Interface between simulator and Tutor; makes sense together with `TUTOR-PROVIDER` |
 
