@@ -145,7 +145,8 @@ the native `<select>`, so `getByRole("combobox")` and `selectOption` work.
 
 Other native controls have one wrapper each: `Slider` (range), `ColorInput` (hidden
 color picker opened by its label), `RowButton` (full-width message row),
-`SegmentButton` (tab-like switcher segment) and `Checkbox`. Numbers use
+`SegmentButton` (tab-like switcher segment), `Radio` (native radio button; group with
+a shared `name` in a `<fieldset>`) and `Checkbox`. Numbers use
 `Input type="number"`. A native `<button>`, `<input>`, `<select>` or `<textarea>`
 in feature code means a component or variant is missing; the lint rule
 `unosim/ui-native-controls` fails on it (hidden file/hidden inputs are exempt).
