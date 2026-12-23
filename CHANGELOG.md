@@ -50,7 +50,9 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   (OpenRouter) the Tutor settings lead with **Automatic** and up to four
   recommended models with their evidence; the full list is collapsed,
   searchable and grouped, with the free models first. Without a checked model a
-  notice says so and invites learners to pick one as an experiment.
+  notice says so and invites learners to pick one as an experiment. The standard
+  examples repository recommends Gemini 3.8 Flash (approved) and GPT-6 Luna
+  (substitute) for OpenRouter.
   `tutor/models.yaml` can hold entries and recommendations for every provider
   (schema version 2, ADR 0014); version 1 stays valid. Update every server before the examples repository changes to version 2.
 - **Tutor costs:** the settings show an estimated cost per 100 requests for each

@@ -284,13 +284,22 @@ Erledigt: Die vier Fehler sind als [#191](https://github.com/wokwi/avr8js/issues
 
 Erledigt: README und Manifest von `UnoSim-Examples` nennen das Feld `board`.
 
-## Teil 7 – Vorabversion `v2.0.0-beta.3`
+## Teil 7 – Vorabversion und Rollout
 
 Ablauf und Abnahmekriterien stehen im
 [Release-Runbook](../RELEASE_RUNBOOK.md#pre-releases-and-v200-browser-emulation).
-Version, CHANGELOG und Tag `v2.0.0-beta.3` sind erledigt, ebenso der Rollout
-auf alle Instanzen (2026-12-16, mit `UNOSIM_DEFAULT_RUNTIME=browser`). Die
-Kapazitätsmessung (Teil 3) davor wurde übersprungen. Offen:
+Version, CHANGELOG und Tag `v2.0.0-beta.3` sind erledigt. Ausgerollt ist noch
+nichts: Es läuft keine Instanz (Stand 2026-12-22). Ein Mensch entscheidet und
+erledigt:
 
-1. **Rückmeldungen** aus dem Unterricht als Issues; der Agent behebt sie in
+1. **Neue Vorabversion:** `beta.3` lehnt die aktuellen Tutor-Inhalte von
+   UnoSim-Examples wegen der Modell-Liste ab. Deshalb zuerst eine neuere
+   Vorabversion nach dem Release-Runbook taggen.
+2. **Wann:** Zeitpunkt des Rollouts (Semesterplanung).
+3. **Rollout:** Images aus dem neuen Tag bauen und die Instanzen nach
+   [INSTALL_SERVER.md, Pilot](../INSTALL_SERVER.md#browser-emulation-in-the-docker-profile-pilot)
+   aufsetzen, mit `UNOSIM_DEFAULT_RUNTIME=browser`. Vor dem Unterricht: Teil 3
+   (Kapazität) auf dem Server. Ohne `UNOSIM_EXAMPLES_REF` folgen die Instanzen
+   `main` von UnoSim-Examples.
+4. **Rückmeldungen** aus dem Unterricht als Issues; der Agent behebt sie in
    PRs gegen `main`.

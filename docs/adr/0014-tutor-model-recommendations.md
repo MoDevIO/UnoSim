@@ -4,7 +4,7 @@
 - Date: 2026-12-23
 - Owners: UnoSim maintainers and platform operators
 - Amends: ADR 0013, decision points 6 and 10; ADR 0012, decision point 2
-- Related: [implementation plan](../TUTOR_MODEL_CHOICE_PLAN.md),
+- Related: [comparison results](../INSTALL_SERVER.md),
   [issue #243](https://github.com/MoDevIO/UnoSim/issues/243),
   `ssot/ssot_function_definition_LearningQuestions.md` (7.2, 7.3, 10.9),
   `ssot/ssot_function_definition_CourseContent.md` (7.2)
