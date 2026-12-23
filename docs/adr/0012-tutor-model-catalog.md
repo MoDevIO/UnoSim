@@ -1,6 +1,6 @@
 # ADR 0012: Server-side Tutor model catalog
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-21
 - Owners: UnoSim maintainers and platform operators
 - Amended by: ADR 0013 (learner-chosen provider and shared model check)
