@@ -279,9 +279,10 @@ yourself and are responsible for costs and for keeping to the terms, which are
 linked there. A chat subscription usually does not include API access.
 OpenRouter also passes your sketch on to the operator of the chosen model.
 Further providers follow one by one
-([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)). Outside KI:connect
-no model is approved, so **Automatic** works only once a model has passed the check
-described below; until then, choose a model yourself.
+([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)). With the
+standard examples repository, **Automatic** works for both providers. If a
+provider has no checked model yet, the settings say so; you can then choose a
+model yourself as an experiment. A long model list starts with the free models.
 
 1. In the Tutor column (graduation cap icon), click **Set up Tutor**.
    Later you reach the same view through the menu **⋯ → Settings**.

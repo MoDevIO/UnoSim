@@ -462,6 +462,19 @@ the raw output. `qwen3.5-397b-a17b`, `qwen3-omni-30b-a3b-instruct`,
 applies to this case, not to the full breadth of the course. The previous
 default `openai-gpt5.5` (passed on 2026-11-07) is no longer offered.
 
+For OpenRouter, the comparison of 2026-12-23 used the same dialog (6 cases, 3
+samples each, judge `qwen/qwen3.8-27b`, two rounds):
+
+| Model | Verdict | Median per turn | List entry |
+|---|---|---|---|
+| `google/gemini-3.8-flash` | round 1 `inconclusive` (1 of 18 samples got no answer within 15 s), round 2 `pass` (18 of 18 without a finding) | 6.3–6.5 s | `approved` |
+| `openai/gpt-6-luna` | `warn` in both rounds: one factually wrong feedback in 18 samples; one raw rating too low in 9 more samples of the same case | 4.6–7.8 s | `fallback` |
+
+`anthropic/claude-haiku-5.5` (rated wrongly) and `mistralai/mistral-large-4-0`
+(no usable answer) already failed the basic check and were not compared. Both
+rounds together cost about $0.75. An approval at OpenRouter says nothing about
+the same model at another provider.
+
 The tutor sends the temperature 0.2; `openai-gpt5.5`, `openai-gpt-5.6-sol`
 and `openai-gpt-5.6-luna` accept only 1 and get this value through a fixed
 model profile in the server, even when **Automatic** selects them.
