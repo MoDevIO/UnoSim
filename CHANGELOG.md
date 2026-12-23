@@ -144,8 +144,8 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
 
 - ADR 0012 (server-side Tutor model catalog) is accepted; all its parts are
   implemented.
-- The unit test for free deployment ports no longer fails when a test running in
-  parallel is given the port it has just released.
+- The unit tests for free and answering deployment ports no longer fail when a
+  test running in parallel is given the port they have just released.
 - **Complexity limit**: ESLint rejects production functions with a cyclomatic
   complexity above 20; the 21 functions above it were split, so changes there
   are easier to review and test.
