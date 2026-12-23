@@ -2,7 +2,7 @@
 
 > **Non-normative.** The single place for everything open: prioritized
 > order, tasks for humans, decisions, ideas, and maintenance.
-> As of 2026-12-16. Completed items are removed from
+> As of 2026-12-23. Completed items are removed from
 > this list (history: `git log`, [CHANGELOG.md](../CHANGELOG.md),
 > [REFACTORING_OPL.md](https://github.com/MoDevIO/UnoSim/blob/b10d509f562ab0f508aea6b3680a394b704b7a82/docs/archive/refactoring/REFACTORING_OPL.md)).
 > The tables from "Product decisions" onward were last reviewed in detail on
@@ -25,7 +25,7 @@ suggestion, not a decision.
 | Rank | ID | What to do | Effort | Why now |
 |---|---|---|---|---|
 | 1 | QA-2026-12b | Rest of the final plan, which is done (rounds A–C, D-9, and H-4; acceptance in [QUALITY_AUDIT.md](QUALITY_AUDIT.md) 6.F): only `monaco-editor` 0.58 remains. It waits for a release with a fixed DOMPurify (0.58.0 and the 0.59 dev build still pin 3.4.17, see D-9). H-5 is covered by ranks 2 and 3 and the trademark check of "Arduino" | Little | Nothing blocks other work |
-| 2 | P7.3-PILOT | The rollout of `v2.0.0-beta.3` to all instances is done (2026-12-16); the capacity measurement before it was skipped. Open is the teaching itself: collect feedback as issues and fix it in PRs against `main` ([human-tests.md, part 7](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). | Ongoing, no fixed effort | Unlocks the semester window for `HOSTMOCK-REMOVAL` and all `EMU-*` decisions; without feedback from teaching, nothing builds on experience |
+| 2 | P7.3-PILOT | Roll UnoSim out: no instance is running yet (as of 2026-12-22). `v2.0.0-beta.3` rejects the current Tutor content because of its model list, so tag a newer pre-release first and deploy that one; measure the capacity on the server beforehand ([human-tests.md, parts 7 and 3](proposals/human-tests.md), [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md)). Then collect feedback from teaching as issues and fix it in PRs against `main`. | 0.5 days + decision on the timing, then ongoing | Unlocks the semester window for `HOSTMOCK-REMOVAL` and all `EMU-*` decisions; without feedback from teaching, nothing builds on experience |
 | 3 | HW-RECORD | Measurements with devices: P0.3 on the weakest school device (part 1), 19 Uno cases with a measurement setup (part 2), P7.1 on the reference host (part 3), Nano/Mega/ATtiny85 with an ISP programmer (part 4), all in [human-tests.md](proposals/human-tests.md) | 0.5–2 days each | Turns "derived" into "hardware"; not a blocker for the beta |
 | 4 | TUTOR-PROVIDER | Release the prepared providers one by one after a check with a real key ([issue #243](https://github.com/MoDevIO/UnoSim/issues/243)) | Hours per provider, needs a key | Largest strategic lever (Tutor outside NRW), but no urgency |
 | 5 | REFACTOR-BIG | `BUILD-IDENTITY-SERVICE`, `SOURCE-CONTEXT`, `EDITOR-INDENT`: only together with functional work in these areas | Days | Deliberately postponed, defects are fixed |
