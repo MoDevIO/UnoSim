@@ -59,13 +59,20 @@ describe("model choice for a long list", () => {
     expect(setSelectedModel).toHaveBeenCalledWith("openai/luna");
   });
 
-  it("groups the full list by vendor and names the known costs there", () => {
+  it("groups the full list with the free models first, then by vendor, and names the known costs there", () => {
     settings();
     const select = screen.getByLabelText<HTMLSelectElement>("Modell");
-    expect([...select.querySelectorAll("optgroup")].map(({ label }) => label)).toEqual(["alpha", "google", "openai", "zeta"]);
+    expect([...select.querySelectorAll("optgroup")].map(({ label }) => label)).toEqual(["Kostenlose Modelle", "alpha", "google", "openai", "zeta"]);
     expect(select.querySelector('option[value="alpha/model-0"]')).toHaveTextContent("alpha/model-0 – laut Preisliste kostenlos");
     expect(select.querySelector('option[value="zeta/model-1"]')?.textContent).toBe("zeta/model-1");
+    expect([...select.querySelectorAll("optgroup")[0].children].map((option) => option.getAttribute("value"))).toEqual(["alpha/model-0"]);
     expect(select.options).toHaveLength(MODELS.length + 1);
+  });
+
+  it("has no group of free models when the provider lists none", () => {
+    settings({ modelStatus: STATUS.filter(({ usdPer100Requests }) => usdPer100Requests !== 0) });
+    const groups = screen.getByLabelText("Modell").querySelectorAll("optgroup");
+    expect([...groups].map(({ label }) => label)).toEqual(["alpha", "google", "openai", "zeta"]);
   });
 
   it("shows a model from the full list as a further choice with a warning and the model check", () => {
@@ -76,10 +83,15 @@ describe("model choice for a long list", () => {
     expect(screen.getByTestId("tutor-model-check-start")).toBeInTheDocument();
   });
 
-  it("opens the full list and says so when there is no recommendation", () => {
+  it("opens the full list below a notice when no model has been checked", () => {
     settings({ modelStatus: [], recommendedModels: [], automaticPreview: { model: null, substitute: false } });
     expect(allModels().open).toBe(true);
-    expect(screen.getByTestId("tutor-no-recommendation")).toHaveTextContent("noch keine Empfehlung");
+    const notice = screen.getByTestId("tutor-no-recommendation");
+    expect(notice).toHaveTextContent("noch keine geprüften Modelle");
+    expect(notice).toHaveTextContent("selbst eins aussuchen und damit experimentieren");
+    expect(notice.compareDocumentPosition(allModels()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(allModels()).toHaveTextContent("Alle 62 Modelle");
+    expect(allModels()).not.toHaveTextContent("für Erfahrene");
     expect(screen.getByRole("radio", { name: "Automatisch (empfohlen)" })).toHaveAccessibleDescription("zurzeit kein Modell verfügbar");
     expect(screen.queryByTestId("tutor-model-cost-note")).toBeNull();
   });

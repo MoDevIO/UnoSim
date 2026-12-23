@@ -68,11 +68,16 @@ test.describe("Tutor model recommendations", () => {
     await expect(chosen).toHaveAccessibleDescription(/aus der Liste gewählt.*12,00\s\$/);
   });
 
-  test("opens the full list when nothing is recommended", async ({ page }) => {
-    await openSettings(page, { models: MODEL_LIST.models, modelStatus: [], automatic: { model: null, substitute: false }, recommended: [] });
+  test("opens the full list with the free models first when nothing is recommended", async ({ page }) => {
+    await openSettings(page, { models: MODEL_LIST.models, modelStatus: [{ model: "vendor-9/model-9", role: "other", health: "healthy", usdPer100Requests: 0 }], automatic: { model: null, substitute: false }, recommended: [] });
 
     await expect(page.getByTestId("tutor-no-recommendation")).toBeVisible();
     await expect(allModels(page)).toHaveAttribute("open");
     await expect(page.locator("#tutor-model")).toBeVisible();
+    const firstGroup = page.locator("#tutor-model optgroup").first();
+    await expect(firstGroup).toHaveAttribute("label", "Kostenlose Modelle");
+    await expect(firstGroup.locator("option")).toHaveCount(1);
+    await page.locator("#tutor-model").selectOption("vendor-9/model-9");
+    await expect(page.getByRole("radio", { name: "vendor-9/model-9" })).toBeChecked();
   });
 });

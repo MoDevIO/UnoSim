@@ -48,10 +48,11 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   model lists get a search field.
 - **Tutor model recommendations:** for a provider with a long model list
   (OpenRouter) the Tutor settings lead with **Automatic** and up to four
-  recommended models with their evidence; the full list is collapsed, grouped by
-  vendor and searchable. `tutor/models.yaml` can hold entries and recommendations
-  for every provider (schema version 2, ADR 0014); version 1 stays valid. Update
-  every server before the examples repository changes to version 2.
+  recommended models with their evidence; the full list is collapsed,
+  searchable and grouped, with the free models first. Without a checked model a
+  notice says so and invites learners to pick one as an experiment.
+  `tutor/models.yaml` can hold entries and recommendations for every provider
+  (schema version 2, ADR 0014); version 1 stays valid. Update every server before the examples repository changes to version 2.
 - **Tutor costs:** the settings show an estimated cost per 100 requests for each
   model whose provider lists prices, currently OpenRouter.
 - **Tutor model selection** shows which model **Automatic** would use and marks

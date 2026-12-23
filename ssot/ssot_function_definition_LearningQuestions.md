@@ -1292,11 +1292,13 @@ Ab 50 Modellen führt die Modellwahl mit Empfehlungen (ADR 0014): eine Gruppe au
 Optionsfeldern mit `Automatisch` und höchstens vier empfohlenen Modellen, jedes
 mit seinem Nachweis (fachlich geprüft, Ersatzmodell oder Grundprüfung bestanden)
 und, falls bekannt, Hinweis und Kosten. Darunter liegt eingeklappt die ganze
-Liste, nach Hersteller gruppiert, mit Suchfeld und der Warnung, dass der Tutor
-mit einem ungeprüften Modell Antworten falsch bewerten kann. Ein dort gewähltes
-Modell erscheint mit dieser Warnung als weiteres Optionsfeld. Hat `Automatisch`
-kein Modell, ist die ganze Liste offen; ohne Empfehlung sagt die Ansicht das. Bei
-weniger als 50 Modellen bleibt es bei einem einfachen Auswahlfeld.
+Liste mit Suchfeld, zuerst die laut Preisliste kostenlosen Modelle als eigene
+Gruppe, danach die übrigen nach Hersteller gruppiert, und mit
+der Warnung, dass der Tutor mit einem ungeprüften Modell Antworten falsch
+bewerten kann. Ein dort gewähltes Modell erscheint mit dieser Warnung als weiteres Optionsfeld. Hat `Automatisch`
+kein Modell, ist die ganze Liste offen. Gibt es auch keine Empfehlung, steht über
+der Liste ein Hinweis: Für den Anbieter gibt es noch keine geprüften Modelle, und
+man kann sich experimentell selbst eins aussuchen. Bei weniger als 50 Modellen bleibt es bei einem einfachen Auswahlfeld.
 
 Die Provider-Adresse legt der Server fest; einer Weiterleitung des Providers folgt er nicht. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
 

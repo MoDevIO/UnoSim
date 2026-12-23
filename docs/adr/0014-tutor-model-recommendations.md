@@ -53,13 +53,15 @@ only after somebody on the same instance has run a model check.
    check passed. The curated recommendations come first; models that passed the
    check on this instance fill the remaining places.
 
-6. **All models remain available.** The full list is collapsed, grouped by
-   vendor and searchable. It says that the Tutor may rate answers wrongly with a
-   model that has not been compared, and offers the model check of ADR 0013.
+6. **All models remain available.** The full list is collapsed, searchable and
+   grouped: first the free models, then the others by vendor. It says
+   that the Tutor may rate answers wrongly with a model that has not been
+   compared, and offers the model check of ADR 0013.
 
 7. **Without a recommendation, the UI says so.** If `Automatic` has no model, the
-   settings state this and open the full list. UnoSim does not guess from model
-   names, popularity or price.
+   full list is open. If no model of the provider has been checked either, a
+   notice above the list says so and that learners can pick a model themselves as
+   an experiment. UnoSim does not guess from model names, popularity or price.
 
 8. **The settings show an estimated cost** for every model whose price the
    provider's model list names in a known unit; today that is OpenRouter. The
