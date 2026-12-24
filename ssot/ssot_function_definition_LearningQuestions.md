@@ -1449,7 +1449,10 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   Felder sind optional; ein Server ohne Modellkatalog sendet nur `models`. Das
   Auswahlfeld zeigt daraus `Automatisch (<Modell>)`, an Modellen der Stufe `fallback` „– Ersatz“
   und an pausierten Modellen „– pausiert“; ist `Automatisch` gewählt und würde
-  es ein Ersatzmodell fragen, sagt ein Hinweis das. Die Vorschau gilt zum
+  es ein Ersatzmodell fragen, sagt ein Hinweis das. Eine kurze Liste ist nach
+  Rolle sortiert: `approved`, `fallback`, `checked`, dann alle übrigen, auch
+  Modelle mit nicht bestandener Grundprüfung; innerhalb einer Rolle gilt die
+  Reihenfolge des Providers. Die Vorschau gilt zum
   Zeitpunkt des Ladens der Liste; die Anfrage selbst entscheidet neu.
 - Eine manuelle Auswahl darf ausschließlich aus der zuletzt erfolgreich geladenen aktuellen Modellliste angeboten werden.
   Offensichtliche Nicht-Chat-Modelle (Embedding, Reranking, Sprache) bietet der
