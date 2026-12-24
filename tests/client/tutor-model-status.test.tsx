@@ -193,6 +193,27 @@ describe("Tutor settings: model status (ADR 0012, P4)", () => {
   });
 });
 
+describe("order of a short model list (LearningQuestions 7.2)", () => {
+  it("puts the models Automatic uses first and keeps the provider's order within a role", () => {
+    const status = (model: string, role: string, passed?: boolean) =>
+      ({ model, role, health: "healthy", ...(passed === undefined ? {} : { check: { passed, checkedAt: "2026-12-24T00:00:00.000Z" } }) });
+    const modelStatus = [
+      status("z-other", "other"), status("failed-substitute", "fallback", false), status("checked", "checked", true),
+      status("substitute-b", "fallback"), status("substitute-a", "fallback"), status("approved", "approved"),
+    ];
+    const tutor = {
+      capabilities: { canUseTutor: true, canConfigureTutor: true }, config: { provider: "kiconnect" }, credential: "key", selectedModel: "auto",
+      setSelectedModel: vi.fn(), configuredDifficulty: 30, effectiveDifficulty: 30, modelsLoading: false, error: null, modelStatus,
+      availableModels: ["unknown", ...modelStatus.map(({ model }) => model)], automaticPreview: { model: "approved", substitute: false },
+    };
+    render(<TutorSettingsView tutor={tutor as never} onApply={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("tutor-model-row-change"));
+
+    const values = [...screen.getByLabelText("Modell").querySelectorAll("option")].map((option) => option.value);
+    expect(values).toEqual(["auto", "approved", "substitute-b", "substitute-a", "checked", "unknown", "z-other", "failed-substitute"]);
+  });
+});
+
 describe("Tutor error notice: repeat with Automatic (LearningQuestions 10.7)", () => {
   const tutor = { error: "Das Modell hat die Anfrage abgelehnt.", errorCode: "MODEL_REQUEST_REJECTED", isLoading: false, failedRequest: "question", capabilities: { canUseTutor: true }, credential: "key" };
   const actions = { startQuestion: vi.fn(), startNewRound: vi.fn(), submitAnswer: vi.fn(), requestSupport: vi.fn(), chooseAspect: vi.fn(), openSettings: vi.fn(), continueToNextQuestion: vi.fn(), retry: vi.fn() };

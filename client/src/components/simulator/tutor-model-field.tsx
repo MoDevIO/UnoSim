@@ -45,6 +45,17 @@ function byVendor(models: readonly string[]): readonly (readonly [string, readon
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
 
+const ROLE_ORDER: readonly TutorModelStatus["role"][] = ["approved", "fallback", "checked", "other"];
+
+/** The order in which `Automatic` considers the models; the provider's order within a role. A failed check counts as `other`. */
+function byRole(models: readonly string[], statusOf: StatusOf): readonly string[] {
+  const roleOf = (model: string) => {
+    const status = statusOf.get(model);
+    return !status || status.check?.passed === false ? "other" : status.role;
+  };
+  return ROLE_ORDER.flatMap((role) => models.filter((model) => roleOf(model) === role));
+}
+
 const isFree = (status: TutorModelStatus | undefined) => status?.usdPer100Requests === 0;
 
 /** The groups of a long list: first the free models, then the others by vendor. Each model has one place, as a select field needs. */
@@ -218,7 +229,7 @@ export function TutorModelView({ tutor, headingId }: { readonly tutor: TutorPane
       {isLong ? <RecommendedModels {...field} headingId={headingId} /> : (
         <div>
           <label htmlFor="tutor-model" className={SETTING_LABEL}>{t.settings.model}</label>
-          <ModelSelect {...field} models={tutor.availableModels} />
+          <ModelSelect {...field} models={byRole(tutor.availableModels, statusOf)} />
           {isUnchecked(tutor, statusOf) && <div className="mt-1 text-ui-xs"><UncheckedWarning /></div>}
         </div>
       )}

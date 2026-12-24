@@ -70,6 +70,8 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   `storage/tutor/model-checks.json`, ADR 0013). **Automatic** uses a model that
   passed as a marked substitute when no approved or `fallback` model is
   available; `excluded` and `UNOSIM_TUTOR_AUTO_MODELS` still take precedence.
+- **Tutor model list**: approved models come first, then substitutes, models that
+  passed the check, and all others.
 
 ### Changed
 
