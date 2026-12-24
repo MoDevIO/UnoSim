@@ -324,7 +324,7 @@ const DE: TutorStepStrings = {
     chosenFromList: "aus der Liste gewählt",
     notCompared: "Dieses Modell ist nicht für den Tutor geprüft. Er kann damit Antworten falsch bewerten.",
     noRecommendation: "Für diesen Anbieter gibt es noch keine geprüften Modelle. Du kannst dir unten selbst eins aussuchen und damit experimentieren.",
-    otherModel: (total, free) => `Anderes Modell suchen (${total}${free > 0 ? `, davon ${free} kostenlos` : ""})`,
+    otherModel: (total, free) => free > 0 ? `Anderes Modell suchen (${total}, davon ${free} kostenlos)` : `Anderes Modell suchen (${total})`,
     freeModels: "Kostenlose Modelle",
     modelCost: {
       about: (amount) => `ca. ${amount} je 100 Anfragen`,
@@ -500,7 +500,7 @@ const EN: TutorStepStrings = {
     chosenFromList: "chosen from the list",
     notCompared: "This model has not been checked for the Tutor. The Tutor may rate answers wrongly with it.",
     noRecommendation: "There are no checked models for this provider yet. You can pick one below yourself and experiment with it.",
-    otherModel: (total, free) => `Search for another model (${total}${free > 0 ? `, ${free} of them free` : ""})`,
+    otherModel: (total, free) => free > 0 ? `Search for another model (${total}, ${free} of them free)` : `Search for another model (${total})`,
     freeModels: "Free models",
     modelCost: {
       about: (amount) => `about ${amount} per 100 requests`,
