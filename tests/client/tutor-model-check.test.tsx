@@ -128,6 +128,8 @@ describe("Tutor settings: model check (ADR 0013)", () => {
       ...overrides,
     };
     render(<TutorSettingsView tutor={tutor as never} onApply={vi.fn()} />);
+    // The model choice opens from the overview (LearningQuestions 10.8).
+    fireEvent.click(screen.getByTestId("tutor-model-row-change"));
   }
   const statusWith = (check: object) => [MODELS.modelStatus[0], { ...MODELS.modelStatus[1], check: { checkedAt: CHECKED_AT, ...check } }];
 
@@ -143,6 +145,11 @@ describe("Tutor settings: model check (ADR 0013)", () => {
 
   it("offers no check for Automatic", () => {
     settings({ selectedModel: "auto" });
+    expect(screen.queryByTestId("tutor-model-check")).not.toBeInTheDocument();
+  });
+
+  it("offers no check for a model that is already checked for subject accuracy", () => {
+    settings({ selectedModel: "approved-model" });
     expect(screen.queryByTestId("tutor-model-check")).not.toBeInTheDocument();
   });
 

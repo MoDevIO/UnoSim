@@ -268,14 +268,18 @@ describe("experimental workspace layout", () => {
     fireEvent.keyDown(screen.getByTestId("tutor-menu"), { key: "Enter" });
     fireEvent.click(await screen.findByTestId("tutor-api-key-action"));
     expect(await screen.findByTestId("tutor-api-key-view")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("tutor-access-row-change"));
     expect(screen.getByLabelText("API-Key", { selector: "input" })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("tutor-settings-overview-back"));
+    fireEvent.click(screen.getByTestId("tutor-model-row-change"));
     expect(screen.getByLabelText("Modell")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("tutor-settings-overview-back"));
     expect(screen.getByLabelText("Startschwierigkeit (1–100)")).toHaveValue(30);
-    expect(screen.getByTestId("tutor-effective-difficulty")).toHaveTextContent("Aktuelle Schwierigkeit dieser Lernrunde: 42 von 100");
+    expect(screen.getByTestId("tutor-effective-difficulty")).toHaveTextContent("aktuell 42");
     expect(screen.getByTestId("tutor-transparency")).toHaveTextContent("KI:connect.nrw");
     expect(tutor.loadModels).toHaveBeenCalledOnce();
     expect(screen.getByTestId("tutor-settings-back")).toHaveTextContent("Zurück zur Frage");
-    fireEvent.click(screen.getByTestId("tutor-apply-key"));
+    fireEvent.click(screen.getByTestId("tutor-settings-back"));
     expect(screen.queryByTestId("tutor-api-key-view")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Deine Antwort oder Rückfrage")).toHaveValue("Meine Antwort");
     expect(generateQuestion).not.toHaveBeenCalled();
@@ -356,7 +360,7 @@ describe("experimental workspace layout", () => {
     expect(screen.getByTestId("tutor-settings-back")).toHaveTextContent(/^Zurück$/);
 
     rerender(<TutorWorkspacePlaceholder code="void setup(){}" tutor={{ ...base, credential: "key" }} />);
-    fireEvent.click(screen.getByTestId("tutor-apply-key"));
+    fireEvent.click(screen.getByTestId("tutor-settings-back"));
     expect(screen.queryByTestId("tutor-setup-action")).not.toBeInTheDocument();
     expect(screen.getByTestId("tutor-transparency")).toBeInTheDocument();
     // The start screen looks up the aspects of the sketch; until they are known the list cannot be used.
@@ -415,19 +419,25 @@ describe("experimental workspace layout", () => {
     fireEvent.click(screen.getByTestId("tutor-setup-action"));
     const keyInput = await screen.findByLabelText("API-Key", { selector: "input" });
     expect(keyInput).toBeInTheDocument();
-    expect(screen.getByLabelText("Modell")).toBeInTheDocument();
+    // The first setup asks for the access only; a key that works leads to the overview.
+    expect(screen.queryByTestId("tutor-model-row")).not.toBeInTheDocument();
 
     fireEvent.change(keyInput, { target: { value: "volatile-key" } });
-    await waitFor(() => expect(screen.getByRole("option", { name: "pilot-model" })).toBeInTheDocument());
+    fireEvent.click(await screen.findByTestId("tutor-model-row-change"));
+    expect(screen.getByRole("option", { name: "pilot-model" })).toBeInTheDocument();
     expect(modelsRequestBodies).toEqual([{ credential: "volatile-key" }]);
 
     fireEvent.change(screen.getByLabelText("Modell"), { target: { value: "pilot-model" } });
-    fireEvent.click(screen.getByTestId("tutor-apply-key"));
+    fireEvent.click(screen.getByTestId("tutor-settings-overview-back"));
+    fireEvent.click(screen.getByTestId("tutor-settings-back"));
     expect(screen.queryByTestId("tutor-api-key-view")).not.toBeInTheDocument();
 
     fireEvent.keyDown(screen.getByTestId("tutor-menu"), { key: "Enter" });
     fireEvent.click(await screen.findByTestId("tutor-api-key-action"));
-    expect(await screen.findByLabelText("API-Key", { selector: "input" })).toHaveValue("volatile-key");
+    fireEvent.click(await screen.findByTestId("tutor-access-row-change"));
+    expect(screen.getByLabelText("API-Key", { selector: "input" })).toHaveValue("volatile-key");
+    fireEvent.click(screen.getByTestId("tutor-settings-overview-back"));
+    fireEvent.click(screen.getByTestId("tutor-model-row-change"));
     expect(screen.getByLabelText("Modell")).toHaveValue("pilot-model");
     expect(modelsRequestBodies).toEqual([
       { credential: "volatile-key" },

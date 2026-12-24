@@ -371,7 +371,7 @@ describe("Tutor panel learning-support actions (LearningQuestions 10.7)", () => 
     expect(screen.getByTestId("tutor-error-action")).toHaveTextContent("Modell wählen");
     fireEvent.click(screen.getByTestId("tutor-error-action"));
     expect(await screen.findByTestId("tutor-api-key-view")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("tutor-apply-key"));
+    fireEvent.click(screen.getByTestId("tutor-settings-back"));
 
     view.rerender(<TutorWorkspacePlaceholder code={SKETCH} tutor={{ ...tutor, error: "x", errorCode: "SUPPORT_CONFLICT" } as never} />);
     expect(screen.queryByTestId("tutor-error-action")).not.toBeInTheDocument();
@@ -413,6 +413,7 @@ describe("Tutor model transparency (LearningQuestions 7.3, 10.9)", () => {
 
   it("forgets the key on request", () => {
     const tutor = settings("auto", null);
+    fireEvent.click(screen.getByTestId("tutor-access-row-change"));
     fireEvent.click(screen.getByTestId("tutor-clear-key"));
     expect(tutor.clearCredential).toHaveBeenCalledOnce();
   });
@@ -492,7 +493,7 @@ describe("Tutor retry repeats exactly the request that failed (review R1)", () =
     fireEvent.click(await screen.findByTestId("tutor-setup-action"));
     fireEvent.change(await screen.findByLabelText("API-Key", { selector: "input" }), { target: { value: "personal-key" } });
     await waitFor(() => expect(count("/api/tutor/models")).toBe(1));
-    fireEvent.click(screen.getByTestId("tutor-apply-key"));
+    fireEvent.click(screen.getByTestId("tutor-settings-back"));
     fireEvent.click(await screen.findByTestId("tutor-start-question"));
     const field = await screen.findByLabelText("Deine Antwort oder Rückfrage");
     fireEvent.change(field, { target: { value: DRAFT } });
@@ -632,7 +633,7 @@ describe("Tutor retry never mixes the failed request with edited inputs (review 
     render(<Harness />);
     fireEvent.click(await screen.findByTestId("tutor-setup-action"));
     fireEvent.change(await screen.findByLabelText("API-Key", { selector: "input" }), { target: { value: "personal-key" } });
-    fireEvent.click(screen.getByTestId("tutor-apply-key"));
+    fireEvent.click(screen.getByTestId("tutor-settings-back"));
     fireEvent.click(await screen.findByTestId("tutor-start-question"));
     const field = await screen.findByLabelText("Deine Antwort oder Rückfrage");
     fireEvent.change(field, { target: { value: "37" } });
@@ -743,7 +744,7 @@ describe("Tutor holds the next question until the learner goes on (LearningQuest
     render(<Harness />);
     fireEvent.click(await screen.findByTestId("tutor-setup-action"));
     fireEvent.change(await screen.findByLabelText("API-Key", { selector: "input" }), { target: { value: "personal-key" } });
-    fireEvent.click(screen.getByTestId("tutor-apply-key"));
+    fireEvent.click(screen.getByTestId("tutor-settings-back"));
     fireEvent.click(await screen.findByTestId("tutor-start-question"));
     fireEvent.change(await screen.findByLabelText("Deine Antwort oder Rückfrage"), { target: { value: "1" } });
     fireEvent.click(screen.getByTestId("tutor-send-answer"));

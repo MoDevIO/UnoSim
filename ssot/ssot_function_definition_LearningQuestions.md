@@ -1288,17 +1288,21 @@ Key geht so nie an einen anderen Provider als den, für den er eingegeben wurde.
 Bietet der Server den gespeicherten Provider nicht mehr an, gilt KI:connect,
 sonst der erste angebotene.
 
-Ab 50 Modellen führt die Modellwahl mit Empfehlungen (ADR 0014): eine Gruppe aus
-Optionsfeldern mit `Automatisch` und höchstens vier empfohlenen Modellen, jedes
-mit seinem Nachweis (fachlich geprüft, Ersatzmodell oder Grundprüfung bestanden)
-und, falls bekannt, Hinweis und Kosten. Darunter liegt eingeklappt die ganze
-Liste mit Suchfeld, zuerst die laut Preisliste kostenlosen Modelle als eigene
-Gruppe, danach die übrigen nach Hersteller gruppiert, und mit
-der Warnung, dass der Tutor mit einem ungeprüften Modell Antworten falsch
-bewerten kann. Ein dort gewähltes Modell erscheint mit dieser Warnung als weiteres Optionsfeld. Hat `Automatisch`
-kein Modell, ist die ganze Liste offen. Gibt es auch keine Empfehlung, steht über
-der Liste ein Hinweis: Für den Anbieter gibt es noch keine geprüften Modelle, und
-man kann sich experimentell selbst eins aussuchen. Bei weniger als 50 Modellen bleibt es bei einem einfachen Auswahlfeld.
+Die Modellwahl ist eine eigene Unteransicht der Einstellungen (10.8). Ab 50
+Modellen führt sie mit Empfehlungen (ADR 0014): eine Gruppe aus Optionsfeldern mit
+`Automatisch (empfohlen)` und höchstens vier empfohlenen Modellen, jedes mit seinem
+Nachweis (fachlich geprüft, Ersatzmodell oder Grundprüfung bestanden) und, falls
+bekannt, Hinweis und Kosten. Darunter liegt eingeklappt `Anderes Modell suchen` mit
+der Zahl aller und der kostenlosen Modelle: die ganze Liste mit Suchfeld, zuerst die
+laut Preisliste kostenlosen Modelle als eigene Gruppe, danach die übrigen nach
+Hersteller gruppiert. Technische Modell-IDs stehen nur in dieser Liste und an einem
+daraus gewählten Modell. Ein dort gewähltes Modell erscheint als weiteres
+Optionsfeld. Ist ein nicht für den Tutor geprüftes Modell gewählt, steht genau
+einmal die Warnung, dass der Tutor damit Antworten falsch bewerten kann. Hat
+`Automatisch` kein Modell, ist die ganze Liste offen. Gibt es auch keine
+Empfehlung, steht über der Liste ein Hinweis: Für den Anbieter gibt es noch keine
+geprüften Modelle, und man kann sich experimentell selbst eins aussuchen. Bei
+weniger als 50 Modellen steht in der Unteransicht ein einfaches Auswahlfeld.
 
 Die Provider-Adresse legt der Server fest; einer Weiterleitung des Providers folgt er nicht. Dadurch werden beliebige Proxy-/SSRF-Ziele und nicht freigegebene Provider vermieden.
 
@@ -1419,8 +1423,8 @@ Die Modellwahl MUSS folgende Regeln einhalten:
   neuen Version der Prüfung. Je Modell läuft nur eine Prüfung gleichzeitig. Eine
   bestandene Grundprüfung ist keine Zulassung; `approved` bleibt eine
   menschliche Entscheidung nach TUT-07.
-- Die Einstellungen bieten die Prüfung beim manuell gewählten Modell an
-  (`Modell prüfen`). Vor dem Start nennen sie die Höchstzahl der Anfragen, den
+- Die Modellansicht der Einstellungen bietet die Prüfung beim manuell gewählten
+  Modell an (`Modell prüfen`), außer es ist bereits zugelassen (`approved`). Vor dem Start nennen sie die Höchstzahl der Anfragen, den
   Verbrauch des eigenen Kontingents und dass alle auf dem Server das Ergebnis
   sehen; danach zeigen sie Fortschritt und `Prüfung abbrechen`. Die Prüfung läuft
   bei geschlossenen Einstellungen weiter; Abbrechen, ein anderer Schlüssel und
@@ -1867,9 +1871,28 @@ Ein expliziter „Key löschen“-Vorgang soll den Wert sofort aus dem Frontend-
 Die Key-Eingabe dominiert nicht den didaktischen Inhalt des Tutor-Panels. Sie
 liegt mit Modellwahl und Schwierigkeit in der eigenen Ansicht `Einstellungen`
 (Menü `⋯`, bei fehlendem Zugang zusätzlich `Tutor einrichten`). Diese Ansicht
-ersetzt vorübergehend den Lernschritt; `Übernehmen` bzw. `Zurück zur Frage`
-führt zurück. Öffnen und Schließen dürfen weder Key, Modellwahl, aktuelle Frage,
-Antwortentwurf noch Dialoghistorie verändern.
+ersetzt vorübergehend den Lernschritt; `Zurück` bzw. `Zurück zur Frage` führt
+zurück. Jede Änderung gilt sofort; einen Schritt zum Übernehmen gibt es nicht.
+Öffnen und Schließen dürfen weder Key, Modellwahl, aktuelle Frage, Antwortentwurf
+noch Dialoghistorie verändern.
+
+Die Einstellungen zeigen, was gerade gilt; Auswahl und Erklärungen öffnen sich auf
+Wunsch. Es gibt vier Ansichten:
+
+- **Ersteinrichtung** (kein Key eingegeben): nur Anbieter mit Hinweis auf
+  Verantwortung und Bedingungen, Key und Sprache. Sobald der Key eine Modellliste
+  liefert, folgt die Übersicht mit `Automatisch`; hat `Automatisch` für den
+  Anbieter kein Modell, öffnet sich stattdessen die Modellwahl.
+- **Übersicht**: Zeile `Zugang` (Anbieter, Key eingegeben) und Zeile `Modell`
+  (Name, Nachweis, geschätzte Kosten), jede mit `Ändern`; darunter
+  Startschwierigkeit mit aktuellem Wert, Fragen nach Aspekten, Sprache und
+  eingeklappt `Datenschutz, Kosten und Bedingungen`. Erklärungen zu
+  Schwierigkeit und Aspekten öffnen sich über `(?)`.
+- **Zugang**: Anbieter, Key und `Key löschen`.
+- **Modell wählen**: Modellwahl und Modellprüfung (7.2, 7.3).
+
+Aus `Zugang` und `Modell wählen` führt `Einstellungen` zur Übersicht zurück. Bei
+jedem Wechsel erhält die Überschrift der neuen Ansicht den Fokus.
 
 ### 10.9 Transparenz
 
@@ -1881,10 +1904,12 @@ Vor der ersten LLM-Nutzung muss erkennbar sein:
 - bei einem vermittelnden Provider (OpenRouter), dass er den Sketch an den
   Betreiber des gewählten Modells weitergibt.
 
-Diese Information steht sichtbar bei `Tutor einrichten`, bei `Frage starten`
-und in den `Einstellungen`; die Reduktion des Lernschritts schafft sie nicht ab.
+Diese Information steht sichtbar bei `Tutor einrichten`, bei `Frage starten` und in
+der Ansicht `Zugang`, in der Übersicht der Einstellungen eingeklappt unter
+`Datenschutz, Kosten und Bedingungen`; die Reduktion des Lernschritts schafft sie
+nicht ab.
 
-An der Auswahl `Anbieter` stehen der Link zu den Bedingungen des Providers und
+An der Auswahl `Anbieter` und unter `Datenschutz, Kosten und Bedingungen` stehen der Link zu den Bedingungen des Providers und
 der Hinweis, dass der Nutzer Provider und Modell selbst wählt und Kosten,
 Bedingungen und Qualität verantwortet; außer bei KI:connect auch, dass ein
 Chat-Abo meist keinen API-Zugang enthält (ADR 0013).
@@ -1892,7 +1917,7 @@ Chat-Abo meist keinen API-Zugang enthält (ADR 0013).
 Nennt die Modellliste des Providers Preise in bekannter Einheit (derzeit nur
 OpenRouter), zeigen die Einstellungen je Modell geschätzte Kosten in US-Dollar je
 100 Tutor-Anfragen (Grundlage: 3000 Eingabe- und 1000 Ausgabe-Token je Anfrage).
-Ein Hinweis nennt sie Schätzungen und sagt, dass lange nachdenkende Modelle
+Der Hinweis unter `Datenschutz, Kosten und Bedingungen` nennt sie Schätzungen und sagt, dass lange nachdenkende Modelle
 deutlich mehr kosten können und über den Key des Nutzers abgerechnet wird. Ohne
 Preis steht dort nichts. Kosten beeinflussen weder `Automatisch` noch die
 Empfehlungen (ADR 0014).
@@ -1940,7 +1965,7 @@ Die Oberfläche von UnoSim ist englisch; nur der Tutor spricht in der Sprache,
 die der Lernende in den `Einstellungen` unter **Sprache / Language** wählt:
 Deutsch (Standard) oder Englisch. Die Bezeichnung ist zweisprachig und jede
 Option steht in ihrer eigenen Sprache, damit sie auch ohne Kenntnis der
-aktuellen Sprache auffindbar ist.
+aktuellen Sprache auffindbar ist. Die Auswahl steht auch in der Ersteinrichtung.
 
 - Die Wahl gilt sofort für alle Texte des Tutor-Panels und ab der nächsten
   Anfrage für alles, was der Tutor erzeugt. Sie wird im Browser gespeichert
@@ -2183,6 +2208,9 @@ Die Implementierung gilt erst als korrekt, wenn automatisierte Tests mindestens 
 - fehlgeschlagene Requests verändern die Dialoghistorie nicht,
 - `Neue Lernrunde starten` leert nur den Dialog und erhält Key sowie Modellwahl,
 - Einstellungen (Zugang, Modell, Schwierigkeit) öffnen und schließen ohne Verlust von Frage oder Entwurf,
+- ohne Key erscheint nur die Ersteinrichtung; ein gültiger Key führt zur Übersicht, ohne Modell für `Automatisch` zur Modellwahl,
+- die Übersicht nennt Anbieter, Modell, Nachweis und Kosten; Datenschutz-, Kosten- und Bedingungstexte sind dort eingeklappt erreichbar,
+- beim Wechsel der Ansicht erhält ihre Überschrift den Fokus; die Warnung zu einem ungeprüften Modell steht genau einmal,
 - Provider und Übertragung des Sketches sind vor der ersten Nutzung sichtbar,
 - Provider-/Quota-Fehler werden verständlich dargestellt,
 - keine automatische Anfrage allein durch Codeänderung,

@@ -77,7 +77,7 @@ async function open(page: Page, xxxl = false) {
   await page.waitForFunction(() => Boolean((globalThis as unknown as Record<string, unknown>).__MONACO_EDITOR__));
   await page.getByTestId("tutor-setup-action").click();
   await page.getByLabel("API-Key", { exact: true }).fill(key);
-  await page.getByTestId("tutor-apply-key").click();
+  await page.getByTestId("tutor-settings-back").click();
   await page.getByTestId("tutor-start-question").click();
   await expect(page.getByTestId("tutor-question")).toContainText("Welche Reihenfolge");
 }

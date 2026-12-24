@@ -35,7 +35,7 @@ async function openTutor(page: Page, columns = { code: true, simulation: false, 
   await expect(page.getByTestId("tutor-transparency")).toContainText("KI:connect.nrw");
   await page.getByTestId("tutor-setup-action").click();
   await page.getByLabel("API-Key", { exact: true }).fill("test-key");
-  await page.getByTestId("tutor-apply-key").click();
+  await page.getByTestId("tutor-settings-back").click();
 }
 
 async function askQuestion(page: Page) {

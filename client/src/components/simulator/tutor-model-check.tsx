@@ -26,7 +26,7 @@ export function TutorModelCheckSection({ model, result, check, disabled }: {
   const { run } = check;
   const running = run?.status === "running" ? run : null;
   return (
-    <div className="mt-2 flex flex-col items-start gap-2 text-ui-xs text-muted-foreground" data-testid="tutor-model-check">
+    <div className="flex flex-col items-start gap-2 text-ui-xs text-muted-foreground" data-testid="tutor-model-check">
       {result && <p data-testid="tutor-model-check-result">{resultText(result, language, texts)}</p>}
       {running ? (
         <>

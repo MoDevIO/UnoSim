@@ -100,6 +100,18 @@ interface TutorStepStrings {
     readonly back: string;
     readonly backToQuestion: string;
     readonly title: string;
+    /** Opens the subview behind a row of the overview; the accessible name adds which one. */
+    readonly change: string;
+    readonly changeAccess: string;
+    readonly changeModel: string;
+    readonly access: string;
+    readonly keyEntered: string;
+    readonly checkingKey: string;
+    readonly loadingModels: string;
+    /** The accessible name of the question mark that shows the explanation of a setting. */
+    readonly explain: (setting: string) => string;
+    /** The disclosure with what learners must be able to look up at any time (LearningQuestions 10.9). */
+    readonly notes: string;
     readonly language: string;
     /** The provider choice (ADR 0013); shown when there is one besides KI:connect. */
     readonly provider: {
@@ -119,15 +131,13 @@ interface TutorStepStrings {
     readonly automaticRecommended: string;
     readonly automaticUses: (model: string) => string;
     readonly automaticNone: string;
-    readonly evidence: Readonly<Record<TutorModelRecommendation["evidence"], string>>;
+    readonly evidence: Readonly<Record<TutorModelRecommendation["evidence"] | "unchecked" | "failed", string>>;
     readonly modelHints: Readonly<Record<NonNullable<TutorModelRecommendation["hint"]>, string>>;
     readonly chosenFromList: string;
     readonly notCompared: string;
     readonly noRecommendation: string;
-    readonly allModels: (total: number) => string;
-    readonly forExperienced: string;
+    readonly otherModel: (total: number, free: number) => string;
     readonly freeModels: string;
-    readonly allModelsNote: string;
     /** The estimated cost of 100 Tutor requests, where the provider names prices. */
     readonly modelCost: {
       readonly about: (amount: string) => string;
@@ -160,11 +170,10 @@ interface TutorStepStrings {
       readonly failedSuffix: string;
     };
     readonly difficulty: string;
-    readonly difficultyTitle: string;
+    readonly difficultyHelp: string;
     readonly effectiveDifficulty: (difficulty: number) => string;
     readonly aspectPlanning: string;
     readonly aspectPlanningHelp: string;
-    readonly apply: string;
   };
   readonly uml: {
     readonly diagrams: Readonly<Record<"activity" | "class" | "sequence", string>>;
@@ -284,6 +293,15 @@ const DE: TutorStepStrings = {
     back: "Zurück",
     backToQuestion: "Zurück zur Frage",
     title: "Einstellungen",
+    change: "Ändern",
+    changeAccess: "Zugang ändern",
+    changeModel: "Modell ändern",
+    access: "Zugang",
+    keyEntered: "Key eingegeben",
+    checkingKey: "Der Key wird geprüft …",
+    loadingModels: "Modelle werden geladen …",
+    explain: (setting) => `Erklärung zu „${setting}“`,
+    notes: "Datenschutz, Kosten und Bedingungen",
     language: "Sprache / Language",
     provider: {
       label: "Anbieter",
@@ -297,19 +315,17 @@ const DE: TutorStepStrings = {
     model: "Modell",
     modelSearch: "Modelle durchsuchen",
     modelMatches: (matches, total) => `${matches} von ${total} Modellen`,
-    modelChoice: "Modellwahl",
+    modelChoice: "Modell wählen",
     automaticRecommended: "Automatisch (empfohlen)",
-    automaticUses: (model) => `nutzt zurzeit ${model}`,
+    automaticUses: (model) => `nutzt ${model}`,
     automaticNone: "zurzeit kein Modell verfügbar",
-    evidence: { approved: "fachlich geprüft", fallback: "Ersatzmodell, nicht fachlich geprüft", checked: "Grundprüfung bestanden, nicht fachlich geprüft" },
+    evidence: { approved: "fachlich geprüft", fallback: "Ersatzmodell, nicht fachlich geprüft", checked: "Grundprüfung bestanden, nicht fachlich geprüft", unchecked: "nicht für den Tutor geprüft", failed: "Grundprüfung nicht bestanden" },
     modelHints: { fast: "schnell", thorough: "gründlich" },
     chosenFromList: "aus der Liste gewählt",
-    notCompared: "Dieses Modell ist nicht als Empfehlung hinterlegt. Der Tutor kann damit Antworten falsch bewerten.",
-    noRecommendation: "Für diesen Anbieter gibt es noch keine geprüften Modelle. Du kannst dir unten selbst eins aussuchen und damit experimentieren. Der Tutor kann damit Antworten falsch bewerten. Teste das Modell zuerst mit „Modell prüfen“.",
-    allModels: (total) => `Alle ${total} Modelle`,
-    forExperienced: " – für Erfahrene",
+    notCompared: "Dieses Modell ist nicht für den Tutor geprüft. Er kann damit Antworten falsch bewerten.",
+    noRecommendation: "Für diesen Anbieter gibt es noch keine geprüften Modelle. Du kannst dir unten selbst eins aussuchen und damit experimentieren.",
+    otherModel: (total, free) => free > 0 ? `Anderes Modell suchen (${total}, davon ${free} kostenlos)` : `Anderes Modell suchen (${total})`,
     freeModels: "Kostenlose Modelle",
-    allModelsNote: "Die meisten Modelle sind nicht für den Tutor geprüft. Mit einem ungeprüften Modell kann er Antworten falsch bewerten.",
     modelCost: {
       about: (amount) => `ca. ${amount} je 100 Anfragen`,
       below: (amount) => `unter ${amount} je 100 Anfragen`,
@@ -337,11 +353,10 @@ const DE: TutorStepStrings = {
       failedSuffix: " – Grundprüfung nicht bestanden",
     },
     difficulty: "Startschwierigkeit (1–100)",
-    difficultyTitle: "Startschwierigkeit einer Lernrunde: 1 sehr leicht, 100 sehr schwer",
-    effectiveDifficulty: (difficulty) => `Aktuelle Schwierigkeit dieser Lernrunde: ${difficulty} von 100. Der Tutor passt sie nach bewerteten Antworten an.`,
+    difficultyHelp: "Damit beginnt jede Lernrunde: 1 ist sehr leicht, 100 sehr schwer. Der Tutor passt die aktuelle Schwierigkeit nach bewerteten Antworten an.",
+    effectiveDifficulty: (difficulty) => `aktuell ${difficulty}`,
     aspectPlanning: "Nach Aspekten des Sketches fragen",
     aspectPlanningHelp: "Der Tutor wählt seine Fragen nach den Aspekten des Sketches, etwa Variablen, Verzweigungen oder Schleifen, und bietet sie zur Auswahl an. Ausgeschaltet fragt er nach den Themen der Kursinhalte. Gilt ab der nächsten Frage.",
-    apply: "Übernehmen",
   },
   uml: {
     diagrams: { activity: "Aktivitätsdiagramm", class: "Klassendiagramm", sequence: "Sequenzdiagramm" },
@@ -454,6 +469,15 @@ const EN: TutorStepStrings = {
     back: "Back",
     backToQuestion: "Back to question",
     title: "Settings",
+    change: "Change",
+    changeAccess: "Change access",
+    changeModel: "Change model",
+    access: "Access",
+    keyEntered: "key entered",
+    checkingKey: "Checking the key …",
+    loadingModels: "Loading models …",
+    explain: (setting) => `Explanation of “${setting}”`,
+    notes: "Privacy, costs and terms",
     language: "Sprache / Language",
     provider: {
       label: "Provider",
@@ -467,19 +491,17 @@ const EN: TutorStepStrings = {
     model: "Model",
     modelSearch: "Search models",
     modelMatches: (matches, total) => `${matches} of ${total} models`,
-    modelChoice: "Model choice",
+    modelChoice: "Choose a model",
     automaticRecommended: "Automatic (recommended)",
-    automaticUses: (model) => `currently uses ${model}`,
+    automaticUses: (model) => `uses ${model}`,
     automaticNone: "no model available at the moment",
-    evidence: { approved: "checked for subject accuracy", fallback: "substitute model, not checked for subject accuracy", checked: "basic check passed, not checked for subject accuracy" },
+    evidence: { approved: "checked for subject accuracy", fallback: "substitute model, not checked for subject accuracy", checked: "basic check passed, not checked for subject accuracy", unchecked: "not checked for the Tutor", failed: "basic check failed" },
     modelHints: { fast: "fast", thorough: "thorough" },
     chosenFromList: "chosen from the list",
-    notCompared: "This model is not among the recommendations. The Tutor may rate answers wrongly with it.",
-    noRecommendation: "There are no checked models for this provider yet. You can pick one below yourself and experiment with it. The Tutor may rate answers wrongly with it. Test the model with “Check model” first.",
-    allModels: (total) => `All ${total} models`,
-    forExperienced: " – for experienced users",
+    notCompared: "This model has not been checked for the Tutor. The Tutor may rate answers wrongly with it.",
+    noRecommendation: "There are no checked models for this provider yet. You can pick one below yourself and experiment with it.",
+    otherModel: (total, free) => free > 0 ? `Search for another model (${total}, ${free} of them free)` : `Search for another model (${total})`,
     freeModels: "Free models",
-    allModelsNote: "Most models have not been checked for the Tutor. With an unchecked model it may rate answers wrongly.",
     modelCost: {
       about: (amount) => `about ${amount} per 100 requests`,
       below: (amount) => `under ${amount} per 100 requests`,
@@ -507,11 +529,10 @@ const EN: TutorStepStrings = {
       failedSuffix: " – basic check failed",
     },
     difficulty: "Starting difficulty (1–100)",
-    difficultyTitle: "Starting difficulty of a learning round: 1 very easy, 100 very hard",
-    effectiveDifficulty: (difficulty) => `Current difficulty of this learning round: ${difficulty} of 100. The Tutor adjusts it after rated answers.`,
+    difficultyHelp: "Every learning round starts with it: 1 is very easy, 100 very hard. The Tutor adjusts the current difficulty after rated answers.",
+    effectiveDifficulty: (difficulty) => `currently ${difficulty}`,
     aspectPlanning: "Ask by aspects of the sketch",
     aspectPlanningHelp: "The Tutor chooses its questions by the aspects of the sketch, such as variables, branches or loops, and offers them for selection. When off, it asks about the topics of the course content. Applies from the next question.",
-    apply: "Apply",
   },
   uml: {
     diagrams: { activity: "Activity diagram", class: "Class diagram", sequence: "Sequence diagram" },

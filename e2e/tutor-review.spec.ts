@@ -83,7 +83,7 @@ async function open(page: Page) {
   await page.waitForFunction(() => Boolean((globalThis as unknown as Record<string, unknown>).__MONACO_EDITOR__));
   await page.getByTestId("tutor-setup-action").click();
   await page.getByLabel("API-Key", { exact: true }).fill(key);
-  await page.getByTestId("tutor-apply-key").click();
+  await page.getByTestId("tutor-settings-back").click();
 }
 
 const setCode = (page: Page, code: string) => page.evaluate((value) => {

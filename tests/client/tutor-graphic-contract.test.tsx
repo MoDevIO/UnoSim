@@ -117,7 +117,7 @@ describe("GQ-04: a held follow-up question and its graphic appear together, once
       render(<Harness />);
       fireEvent.click(await screen.findByTestId("tutor-setup-action"));
       fireEvent.change(await screen.findByLabelText("API-Key", { selector: "input" }), { target: { value: "personal-key" } });
-      fireEvent.click(screen.getByTestId("tutor-apply-key"));
+      fireEvent.click(screen.getByTestId("tutor-settings-back"));
       fireEvent.click(await screen.findByTestId("tutor-start-question"));
       fireEvent.change(await screen.findByLabelText("Deine Antwort oder Rückfrage"), { target: { value: "value speichert 3." } });
       fireEvent.click(screen.getByTestId("tutor-send-answer"));

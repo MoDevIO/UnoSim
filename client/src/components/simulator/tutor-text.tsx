@@ -13,7 +13,7 @@ export function TutorText({ text }: { readonly text: string }) {
 }
 
 /** The provider as learners know it; before the server's list arrives it is KI:connect. */
-function providerName({ provider, providers = [] }: TutorConfig): string {
+export function providerName({ provider, providers = [] }: TutorConfig): string {
   return providers.find(({ id }) => id === provider)?.name ?? (provider === "kiconnect" ? "KI:connect.nrw" : provider);
 }
 

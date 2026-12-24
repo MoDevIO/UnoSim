@@ -34,21 +34,32 @@ async function openTutor(page: Page, tutorProviders: readonly object[]) {
 const key = (page: Page) => page.getByLabel("API-Key", { exact: true });
 const models = (page: Page) => page.locator("#tutor-model option");
 
+/** Opens the model choice from the overview, reads it and returns (LearningQuestions 10.8). */
+async function expectModels(page: Page, expected: readonly string[]) {
+  await page.getByTestId("tutor-model-row-change").click();
+  await expect(models(page)).toHaveText(expected);
+  await page.getByTestId("tutor-settings-overview-back").click();
+}
+
 test.describe("Tutor provider choice", () => {
   test("switches the provider without taking the key along", async ({ page }) => {
     const modelRequests = await openTutor(page, PROVIDERS);
     await key(page).fill("same-key");
-    await expect(models(page)).toHaveText(["Automatisch", "kiconnect-model"]);
+    await expectModels(page, ["Automatisch", "kiconnect-model"]);
 
+    await page.getByTestId("tutor-access-row-change").click();
     await page.getByLabel("Anbieter").selectOption("openrouter");
 
     await expect(key(page)).toHaveValue("");
-    await expect(models(page)).toHaveText(["Automatisch"]);
+    // Without a key there is no model to choose: the settings ask for the new provider's key first.
+    await expect(page.getByRole("heading", { name: "Tutor einrichten" })).toBeVisible();
+    await expect(page.getByTestId("tutor-model-row")).toHaveCount(0);
     await expect(page.getByTestId("tutor-transparency")).toContainText("OpenRouter gibt ihn an den Betreiber des gewählten Modells weiter.");
     await expect(page.getByRole("link", { name: "Bedingungen von OpenRouter" })).toHaveAttribute("href", "https://openrouter.example/terms");
 
     await key(page).fill("same-key");
-    await expect(models(page)).toHaveText(["Automatisch", "vendor/other-model"]);
+    await expect(page.getByTestId("tutor-access-row")).toContainText("OpenRouter · Key eingegeben");
+    await expectModels(page, ["Automatisch", "vendor/other-model"]);
     expect(modelRequests).toEqual([{ credential: "same-key" }, { credential: "same-key", provider: "openrouter" }]);
 
     await page.reload();

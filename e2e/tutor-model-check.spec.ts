@@ -26,6 +26,7 @@ async function openSettingsWithModel(page: Page) {
   if (await mobileTab.isVisible()) await mobileTab.click();
   await page.getByTestId("tutor-setup-action").click();
   await page.getByLabel("API-Key", { exact: true }).fill("test-key");
+  await page.getByTestId("tutor-model-row-change").click();
   await expect(page.locator("#tutor-model option")).toHaveCount(3);
   await page.locator("#tutor-model").selectOption("other-model");
 }
