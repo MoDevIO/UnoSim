@@ -80,6 +80,7 @@ const TECHNICAL_KINDS: Readonly<Record<string, string>> = {
   PROVIDER_TIMEOUT: "timeout",
   PROVIDER_UNAVAILABLE: "provider-unavailable",
   INVALID_PROVIDER_RESPONSE: "invalid-response",
+  PROVIDER_RATE_LIMITED: "rate-limited",
   RATE_LIMITED: "rate-limited",
   MODEL_UNAVAILABLE: "model-unavailable",
   AUTO_MODEL_UNAVAILABLE: "auto-model-unavailable",

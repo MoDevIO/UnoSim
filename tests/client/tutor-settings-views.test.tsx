@@ -151,3 +151,50 @@ describe("access", () => {
     expect(heading("Einstellungen")).toBeInTheDocument();
   });
 });
+
+describe("a failure in the settings", () => {
+  const BUSY = { ...LOADED, selectedModel: "vendor/other", error: "Das Modell ist ausgelastet.", errorCode: "PROVIDER_RATE_LIMITED", failedRequest: "question" };
+
+  it("stands at the model that caused it, and Automatic is the way out", () => {
+    const setSelectedModel = vi.fn();
+    settings({ ...BUSY, setSelectedModel });
+    expect(screen.getByTestId("tutor-model-row")).toContainElement(screen.getByRole("alert"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Automatisch verwenden" }));
+    expect(setSelectedModel).toHaveBeenCalledExactlyOnceWith("auto");
+  });
+
+  it("offers no Automatic where it failed itself or has no model", () => {
+    const { update } = settings({ ...BUSY, selectedModel: "auto" });
+    expect(screen.getByTestId("tutor-model-row")).toContainElement(screen.getByRole("alert"));
+    expect(screen.queryByTestId("tutor-settings-use-automatic")).toBeNull();
+    update({ ...BUSY, automaticPreview: { model: null, substitute: false } });
+    expect(screen.queryByTestId("tutor-settings-use-automatic")).toBeNull();
+  });
+
+  it("stays in view in the model choice, where Automatic is the first option", () => {
+    settings(BUSY);
+    fireEvent.click(screen.getByTestId("tutor-model-row-change"));
+    expect(screen.getByRole("alert")).toHaveTextContent("ausgelastet");
+    expect(screen.queryByTestId("tutor-settings-use-automatic")).toBeNull();
+  });
+
+  it("stands at the access when the key is rejected, without a pointless repeat", () => {
+    settings({ ...LOADED, error: "abgelehnt", errorCode: "CREDENTIAL_INVALID", failedRequest: "answer" });
+    expect(screen.getByTestId("tutor-access-row")).toContainElement(screen.getByRole("alert"));
+    expect(screen.queryByTestId("tutor-settings-reload")).toBeNull();
+  });
+
+  it("loads the models again after a passing failure of the provider", () => {
+    const loadModels = vi.fn();
+    settings({ credential: "key", error: "nicht erreichbar", errorCode: "PROVIDER_UNAVAILABLE", failedRequest: "models", loadModels });
+    expect(screen.getByTestId("tutor-access-row")).toContainElement(screen.getByRole("alert"));
+    fireEvent.click(screen.getByRole("button", { name: "Erneut versuchen" }));
+    expect(loadModels).toHaveBeenCalledOnce();
+  });
+
+  it("stands below the settings when none of them causes it", () => {
+    settings({ ...LOADED, error: "Anfragelimit", errorCode: "RATE_LIMITED", failedRequest: "question" });
+    expect(screen.getByTestId("tutor-settings-error-other")).toHaveTextContent("Anfragelimit");
+  });
+});

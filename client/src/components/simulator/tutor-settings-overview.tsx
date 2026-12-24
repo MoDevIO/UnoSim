@@ -9,6 +9,7 @@ import { TutorLanguageField } from "./tutor-language-field";
 import { useTutorModelSummary } from "./tutor-model-summary";
 import { TutorProviderTerms } from "./tutor-provider-field";
 import { ExplainedSetting, SETTING_LABEL, SETTING_NOTE, SettingRow } from "./tutor-setting-parts";
+import { TutorSettingsError } from "./tutor-settings-error";
 import { providerName, TutorTransparencyNote } from "./tutor-text";
 
 /** The model that applies, how well it is known and what it costs, and which model gave the last answer. */
@@ -28,6 +29,7 @@ function ModelRow({ tutor, onChange }: { readonly tutor: TutorPanelState; readon
           {tutor.selectedModel === "auto" ? t.chosenByAutomatic : ""}
         </p>
       )}
+      <TutorSettingsError tutor={tutor} at="model" />
     </SettingRow>
   );
 }
@@ -65,7 +67,9 @@ export function TutorSettingsOverview({ tutor, onChangeAccess, onChangeModel }: 
         changeLabel={t.changeAccess}
         onChange={onChangeAccess}
         testId="tutor-access-row"
-      />
+      >
+        <TutorSettingsError tutor={tutor} at="access" />
+      </SettingRow>
       <ModelRow tutor={tutor} onChange={onChangeModel} />
 
       <ExplainedSetting label={t.difficulty} help={t.difficultyHelp} helpId="tutor-difficulty-help">

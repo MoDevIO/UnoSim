@@ -33,7 +33,7 @@ export function answeringModel(generated: { readonly model: string; readonly mod
 export function responseError(
   res: Response,
   status: number,
-  code: "CREDENTIAL_REQUIRED" | "CREDENTIAL_INVALID" | "CREDIT_EXHAUSTED" | "PROVIDER_UNAVAILABLE" | "PROVIDER_TIMEOUT" | "RATE_LIMITED" | "MODEL_UNAVAILABLE" | "AUTO_MODEL_UNAVAILABLE" | "MODEL_REQUEST_REJECTED" | "INVALID_PROVIDER_RESPONSE" | "INVALID_REQUEST" | "COURSE_CONTENT_STALE"
+  code: "CREDENTIAL_REQUIRED" | "CREDENTIAL_INVALID" | "CREDIT_EXHAUSTED" | "PROVIDER_UNAVAILABLE" | "PROVIDER_TIMEOUT" | "PROVIDER_RATE_LIMITED" | "RATE_LIMITED" | "MODEL_UNAVAILABLE" | "AUTO_MODEL_UNAVAILABLE" | "MODEL_REQUEST_REJECTED" | "INVALID_PROVIDER_RESPONSE" | "INVALID_REQUEST" | "COURSE_CONTENT_STALE"
     | "MODEL_CHECK_RUNNING" | "SUPPORT_SESSION_INVALID" | "SUPPORT_CONFLICT" | "SUPPORT_LOCKED",
   message: string,
   retryAfterSeconds?: number,
@@ -74,7 +74,7 @@ export function providerErrorResponse(error: TutorProviderError): ProviderErrorR
     case "provider-timeout":
       return { status: 504, code: "PROVIDER_TIMEOUT", message: "Der Tutor-Dienst hat zu lange nicht geantwortet." };
     case "rate-limited":
-      return { status: 429, code: "RATE_LIMITED", message: "Das Tutor-Kontingent ist momentan erschöpft.", retryAfter: error.retryAfter };
+      return { status: 429, code: "PROVIDER_RATE_LIMITED", message: "Der Tutor-Anbieter nimmt gerade keine weiteren Anfragen an.", retryAfter: error.retryAfter };
     case "model-unavailable":
       return { status: 502, code: "MODEL_UNAVAILABLE", message: "Das konfigurierte Tutor-Modell ist nicht verfügbar." };
     case "auto-model-unavailable":

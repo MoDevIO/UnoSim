@@ -111,6 +111,37 @@ describe("useTutor model status (ADR 0012, P4)", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("keeps the provider's limit while the settings load the models, until another model is chosen", async () => {
+    mockServer({
+      "/api/tutor/models": () => json(MODELS),
+      "/api/tutor/question": () => json({ error: { code: "PROVIDER_RATE_LIMITED", message: "x" } }, 429),
+    });
+    const { result } = await hookWithModels();
+    act(() => result.current.setSelectedModel("other-model"));
+    await act(async () => { await result.current.generateQuestion(SKETCH); });
+    await act(async () => { await result.current.loadModels(); });
+    expect(result.current.error).toContain("Der Anbieter nimmt gerade keine weiteren Anfragen an");
+    expect(result.current.retryWithAutomaticFor?.(SKETCH)).toEqual(expect.any(Function));
+
+    act(() => result.current.setSelectedModel("other-model"));
+    expect(result.current.errorCode).toBe("PROVIDER_RATE_LIMITED");
+    act(() => result.current.setSelectedModel("auto"));
+    expect(result.current.error).toBeNull();
+  });
+
+  it("keeps the limit of UnoSim when another model is chosen, and drops it with another key", async () => {
+    mockServer({
+      "/api/tutor/models": () => json(MODELS),
+      "/api/tutor/question": () => json({ error: { code: "RATE_LIMITED", message: "x" } }, 429),
+    });
+    const { result } = await hookWithModels();
+    await act(async () => { await result.current.generateQuestion(SKETCH); });
+    act(() => result.current.setSelectedModel("other-model"));
+    expect(result.current.error).toContain("Es gilt auf diesem UnoSim-Server");
+    act(() => result.current.setCredential("another-key"));
+    expect(result.current.error).toBeNull();
+  });
+
   it("offers no repeat with Automatic when Automatic failed or another model would not help", async () => {
     const codes = ["PROVIDER_TIMEOUT", "RATE_LIMITED"];
     mockServer({

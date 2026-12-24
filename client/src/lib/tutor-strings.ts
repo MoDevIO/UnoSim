@@ -102,6 +102,7 @@ interface TutorStepStrings {
     readonly title: string;
     /** Opens the subview behind a row of the overview; the accessible name adds which one. */
     readonly change: string;
+    readonly useAutomatic: string;
     readonly changeAccess: string;
     readonly changeModel: string;
     readonly access: string;
@@ -294,6 +295,7 @@ const DE: TutorStepStrings = {
     backToQuestion: "Zurück zur Frage",
     title: "Einstellungen",
     change: "Ändern",
+    useAutomatic: "Automatisch verwenden",
     changeAccess: "Zugang ändern",
     changeModel: "Modell ändern",
     access: "Zugang",
@@ -470,6 +472,7 @@ const EN: TutorStepStrings = {
     backToQuestion: "Back to question",
     title: "Settings",
     change: "Change",
+    useAutomatic: "Use Automatic",
     changeAccess: "Change access",
     changeModel: "Change model",
     access: "Access",

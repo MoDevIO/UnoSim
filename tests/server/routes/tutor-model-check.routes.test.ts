@@ -96,7 +96,7 @@ describe("POST /api/tutor/model-check (ADR 0013)", () => {
     service.generateDialogResponse.mockRejectedValue(new TutorProviderError("rate-limited", 20));
     const { url, store } = await start(service);
     const events = await lines(await post(url, { credential: "secret", model: MODEL }));
-    expect(events.at(-1)).toMatchObject({ type: "error", code: "RATE_LIMITED", retryAfterSeconds: 20 });
+    expect(events.at(-1)).toMatchObject({ type: "error", code: "PROVIDER_RATE_LIMITED", retryAfterSeconds: 20 });
     expect(store.resultOf("kiconnect", MODEL)).toBeUndefined();
   });
 
