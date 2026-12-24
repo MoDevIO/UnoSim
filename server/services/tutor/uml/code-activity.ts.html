@@ -1,0 +1,1056 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for server/services/tutor/uml/code-activity.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../../prettify.css" />
+    <link rel="stylesheet" href="../../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../../../index.html">All files</a> / <a href="index.html">server/services/tutor/uml</a> code-activity.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">98.17% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>161/164</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">95.55% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>129/135</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>43/43</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>121/121</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a>
+<a name='L260'></a><a href='#L260'>260</a>
+<a name='L261'></a><a href='#L261'>261</a>
+<a name='L262'></a><a href='#L262'>262</a>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a>
+<a name='L267'></a><a href='#L267'>267</a>
+<a name='L268'></a><a href='#L268'>268</a>
+<a name='L269'></a><a href='#L269'>269</a>
+<a name='L270'></a><a href='#L270'>270</a>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a>
+<a name='L283'></a><a href='#L283'>283</a>
+<a name='L284'></a><a href='#L284'>284</a>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a>
+<a name='L289'></a><a href='#L289'>289</a>
+<a name='L290'></a><a href='#L290'>290</a>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a>
+<a name='L306'></a><a href='#L306'>306</a>
+<a name='L307'></a><a href='#L307'>307</a>
+<a name='L308'></a><a href='#L308'>308</a>
+<a name='L309'></a><a href='#L309'>309</a>
+<a name='L310'></a><a href='#L310'>310</a>
+<a name='L311'></a><a href='#L311'>311</a>
+<a name='L312'></a><a href='#L312'>312</a>
+<a name='L313'></a><a href='#L313'>313</a>
+<a name='L314'></a><a href='#L314'>314</a>
+<a name='L315'></a><a href='#L315'>315</a>
+<a name='L316'></a><a href='#L316'>316</a>
+<a name='L317'></a><a href='#L317'>317</a>
+<a name='L318'></a><a href='#L318'>318</a>
+<a name='L319'></a><a href='#L319'>319</a>
+<a name='L320'></a><a href='#L320'>320</a>
+<a name='L321'></a><a href='#L321'>321</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">134x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">2928x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">947x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">4473x</span>
+<span class="cline-any cline-yes">3546x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1663x</span>
+<span class="cline-any cline-yes">1762x</span>
+<span class="cline-any cline-yes">1750x</span>
+<span class="cline-any cline-yes">891x</span>
+<span class="cline-any cline-yes">891x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1641x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">279x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">815x</span>
+<span class="cline-any cline-yes">138x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">522x</span>
+<span class="cline-any cline-yes">809x</span>
+<span class="cline-any cline-yes">808x</span>
+<span class="cline-any cline-yes">386x</span>
+<span class="cline-any cline-yes">386x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">521x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">170x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1332x</span>
+<span class="cline-any cline-yes">1722x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">2085x</span>
+<span class="cline-any cline-yes">1717x</span>
+<span class="cline-any cline-yes">892x</span>
+<span class="cline-any cline-yes">892x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1325x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">405x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">308x</span>
+<span class="cline-any cline-yes">347x</span>
+<span class="cline-any cline-yes">3534x</span>
+<span class="cline-any cline-yes">10611x</span>
+<span class="cline-any cline-yes">3534x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3527x</span>
+<span class="cline-any cline-yes">8788x</span>
+<span class="cline-any cline-yes">2930x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2930x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">308x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2291x</span>
+<span class="cline-any cline-yes">636x</span>
+<span class="cline-any cline-yes">632x</span>
+<span class="cline-any cline-yes">632x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">177742x</span>
+<span class="cline-any cline-yes">632x</span>
+<span class="cline-any cline-yes">632x</span>
+<span class="cline-any cline-yes">632x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">632x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">270x</span>
+<span class="cline-any cline-yes">270x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">450x</span>
+<span class="cline-any cline-yes">450x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">440x</span>
+<span class="cline-any cline-yes">440x</span>
+<span class="cline-any cline-yes">435x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">166x</span>
+<span class="cline-any cline-yes">587x</span>
+<span class="cline-any cline-yes">165x</span>
+<span class="cline-any cline-yes">163x</span>
+<span class="cline-any cline-yes">157x</span>
+<span class="cline-any cline-yes">166x</span>
+<span class="cline-any cline-yes">166x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">156x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">166x</span>
+<span class="cline-any cline-yes">166x</span>
+<span class="cline-any cline-yes">156x</span>
+<span class="cline-any cline-yes">156x</span>
+<span class="cline-any cline-yes">156x</span>
+<span class="cline-any cline-yes">312x</span>
+<span class="cline-any cline-yes">282x</span>
+<span class="cline-any cline-yes">141x</span>
+<span class="cline-any cline-yes">166x</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-yes">133x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">142x</span>
+<span class="cline-any cline-yes">1585x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">142x</span>
+<span class="cline-any cline-yes">138x</span>
+<span class="cline-any cline-yes">138x</span>
+<span class="cline-any cline-yes">138x</span>
+<span class="cline-any cline-yes">138x</span>
+<span class="cline-any cline-yes">136x</span>
+<span class="cline-any cline-yes">136x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-yes">135x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">47x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">315x</span>
+<span class="cline-any cline-yes">315x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">315x</span>
+<span class="cline-any cline-yes">315x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">308x</span>
+<span class="cline-any cline-yes">308x</span>
+<span class="cline-any cline-yes">315x</span>
+<span class="cline-any cline-yes">315x</span>
+<span class="cline-any cline-yes">315x</span>
+<span class="cline-any cline-yes">268x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { TUTOR_UML_PROFILE } from "@shared/tutor-uml-profile";
+import { CODE_ACTIVITY_MAX_TARGETS } from "@shared/code-activity";
+import type { SyntaxNode } from "@lezer/common";
+import type { CodeActivityProblem, CodeActivityTarget, CodeActivityTargetInfo } from "@shared/code-activity";
+import type { TutorLanguage } from "@shared/tutor-language";
+import type { UmlActivityStep, UmlCodeContext, UmlSourceRef, ValidUmlProposal } from "@shared/tutor-uml";
+import { buildActivityBody } from "./excerpt";
+import { reachesEnd, type UmlExportOptions } from "./export";
+import {
+  ARDUINO_RUNTIME_OVERRIDE,
+  children,
+  functionName,
+  hasArduinoRuntimeFacts,
+  nodesNamed,
+  readUmlSourcesDetailed,
+  sourceLine,
+  type UmlSourceDocument,
+} from "./source";
+import { callbackValueReference, diagramCounts } from "./validate";
+&nbsp;
+/**
+ * The activity diagram of the code in the editor: a whole sketch (setup and loop) or one function, built by
+ * the application from the code with the Tutor's own builder. No provider takes part; the proposal is
+ * app-owned like the Tutor's excerpts, so it needs no model-proposal validation, only the runtime facts
+ * the Arduino view relies on (decision E4).
+ */
+export interface CodeActivityInput {
+  readonly code: string;
+  readonly entryFile?: string;
+  readonly headers?: readonly { readonly name: string; readonly content: string }[];
+  readonly board?: string;
+  readonly language?: TutorLanguage;
+}
+export type CodeActivityBuild =
+  | {
+      readonly ok: true;
+      readonly proposal: ValidUmlProposal;
+      readonly exportOptions: UmlExportOptions;
+      readonly targets: CodeActivityTargetInfo[];
+    }
+  | { readonly ok: false; readonly problem: CodeActivityProblem; readonly targets: CodeActivityTargetInfo[] };
+&nbsp;
+/** Bounds the renderer queue and what a learner can still read; the renderer's own limits stay as they are. */
+export const CODE_ACTIVITY_LIMITS = { nodes: 40, edges: 80 } as const;
+&nbsp;
+const TITLES = {
+  de: { sketch: "Ablauf: setup() und loop()", function: (name: string) =&gt; `Ablauf: ${name}()` },
+  en: { sketch: "Flow: setup() and loop()", function: (name: string) =&gt; `Flow: ${name}()` },
+} as const;
+const SKETCH_TARGET: CodeActivityTargetInfo = { target: { kind: "sketch" }, label: "setup() / loop()" };
+const MAX_LABEL_CHARS = 200;
+const MAX_FILE_CHARS = 180;
+const MAX_NAME_CHARS = 100;
+const truncated = (label: string): string =&gt; (label.length &lt;= MAX_LABEL_CHARS ? label : `${label.slice(0, MAX_LABEL_CHARS - 1)}\u2026`);
+const SKETCH_PURPOSE = "Ablauf des Sketches: setup() einmal, danach loop() immer wieder";
+&nbsp;
+interface FunctionInfo {
+  readonly doc: UmlSourceDocument;
+  readonly node: SyntaxNode;
+  readonly block: SyntaxNode;
+  readonly name: string;
+  readonly line: number;
+}
+interface Project {
+  readonly context: UmlCodeContext;
+  readonly docs: readonly UmlSourceDocument[];
+  readonly entryFile: string;
+  readonly language: TutorLanguage;
+  readonly functions: readonly FunctionInfo[];
+}
+type Made = { readonly proposal: ValidUmlProposal; readonly options: UmlExportOptions } | { readonly problem: CodeActivityProblem };
+&nbsp;
+const KEYWORDS: Readonly&lt;Record&lt;string, string&gt;&gt; = {
+  SwitchStatement: "switch",
+  DoStatement: "do-while",
+  BreakStatement: "break",
+  ContinueStatement: "continue",
+  GotoStatement: "goto",
+  ReturnStatement: "return",
+  ForStatement: "for",
+  WhileStatement: "while",
+  IfStatement: "if",
+  TryStatement: "try",
+  LabeledStatement: "label",
+  CompoundStatement: "block",
+  ThrowStatement: "throw",
+};
+/** A learner's word for the statement; any other node is "this statement", never the parser's node name. */
+const statementKeyword = (node: SyntaxNode): string =&gt; KEYWORDS[node.name] ?? "this statement";
+&nbsp;
+const isReturn = (step: UmlActivityStep): boolean =&gt; step.type === "action" &amp;&amp; /^return\b/.test(step.code.trim());
+const nestedLists = (step: UmlActivityStep): UmlActivityStep[][] =&gt; {
+  if (step.type === "decision") return [step.whenTrue, step.whenFalse];
+  return step.type === "loop" ? [step.body] : [];
+};
+/** The first step of `steps`, in reading order and at any depth, that `fits`. */
+function findStep(steps: readonly UmlActivityStep[], fits: (step: UmlActivityStep) =&gt; boolean): UmlActivityStep | undefined {
+  for (const step of steps) {
+    if (fits(step)) return step;
+    for (const list of nestedLists(step)) {
+      const found = findStep(list, fits);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+/** setup/loop: a return anywhere but as the last top-level step (the drawn path would go on after it). */
+function firstNestedReturn(steps: readonly UmlActivityStep[]): UmlActivityStep | undefined {
+  return findStep(steps.slice(0, -1), isReturn) ?? findStep(steps.slice(-1).flatMap(nestedLists).flat(), isReturn);
+}
+/** Functions: a return inside the body of a loop (at any depth below it). */
+function firstReturnInLoop(steps: readonly UmlActivityStep[]): UmlActivityStep | undefined {
+  const loop = findStep(steps, (step) =&gt; step.type === "loop" &amp;&amp; findStep(step.body, isReturn) !== undefined);
+  return loop?.type === "loop" ? findStep(loop.body, isReturn) : undefined;
+}
+/** Functions: the first step after a decision every path of which returns; it never runs. */
+function firstUnreachable(steps: readonly UmlActivityStep[]): UmlActivityStep | undefined {
+  for (const [index, step] of steps.entries()) {
+    if (index &lt; steps.length - 1 &amp;&amp; !reachesEnd([step])) return steps[index + 1];
+    for (const list of nestedLists(step)) {
+      const found = firstUnreachable(list);
+      <span class="missing-if-branch" title="if path not taken" >I</span>if (found) <span class="cstat-no" title="statement not covered" >return found;</span>
+    }
+  }
+  return undefined;
+}
+const isEmptyAction = (step: UmlActivityStep | undefined): boolean =&gt; step?.type === "action" &amp;&amp; step.code.trim() === ";";
+/**
+ * The Tutor's builder draws `while (x);` as a loop around a lone `;`, which is no body to show (empty-loop);
+ * a `;` anywhere else is an empty statement. The builder itself stays as the Tutor uses it.
+ */
+function firstEmpty(steps: readonly UmlActivityStep[]): { step: UmlActivityStep; problem: Pick&lt;CodeActivityProblem, "detail" | "statement"&gt; } | undefined {
+  for (const step of steps) {
+    if (step.type === "loop" &amp;&amp; isEmptyAction(step.body[0]) &amp;&amp; step.body.length &lt;= 2)
+      return { step, problem: { detail: "empty-loop", statement: step.body.length === 2 ? "for" : "while" } };
+    if (step.type === "action" &amp;&amp; step.code.split("\n").some((line) =&gt; line.trim() === ";")) return { step, problem: { detail: "empty-statement" } };
+    for (const list of nestedLists(step)) {
+      const found = firstEmpty(list);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+&nbsp;
+function refOfFunction(fn: FunctionInfo): UmlSourceRef {
+  return { file: fn.doc.file, startLine: fn.line, endLine: sourceLine(fn.doc, Math.max(fn.node.from, fn.node.to - 1)) };
+}
+const at = (fn: FunctionInfo, node?: SyntaxNode): { file: string; line: number } =&gt; ({
+  file: fn.doc.file,
+  line: node ? sourceLine(fn.doc, node.from) : fn.line,
+});
+const atStep = (step: UmlActivityStep): { file: string; line: number } =&gt; ({ file: step.ref.file, line: step.ref.startLine });
+&nbsp;
+function topLevelFunctions(docs: readonly UmlSourceDocument[]): FunctionInfo[] {
+  return docs.flatMap((doc) =&gt;
+    nodesNamed(doc, "FunctionDefinition").flatMap((node) =&gt; {
+      const name = node.parent?.name === "Program" ? functionName(doc, node) : undefined;
+      const block = children(node).find(({ name: part }) =&gt; part === "CompoundStatement");
+      return name &amp;&amp; block ? [{ doc, node, block, name, line: sourceLine(doc, node.from) }] : [];
+    }),
+  );
+}
+&nbsp;
+/** The sketch first, then the free functions: the main file's, then the headers' in the order they were sent. */
+function listTargets(project: Project): CodeActivityTargetInfo[] {
+  const free = project.functions.filter(({ name }) =&gt; name !== "setup" &amp;&amp; name !== "loop");
+  const entry = (fn: FunctionInfo) =&gt; fn.doc.file === project.entryFile;
+  const ordered = [...free.filter(entry), ...free.filter((fn) =&gt; !entry(fn))];
+  // Every entry stays within the response schema: a function that cannot be named in it is not offered.
+  const infos = ordered.filter(({ doc, name }) =&gt; doc.file.length &lt;= MAX_FILE_CHARS &amp;&amp; name.length &lt;= MAX_NAME_CHARS).map((fn): CodeActivityTargetInfo =&gt; ({
+    target: { kind: "function", file: fn.doc.file, line: fn.line, name: fn.name },
+    label: truncated(entry(fn) ? `${fn.name}()` : `${fn.name}() – ${fn.doc.file}`),
+  }));
+  return [SKETCH_TARGET, ...infos].slice(0, CODE_ACTIVITY_MAX_TARGETS);
+}
+&nbsp;
+/** The callback `name` as the Arduino core calls it: exactly one `void name()` definition, in the main file. */
+function callbackFunction(project: Project, name: "setup" | "loop"): FunctionInfo | undefined {
+  const found = project.functions.filter((fn) =&gt; fn.name === name);
+  if (found.length !== 1 || found[0].doc.file !== project.entryFile) return undefined;
+  const signature = textWithoutComments(found[0].doc, found[0].node.from, found[0].block.from).trim();
+  return new RegExp(String.raw`^void\s+${name}\s*\(\s*(?:void)?\s*\)$`).test(signature) ? found[0] : undefined;
+}
+&nbsp;
+/** The text between two offsets without the comments in it (a comment may stand between `)` and `{`). */
+function textWithoutComments(doc: UmlSourceDocument, from: number, to: number): string {
+  const comments = doc.nodes.filter(({ name, from: start, to: end }) =&gt; name.endsWith("Comment") &amp;&amp; start &gt;= from &amp;&amp; end &lt;= to).sort((a, b) =&gt; a.from - b.from);
+  let text = "";
+  let at = from;
+  for (const comment of comments) {
+    text += `${doc.text.slice(at, comment.from)} `;
+    at = comment.to;
+  }
+  return text + doc.text.slice(at, to);
+}
+&nbsp;
+function oversized(proposal: ValidUmlProposal): CodeActivityProblem | undefined {
+  const { nodes, edges } = diagramCounts(proposal);
+  return nodes &gt; CODE_ACTIVITY_LIMITS.nodes || edges &gt; CODE_ACTIVITY_LIMITS.edges ? { reason: "too-large" } : undefined;
+}
+&nbsp;
+type Body = { readonly steps: UmlActivityStep[] } | { readonly problem: CodeActivityProblem };
+function bodyOf(fn: FunctionInfo): Body {
+  const built = buildActivityBody(fn.doc, fn.block);
+  if (!built.ok)
+    return {
+      problem: {
+        reason: "unsupported-statement",
+        detail: built.detail,
+        ...(built.node ? { statement: statementKeyword(built.node) } : <span class="branch-1 cbranch-no" title="branch not covered" >{}),</span>
+        ...at(fn, built.node),
+      },
+    };
+  const empty = firstEmpty(built.steps);
+  if (empty) return { problem: { reason: "unsupported-statement", ...empty.problem, ...atStep(empty.step) } };
+  return { steps: built.steps };
+}
+&nbsp;
+/** The checks of the Arduino runtime view before any step is built: first violation wins. */
+function runtimeProblem(project: Project): CodeActivityProblem | undefined {
+  if (!hasArduinoRuntimeFacts(project.context)) return { reason: "unsupported-board" };
+  const override = project.functions.find(({ name }) =&gt; ARDUINO_RUNTIME_OVERRIDE.test(name));
+  if (override) return { reason: "runtime-override", name: override.name, ...at(override) };
+  if (!callbackFunction(project, "setup") || !callbackFunction(project, "loop")) return { reason: "missing-callbacks" };
+  for (const doc of project.docs) {
+    const node = callbackValueReference(doc);
+    if (node) return { reason: "callback-reference", file: doc.file, line: sourceLine(doc, node.from) };
+  }
+  return undefined;
+}
+&nbsp;
+function sketchProposal(project: Project): Made {
+  const problem = runtimeProblem(project);
+  if (problem) return { problem };
+  const setup = callbackFunction(project, "setup")!;
+  const loop = callbackFunction(project, "loop")!;
+  const bodies = [bodyOf(setup), bodyOf(loop)];
+  for (const body of bodies) if ("problem" in body) return body;
+  const [setupSteps, loopSteps] = bodies.map((body) =&gt; ("steps" in body ? body.steps : <span class="branch-1 cbranch-no" title="branch not covered" >[]))</span>;
+  const nested = firstNestedReturn(setupSteps) ?? firstNestedReturn(loopSteps);
+  if (nested) return { problem: { reason: "nested-return", detail: "in-callback", ...atStep(nested) } };
+  const [setupRef, loopRef] = [refOfFunction(setup), refOfFunction(loop)];
+  // App-owned: built from the code by the application, never by a provider (like the Tutor's excerpts).
+  const proposal = {
+    version: 1,
+    profile: TUTOR_UML_PROFILE,
+    status: "diagram",
+    kind: "activity",
+    purpose: SKETCH_PURPOSE,
+    scope: {
+      file: project.entryFile,
+      startLine: Math.min(setupRef.startLine, loopRef.startLine),
+      endLine: Math.max(setupRef.endLine, loopRef.endLine),
+    },
+    runtime: "arduino-setup-loop",
+    setup: { ref: setupRef, body: setupSteps },
+    loop: { ref: loopRef, body: loopSteps },
+  } as unknown as ValidUmlProposal;
+  const tooLarge = oversized(proposal);
+  if (tooLarge) return { problem: tooLarge };
+  return { proposal, options: { title: TITLES[project.language].sketch, language: project.language } };
+}
+&nbsp;
+function functionProposal(project: Project, target: Extract&lt;CodeActivityTarget, { kind: "function" }&gt;): Made {
+  const fn = project.functions.find(
+    ({ doc, name, line }) =&gt; doc.file === target.file &amp;&amp; line === target.line &amp;&amp; name === target.name &amp;&amp; name !== "setup" &amp;&amp; name !== "loop",
+  );
+  if (!fn) return { problem: { reason: "target-missing" } };
+  const body = bodyOf(fn);
+  <span class="missing-if-branch" title="if path not taken" >I</span>if ("problem" in body) <span class="cstat-no" title="statement not covered" >return body;</span>
+  const inLoop = firstReturnInLoop(body.steps);
+  if (inLoop) return { problem: { reason: "nested-return", detail: "in-loop", ...atStep(inLoop) } };
+  const unreachable = firstUnreachable(body.steps);
+  if (unreachable) return { problem: { reason: "unsupported-statement", detail: "unreachable", ...atStep(unreachable) } };
+  // App-owned, like the sketch's proposal.
+  const proposal = {
+    version: 1,
+    profile: TUTOR_UML_PROFILE,
+    status: "diagram",
+    kind: "activity",
+    purpose: `Ablauf der Funktion ${fn.name}()`,
+    scope: refOfFunction(fn),
+    body: body.steps,
+  } as unknown as ValidUmlProposal;
+  const tooLarge = oversized(proposal);
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (tooLarge) <span class="cstat-no" title="statement not covered" >return { problem: tooLarge };</span>
+  return { proposal, options: { title: TITLES[project.language].function(fn.name), language: project.language, returnsEndPaths: true } };
+}
+&nbsp;
+/** A file or function name beyond the response schema's bounds is left out of the problem (the line stays). */
+function withinSchema({ file, name, ...rest }: CodeActivityProblem): CodeActivityProblem {
+  return {
+    ...rest,
+    ...(file !== undefined &amp;&amp; file.length &lt;= MAX_FILE_CHARS ? { file } : {}),
+    ...(name !== undefined &amp;&amp; name.length &lt;= MAX_NAME_CHARS ? { name } : {}),
+  };
+}
+&nbsp;
+/** The proposal and export options for what the editor asks to see; or the reason the code cannot be drawn. */
+export function buildCodeActivity(input: CodeActivityInput, target: CodeActivityTarget): CodeActivityBuild {
+  const entryFile = input.entryFile ?? "sketch.ino";
+  const context: UmlCodeContext = {
+    question: "Aktivitätsdiagramm des Codes",
+    code: input.code,
+    entryFile,
+    board: input.board ?? "uno",
+    headers: Object.fromEntries((input.headers ?? []).map(({ name, content }) =&gt; [name, content])),
+  };
+  const read = readUmlSourcesDetailed(context, { sketchPreprocessing: true });
+  if (!("docs" in read)) {
+    const problem: CodeActivityProblem = read.problem ?? <span class="branch-1 cbranch-no" title="branch not covered" >{ reason: "syntax", file: entryFile };</span>
+    return { ok: false, problem: withinSchema(problem), targets: [SKETCH_TARGET] };
+  }
+  const docs = read.docs;
+  const project: Project = { context, docs, entryFile, language: input.language ?? "de", functions: topLevelFunctions(docs) };
+  const targets = listTargets(project);
+  const made = target.kind === "sketch" ? sketchProposal(project) : functionProposal(project, target);
+  if ("problem" in made) return { ok: false, problem: withinSchema(made.problem), targets };
+  return { ok: true, proposal: made.proposal, exportOptions: made.options, targets };
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-24T14:04:53.976Z
+            </div>
+        <script src="../../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../../sorter.js"></script>
+        <script src="../../../../block-navigation.js"></script>
+    </body>
+</html>
+    

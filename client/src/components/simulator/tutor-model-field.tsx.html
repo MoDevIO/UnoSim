@@ -1,0 +1,837 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for client/src/components/simulator/tutor-model-field.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../../prettify.css" />
+    <link rel="stylesheet" href="../../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../../../index.html">All files</a> / <a href="index.html">client/src/components/simulator</a> tutor-model-field.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">97.59% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>81/83</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">93.15% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>68/73</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">96.87% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>31/32</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">98.52% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>67/68</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">637x</span>
+<span class="cline-any cline-yes">63x</span>
+<span class="cline-any cline-yes">637x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">63x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">491x</span>
+<span class="cline-any cline-yes">491x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">35x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">556x</span>
+<span class="cline-any cline-yes">556x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">556x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1050x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">496x</span>
+<span class="cline-any cline-yes">496x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-yes">635x</span>
+<span class="cline-any cline-yes">635x</span>
+<span class="cline-any cline-yes">635x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">35x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">554x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">554x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">554x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useId, useState, type ReactNode } from "react";
+import type { TutorPanelState } from "@/hooks/use-tutor";
+import { useTutorStrings, type TutorStrings } from "@/lib/tutor-strings";
+import type { TutorModelRecommendation, TutorModelStatus } from "@shared/tutor";
+import { TutorModelCheckSection } from "./tutor-model-check";
+import { modelEvidence, modelName, pausedSuffix, statusByModel, useCostText, type StatusOf } from "./tutor-model-summary";
+import { SETTING_LABEL, SETTING_NOTE } from "./tutor-setting-parts";
+import { TutorSettingsError } from "./tutor-settings-error";
+import { DisclosureSummary } from "@/components/ui/disclosure";
+import { Input } from "@/components/ui/input";
+import { Radio } from "@/components/ui/radio";
+import { Select } from "@/components/ui/select";
+&nbsp;
+/** From this many models on, recommendations come first and the list moves behind them; OpenRouter offers several hundred. */
+const LONG_LIST = 50;
+&nbsp;
+type SettingsTexts = TutorStrings["settings"];
+&nbsp;
+interface ModelFieldProps {
+  readonly tutor: TutorPanelState;
+  readonly statusOf: StatusOf;
+  readonly disabled: boolean;
+  readonly disabledReason: string | undefined;
+}
+&nbsp;
+/** What the learner sees after a model's name: a curated substitute, a check result, a model paused after failures (ADR 0012). */
+function modelSuffix(status: TutorModelStatus | undefined, texts: SettingsTexts): string {
+  if (!status) return "";
+  const substitute = status.role === "fallback" ? texts.substituteSuffix : "";
+  return `${substitute}${checkSuffix(status, texts.modelCheck)}${pausedSuffix(status, texts)}`;
+}
+&nbsp;
+function checkSuffix({ check }: TutorModelStatus, texts: SettingsTexts["modelCheck"]): string {
+  if (!check) return "";
+  return check.passed ? texts.passedSuffix : texts.failedSuffix;
+}
+&nbsp;
+/** The models by vendor, the part of the ID before the slash; IDs without one stay outside the groups. */
+function byVendor(models: readonly string[]): readonly (readonly [string, readonly string[]])[] {
+  const groups = new Map&lt;string, string[]&gt;();
+  for (const model of models) {
+    const vendor = model.includes("/") ? model.slice(0, model.indexOf("/")) : <span class="branch-1 cbranch-no" title="branch not covered" >"";</span>
+    groups.set(vendor, [...(groups.get(vendor) ?? []), model]);
+  }
+  return [...groups].sort(([a], [b]) =&gt; a.localeCompare(b));
+}
+&nbsp;
+const ROLE_ORDER: readonly TutorModelStatus["role"][] = ["approved", "fallback", "checked", "other"];
+&nbsp;
+/** The order in which `Automatic` considers the models; the provider's order within a role. A failed check counts as `other`. */
+function byRole(models: readonly string[], statusOf: StatusOf): readonly string[] {
+  const roleOf = (model: string) =&gt; {
+    const status = statusOf.get(model);
+    return !status || status.check?.passed === false ? "other" : status.role;
+  };
+  return ROLE_ORDER.flatMap((role) =&gt; models.filter((model) =&gt; roleOf(model) === role));
+}
+&nbsp;
+const isFree = (status: TutorModelStatus | undefined) =&gt; status?.usdPer100Requests === 0;
+&nbsp;
+/** The groups of a long list: first the free models, then the others by vendor. Each model has one place, as a select field needs. */
+function listGroups(models: readonly string[], statusOf: StatusOf, freeLabel: string): ReturnType&lt;typeof byVendor&gt; {
+  const free = models.filter((model) =&gt; isFree(statusOf.get(model)));
+  const others = byVendor(models.filter((model) =&gt; !free.includes(model)));
+  return free.length &gt; 0 ? [[freeLabel, free], ...others] : others;
+}
+&nbsp;
+/** The select field with every model; a long list is grouped. */
+function ModelSelect({ tutor, disabled, disabledReason, models, statusOf, grouped = false }: ModelFieldProps &amp; {
+  readonly models: readonly string[];
+  readonly grouped?: boolean;
+}) {
+  const t = useTutorStrings();
+  const costText = useCostText();
+  const automatic = tutor.automaticPreview;
+  const option = (model: string) =&gt; {
+    const status = statusOf.get(model);
+    const cost = costText(status);
+    return &lt;option key={model} value={model}&gt;{model}{modelSuffix(status, t.settings)}{cost ? ` – ${cost}` : ""}&lt;/option&gt;;
+  };
+  return (
+    &lt;Select
+      id="tutor-model"
+      value={tutor.selectedModel}
+      onChange={(event) =&gt; tutor.setSelectedModel(event.target.value)}
+      disabled={disabled}
+      title={disabledReason}
+      className="mt-1 w-full"
+    &gt;
+      &lt;option value="auto"&gt;{automatic?.model ? t.settings.automaticWith(automatic.model) : t.settings.automatic}&lt;/option&gt;
+      {grouped
+        ? listGroups(models, statusOf, t.settings.freeModels)
+          .map(([label, own]) =&gt; label ? &lt;optgroup key={label} label={label}&gt;{own.map(option)}&lt;/optgroup&gt; : <span class="branch-1 cbranch-no" title="branch not covered" >own.map(option))</span>
+        : models.map(option)}
+    &lt;/Select&gt;
+  );
+}
+&nbsp;
+/** No model of this provider has passed any check yet; learners can only try one themselves. */
+const nothingChecked = (tutor: TutorPanelState) =&gt; tutor.automaticPreview?.model === null &amp;&amp; !tutor.recommendedModels?.length;
+&nbsp;
+/** Every model of a long list with a search, behind a closed disclosure while there is something to recommend. */
+function AllModels({ tutor, disabled, disabledReason, statusOf }: ModelFieldProps) {
+  const t = useTutorStrings().settings;
+  const [search, setSearch] = useState("");
+  const [opened, setOpened] = useState&lt;boolean | null&gt;(null);
+  const wanted = search.trim().toLowerCase();
+  const matches = tutor.availableModels.filter((model) =&gt; model.toLowerCase().includes(wanted));
+  // The chosen model stays in the list, else the field would show another one.
+  const listed = tutor.availableModels.filter((model) =&gt; model === tutor.selectedModel || matches.includes(model));
+  const open = opened ?? !tutor.automaticPreview?.model;
+  const free = tutor.availableModels.filter((model) =&gt; isFree(statusOf.get(model))).length;
+  return (
+    &lt;details
+      open={open}
+<span class="fstat-no" title="function not covered" >      onToggle={(e</span>vent) =&gt; { <span class="cstat-no" title="statement not covered" >if (event.currentTarget.open !== open) <span class="cstat-no" title="statement not covered" >setOpened(event.currentTarget.open); }</span></span>}
+      data-testid="tutor-all-models"
+    &gt;
+      &lt;DisclosureSummary className="text-ui-sm"&gt;{t.otherModel(tutor.availableModels.length, free)}&lt;/DisclosureSummary&gt;
+      &lt;Input
+        type="search"
+        value={search}
+        onChange={(event) =&gt; setSearch(event.target.value)}
+        placeholder={t.modelSearch}
+        aria-label={t.modelSearch}
+        className="mt-2"
+        data-testid="tutor-model-search"
+      /&gt;
+      &lt;label htmlFor="tutor-model" className={`mt-2 block ${SETTING_LABEL}`}&gt;{t.model}&lt;/label&gt;
+      &lt;ModelSelect tutor={tutor} disabled={disabled} disabledReason={disabledReason} models={listed} statusOf={statusOf} grouped /&gt;
+      &lt;output className={`mt-1 block ${SETTING_NOTE}`} aria-live="polite" data-testid="tutor-model-matches"&gt;
+        {t.modelMatches(matches.length, tutor.availableModels.length)}
+      &lt;/output&gt;
+    &lt;/details&gt;
+  );
+}
+&nbsp;
+/** The learner chose a model nobody has checked for the Tutor. */
+const isUnchecked = ({ selectedModel }: TutorPanelState, statusOf: StatusOf) =&gt;
+  selectedModel !== "auto" &amp;&amp; modelEvidence(statusOf.get(selectedModel)) === "unchecked";
+&nbsp;
+function UncheckedWarning() {
+  return &lt;p className="text-status-warning" data-testid="tutor-unchecked-warning"&gt;{useTutorStrings().settings.notCompared}&lt;/p&gt;;
+}
+&nbsp;
+/** `Automatic`, the recommended models and a model chosen from the full list, as one group of radio buttons (ADR 0014). */
+function RecommendedModels({ tutor, disabled, disabledReason, statusOf, headingId }: ModelFieldProps &amp; { readonly headingId: string }) {
+  const t = useTutorStrings().settings;
+  const costText = useCostText();
+  const group = useId();
+  const recommended = tutor.recommendedModels ?? [];
+  const automatic = tutor.automaticPreview;
+  const chosenElsewhere = tutor.selectedModel !== "auto" &amp;&amp; !recommended.some(({ model }) =&gt; model === tutor.selectedModel);
+&nbsp;
+  const row = (value: string, name: string, details: readonly (string | undefined)[], extra?: ReactNode) =&gt; (
+    &lt;div key={value} className="flex items-start gap-2"&gt;
+      &lt;Radio
+        id={`${group}-${value}`}
+        name={group}
+        value={value}
+        checked={tutor.selectedModel === value}
+        onChange={() =&gt; tutor.setSelectedModel(value)}
+        disabled={disabled}
+        title={disabledReason}
+        aria-describedby={`${group}-${value}-details`}
+        className="mt-0.5"
+      /&gt;
+      &lt;div className="min-w-0"&gt;
+        &lt;label htmlFor={`${group}-${value}`} className="block break-words text-ui-sm text-foreground"&gt;{name}&lt;/label&gt;
+        &lt;div id={`${group}-${value}-details`} className={`break-words ${SETTING_NOTE}`}&gt;
+          {details.filter(Boolean).join(" · ")}
+          {extra}
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+  const recommendation = ({ model, evidence, name, hint }: TutorModelRecommendation) =&gt; {
+    const status = statusOf.get(model);
+    return row(model, name ?? model, [
+      `${t.evidence[evidence]}${pausedSuffix(status, t)}`,
+      hint &amp;&amp; t.modelHints[hint],
+      costText(status),
+    ]);
+  };
+  const chosenStatus = statusOf.get(tutor.selectedModel);
+  return (
+    &lt;fieldset aria-labelledby={headingId} data-testid="tutor-model-recommendations"&gt;
+      &lt;div className="flex flex-col gap-2"&gt;
+        {row("auto", t.automaticRecommended, automatic?.model
+          ? [t.automaticUses(modelName(tutor, automatic.model)), costText(statusOf.get(automatic.model))]
+          : [automatic ? t.automaticNone : undefined])}
+        {recommended.map(recommendation)}
+        {chosenElsewhere &amp;&amp; row(
+          tutor.selectedModel,
+          `${tutor.selectedModel}${modelSuffix(chosenStatus, t)}`,
+          [t.chosenFromList, costText(chosenStatus)],
+          isUnchecked(tutor, statusOf) &amp;&amp; &lt;UncheckedWarning /&gt;,
+        )}
+      &lt;/div&gt;
+      {nothingChecked(tutor) &amp;&amp; (
+        &lt;p className="mt-2 text-ui-sm text-status-warning" role="note" data-testid="tutor-no-recommendation"&gt;{t.noRecommendation}&lt;/p&gt;
+      )}
+    &lt;/fieldset&gt;
+  );
+}
+&nbsp;
+/** The check helps with a model that no person has approved; a run stays visible where it was started. */
+function offersCheck({ selectedModel, modelCheck }: TutorPanelState, statusOf: StatusOf): boolean {
+  if (selectedModel === "auto") return false;
+  const run = modelCheck?.run;
+  return modelEvidence(statusOf.get(selectedModel)) !== "approved" || run?.status === "running" || run?.model === selectedModel;
+}
+&nbsp;
+/** The model choice with the check of a chosen model; opened from the overview (LearningQuestions 10.8, ADR 0014). */
+export function TutorModelView({ tutor, headingId }: { readonly tutor: TutorPanelState; readonly headingId: string }) {
+  const t = useTutorStrings();
+  const serverMissing = !tutor.capabilities.canUseTutor;
+  const statusOf = statusByModel(tutor);
+  const field = {
+    tutor,
+    statusOf,
+    disabled: tutor.modelsLoading || serverMissing,
+    disabledReason: serverMissing ? <span class="branch-0 cbranch-no" title="branch not covered" >t.panel.serverRequired </span>: undefined,
+  };
+  const isLong = tutor.availableModels.length &gt;= LONG_LIST;
+  return (
+    &lt;&gt;
+      &lt;TutorSettingsError tutor={tutor} at="model" wayOut={false} /&gt;
+      {isLong ? &lt;RecommendedModels {...field} headingId={headingId} /&gt; : (
+        &lt;div&gt;
+          &lt;label htmlFor="tutor-model" className={SETTING_LABEL}&gt;{t.settings.model}&lt;/label&gt;
+          &lt;ModelSelect {...field} models={byRole(tutor.availableModels, statusOf)} /&gt;
+          {isUnchecked(tutor, statusOf) &amp;&amp; &lt;div className="mt-1 text-ui-xs"&gt;&lt;UncheckedWarning /&gt;&lt;/div&gt;}
+        &lt;/div&gt;
+      )}
+      {tutor.modelCheck &amp;&amp; offersCheck(tutor, statusOf) &amp;&amp; (
+        &lt;TutorModelCheckSection
+          model={tutor.selectedModel}
+          result={statusOf.get(tutor.selectedModel)?.check}
+          check={tutor.modelCheck}
+          disabled={field.disabled}
+        /&gt;
+      )}
+      {isLong &amp;&amp; &lt;AllModels {...field} /&gt;}
+    &lt;/&gt;
+  );
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-24T14:04:53.976Z
+            </div>
+        <script src="../../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../../sorter.js"></script>
+        <script src="../../../../block-navigation.js"></script>
+    </body>
+</html>
+    
