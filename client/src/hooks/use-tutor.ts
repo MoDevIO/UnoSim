@@ -4,6 +4,7 @@ import { boundTutorUmlResponse, normalizeTutorUmlPayload } from "@/lib/tutor-uml
 import { aspectPlanningRequestField } from "@/lib/tutor-aspect-preference";
 import { tutorLanguageRequestField } from "@/lib/tutor-language";
 import { tutorCoreStrings, tutorErrorMessage } from "@/lib/tutor-core-strings";
+import { tutorErrorPlace } from "@/lib/tutor-error-place";
 import { rejectTutorDiagnosticResponse, bindTutorDiagnosticResponse, reportTutorGraphic, reportTutorReviewAction, reportTutorReviewRatingSummary, reportTutorReviewReset, setTutorDiagnosticsAvailable, tutorDiagnosticFetch, tutorRequestTrace } from "@/lib/tutor-diagnostics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TutorTranscriptContent, TutorTranscriptEntry } from "@/types/tutor-transcript";
@@ -219,6 +220,7 @@ const AUTOMATIC_WAY_OUT_CODES: ReadonlySet<string> = new Set([
   "MODEL_REQUEST_REJECTED",
   "PROVIDER_TIMEOUT",
   "PROVIDER_UNAVAILABLE",
+  "PROVIDER_RATE_LIMITED",
 ]);
 
 function getRequestedModel(selectedModel: string, availableModels: readonly string[]): string | undefined {
@@ -423,7 +425,6 @@ export function useTutor(
     abortPendingTutorRequests();
     setTutorCredential("");
     setLastUsedModel(null);
-    clearError();
   });
   const { access, config, offerProviders, chooseProvider } = useTutorProvider(credential, leaveProvider);
   const modelCheck = useTutorModelCheck(access, keepCheckResult);
@@ -536,13 +537,22 @@ export function useTutor(
     setModelStatus([]);
     setAutomaticPreview(null);
     setSelectedModel("auto");
+    setFailure(null);
   }, []);
+
+  /** Another model settles a failure of the previous one. */
+  const chooseModel = useCallback((value: string) => {
+    if (value === selectedModel) return;
+    setSelectedModel(value);
+    setFailure((current) => current && tutorErrorPlace(current.code, current.request?.kind) === "model" ? null : current);
+  }, [selectedModel]);
 
   const clearCredential = useCallback(() => setTutorCredential(""), [setTutorCredential]);
 
   const loadModels = useCallback(async (diagnosticTraceId?: string) => {
     if (!capabilities.canUseTutor) return;
-    clearError();
+    // Opening the settings loads the list: the failure of a learning request stays, to be shown at its cause.
+    setFailure((current) => current?.request && current.request.kind !== "models" ? current : null);
     if (!credential.trim()) {
       fail("CREDENTIAL_REQUIRED");
       return;
@@ -582,7 +592,7 @@ export function useTutor(
       activeTutorRequests.current.delete(controller);
       setModelsLoading(false);
     }
-  }, [access, capabilities, credential, fail, failWith, clearError]);
+  }, [access, capabilities, credential, fail, failWith]);
 
   // An aborted request ends after its successor started; only the newest one ends the loading state.
   const finishLoading = useCallback((controller: AbortController) => {
@@ -899,7 +909,7 @@ export function useTutor(
     setCredential: setTutorCredential,
     clearCredential,
     selectedModel,
-    setSelectedModel,
+    setSelectedModel: chooseModel,
     lastUsedModel,
     lastAnswerSubstitute,
     modelStatus,
@@ -970,6 +980,7 @@ export function useTutor(
     answer,
     submitAnswer,
     resetDialog,
+    chooseModel,
     selectedModel,
     setTutorCredential,
     availableModels,

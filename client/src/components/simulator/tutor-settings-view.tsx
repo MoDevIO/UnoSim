@@ -2,10 +2,10 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { TutorPanelState } from "@/hooks/use-tutor";
-import { getStatusTextClass } from "@/lib/status-semantics";
 import { useTutorStrings, type TutorStrings } from "@/lib/tutor-strings";
 import { TutorAccessView } from "./tutor-access-view";
 import { TutorModelView } from "./tutor-model-field";
+import { TutorSettingsError } from "./tutor-settings-error";
 import { TutorSettingsOverview } from "./tutor-settings-overview";
 
 /** `setup` asks for the access only; `overview` shows what applies; the other two are opened from it (LearningQuestions 10.8). */
@@ -90,7 +90,7 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
           <TutorSettingsOverview tutor={tutor} onChangeAccess={() => setView("access")} onChangeModel={() => setView("model")} />
         )}
         {view === "model" && <TutorModelView tutor={tutor} headingId="tutor-settings-heading" />}
-        {tutor.error && <p className={`text-ui-sm ${getStatusTextClass("error")}`} role="alert">{tutor.error}</p>}
+        <TutorSettingsError tutor={tutor} at="other" />
       </div>
     </div>
   );

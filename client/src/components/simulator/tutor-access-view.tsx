@@ -5,6 +5,7 @@ import { useTutorStrings } from "@/lib/tutor-strings";
 import { TutorLanguageField } from "./tutor-language-field";
 import { TutorProviderField } from "./tutor-provider-field";
 import { SETTING_LABEL, SETTING_NOTE } from "./tutor-setting-parts";
+import { TutorSettingsError } from "./tutor-settings-error";
 import { TutorTransparencyNote } from "./tutor-text";
 
 /**
@@ -41,6 +42,7 @@ export function TutorAccessView({ tutor, firstSetup }: { readonly tutor: TutorPa
         <output className={`mt-1 block ${SETTING_NOTE}`} aria-live="polite" data-testid="tutor-key-checking">
           {tutor.modelsLoading ? t.settings.checkingKey : ""}
         </output>
+        <TutorSettingsError tutor={tutor} at="access" />
       </div>
       {firstSetup && <TutorLanguageField />}
     </>

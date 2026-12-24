@@ -71,4 +71,23 @@ test.describe("Tutor model status", () => {
     await page.getByTestId("tutor-model-row-change").click();
     await expect(page.locator("#tutor-model")).toHaveValue("auto");
   });
+
+  test("shows the provider's limit at the model and switches to Automatic there", async ({ page }) => {
+    await page.route("**/api/tutor/question", (route) => route.fulfill({ status: 429, json: { error: { code: "PROVIDER_RATE_LIMITED", message: "limit" } } }));
+    await openSettingsWithKey(page);
+    await page.getByTestId("tutor-model-row-change").click();
+    await page.locator("#tutor-model").selectOption("other-model");
+    await page.getByTestId("tutor-settings-overview-back").click();
+    await page.getByTestId("tutor-settings-back").click();
+    await page.getByTestId("tutor-start-question").click();
+    await expect(page.getByTestId("tutor-error")).toContainText("Der Anbieter nimmt gerade keine weiteren Anfragen an");
+
+    await page.getByTestId("tutor-menu").click();
+    await page.getByRole("menuitem", { name: /Einstellungen/ }).click();
+    await expect(page.getByTestId("tutor-model-row").getByRole("alert")).toContainText("ausgelastet");
+    await page.getByRole("button", { name: "Automatisch verwenden" }).click();
+
+    await expect(page.getByTestId("tutor-model-row")).toContainText("Automatisch (vendor-small)");
+    await expect(page.getByTestId("tutor-api-key-view").getByRole("alert")).toHaveCount(0);
+  });
 });

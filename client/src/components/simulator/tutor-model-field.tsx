@@ -5,6 +5,7 @@ import type { TutorModelRecommendation, TutorModelStatus } from "@shared/tutor";
 import { TutorModelCheckSection } from "./tutor-model-check";
 import { modelEvidence, modelName, pausedSuffix, statusByModel, useCostText, type StatusOf } from "./tutor-model-summary";
 import { SETTING_LABEL, SETTING_NOTE } from "./tutor-setting-parts";
+import { TutorSettingsError } from "./tutor-settings-error";
 import { DisclosureSummary } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
@@ -213,6 +214,7 @@ export function TutorModelView({ tutor, headingId }: { readonly tutor: TutorPane
   const isLong = tutor.availableModels.length >= LONG_LIST;
   return (
     <>
+      <TutorSettingsError tutor={tutor} at="model" wayOut={false} />
       {isLong ? <RecommendedModels {...field} headingId={headingId} /> : (
         <div>
           <label htmlFor="tutor-model" className={SETTING_LABEL}>{t.settings.model}</label>

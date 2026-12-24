@@ -1791,9 +1791,9 @@ benötigt mindestens:
   erhalten. Fehler und Wiederholung bleiben beim Aus- und Einblenden der
   Tutor-Spalte erhalten; Projekt-/Beispielübernahme und `Neue Lernrunde starten`
   verwerfen sie. Scheiterte eine Anfrage mit einem manuell gewählten Modell an
-  `MODEL_UNAVAILABLE`, `MODEL_REQUEST_REJECTED`, `PROVIDER_TIMEOUT` oder
-  `PROVIDER_UNAVAILABLE` und ist eine Wiederholung möglich, bietet der Fehler
-  zusätzlich `Mit „Automatisch“ erneut versuchen` an: Die Aktion stellt die
+  `MODEL_UNAVAILABLE`, `MODEL_REQUEST_REJECTED`, `PROVIDER_TIMEOUT`,
+  `PROVIDER_UNAVAILABLE` oder `PROVIDER_RATE_LIMITED` und ist eine Wiederholung
+  möglich, bietet der Fehler zusätzlich `Mit „Automatisch“ erneut versuchen` an: Die Aktion stellt die
   Auswahl auf `Automatisch` und wiederholt dieselbe Anfrage ohne Modell, mit
   unverändertem Inhalt und derselben Aktions-ID (ADR 0012, P4).
 
@@ -1893,6 +1893,19 @@ Wunsch. Es gibt vier Ansichten:
 
 Aus `Zugang` und `Modell wählen` führt `Einstellungen` zur Übersicht zurück. Bei
 jedem Wechsel erhält die Überschrift der neuen Ansicht den Fokus.
+
+Ein Fehler steht an der Einstellung, die ihn verursacht, nicht am Ende der Ansicht:
+
+- an `Zugang`, wenn der Key abgelehnt wurde, kein Guthaben hat oder die
+  Modellliste nicht lädt; im letzten Fall lädt `Erneut versuchen` sie neu,
+- an `Modell`, wenn das Modell oder der Provider die Anfrage nicht beantwortet.
+  Scheiterte ein manuell gewähltes Modell und hat `Automatisch` ein anderes,
+  stellt `Automatisch verwenden` die Auswahl um, ohne eine Anfrage zu senden.
+  Sobald ein anderes Modell gewählt ist, entfällt der Fehler,
+- sonst unter den Einstellungen, etwa beim Anfragelimit von UnoSim.
+
+Das Laden der Modellliste beim Öffnen der Einstellungen lässt den Fehler einer
+Lernanfrage stehen; ein anderer Key oder Provider verwirft ihn.
 
 ### 10.9 Transparenz
 
@@ -2131,7 +2144,8 @@ UnoSim MUSS typische Fehler verständlich behandeln:
 - kein Guthaben auf dem Konto des Schlüssels (`CREDIT_EXHAUSTED`, HTTP 402; Aktion `Zugang prüfen`; zählt nicht gegen das Modell),
 - Provider nicht erreichbar,
 - Provider-Timeout,
-- Rate Limit / Kontingent erreicht,
+- Rate Limit / Kontingent beim Provider erreicht oder Modell ausgelastet (`PROVIDER_RATE_LIMITED`, HTTP 429),
+- Anfragelimit des UnoSim-Servers erreicht (`RATE_LIMITED`, HTTP 429); die Meldung sagt, dass es nicht am Provider liegt,
 - Modell nicht verfügbar,
 - Provider-Antwort ungültig.
 
@@ -2210,6 +2224,7 @@ Die Implementierung gilt erst als korrekt, wenn automatisierte Tests mindestens 
 - Einstellungen (Zugang, Modell, Schwierigkeit) öffnen und schließen ohne Verlust von Frage oder Entwurf,
 - ohne Key erscheint nur die Ersteinrichtung; ein gültiger Key führt zur Übersicht, ohne Modell für `Automatisch` zur Modellwahl,
 - die Übersicht nennt Anbieter, Modell, Nachweis und Kosten; Datenschutz-, Kosten- und Bedingungstexte sind dort eingeklappt erreichbar,
+- ein Fehler steht in den Einstellungen an `Zugang` oder `Modell`, mit passendem Ausweg; das Limit des Providers und das von UnoSim haben verschiedene Meldungen,
 - beim Wechsel der Ansicht erhält ihre Überschrift den Fokus; die Warnung zu einem ungeprüften Modell steht genau einmal,
 - Provider und Übertragung des Sketches sind vor der ersten Nutzung sichtbar,
 - Provider-/Quota-Fehler werden verständlich dargestellt,

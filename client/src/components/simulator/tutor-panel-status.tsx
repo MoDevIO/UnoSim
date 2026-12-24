@@ -24,6 +24,7 @@ function tutorWayOut(code: string | null): TutorWayOut | null {
     case "PROVIDER_UNAVAILABLE":
     case "PROVIDER_TIMEOUT":
     case "RATE_LIMITED":
+    case "PROVIDER_RATE_LIMITED":
     case "INVALID_PROVIDER_RESPONSE":
       return "retry";
     default:

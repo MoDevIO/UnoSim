@@ -77,7 +77,10 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   evidence and cost, starting difficulty and language. **Change** opens the access or
   the model choice as its own view. The first setup asks only for provider, key and
   language. **Apply** is gone, every change applies at once; privacy, costs and terms
-  are in one collapsible section.
+  are in one collapsible section. An error stands at the access or the model that
+  causes it, with a way out such as **Use Automatic**.
+- **Tutor limits** have two messages: the provider's limit or a busy model
+  (`PROVIDER_RATE_LIMITED`, new) and the limit of the UnoSim server (`RATE_LIMITED`).
 - **All API errors use one format** `{ error: { code, message,
   retryAfterSeconds? } }`, with `Retry-After` as a header.
 - **`LOG_LEVEL=DEBUG`** prints debug lines; WebSocket connection events log at

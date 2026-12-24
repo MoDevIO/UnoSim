@@ -734,6 +734,30 @@ describe("Tutor Course Content session lifecycle", () => {
     expect(tutorLimiter.checkLimit).not.toHaveBeenCalled();
   });
 
+  it("tells the provider's limit from the limit of this server", async () => {
+    const rateLimiter = { checkLimit: vi.fn().mockReturnValueOnce({ allowed: true }).mockReturnValue({ allowed: false, retryAfter: 7 }) };
+    const app = express();
+    app.use(express.json());
+    app.use((_req, res, next) => {
+      res.locals.unosimIdentity = { subject: "local.learner-a", roles: ["user"] };
+      next();
+    });
+    registerTutorRoutes(app, {
+      service: { generateQuestion: vi.fn().mockRejectedValue(new TutorProviderError("rate-limited", 20)) } as never,
+      rateLimiter,
+      logger: { warn: vi.fn(), error: vi.fn() },
+    });
+    const listening = await listen(app);
+    server = listening.server;
+    const body = { code: "void setup(){}", credential: "request-only-secret" };
+
+    const byProvider = await post(listening.url, "/api/tutor/question", body);
+    const byServer = await post(listening.url, "/api/tutor/question", body);
+
+    expect(byProvider).toMatchObject({ status: 429, body: { error: { code: "PROVIDER_RATE_LIMITED", retryAfterSeconds: 20 } } });
+    expect(byServer).toMatchObject({ status: 429, body: { error: { code: "RATE_LIMITED", retryAfterSeconds: 7 } } });
+  });
+
   it("marks the planner's content of one request when the learner switched planning by aspects off", async () => {
     const service = {
       generateQuestion: vi.fn().mockResolvedValue({ model: "pilot-model", result: { question: "Frage?" } }),
