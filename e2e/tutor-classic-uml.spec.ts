@@ -86,7 +86,7 @@ async function open(page: Page, code: string) {
   await page.evaluate((value) => ((globalThis as unknown as Record<string, unknown>).__MONACO_EDITOR__ as { setValue(code: string): void }).setValue(value), code);
   await page.getByTestId("tutor-setup-action").click();
   await page.getByLabel("API-Key", { exact: true }).fill("CONTROLLED_UML_E2E_KEY");
-  await page.getByTestId("tutor-apply-key").click();
+  await page.getByTestId("tutor-settings-back").click();
   await page.getByTestId("tutor-start-question").click();
   await expect(page.getByTestId("tutor-question").locator("p").first()).toHaveText(question.replaceAll("`", ""));
   expect(lastResponse.question).toBe(question);

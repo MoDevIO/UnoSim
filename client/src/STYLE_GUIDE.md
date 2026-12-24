@@ -37,7 +37,7 @@ those palette classes without changing a pixel.
 | Secondary text, inactive | `--muted-foreground` | `#a1a1a1` | labels, hints, idle status | 7.3:1 |
 | Surfaces | `--background`, `--card`, `--popover`, `--muted` | grays | panels, menus | – |
 | Borders | `--border`, `--input` | `#262626` | outlines, separators | decorative |
-| **Primary action / selection** | `--primary`, `--primary-hover`, `--primary-foreground` | `#15803d`, `#166534`, `#fafafa` | the one main action of a view (Start, Senden, Weiter, Übernehmen, Done), selected panel in the mobile navigation | 4.8:1 and 6.8:1 for the text on it |
+| **Primary action / selection** | `--primary`, `--primary-hover`, `--primary-foreground` | `#15803d`, `#166534`, `#fafafa` | the one main action of a view (Start, Senden, Weiter, Done), selected panel in the mobile navigation | 4.8:1 and 6.8:1 for the text on it |
 | Hover surface, focus ring | `--accent`, `--ring` | green `hsl(142 86% 28%)` | hover of outline/ghost controls, focus ring | 4.6:1 for text on it; ring 4.0:1 |
 | **Neutral action** | `outline`, `ghost`, `secondary` button variants | – | every other action, **including delete and clear** | as text |
 | Toolbar icon hover | `--muted` | `hsl(0 0% 15%)` | hover surface of `ToolbarIconButton`, so the icon keeps its state color (active, inactive, error) on hover | state colors ≥ 4.5:1 on it |
@@ -117,7 +117,7 @@ warning, info, busy, idle) to these tokens; status components use it.
 Before a change to colors, check in the browser at normal size and at XXL:
 
 - [ ] Start, Stop and the busy state of the simulate button: readable, Stop not red.
-- [ ] Tutor: Tutor einrichten, Frage starten, Senden, Weiter, Übernehmen; error notice red with text.
+- [ ] Tutor: Tutor einrichten, Frage starten, Senden, Weiter; error notice red with text.
 - [ ] Settings dialog: Done at rest and on hover; board color presets unchanged.
 - [ ] Sketch tabs: ⋯ → Delete File and its confirmation neutral, label and confirmation kept.
 - [ ] Serial monitor, compiler and debug output: clear actions neutral at rest, hover and focus.

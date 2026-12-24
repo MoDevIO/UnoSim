@@ -1,10 +1,10 @@
 import { useId, useState, type ReactNode } from "react";
 import type { TutorPanelState } from "@/hooks/use-tutor";
-import { useTutorLanguage } from "@/lib/tutor-language";
 import { useTutorStrings, type TutorStrings } from "@/lib/tutor-strings";
-import type { TutorLanguage } from "@shared/tutor-language";
 import type { TutorModelRecommendation, TutorModelStatus } from "@shared/tutor";
 import { TutorModelCheckSection } from "./tutor-model-check";
+import { modelEvidence, modelName, pausedSuffix, statusByModel, useCostText, type StatusOf } from "./tutor-model-summary";
+import { SETTING_LABEL, SETTING_NOTE } from "./tutor-setting-parts";
 import { DisclosureSummary } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Radio } from "@/components/ui/radio";
@@ -12,29 +12,14 @@ import { Select } from "@/components/ui/select";
 
 /** From this many models on, recommendations come first and the list moves behind them; OpenRouter offers several hundred. */
 const LONG_LIST = 50;
-const NOTE = "text-ui-xs text-muted-foreground";
-const NUMBER_LOCALES: Readonly<Record<TutorLanguage, string>> = { de: "de-DE", en: "en-US" };
 
 type SettingsTexts = TutorStrings["settings"];
-type StatusOf = ReadonlyMap<string, TutorModelStatus>;
 
 interface ModelFieldProps {
   readonly tutor: TutorPanelState;
-  readonly labelClass: string;
+  readonly statusOf: StatusOf;
   readonly disabled: boolean;
   readonly disabledReason: string | undefined;
-}
-
-/** The estimated cost of 100 Tutor requests in words; undefined when the provider names no price. */
-function useCostText(): (status: TutorModelStatus | undefined) => string | undefined {
-  const texts = useTutorStrings().settings.modelCost;
-  const format = new Intl.NumberFormat(NUMBER_LOCALES[useTutorLanguage()], { style: "currency", currency: "USD" });
-  return (status) => {
-    const usd = status?.usdPer100Requests;
-    if (usd === undefined) return undefined;
-    if (usd === 0) return texts.free;
-    return usd < 0.01 ? texts.below(format.format(0.01)) : texts.about(format.format(usd));
-  };
 }
 
 /** What the learner sees after a model's name: a curated substitute, a check result, a model paused after failures (ADR 0012). */
@@ -49,10 +34,6 @@ function checkSuffix({ check }: TutorModelStatus, texts: SettingsTexts["modelChe
   return check.passed ? texts.passedSuffix : texts.failedSuffix;
 }
 
-function pausedSuffix(status: TutorModelStatus | undefined, texts: SettingsTexts): string {
-  return status?.health === "cooling-down" ? texts.pausedSuffix : "";
-}
-
 /** The models by vendor, the part of the ID before the slash; IDs without one stay outside the groups. */
 function byVendor(models: readonly string[]): readonly (readonly [string, readonly string[]])[] {
   const groups = new Map<string, string[]>();
@@ -63,18 +44,18 @@ function byVendor(models: readonly string[]): readonly (readonly [string, readon
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
 
+const isFree = (status: TutorModelStatus | undefined) => status?.usdPer100Requests === 0;
+
 /** The groups of a long list: first the free models, then the others by vendor. Each model has one place, as a select field needs. */
 function listGroups(models: readonly string[], statusOf: StatusOf, freeLabel: string): ReturnType<typeof byVendor> {
-  const isFree = (model: string) => statusOf.get(model)?.usdPer100Requests === 0;
-  const free = models.filter(isFree);
-  const others = byVendor(models.filter((model) => !isFree(model)));
+  const free = models.filter((model) => isFree(statusOf.get(model)));
+  const others = byVendor(models.filter((model) => !free.includes(model)));
   return free.length > 0 ? [[freeLabel, free], ...others] : others;
 }
 
 /** The select field with every model; a long list is grouped. */
-function ModelSelect({ tutor, disabled, disabledReason, models, statusOf, grouped = false }: Omit<ModelFieldProps, "labelClass"> & {
+function ModelSelect({ tutor, disabled, disabledReason, models, statusOf, grouped = false }: ModelFieldProps & {
   readonly models: readonly string[];
-  readonly statusOf: StatusOf;
   readonly grouped?: boolean;
 }) {
   const t = useTutorStrings();
@@ -107,7 +88,7 @@ function ModelSelect({ tutor, disabled, disabledReason, models, statusOf, groupe
 const nothingChecked = (tutor: TutorPanelState) => tutor.automaticPreview?.model === null && !tutor.recommendedModels?.length;
 
 /** Every model of a long list with a search, behind a closed disclosure while there is something to recommend. */
-function AllModels({ tutor, labelClass, disabled, disabledReason, statusOf }: ModelFieldProps & { readonly statusOf: StatusOf }) {
+function AllModels({ tutor, disabled, disabledReason, statusOf }: ModelFieldProps) {
   const t = useTutorStrings().settings;
   const [search, setSearch] = useState("");
   const [opened, setOpened] = useState<boolean | null>(null);
@@ -116,37 +97,42 @@ function AllModels({ tutor, labelClass, disabled, disabledReason, statusOf }: Mo
   // The chosen model stays in the list, else the field would show another one.
   const listed = tutor.availableModels.filter((model) => model === tutor.selectedModel || matches.includes(model));
   const open = opened ?? !tutor.automaticPreview?.model;
+  const free = tutor.availableModels.filter((model) => isFree(statusOf.get(model))).length;
   return (
     <details
-      className="mt-2"
       open={open}
       onToggle={(event) => { if (event.currentTarget.open !== open) setOpened(event.currentTarget.open); }}
       data-testid="tutor-all-models"
     >
-      <DisclosureSummary className="text-ui-xs">
-        {t.allModels(tutor.availableModels.length)}{nothingChecked(tutor) ? "" : t.forExperienced}
-      </DisclosureSummary>
-      {!nothingChecked(tutor) && <p className={`mt-1 ${NOTE}`}>{t.allModelsNote}</p>}
+      <DisclosureSummary className="text-ui-sm">{t.otherModel(tutor.availableModels.length, free)}</DisclosureSummary>
       <Input
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         placeholder={t.modelSearch}
         aria-label={t.modelSearch}
-        className="mt-1"
+        className="mt-2"
         data-testid="tutor-model-search"
       />
-      <label htmlFor="tutor-model" className={`mt-2 block ${labelClass}`}>{t.model}</label>
+      <label htmlFor="tutor-model" className={`mt-2 block ${SETTING_LABEL}`}>{t.model}</label>
       <ModelSelect tutor={tutor} disabled={disabled} disabledReason={disabledReason} models={listed} statusOf={statusOf} grouped />
-      <output className={`mt-1 block ${NOTE}`} aria-live="polite" data-testid="tutor-model-matches">
+      <output className={`mt-1 block ${SETTING_NOTE}`} aria-live="polite" data-testid="tutor-model-matches">
         {t.modelMatches(matches.length, tutor.availableModels.length)}
       </output>
     </details>
   );
 }
 
+/** The learner chose a model nobody has checked for the Tutor. */
+const isUnchecked = ({ selectedModel }: TutorPanelState, statusOf: StatusOf) =>
+  selectedModel !== "auto" && modelEvidence(statusOf.get(selectedModel)) === "unchecked";
+
+function UncheckedWarning() {
+  return <p className="text-status-warning" data-testid="tutor-unchecked-warning">{useTutorStrings().settings.notCompared}</p>;
+}
+
 /** `Automatic`, the recommended models and a model chosen from the full list, as one group of radio buttons (ADR 0014). */
-function RecommendedModels({ tutor, labelClass, disabled, disabledReason, statusOf }: ModelFieldProps & { readonly statusOf: StatusOf }) {
+function RecommendedModels({ tutor, disabled, disabledReason, statusOf, headingId }: ModelFieldProps & { readonly headingId: string }) {
   const t = useTutorStrings().settings;
   const costText = useCostText();
   const group = useId();
@@ -169,7 +155,7 @@ function RecommendedModels({ tutor, labelClass, disabled, disabledReason, status
       />
       <div className="min-w-0">
         <label htmlFor={`${group}-${value}`} className="block break-words text-ui-sm text-foreground">{name}</label>
-        <div id={`${group}-${value}-details`} className={`break-words ${NOTE}`}>
+        <div id={`${group}-${value}-details`} className={`break-words ${SETTING_NOTE}`}>
           {details.filter(Boolean).join(" · ")}
           {extra}
         </div>
@@ -182,23 +168,21 @@ function RecommendedModels({ tutor, labelClass, disabled, disabledReason, status
       `${t.evidence[evidence]}${pausedSuffix(status, t)}`,
       hint && t.modelHints[hint],
       costText(status),
-      name && model,
     ]);
   };
   const chosenStatus = statusOf.get(tutor.selectedModel);
   return (
-    <fieldset data-testid="tutor-model-recommendations">
-      <legend className={labelClass}>{t.modelChoice}</legend>
-      <div className="mt-1 flex flex-col gap-2">
+    <fieldset aria-labelledby={headingId} data-testid="tutor-model-recommendations">
+      <div className="flex flex-col gap-2">
         {row("auto", t.automaticRecommended, automatic?.model
-          ? [t.automaticUses(automatic.model), costText(statusOf.get(automatic.model))]
+          ? [t.automaticUses(modelName(tutor, automatic.model)), costText(statusOf.get(automatic.model))]
           : [automatic ? t.automaticNone : undefined])}
         {recommended.map(recommendation)}
         {chosenElsewhere && row(
           tutor.selectedModel,
           `${tutor.selectedModel}${modelSuffix(chosenStatus, t)}`,
           [t.chosenFromList, costText(chosenStatus)],
-          <p>{t.notCompared}</p>,
+          isUnchecked(tutor, statusOf) && <UncheckedWarning />,
         )}
       </div>
       {nothingChecked(tutor) && (
@@ -208,41 +192,35 @@ function RecommendedModels({ tutor, labelClass, disabled, disabledReason, status
   );
 }
 
-/** The model choice with what `Automatic` would ask, the check of a chosen model and the model of the last answer. */
-export function TutorModelField({ tutor, serverMissing, labelClass }: {
-  readonly tutor: TutorPanelState;
-  readonly serverMissing: boolean;
-  readonly labelClass: string;
-}) {
+/** The check helps with a model that no person has approved; a run stays visible where it was started. */
+function offersCheck({ selectedModel, modelCheck }: TutorPanelState, statusOf: StatusOf): boolean {
+  if (selectedModel === "auto") return false;
+  const run = modelCheck?.run;
+  return modelEvidence(statusOf.get(selectedModel)) !== "approved" || run?.status === "running" || run?.model === selectedModel;
+}
+
+/** The model choice with the check of a chosen model; opened from the overview (LearningQuestions 10.8, ADR 0014). */
+export function TutorModelView({ tutor, headingId }: { readonly tutor: TutorPanelState; readonly headingId: string }) {
   const t = useTutorStrings();
-  const automatic = tutor.automaticPreview;
-  const statusOf = new Map((tutor.modelStatus ?? []).map((status) => [status.model, status] as const));
-  const hasCosts = (tutor.modelStatus ?? []).some(({ usdPer100Requests }) => usdPer100Requests !== undefined);
+  const serverMissing = !tutor.capabilities.canUseTutor;
+  const statusOf = statusByModel(tutor);
   const field = {
     tutor,
-    labelClass,
     statusOf,
     disabled: tutor.modelsLoading || serverMissing,
     disabledReason: serverMissing ? t.panel.serverRequired : undefined,
   };
+  const isLong = tutor.availableModels.length >= LONG_LIST;
   return (
-    <div>
-      {tutor.availableModels.length >= LONG_LIST ? (
-        <>
-          <RecommendedModels {...field} />
-          <AllModels {...field} />
-        </>
-      ) : (
-        <>
-          <label htmlFor="tutor-model" className={labelClass}>{t.settings.model}</label>
+    <>
+      {isLong ? <RecommendedModels {...field} headingId={headingId} /> : (
+        <div>
+          <label htmlFor="tutor-model" className={SETTING_LABEL}>{t.settings.model}</label>
           <ModelSelect {...field} models={tutor.availableModels} />
-        </>
+          {isUnchecked(tutor, statusOf) && <div className="mt-1 text-ui-xs"><UncheckedWarning /></div>}
+        </div>
       )}
-      {hasCosts && <p className={`mt-1 ${NOTE}`} data-testid="tutor-model-cost-note">{t.settings.modelCost.note}</p>}
-      {tutor.selectedModel === "auto" && automatic?.model && automatic.substitute && (
-        <p className={`mt-1 ${NOTE}`} data-testid="tutor-automatic-substitute">{t.settings.automaticSubstituteNote}</p>
-      )}
-      {tutor.modelCheck && tutor.selectedModel !== "auto" && (
+      {tutor.modelCheck && offersCheck(tutor, statusOf) && (
         <TutorModelCheckSection
           model={tutor.selectedModel}
           result={statusOf.get(tutor.selectedModel)?.check}
@@ -250,13 +228,7 @@ export function TutorModelField({ tutor, serverMissing, labelClass }: {
           disabled={field.disabled}
         />
       )}
-      {tutor.lastUsedModel && (
-        <p className={`mt-1 ${NOTE}`} data-testid="tutor-model-in-use">
-          {t.settings.lastAnswerFrom(tutor.lastUsedModel)}
-          {tutor.lastAnswerSubstitute ? t.settings.substituteAnswer : ""}
-          {tutor.selectedModel === "auto" ? t.settings.chosenByAutomatic : ""}
-        </p>
-      )}
-    </div>
+      {isLong && <AllModels {...field} />}
+    </>
   );
 }

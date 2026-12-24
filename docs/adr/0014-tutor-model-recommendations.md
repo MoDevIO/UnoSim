@@ -1,12 +1,12 @@
 # ADR 0014: Curated Tutor model recommendations per provider
 
 - Status: Accepted
-- Date: 2026-12-23
+- Date: 2026-12-23, points 5 to 8 amended 2026-12-24 (settings overview)
 - Owners: UnoSim maintainers and platform operators
 - Amends: ADR 0013, decision points 6 and 10; ADR 0012, decision point 2
 - Related: [comparison results](../INSTALL_SERVER.md),
   [issue #243](https://github.com/MoDevIO/UnoSim/issues/243),
-  `ssot/ssot_function_definition_LearningQuestions.md` (7.2, 7.3, 10.9),
+  `ssot/ssot_function_definition_LearningQuestions.md` (7.2, 7.3, 10.8, 10.9),
   `ssot/ssot_function_definition_CourseContent.md` (7.2)
 
 ## Context
@@ -47,27 +47,31 @@ only after somebody on the same instance has run a model check.
    comparison through that same provider. An approval at KI:connect says nothing
    about the same model at OpenRouter.
 
-5. **The settings lead with the recommendation.** For a provider with a long
+5. **The settings show what applies; the choice opens on demand.** An overview
+   names the current model with its evidence and estimated cost. **Change** opens
+   the model view, which leads with the recommendation: for a provider with a long
    list, learners first see `Automatic` and at most four models, each with its
    evidence: compared for the Tutor, substitute without comparison, or basic
    check passed. The curated recommendations come first; models that passed the
    check on this instance fill the remaining places.
 
 6. **All models remain available.** The full list is collapsed, searchable and
-   grouped: first the free models, then the others by vendor. It says
-   that the Tutor may rate answers wrongly with a model that has not been
-   compared, and offers the model check of ADR 0013.
+   grouped: first the free models, then the others by vendor. Its label
+   gives the number of all and of free models. Once a learner selects a model that
+   has not been compared, the view says once that the Tutor may rate answers
+   wrongly with it, and offers the model check of ADR 0013.
 
 7. **Without a recommendation, the UI says so.** If `Automatic` has no model, the
-   full list is open. If no model of the provider has been checked either, a
+   model view opens right after the key is entered, with the full list open. If no model of the provider has been checked either, a
    notice above the list says so and that learners can pick a model themselves as
    an experiment. UnoSim does not guess from model names, popularity or price.
 
 8. **The settings show an estimated cost** for every model whose price the
    provider's model list names in a known unit; today that is OpenRouter. The
    server computes US dollars for 100 typical Tutor requests (3,000 tokens in,
-   1,000 out) from the list prices. The UI calls it an estimate and says that
-   models that think for long can cost much more. Without a price it shows none.
+   1,000 out) from the list prices. The overview explains under
+   **Privacy, costs and terms** that it is an estimate and that models that think
+   for long can cost much more. Without a price it shows none.
    A cost never influences `Automatic` or the recommendations.
 
 ## Alternatives considered

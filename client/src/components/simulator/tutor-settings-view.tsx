@@ -1,27 +1,47 @@
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { TutorPanelState } from "@/hooks/use-tutor";
 import { getStatusTextClass } from "@/lib/status-semantics";
-import { readTutorAspectPlanning, writeTutorAspectPlanning } from "@/lib/tutor-aspect-preference";
-import { useTutorLanguage, writeTutorLanguage } from "@/lib/tutor-language";
-import { useTutorStrings } from "@/lib/tutor-strings";
-import { isTutorLanguage, TUTOR_LANGUAGES, type TutorLanguage } from "@shared/tutor-language";
-import { TutorModelField } from "./tutor-model-field";
-import { TutorProviderField } from "./tutor-provider-field";
-import { TutorTransparencyNote } from "./tutor-text";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { useTutorStrings, type TutorStrings } from "@/lib/tutor-strings";
+import { TutorAccessView } from "./tutor-access-view";
+import { TutorModelView } from "./tutor-model-field";
+import { TutorSettingsOverview } from "./tutor-settings-overview";
 
-const FIELD_LABEL = "text-ui-xs font-medium text-foreground";
+/** `setup` asks for the access only; `overview` shows what applies; the other two are opened from it (LearningQuestions 10.8). */
+type SettingsView = "setup" | "overview" | "access" | "model";
 
-/** Each language in its own words, so that a learner who does not read the current one still finds theirs. */
-const LANGUAGE_NAMES: Readonly<Record<TutorLanguage, string>> = { de: "Deutsch", en: "English" };
+function headingOf(view: SettingsView, t: TutorStrings): string {
+  switch (view) {
+    case "setup": return t.start.setUp;
+    case "access": return t.settings.access;
+    case "model": return t.settings.modelChoice;
+    default: return t.settings.title;
+  }
+}
 
 /**
- * Language, provider, access, model, difficulty (LearningQuestions 10.8, 10.9) and planning by aspects; loaded when the learner opens it,
- * the page's start does not need it. Opening and leaving it keep the question, the draft and the history.
+ * Which part of the settings is open. Without a key it is the setup. A key whose model list arrives has worked:
+ * the setup and the access then give way to the overview, or to the model choice if `Automatic` has no model.
+ */
+function useSettingsView(tutor: TutorPanelState) {
+  const hasKey = tutor.credential.trim().length > 0;
+  const hasModels = tutor.availableModels.length > 0;
+  const [view, setView] = useState<SettingsView>(hasKey ? "overview" : "setup");
+  const [hadModels, setHadModels] = useState(hasModels);
+  if (!hasKey && view !== "setup") setView("setup");
+  if (hadModels !== hasModels) {
+    setHadModels(hasModels);
+    if (hasModels && (view === "setup" || view === "access")) {
+      setView(tutor.automaticPreview?.model === null ? "model" : "overview");
+    }
+  }
+  return [view, setView] as const;
+}
+
+/**
+ * The Tutor settings (LearningQuestions 10.8, 10.9); loaded when the learner opens them, the page's start does not
+ * need them. Every change applies at once; opening and leaving them keep the question, the draft and the history.
  */
 export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
   readonly tutor: TutorPanelState;
@@ -30,106 +50,47 @@ export function TutorSettingsView({ tutor, onApply, hasQuestion = false }: {
   readonly hasQuestion?: boolean;
 }) {
   const t = useTutorStrings();
-  const language = useTutorLanguage();
+  const [view, setView] = useSettingsView(tutor);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownView = useRef(view);
   const serverMissing = !tutor.capabilities.canUseTutor;
-  const [aspectPlanning, setAspectPlanning] = useState(readTutorAspectPlanning);
+  const isSubview = view === "access" || view === "model";
+
+  // The control that opened the next view is gone; focus continues at the new heading instead of the page's start.
+  useEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    heading.current?.focus();
+  }, [view]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto px-4 py-4 text-left pr-[calc(1rem+var(--ui-floating-nav-inset))]" data-testid="tutor-api-key-view">
       <div>
-        <Button type="button" variant="outline" size="sm" onClick={onApply} data-testid="tutor-settings-back">
-          <ArrowLeft aria-hidden="true" />
-          {hasQuestion ? t.settings.backToQuestion : t.settings.back}
-        </Button>
+        {isSubview ? (
+          <Button type="button" variant="outline" size="sm" onClick={() => setView("overview")} data-testid="tutor-settings-overview-back">
+            <ArrowLeft aria-hidden="true" />
+            {t.settings.title}
+          </Button>
+        ) : (
+          <Button type="button" variant="outline" size="sm" onClick={onApply} data-testid="tutor-settings-back">
+            <ArrowLeft aria-hidden="true" />
+            {hasQuestion ? t.settings.backToQuestion : t.settings.back}
+          </Button>
+        )}
       </div>
-      <h2 className="mt-4 font-semibold text-foreground">{t.settings.title}</h2>
+      <h2 ref={heading} id="tutor-settings-heading" tabIndex={-1} className="mt-4 font-semibold text-foreground outline-hidden">
+        {headingOf(view, t)}
+      </h2>
       {serverMissing && (
         <output className="mt-2 text-ui-sm text-muted-foreground" aria-live="polite">{t.panel.serverRequired}</output>
       )}
-      <TutorTransparencyNote config={tutor.config} className="mt-2" />
-
       <div className="mt-4 flex w-full max-w-xl flex-col gap-4">
-        <div>
-          <label htmlFor="tutor-language" className={FIELD_LABEL}>{t.settings.language}</label>
-          <Select
-            id="tutor-language"
-            value={language}
-            onChange={(event) => { if (isTutorLanguage(event.target.value)) writeTutorLanguage(event.target.value); }}
-            className="mt-1 w-full"
-            data-testid="tutor-language"
-          >
-            {TUTOR_LANGUAGES.map((option) => <option key={option} value={option} lang={option}>{LANGUAGE_NAMES[option]}</option>)}
-          </Select>
-        </div>
-
-        <TutorProviderField tutor={tutor} labelClass={FIELD_LABEL} />
-
-        <div>
-          <label htmlFor="tutor-api-key" className={FIELD_LABEL}>{t.settings.apiKey}</label>
-          <div className="mt-1 flex flex-wrap gap-2">
-            <Input
-              id="tutor-api-key"
-              type="password"
-              value={tutor.credential}
-              onChange={(event) => tutor.setCredential(event.target.value)}
-              disabled={!tutor.capabilities.canConfigureTutor}
-              title={tutor.capabilities.canConfigureTutor ? undefined : t.panel.serverRequired}
-              autoComplete="off"
-              spellCheck={false}
-              className="min-w-0 flex-1 basis-48"
-            />
-            {tutor.credential.length > 0 && (
-              <Button type="button" variant="outline" size="sm" onClick={tutor.clearCredential} data-testid="tutor-clear-key">
-                {t.settings.clearKey}
-              </Button>
-            )}
-          </div>
-          <p className="mt-1 text-ui-xs text-muted-foreground">{t.settings.keyNote}</p>
-        </div>
-
-        <TutorModelField tutor={tutor} serverMissing={serverMissing} labelClass={FIELD_LABEL} />
-
-        <div>
-          <label htmlFor="tutor-difficulty" className={FIELD_LABEL}>{t.settings.difficulty}</label>
-          <Input
-            id="tutor-difficulty"
-            type="number"
-            min={1}
-            max={100}
-            step={1}
-            value={tutor.configuredDifficulty ?? 30}
-            onChange={(event) => tutor.setConfiguredDifficulty(Number(event.target.value))}
-            className="mt-1"
-            title={t.settings.difficultyTitle}
-          />
-          <p className="mt-1 text-ui-xs text-muted-foreground" data-testid="tutor-effective-difficulty">
-            {t.settings.effectiveDifficulty(tutor.effectiveDifficulty)}
-          </p>
-        </div>
-
-        <div>
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="tutor-aspect-planning"
-              checked={aspectPlanning}
-              onCheckedChange={(value) => {
-                writeTutorAspectPlanning(value === true);
-                setAspectPlanning(value === true);
-              }}
-              aria-describedby="tutor-aspect-planning-help"
-              data-testid="tutor-aspect-planning"
-            />
-            <label htmlFor="tutor-aspect-planning" className={FIELD_LABEL}>{t.settings.aspectPlanning}</label>
-          </div>
-          <p id="tutor-aspect-planning-help" className="mt-1 text-ui-xs text-muted-foreground">
-            {t.settings.aspectPlanningHelp}
-          </p>
-        </div>
-
+        {(view === "setup" || view === "access") && <TutorAccessView tutor={tutor} firstSetup={view === "setup"} />}
+        {view === "overview" && (
+          <TutorSettingsOverview tutor={tutor} onChangeAccess={() => setView("access")} onChangeModel={() => setView("model")} />
+        )}
+        {view === "model" && <TutorModelView tutor={tutor} headingId="tutor-settings-heading" />}
         {tutor.error && <p className={`text-ui-sm ${getStatusTextClass("error")}`} role="alert">{tutor.error}</p>}
-
-        <Button type="button" className="w-full sm:w-auto sm:self-start" onClick={onApply} data-testid="tutor-apply-key">
-          {t.settings.apply}
-        </Button>
       </div>
     </div>
   );

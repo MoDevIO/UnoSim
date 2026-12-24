@@ -138,16 +138,24 @@ describe("useTutor provider choice", () => {
   });
 });
 
+/** Provider and key, or the model choice, open from the overview (LearningQuestions 10.8). */
+const change = (row: "access" | "model") => fireEvent.click(screen.getByTestId(`tutor-${row}-row-change`));
+
 describe("provider choice in the Tutor settings", () => {
   it("shows nothing new while KI:connect is the only provider", () => {
     renderSettings({});
-    expect(screen.queryByTestId("tutor-provider-field")).toBeNull();
+    change("model");
     expect(screen.queryByTestId("tutor-model-search")).toBeNull();
+    fireEvent.click(screen.getByTestId("tutor-settings-overview-back"));
+    change("access");
+    expect(screen.queryByTestId("tutor-provider-field")).toBeNull();
     expect(screen.getByTestId("tutor-transparency")).toHaveTextContent(/an KI:connect\.nrw übertragen\.$/);
   });
 
   it("offers the providers with terms and the learner's own responsibility", () => {
     const setProvider = renderSettings({ config: { provider: "openai", providers: [KICONNECT, OPENAI] } });
+    expect(screen.getByTestId("tutor-access-row")).toHaveTextContent("OpenAI · Key eingegeben");
+    change("access");
     const note = screen.getByTestId("tutor-provider-note");
     expect(note).toHaveTextContent("Ein Chat-Abo enthält meist keinen API-Zugang.");
     expect(note).toHaveTextContent("verantwortlich");
@@ -160,6 +168,7 @@ describe("provider choice in the Tutor settings", () => {
 
   it("says that a broker passes the sketch on", () => {
     renderSettings({ config: { provider: "openrouter", providers: [OPENROUTER] } });
+    change("access");
     expect(screen.getByTestId("tutor-transparency")).toHaveTextContent("OpenRouter gibt ihn an den Betreiber des gewählten Modells weiter.");
     expect(screen.getByTestId("tutor-provider-note")).toBeInTheDocument();
   });
@@ -167,6 +176,7 @@ describe("provider choice in the Tutor settings", () => {
   it("narrows a long model list and keeps the chosen model in it", () => {
     const availableModels = Array.from({ length: 60 }, (_, index) => `vendor/model-${index}`);
     renderSettings({ availableModels, selectedModel: "vendor/model-7" });
+    change("model");
     fireEvent.change(screen.getByTestId("tutor-model-search"), { target: { value: " MODEL-42 " } });
     const options = [...screen.getByLabelText<HTMLSelectElement>("Modell").options].map(({ value }) => value);
     expect(options).toEqual(["auto", "vendor/model-7", "vendor/model-42"]);

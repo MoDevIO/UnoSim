@@ -25,7 +25,8 @@ afterEach(() => {
   act(() => writeTutorLanguage("de"));
 });
 
-function settings(overrides: Record<string, unknown> = {}) {
+/** Renders the settings; the model choice opens from the overview (LearningQuestions 10.8). */
+function settings(overrides: Record<string, unknown> = {}, view: "overview" | "model" = "model") {
   const setSelectedModel = vi.fn();
   const tutor = {
     capabilities: { canUseTutor: true, canConfigureTutor: true }, config: { provider: "openrouter" }, credential: "key", setCredential: vi.fn(),
@@ -36,6 +37,7 @@ function settings(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
   render(<TutorSettingsView tutor={tutor as never} onApply={vi.fn()} />);
+  if (view === "model") fireEvent.click(screen.getByTestId("tutor-model-row-change"));
   return setSelectedModel;
 }
 
@@ -44,16 +46,18 @@ const allModels = () => screen.getByTestId<HTMLDetailsElement>("tutor-all-models
 describe("model choice for a long list", () => {
   it("leads with Automatic and the recommendations, each with evidence, hint and cost", () => {
     const setSelectedModel = settings();
-    const group = screen.getByRole("group", { name: "Modellwahl" });
+    const group = screen.getByRole("group", { name: "Modell wählen" });
     expect(within(group).getAllByRole("radio")).toHaveLength(3);
     expect(screen.getByRole("radio", { name: "Automatisch (empfohlen)" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Automatisch (empfohlen)" })).toHaveAccessibleDescription("nutzt zurzeit openai/luna · ca. 0,08\u00a0$ je 100 Anfragen");
-    expect(screen.getByRole("radio", { name: "Luna" })).toHaveAccessibleDescription("fachlich geprüft · schnell · ca. 0,08\u00a0$ je 100 Anfragen · openai/luna");
+    expect(screen.getByRole("radio", { name: "Automatisch (empfohlen)" })).toHaveAccessibleDescription("nutzt Luna · ca. 0,08\u00a0$ je 100 Anfragen");
+    expect(screen.getByRole("radio", { name: "Luna" })).toHaveAccessibleDescription("fachlich geprüft · schnell · ca. 0,08\u00a0$ je 100 Anfragen");
     expect(screen.getByRole("radio", { name: "google/flash" }))
       .toHaveAccessibleDescription("Grundprüfung bestanden, nicht fachlich geprüft – pausiert · unter 0,01\u00a0$ je 100 Anfragen");
     expect(allModels().open).toBe(false);
-    expect(allModels()).toHaveTextContent("Alle 62 Modelle – für Erfahrene");
-    expect(screen.getByTestId("tutor-model-cost-note")).toHaveTextContent("Schätzungen");
+    expect(allModels()).toHaveTextContent("Anderes Modell suchen (62, davon 1 kostenlos)");
+    // Technical IDs stay in the full list where a person has given the model a name.
+    expect(group).not.toHaveTextContent("openai/luna");
+    expect(screen.queryByTestId("tutor-unchecked-warning")).toBeNull();
 
     fireEvent.click(screen.getByRole("radio", { name: "Luna" }));
     expect(setSelectedModel).toHaveBeenCalledWith("openai/luna");
@@ -81,6 +85,7 @@ describe("model choice for a long list", () => {
     expect(chosen).toBeChecked();
     expect(chosen).toHaveAccessibleDescription(/aus der Liste gewählt.*Antworten falsch bewerten/);
     expect(screen.getByTestId("tutor-model-check-start")).toBeInTheDocument();
+    expect(screen.getAllByText(/Antworten falsch bewerten/)).toHaveLength(1);
   });
 
   it("opens the full list below a notice when no model has been checked", () => {
@@ -90,10 +95,8 @@ describe("model choice for a long list", () => {
     expect(notice).toHaveTextContent("noch keine geprüften Modelle");
     expect(notice).toHaveTextContent("selbst eins aussuchen und damit experimentieren");
     expect(notice.compareDocumentPosition(allModels()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(allModels()).toHaveTextContent("Alle 62 Modelle");
-    expect(allModels()).not.toHaveTextContent("für Erfahrene");
+    expect(allModels()).toHaveTextContent("Anderes Modell suchen (62)");
     expect(screen.getByRole("radio", { name: "Automatisch (empfohlen)" })).toHaveAccessibleDescription("zurzeit kein Modell verfügbar");
-    expect(screen.queryByTestId("tutor-model-cost-note")).toBeNull();
   });
 
   it("blocks the choice while the list loads", () => {
@@ -105,8 +108,9 @@ describe("model choice for a long list", () => {
   it("speaks English when the Tutor does", () => {
     act(() => writeTutorLanguage("en"));
     settings();
-    expect(screen.getByRole("group", { name: "Model choice" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Luna" })).toHaveAccessibleDescription("checked for subject accuracy · fast · about $0.08 per 100 requests · openai/luna");
+    expect(screen.getByRole("group", { name: "Choose a model" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Luna" })).toHaveAccessibleDescription("checked for subject accuracy · fast · about $0.08 per 100 requests");
+    fireEvent.click(screen.getByTestId("tutor-settings-overview-back"));
     expect(screen.getByTestId("tutor-model-cost-note")).toHaveTextContent("estimates");
   });
 });
@@ -117,6 +121,40 @@ describe("model choice for a short list", () => {
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByTestId("tutor-all-models")).toBeNull();
     expect(screen.getByLabelText<HTMLSelectElement>("Modell").options).toHaveLength(50);
+    expect(screen.queryByTestId("tutor-unchecked-warning")).toBeNull();
+  });
+
+  it("warns once about a chosen model nobody has checked", () => {
+    settings({ availableModels: MODELS.slice(0, 49), selectedModel: "zeta/model-1" });
+    expect(screen.getAllByText(/Antworten falsch bewerten/)).toHaveLength(1);
+    expect(screen.getByTestId("tutor-model-check-start")).toBeInTheDocument();
+  });
+});
+
+describe("model in the overview", () => {
+  const details = () => screen.getByTestId("tutor-model-details");
+
+  it("names the model Automatic uses with its evidence, its cost and what the cost is based on", () => {
+    settings({}, "overview");
+    expect(screen.getByTestId("tutor-model-row")).toHaveTextContent("Automatisch (Luna)");
+    expect(details()).toHaveTextContent(/^fachlich geprüft · ca\. 0,08\s\$ je 100 Anfragen$/);
+    expect(screen.getByTestId("tutor-model-cost-note")).toHaveTextContent("Schätzungen");
+  });
+
+  it("explains no cost where the provider names none", () => {
+    settings({ modelStatus: [], recommendedModels: [], automaticPreview: { model: null, substitute: false } }, "overview");
+    expect(details()).toHaveTextContent("zurzeit kein Modell verfügbar");
+    expect(screen.queryByTestId("tutor-model-cost-note")).toBeNull();
+  });
+
+  it.each([
+    ["google/flash", STATUS, "Grundprüfung bestanden, nicht fachlich geprüft – pausiert"],
+    ["zeta/model-1", STATUS, "nicht für den Tutor geprüft"],
+    ["zeta/model-1", [{ ...STATUS[3], check: { passed: false, reason: "subject", checkedAt: 0 } }], "Grundprüfung nicht bestanden"],
+  ])("says how well the chosen model %s is known", (selectedModel, modelStatus, evidence) => {
+    settings({ selectedModel, modelStatus }, "overview");
+    expect(screen.getByTestId("tutor-model-row")).toHaveTextContent(selectedModel);
+    expect(details()).toHaveTextContent(evidence);
   });
 });
 

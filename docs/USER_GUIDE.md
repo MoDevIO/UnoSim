@@ -285,12 +285,15 @@ provider has no checked model yet, the settings say so; you can then choose a
 model yourself as an experiment. A long model list starts with the free models.
 
 1. In the Tutor column (graduation cap icon), click **Set up Tutor**.
-   Later you reach the same view through the menu **⋯ → Settings**.
-2. Enter the key under **API key**. Under **Model** you can choose a model;
-   **Automatic** is the default and uses a model that the operator has approved
-   for it, or else a substitute, which the settings point out. If none is
-   available, the Tutor reports this and offers **Choose model**. Below it, after the first answer, it shows which model
-   answered last and whether **Automatic** chose it. For a model you choose
+   Choose the provider and enter the key under **API key**. As soon as the key
+   works, the settings show an overview. Later you reach it through the menu
+   **⋯ → Settings**. Every change applies at once.
+2. The overview shows your **Access** and your **Model**; **Change** opens each of
+   them. **Automatic** is the default model choice and uses a model that the
+   operator has approved for it, or else a substitute, which the settings point
+   out. If the provider has none, the model choice opens by itself. After the
+   first answer the overview also shows which model answered last and whether
+   **Automatic** chose it. For a model you choose
    yourself, **Check model** gives it fixed test tasks: it sends up to 11
    requests with your key and uses your quota. Everyone on the server then sees
    for 30 days whether the model passed. A passed check is no approval of the
@@ -299,7 +302,8 @@ model yourself as an experiment. A long model list starts with the free models.
 3. Optionally set the **Starting difficulty**: 1 is very easy, 100 very hard.
    The Tutor then adjusts the difficulty itself; the settings also show the
    current value.
-4. Use **Apply** to return to the Tutor.
+4. **Privacy, costs and terms** at the bottom explains what is sent to the
+   provider and who pays. The back arrow at the top returns to the Tutor.
 
 The key stays in memory in this browser tab only. After reloading the page you
 must enter it again. UnoSim does not store it; with **Clear key** you remove it

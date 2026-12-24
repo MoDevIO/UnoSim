@@ -33,11 +33,13 @@ const modelOptions = (page: Page) => page.locator("#tutor-model option").allText
 test.describe("Tutor model status", () => {
   test("shows the Automatic preview and marks substitute and paused models", async ({ page }) => {
     await openSettingsWithKey(page);
+    await expect(page.getByTestId("tutor-model-row")).toContainText("Automatisch (vendor-small)");
+    await expect(page.getByTestId("tutor-automatic-substitute")).toContainText("Ersatzmodell");
+    await page.getByTestId("tutor-model-row-change").click();
 
     await expect.poll(() => modelOptions(page)).toEqual([
       "Automatisch (vendor-small)", "approved-model – pausiert", "vendor-small – Ersatz", "other-model",
     ]);
-    await expect(page.getByTestId("tutor-automatic-substitute")).toContainText("Ersatzmodell");
   });
 
   test("repeats a question rejected by a manual model with Automatic and marks the substitute answer", async ({ page }) => {
@@ -49,9 +51,12 @@ test.describe("Tutor model status", () => {
       return route.fulfill({ json: { question: QUESTION, responseStyle: "normal", provider: "kiconnect", model: "vendor-small", modelSubstitute: true } });
     });
     await openSettingsWithKey(page);
+    await page.getByTestId("tutor-model-row-change").click();
     await expect.poll(() => modelOptions(page)).toContain("other-model");
     await page.locator("#tutor-model").selectOption("other-model");
-    await page.getByTestId("tutor-apply-key").click();
+    await page.getByTestId("tutor-settings-overview-back").click();
+    await expect(page.getByTestId("tutor-model-row")).toContainText("other-model");
+    await page.getByTestId("tutor-settings-back").click();
 
     await page.getByTestId("tutor-start-question").click();
     await expect(page.getByTestId("tutor-error-action")).toHaveText("Modell wählen");
@@ -61,8 +66,9 @@ test.describe("Tutor model status", () => {
     expect(sentModels).toEqual(["other-model", undefined]);
     await page.getByTestId("tutor-menu").click();
     await page.getByRole("menuitem", { name: /Einstellungen/ }).click();
-    await expect(page.locator("#tutor-model")).toHaveValue("auto");
     await expect(page.getByTestId("tutor-model-in-use"))
       .toHaveText("Letzte Antwort von vendor-small (Ersatzmodell, nicht fachlich geprüft) (von „Automatisch“ gewählt)");
+    await page.getByTestId("tutor-model-row-change").click();
+    await expect(page.locator("#tutor-model")).toHaveValue("auto");
   });
 });

@@ -94,8 +94,10 @@ test.describe("color contract", () => {
     await expectReadable(page.getByTestId("tutor-setup-action"), "Tutor einrichten");
     await page.getByTestId("tutor-setup-action").click();
     await page.getByLabel("API-Key", { exact: true }).fill("contrast-key");
-    await expectReadable(page.getByTestId("tutor-apply-key"), "Übernehmen");
-    await page.getByTestId("tutor-apply-key").click();
+    // The way out of the settings and the buttons of the overview, which a working key opens.
+    await expectReadable(page.getByTestId("tutor-access-row-change"), "Zugang ändern");
+    await expectReadable(page.getByTestId("tutor-settings-back"), "Zurück");
+    await page.getByTestId("tutor-settings-back").click();
     await expectReadable(page.getByTestId("tutor-start-question"), "Frage starten");
   });
 

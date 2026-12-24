@@ -130,21 +130,28 @@ describe("useTutor model status (ADR 0012, P4)", () => {
   });
 });
 
+/** The model choice opens from the overview (LearningQuestions 10.8). */
+const openModelView = () => fireEvent.click(screen.getByTestId("tutor-model-row-change"));
+
 describe("Tutor settings: model status (ADR 0012, P4)", () => {
   it("previews the model Automatic would ask and marks substitute and paused models", () => {
     settings({});
+    expect(screen.getByTestId("tutor-model-row")).toHaveTextContent("Automatisch (vendor-small)");
+    expect(screen.getByTestId("tutor-automatic-substitute")).toHaveTextContent("Ersatzmodell");
+    openModelView();
     const options = [...screen.getByLabelText("Modell").querySelectorAll("option")].map((option) => option.textContent);
 
     expect(options).toEqual(["Automatisch (vendor-small)", "approved-model – pausiert", "vendor-small – Ersatz", "other-model"]);
-    expect(screen.getByTestId("tutor-automatic-substitute")).toHaveTextContent("Ersatzmodell");
   });
 
   it("shows plain Automatic and no substitute note without a preview", () => {
     settings({ modelStatus: undefined, automaticPreview: undefined });
+    expect(screen.getByTestId("tutor-model-row")).toHaveTextContent("Automatisch");
+    expect(screen.queryByTestId("tutor-automatic-substitute")).not.toBeInTheDocument();
+    openModelView();
     const options = [...screen.getByLabelText("Modell").querySelectorAll("option")].map((option) => option.textContent);
 
     expect(options).toEqual(["Automatisch", "approved-model", "vendor-small", "other-model"]);
-    expect(screen.queryByTestId("tutor-automatic-substitute")).not.toBeInTheDocument();
   });
 
   it("marks the last answer of a substitute model", () => {

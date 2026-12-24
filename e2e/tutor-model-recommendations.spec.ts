@@ -37,19 +37,23 @@ const allModels = (page: Page) => page.getByTestId("tutor-all-models");
 test.describe("Tutor model recommendations", () => {
   test("leads with Automatic and the recommendations with their costs", async ({ page }) => {
     await openSettings(page, { ...MODEL_LIST, recommended: RECOMMENDED });
+    await expect(page.getByTestId("tutor-model-row")).toContainText("Automatisch (Luna)");
+    await page.getByText("Datenschutz, Kosten und Bedingungen").click();
+    await expect(page.getByTestId("tutor-model-cost-note")).toBeVisible();
+    await page.getByTestId("tutor-model-row-change").click();
 
-    const group = page.getByRole("group", { name: "Modellwahl" });
+    const group = page.getByRole("group", { name: "Modell wählen" });
     await expect(group.getByRole("radio")).toHaveCount(3);
     await expect(page.getByRole("radio", { name: "Automatisch (empfohlen)" })).toBeChecked();
-    await expect(group).toContainText("nutzt zurzeit openai/luna");
+    await expect(group).toContainText("nutzt Luna");
     await expect(group).toContainText(/ca\. 0,08\s\$ je 100 Anfragen/);
-    await expect(page.getByTestId("tutor-model-cost-note")).toBeVisible();
     await expect(allModels(page)).not.toHaveAttribute("open");
     await expect(page.locator("#tutor-model")).toBeHidden();
   });
 
   test("chooses a recommendation and a model of the full list by keyboard", async ({ page }) => {
     await openSettings(page, { ...MODEL_LIST, recommended: RECOMMENDED });
+    await page.getByTestId("tutor-model-row-change").click();
 
     const automatic = page.getByRole("radio", { name: "Automatisch (empfohlen)" });
     await expect(automatic).toBeEnabled();
@@ -66,11 +70,18 @@ test.describe("Tutor model recommendations", () => {
     const chosen = page.getByRole("radio", { name: "vendor-7/model-7" });
     await expect(chosen).toBeChecked();
     await expect(chosen).toHaveAccessibleDescription(/aus der Liste gewählt.*12,00\s\$/);
+    await expect(page.getByTestId("tutor-unchecked-warning")).toHaveCount(1);
+
+    await page.getByTestId("tutor-settings-overview-back").click();
+    await expect(page.getByTestId("tutor-model-row")).toContainText("vendor-7/model-7");
+    await expect(page.getByTestId("tutor-model-details")).toContainText("nicht für den Tutor geprüft");
   });
 
   test("opens the full list with the free models first when nothing is recommended", async ({ page }) => {
     await openSettings(page, { models: MODEL_LIST.models, modelStatus: [{ model: "vendor-9/model-9", role: "other", health: "healthy", usdPer100Requests: 0 }], automatic: { model: null, substitute: false }, recommended: [] });
 
+    // Without a checked model the key leads straight to the choice.
+    await expect(page.getByRole("heading", { name: "Modell wählen" })).toBeFocused();
     await expect(page.getByTestId("tutor-no-recommendation")).toBeVisible();
     await expect(allModels(page)).toHaveAttribute("open");
     await expect(page.locator("#tutor-model")).toBeVisible();
