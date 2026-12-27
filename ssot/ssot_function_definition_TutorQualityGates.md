@@ -182,7 +182,9 @@ kein Turn des Dialogs liefert eine Frage mit einem unbenannten Verweis.
 
 UnoSim-Pull-Requests führen ein benanntes, schnelles Hard-Gate
 `test:tutor-quality` ohne Netzwerk- oder Realprovider-Abhängigkeit aus. Die
-normalen Unit-/Typ-/Doku-Gates bleiben in Kraft.
+normalen Unit-/Typ-/Doku-Gates bleiben in Kraft. Damit das Gate schnell bleibt,
+laufen die Testdateien, die den echten UML-Renderer (Java) starten, nicht darin,
+sondern in den Unit-Gates, die für jeden Pull Request ebenfalls grün sein MÜSSEN.
 
 UnoSim-Examples-Pull-Requests validieren das Repository anhand eines
 festgelegten, kompatiblen UnoSim-Commits. Die Festlegung (Pin) ist explizit und
