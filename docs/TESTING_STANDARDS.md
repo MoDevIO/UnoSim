@@ -172,6 +172,14 @@ Sharding provides capacity instead of repeatedly raising the shared limit.
 The actual headroom on GitHub must be measured after the first updated run;
 local timings are not a substitute for that measurement.
 
+The Tutor quality gate (`test:tutor-quality`, Vitest project `tutor-quality`,
+warning 15 s, hard fail 30 s) repeats the Tutor and Course Content files of
+`unit-node` as a fast, named gate. It leaves out the four files that start the
+real UML renderer (`tutorUmlRendererTests` in `vitest.config.ts`): they start 24
+JVMs and took almost 40 % of its work, so slow runners exceeded the limit
+(31.3 s and 30.2 s on `main`, 2026-12-23 and 2026-12-24). The unit shards and
+the coverage pass still run them.
+
 Both shards upload separate JSON metrics even after a failure. The
 clean-room checks job uploads Tutor/emulator metrics; the coverage job uploads both
 application and emulator coverage metrics. The reporter keeps its existing

@@ -4,7 +4,7 @@ As of: 2026-11-11, improved 2026-11-12 (independent review, findings A–C and S
 
 Status values exclusively: `covered`, `to be added`, `product finding`, `model measurement open`. `covered` means: the named assertions enforce the rule with a controlled provider; it is no evidence of model quality. Paths are deliberately given without links because planned files do not exist yet.
 
-Gates: `TQ` = `npm run test:tutor-quality` (project `unit-node`, warning threshold 15000 ms, hard fail 30000 ms; the tests with the real UML renderer need about 19 s on the CI runners), `UN` = `npm run test:unit` (`unit-node`, `unit-node-http`, `unit-client`), `E2E` = Playwright project `browser`.
+Gates: `TQ` = `npm run test:tutor-quality` (project `tutor-quality`, warning threshold 15000 ms, hard fail 30000 ms; without the four test files that start the real UML renderer, which run in `UN`), `UN` = `npm run test:unit` (`unit-node`, `unit-node-http`, `unit-client`), `E2E` = Playwright project `browser`.
 
 ## A. Existing coverage (task 1)
 

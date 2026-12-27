@@ -169,6 +169,9 @@ model, set it in `.env`. `UNOSIM_LLM_BASE_URL` must be an `https` address
   implemented.
 - The unit tests for free and answering deployment ports no longer fail when a
   test running in parallel is given the port they have just released.
+- The Tutor quality gate no longer runs the four test files that start the real
+  UML renderer, so a slow CI runner does not exceed its 30 s limit; the unit
+  tests still run them.
 - **Complexity limit**: ESLint rejects production functions with a cyclomatic
   complexity above 20; the 21 functions above it were split, so changes there
   are easier to review and test.

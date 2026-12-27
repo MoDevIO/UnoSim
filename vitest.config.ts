@@ -53,6 +53,17 @@ const integrationDockerTests = [
   "tests/integration/docker-build-context-permissions.test.ts",
 ] as const;
 
+/**
+ * Each diagram starts a JVM with the real PlantUML. These files took almost 40% of the work of the fast Tutor
+ * quality gate, so only that gate leaves them out; `unit-node` runs them in the unit shards and the coverage pass.
+ */
+const tutorUmlRendererTests = [
+  "tests/server/services/tutor/uml/code-activity-render.test.ts",
+  "tests/server/services/tutor/uml/export-contract.test.ts",
+  "tests/server/services/tutor/uml/renderer.test.ts",
+  "tests/server/services/tutor/uml/review-round1.test.ts",
+] as const;
+
 /** Load and capacity measurements; no automatic gate. */
 const loadTests = [
   "tests/server/load-suite.test.ts",
@@ -168,6 +179,18 @@ export default defineConfig({
             ...loadTests,
             ...serializedHttpUnitTests,
           ],
+          environment: "node",
+          setupFiles: ["./tests/setup.node.ts", "./tests/setup.isolated-cache.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // The fast Tutor gate (npm run test:tutor-quality): a subset of `unit-node`, not part of the unit runs.
+          name: "tutor-quality",
+          pool: unitPool,
+          include: ["tests/server/services/tutor/**/*.test.ts", "tests/server/services/course-content/**/*.test.ts"],
+          exclude: [...tutorUmlRendererTests],
           environment: "node",
           setupFiles: ["./tests/setup.node.ts", "./tests/setup.isolated-cache.ts"],
         },
